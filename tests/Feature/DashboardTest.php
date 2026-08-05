@@ -6,11 +6,15 @@ use App\Ai\Agents\AreviaChat;
 use App\Ai\Agents\InstallationAdvisor;
 use App\Ai\Agents\InstallationSnapshot;
 use App\Models\AuditLog;
+use App\Models\CrmActivity;
 use App\Models\Installation;
 use App\Models\KnowledgeDocument;
+use App\Models\MonitoringReading;
+use App\Models\Opportunity;
 use App\Models\Person;
 use App\Models\RemoteStation;
 use App\Models\User;
+use App\Models\WorkOrder;
 use App\Services\Deye\DeyeCloudClient;
 use App\Services\Huawei\FusionSolarClient;
 use App\Services\Monitoring\RemoteStationCatalog;
@@ -38,7 +42,27 @@ class DashboardTest extends TestCase
         $this->actingAs($user);
 
         $response = $this->get(route('dashboard'));
-        $response->assertOk();
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('dashboardMeta.refresh_seconds', 60)
+            ->where('dashboardMeta.generated_at', fn ($value) => is_string($value)));
+    }
+
+    public function test_partial_dashboard_refresh_only_evaluates_requested_sections()
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->withHeaders([
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data' => 'production,dashboardMeta',
+        ])->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->has('production')
+            ->has('dashboardMeta')
+            ->missing('installations')
+            ->missing('dashboardSummary')
+            ->missing('roleFocus')
+            ->missing('attention')
+            ->missing('agenda'));
     }
 
     public function test_dashboard_includes_summary_and_installation_map_data()
@@ -83,11 +107,11 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('dashboard')
-                ->where('peopleSummary.total', 2)
-                ->where('peopleSummary.customers', 1)
-                ->where('peopleSummary.staff', 1)
-                ->where('installationSummary.total', 1)
-                ->where('installationSummary.active', 1)
+                ->where('dashboardSummary.customers', 1)
+                ->where('dashboardSummary.total', 1)
+                ->where('dashboardSummary.active', 1)
+                ->where('dashboardSummary.attention', 0)
+                ->where('dashboardSummary.mapped', 1)
                 ->where('installations.0.project_reference', 'FV-2026-002')
                 ->where('installations.0.site_latitude', '37.8882000')
                 ->where('installations.0.site_longitude', '-4.7794000')
@@ -120,7 +144,265 @@ class DashboardTest extends TestCase
             ->where('installations.1.monitoring.provider', 'deye')
             ->where('installations.1.monitoring.status', 'healthy')
             ->where('installations.1.monitoring.today_energy_kwh', '18.700')
-            ->where('installations.1.monitoring.message', 'Operating normally.'));
+            ->where('installations.1.monitoring.message', 'Operating normally.')
+            ->where('dashboardSummary.attention', 1)
+            ->where('dashboardSummary.current_power_kw', 7.35)
+            ->where('dashboardSummary.today_energy_kwh', 31.1)
+            ->where('attention.0.id', 2)
+            ->where('attention.0.status', 'fault')
+            ->where('attention.0.href', '/installations/2'));
+    }
+
+    public function test_dashboard_aggregates_daily_fleet_production_from_latest_energy_totals()
+    {
+        $this->actingAs(User::factory()->create());
+
+        $first = Installation::create([
+            'service_type' => 'solar',
+            'status' => 'completed',
+            'site_address_line_1' => 'First production site',
+        ]);
+        $second = Installation::create([
+            'service_type' => 'solar',
+            'status' => 'completed',
+            'site_address_line_1' => 'Second production site',
+        ]);
+
+        foreach ([
+            [$first->id, 5, now()->startOfDay()->addHours(10)],
+            [$first->id, 10, now()->startOfDay()->addHours(16)],
+            [$second->id, 4, now()->startOfDay()->addHours(15)],
+            [$first->id, 8, now()->subDay()->startOfDay()->addHours(16)],
+            [$first->id, 11, now()->subDays(7)->startOfDay()->addHours(16)],
+        ] as [$installationId, $energy, $recordedAt]) {
+            MonitoringReading::create([
+                'installation_id' => $installationId,
+                'provider' => 'deye',
+                'status' => 'healthy',
+                'today_energy_kwh' => $energy,
+                'recorded_at' => $recordedAt,
+            ]);
+        }
+
+        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->where('production.has_data', true)
+            ->where('production.total_kwh', 22)
+            ->where('production.change_percent', 100)
+            ->where('production.best_day', today()->toDateString())
+            ->where('production.best_day_kwh', 14)
+            ->where('production.points.6.date', today()->toDateString())
+            ->where('production.points.6.energy_kwh', 14)
+            ->has('production.points', 7));
+    }
+
+    public function test_dashboard_surfaces_overdue_agenda_items_with_actionable_links()
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $this->actingAs($user);
+
+        $installation = Installation::create([
+            'service_type' => 'solar',
+            'status' => 'scheduled',
+            'project_reference' => 'FV-AGENDA',
+            'site_address_line_1' => 'Agenda site',
+        ]);
+
+        $activity = CrmActivity::create([
+            'installation_id' => $installation->id,
+            'assigned_user_id' => $user->id,
+            'created_by' => $user->id,
+            'type' => 'visit',
+            'title' => 'Revisar inversor',
+            'priority' => 'high',
+            'status' => 'pending',
+            'due_at' => now()->subDay(),
+        ]);
+
+        CrmActivity::create([
+            'assigned_user_id' => $otherUser->id,
+            'created_by' => $otherUser->id,
+            'type' => 'task',
+            'title' => 'Tarea de otro usuario',
+            'priority' => 'normal',
+            'status' => 'pending',
+            'due_at' => now(),
+        ]);
+
+        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->where('dashboardSummary.overdue', 1)
+            ->where('agenda.0.id', $activity->id)
+            ->where('agenda.0.is_overdue', true)
+            ->where('agenda.0.installation', 'FV-AGENDA')
+            ->where('agenda.0.href', '/installations/'.$installation->id)
+            ->has('agenda', 1));
+    }
+
+    public function test_technician_dashboard_focuses_on_assigned_work_orders()
+    {
+        $technician = User::factory()->create(['role' => 'technician']);
+        $otherTechnician = User::factory()->create(['role' => 'technician']);
+        $this->actingAs($technician);
+
+        $installation = Installation::create([
+            'service_type' => 'solar',
+            'status' => 'scheduled',
+            'site_address_line_1' => 'Technician site',
+        ]);
+
+        WorkOrder::create([
+            'installation_id' => $installation->id,
+            'assigned_user_id' => $technician->id,
+            'number' => 'WO-TECH-1',
+            'title' => 'Trabajo de hoy',
+            'status' => 'planned',
+            'scheduled_start' => now()->setHour(10),
+        ]);
+        WorkOrder::create([
+            'installation_id' => $installation->id,
+            'assigned_user_id' => $technician->id,
+            'number' => 'WO-TECH-2',
+            'title' => 'Trabajo en curso',
+            'status' => 'in_progress',
+        ]);
+        WorkOrder::create([
+            'installation_id' => $installation->id,
+            'assigned_user_id' => $otherTechnician->id,
+            'number' => 'WO-OTHER',
+            'title' => 'Trabajo de otro técnico',
+            'status' => 'planned',
+        ]);
+
+        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->where('roleFocus.title', 'My workday')
+            ->where('roleFocus.metrics.0.value', 2)
+            ->where('roleFocus.metrics.1.value', 1)
+            ->where('roleFocus.metrics.2.value', 1)
+            ->where('roleFocus.metrics.3.value', 1)
+            ->where('roleFocus.actions.0.href', '/work-orders'));
+    }
+
+    public function test_technician_dashboard_only_exposes_installations_linked_to_their_work()
+    {
+        $technician = User::factory()->create(['role' => 'technician']);
+        $otherTechnician = User::factory()->create(['role' => 'technician']);
+        $this->actingAs($technician);
+
+        $customers = collect(['Directa', 'Orden', 'Ajena'])->map(fn (string $name) => Person::create([
+            'category' => 'customer',
+            'first_name' => $name,
+        ]));
+
+        $direct = Installation::create([
+            'person_id' => $customers[0]->id,
+            'technician_user_id' => $technician->id,
+            'service_type' => 'solar',
+            'status' => 'completed',
+            'site_address_line_1' => 'Direct assignment',
+            'deye_station_id' => 'DIRECT',
+            'deye_status' => 'healthy',
+            'deye_current_power_kw' => 2,
+            'deye_today_energy_kwh' => 5,
+            'deye_synced_at' => now(),
+        ]);
+        $viaWorkOrder = Installation::create([
+            'person_id' => $customers[1]->id,
+            'service_type' => 'solar',
+            'status' => 'scheduled',
+            'site_address_line_1' => 'Work order assignment',
+            'deye_station_id' => 'WORK',
+            'deye_status' => 'healthy',
+            'deye_current_power_kw' => 3,
+            'deye_today_energy_kwh' => 7,
+            'deye_synced_at' => now(),
+        ]);
+        $other = Installation::create([
+            'person_id' => $customers[2]->id,
+            'technician_user_id' => $otherTechnician->id,
+            'service_type' => 'solar',
+            'status' => 'completed',
+            'site_address_line_1' => 'Other technician',
+            'deye_station_id' => 'OTHER',
+            'deye_status' => 'fault',
+            'deye_current_power_kw' => 99,
+            'deye_today_energy_kwh' => 100,
+            'deye_synced_at' => now(),
+        ]);
+
+        WorkOrder::create([
+            'installation_id' => $viaWorkOrder->id,
+            'assigned_user_id' => $technician->id,
+            'number' => 'WO-SCOPED',
+            'title' => 'Orden asignada',
+            'status' => 'planned',
+        ]);
+
+        foreach ([[$direct, 5], [$viaWorkOrder, 7], [$other, 100]] as [$installation, $energy]) {
+            MonitoringReading::create([
+                'installation_id' => $installation->id,
+                'provider' => 'deye',
+                'status' => 'healthy',
+                'today_energy_kwh' => $energy,
+                'recorded_at' => now(),
+            ]);
+        }
+
+        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->has('installations', 2)
+            ->where('installations', fn ($installations) => $installations
+                ->pluck('id')
+                ->sort()
+                ->values()
+                ->all() === [$direct->id, $viaWorkOrder->id])
+            ->where('dashboardSummary.total', 2)
+            ->where('dashboardSummary.customers', 2)
+            ->where('dashboardSummary.current_power_kw', 5)
+            ->where('dashboardSummary.attention', 0)
+            ->where('production.total_kwh', 12));
+    }
+
+    public function test_commercial_dashboard_focuses_on_owned_and_unassigned_pipeline()
+    {
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $otherCommercial = User::factory()->create(['role' => 'commercial']);
+        $this->actingAs($commercial);
+
+        Opportunity::create([
+            'owner_user_id' => $commercial->id,
+            'title' => 'Oportunidad propia',
+            'stage' => 'proposal',
+            'probability' => 50,
+            'estimated_value' => 1000,
+            'expected_close_on' => today()->subDay(),
+        ]);
+        Opportunity::create([
+            'title' => 'Oportunidad sin asignar',
+            'stage' => 'new',
+            'probability' => 20,
+            'estimated_value' => 500,
+        ]);
+        Opportunity::create([
+            'owner_user_id' => $otherCommercial->id,
+            'title' => 'Oportunidad ajena',
+            'stage' => 'negotiation',
+            'probability' => 80,
+            'estimated_value' => 900,
+        ]);
+        Opportunity::create([
+            'owner_user_id' => $commercial->id,
+            'title' => 'Oportunidad ganada',
+            'stage' => 'won',
+            'probability' => 100,
+            'estimated_value' => 2000,
+        ]);
+
+        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->where('roleFocus.title', 'Commercial pulse')
+            ->where('roleFocus.metrics.0.value', 2)
+            ->where('roleFocus.metrics.1.value', 1500)
+            ->where('roleFocus.metrics.2.value', 600)
+            ->where('roleFocus.metrics.3.value', 1)
+            ->where('roleFocus.actions.0.href', '/opportunities'));
     }
 
     public function test_deye_cloud_status_is_synchronized_for_an_installation()
