@@ -1,7 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     CreditCard,
+    FileSearch,
     Landmark,
     ListPlus,
     Link2,
@@ -54,6 +55,78 @@ type Candidate = {
     confidence: number;
 };
 type LedgerAccount = { id: number; code: string; name: string; type: string };
+type RuleSuggestion = {
+    rule_id: number;
+    rule_name: string;
+    rule_version: number;
+    confidence: number;
+    ledger_account: { id: number; code: string; name: string };
+    conflict: boolean;
+    alternatives: {
+        rule_id: number;
+        rule_name: string;
+        confidence: number;
+        account_code: string;
+        account_name: string;
+    }[];
+    explanation: string;
+};
+type ReconciliationRule = {
+    id: number;
+    name: string;
+    priority: number;
+    direction: 'any' | 'in' | 'out';
+    match_field: 'description' | 'reference' | 'either';
+    match_operator: 'contains' | 'starts_with' | 'exact';
+    pattern: string;
+    min_amount: string | null;
+    max_amount: string | null;
+    confidence: number;
+    is_active: boolean;
+    application_count: number;
+    current_version: number;
+    ledger_account: { id: number; code: string; name: string };
+    versions: {
+        id: number;
+        version: number;
+        snapshot: Record<string, string | number | boolean | null>;
+        change_reason: string;
+        created_at: string;
+        changer: { name: string } | null;
+    }[];
+};
+type RulePreview = {
+    pending: number;
+    scanned: number;
+    truncated: boolean;
+    matched: number;
+    conflicts: number;
+    eligibleByConfidence: Record<string, number>;
+    byRule: { rule_id: number; name: string; matched: number }[];
+    details: (RuleSuggestion & {
+        transaction_id: number;
+        booked_on: string;
+        description: string;
+        reference: string | null;
+        amount: number;
+    })[];
+};
+type RuleRun = {
+    id: number;
+    status: string;
+    minimum_confidence: number;
+    matched_count: number;
+    skipped_count: number;
+    failed_count: number;
+    completed_at: string | null;
+    created_at: string;
+    triggered_by: { name: string } | null;
+    reversed_by: { name: string } | null;
+    reversed_at: string | null;
+    reversal_reason: string | null;
+    posting_count: number;
+    can_reverse: boolean;
+};
 type LiabilityAccount = { id: number; code: string; name: string };
 type FinancialProduct = {
     id: number;
@@ -104,6 +177,7 @@ type StatementImport = {
     id: number;
     filename: string;
     format: string;
+    source_account: string | null;
     period_from: string | null;
     period_to: string | null;
     opening_balance: string | null;
@@ -120,6 +194,31 @@ type StatementImport = {
     user: { name: string } | null;
     rolled_back_by: { name: string } | null;
     created_at: string;
+};
+type StatementPreview = {
+    filename: string;
+    format: 'csv' | 'norma43';
+    total: number;
+    created: number;
+    duplicates: number;
+    period_from: string | null;
+    period_to: string | null;
+    opening_balance: number | null;
+    closing_balance: number | null;
+    control_valid: boolean | null;
+    source_account: {
+        entity: string;
+        office: string;
+        account: string;
+    } | null;
+    sample: {
+        booked_on: string;
+        value_on: string | null;
+        amount: number;
+        reference: string | null;
+        description: string;
+        status: 'new' | 'duplicate';
+    }[];
 };
 type BankControl = {
     periodTo: string;
@@ -142,6 +241,7 @@ type Transaction = {
     candidates: Candidate[];
     match_quality: 'ready' | 'review' | 'unmatched' | 'completed';
     recommended_candidate: Candidate | null;
+    rule_suggestion: RuleSuggestion | null;
     risk_flags: {
         code: string;
         label: string;
@@ -171,6 +271,7 @@ type TransactionPage = {
     data: Transaction[];
     links: PaginationLink[];
     total: number;
+    current_page: number;
 };
 export default function BankingIndex({
     accounts,
@@ -184,6 +285,9 @@ export default function BankingIndex({
     control,
     summary,
     filters,
+    reconciliationRules,
+    rulePreview,
+    ruleRuns,
 }: {
     accounts: Account[];
     selectedAccount: Account | null;
@@ -204,7 +308,46 @@ export default function BankingIndex({
         medianAmount: number;
     };
     filters: { search: string; status: string; from: string; to: string };
+    reconciliationRules: ReconciliationRule[];
+    rulePreview: RulePreview | null;
+    ruleRuns: RuleRun[];
 }) {
+    const selectionScope = [
+        selectedAccount?.id ?? 'none',
+        transactions.current_page,
+        filters.search,
+        filters.status,
+        filters.from,
+        filters.to,
+    ].join('|');
+    const [selection, setSelection] = useState<{
+        scope: string;
+        ids: number[];
+    }>({ scope: selectionScope, ids: [] });
+    const selectedTransactionIds =
+        selection.scope === selectionScope ? selection.ids : [];
+    const updateSelection = (
+        next: number[] | ((current: number[]) => number[]),
+    ) =>
+        setSelection({
+            scope: selectionScope,
+            ids:
+                typeof next === 'function'
+                    ? next(selectedTransactionIds)
+                    : next,
+        });
+    const pendingOnPage = transactions.data.filter(
+        (transaction) => transaction.status === 'pending',
+    );
+    const selectedTransactions = transactions.data.filter((transaction) =>
+        selectedTransactionIds.includes(transaction.id),
+    );
+    const allPendingSelected =
+        pendingOnPage.length > 0 &&
+        pendingOnPage.every((transaction) =>
+            selectedTransactionIds.includes(transaction.id),
+        );
+
     return (
         <>
             <Head title="Banking" />
@@ -355,24 +498,7 @@ export default function BankingIndex({
                             </section>
                         )}
                         <section className="grid gap-6 border-t pt-5 lg:grid-cols-2">
-                            <Form
-                                action={`/banking/accounts/${selectedAccount.id}/import`}
-                                method="post"
-                                className="flex flex-wrap items-end gap-3"
-                            >
-                                <div className="grid min-w-64 flex-1 gap-2">
-                                    <Label>Statement CSV or Norma 43</Label>
-                                    <Input
-                                        name="statement"
-                                        type="file"
-                                        accept=".csv,.txt,.n43,.aeb,text/csv,text/plain"
-                                        required
-                                    />
-                                </div>
-                                <Button>
-                                    <Upload /> Import statement
-                                </Button>
-                            </Form>
+                            <StatementImportPanel account={selectedAccount} />
                             <Form
                                 action={`/banking/accounts/${selectedAccount.id}/auto-reconcile`}
                                 method="post"
@@ -418,6 +544,15 @@ export default function BankingIndex({
                                 </Button>
                             </Form>
                         </section>
+                        {rulePreview && (
+                            <ReconciliationRules
+                                account={selectedAccount}
+                                ledgerAccounts={ledgerAccounts}
+                                rules={reconciliationRules}
+                                preview={rulePreview}
+                                runs={ruleRuns}
+                            />
+                        )}
                         {imports.length > 0 && (
                             <details className="group rounded-md border">
                                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold">
@@ -461,6 +596,14 @@ export default function BankingIndex({
                                                         title={item.filename}
                                                     >
                                                         {item.filename}
+                                                        {item.source_account && (
+                                                            <span className="block text-xs text-muted-foreground">
+                                                                Account{' '}
+                                                                {
+                                                                    item.source_account
+                                                                }
+                                                            </span>
+                                                        )}
                                                     </td>
                                                     <td>
                                                         <Badge variant="outline">
@@ -612,10 +755,79 @@ export default function BankingIndex({
                             />
                             <Button variant="outline">Apply filters</Button>
                         </Form>
+                        {selectedTransactions.length > 0 && selectedAccount && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
+                                <div className="text-sm">
+                                    <span className="font-medium">
+                                        {selectedTransactions.length} selected
+                                    </span>{' '}
+                                    <span className="text-muted-foreground">
+                                        · gross{' '}
+                                        {money(
+                                            selectedTransactions.reduce(
+                                                (sum, transaction) =>
+                                                    sum +
+                                                    Math.abs(
+                                                        Number(
+                                                            transaction.amount,
+                                                        ),
+                                                    ),
+                                                0,
+                                            ),
+                                            selectedAccount.currency,
+                                        )}
+                                    </span>
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => updateSelection([])}
+                                    >
+                                        Clear selection
+                                    </Button>
+                                    <BulkPostingDialog
+                                        account={selectedAccount}
+                                        transactions={selectedTransactions}
+                                        ledgerAccounts={ledgerAccounts}
+                                        onSuccess={() => updateSelection([])}
+                                    />
+                                </div>
+                            </div>
+                        )}
                         <TableViewport>
-                            <table className="w-full min-w-[68rem] text-sm">
+                            <table className="w-full min-w-[70rem] text-sm">
                                 <thead>
                                     <tr className="border-b text-left text-muted-foreground">
+                                        <th className="w-10 py-2">
+                                            <Checkbox
+                                                aria-label="Select all pending movements on this page"
+                                                checked={
+                                                    allPendingSelected
+                                                        ? true
+                                                        : selectedTransactionIds.length >
+                                                            0
+                                                          ? 'indeterminate'
+                                                          : false
+                                                }
+                                                disabled={
+                                                    pendingOnPage.length === 0
+                                                }
+                                                onCheckedChange={(checked) =>
+                                                    updateSelection(
+                                                        checked === true
+                                                            ? pendingOnPage.map(
+                                                                  (
+                                                                      transaction,
+                                                                  ) =>
+                                                                      transaction.id,
+                                                              )
+                                                            : [],
+                                                    )
+                                                }
+                                            />
+                                        </th>
                                         <th className="py-2">Date</th>
                                         <th>Description</th>
                                         <th>Reference</th>
@@ -630,6 +842,37 @@ export default function BankingIndex({
                                             key={transaction.id}
                                             className="border-b align-top"
                                         >
+                                            <td className="py-3">
+                                                {transaction.status ===
+                                                    'pending' && (
+                                                    <Checkbox
+                                                        aria-label={`Select ${transaction.description}`}
+                                                        checked={selectedTransactionIds.includes(
+                                                            transaction.id,
+                                                        )}
+                                                        onCheckedChange={(
+                                                            checked,
+                                                        ) =>
+                                                            updateSelection(
+                                                                (current) =>
+                                                                    checked ===
+                                                                    true
+                                                                        ? [
+                                                                              ...current,
+                                                                              transaction.id,
+                                                                          ]
+                                                                        : current.filter(
+                                                                              (
+                                                                                  id,
+                                                                              ) =>
+                                                                                  id !==
+                                                                                  transaction.id,
+                                                                          ),
+                                                            )
+                                                        }
+                                                    />
+                                                )}
+                                            </td>
                                             <td className="py-3">
                                                 {date(transaction.booked_on)}
                                             </td>
@@ -698,9 +941,98 @@ export default function BankingIndex({
                                                                   : 'No suggested match'}
                                                         </Badge>
                                                     )}
+                                                    {transaction.status ===
+                                                        'pending' &&
+                                                        transaction.rule_suggestion && (
+                                                            <Badge
+                                                                variant={
+                                                                    transaction
+                                                                        .rule_suggestion
+                                                                        .conflict
+                                                                        ? 'destructive'
+                                                                        : 'secondary'
+                                                                }
+                                                                title={
+                                                                    transaction
+                                                                        .rule_suggestion
+                                                                        .explanation
+                                                                }
+                                                            >
+                                                                {transaction
+                                                                    .rule_suggestion
+                                                                    .conflict
+                                                                    ? `Rule v${transaction.rule_suggestion.rule_version} conflict · `
+                                                                    : `Rule v${transaction.rule_suggestion.rule_version} · `}
+                                                                {
+                                                                    transaction
+                                                                        .rule_suggestion
+                                                                        .confidence
+                                                                }
+                                                                %
+                                                            </Badge>
+                                                        )}
                                                 </div>
                                             </td>
                                             <td>
+                                                {transaction.status ===
+                                                    'pending' &&
+                                                    transaction.rule_suggestion && (
+                                                        <div className="mb-2 rounded-md border border-dashed p-2 text-xs">
+                                                            <div className="font-medium">
+                                                                {
+                                                                    transaction
+                                                                        .rule_suggestion
+                                                                        .rule_name
+                                                                }
+                                                                {' · v'}
+                                                                {
+                                                                    transaction
+                                                                        .rule_suggestion
+                                                                        .rule_version
+                                                                }
+                                                            </div>
+                                                            <div className="text-muted-foreground">
+                                                                {transaction
+                                                                    .rule_suggestion
+                                                                    .conflict
+                                                                    ? 'Blocked: competing accounts include '
+                                                                    : 'Post to '}
+                                                                <span className="font-mono">
+                                                                    {
+                                                                        transaction
+                                                                            .rule_suggestion
+                                                                            .ledger_account
+                                                                            .code
+                                                                    }
+                                                                </span>{' '}
+                                                                {
+                                                                    transaction
+                                                                        .rule_suggestion
+                                                                        .ledger_account
+                                                                        .name
+                                                                }
+                                                            </div>
+                                                            {transaction
+                                                                .rule_suggestion
+                                                                .alternatives
+                                                                .length > 0 && (
+                                                                <div className="mt-1 text-muted-foreground">
+                                                                    Also
+                                                                    matched:{' '}
+                                                                    {transaction.rule_suggestion.alternatives
+                                                                        .map(
+                                                                            (
+                                                                                alternative,
+                                                                            ) =>
+                                                                                `${alternative.rule_name} → ${alternative.account_code}`,
+                                                                        )
+                                                                        .join(
+                                                                            ', ',
+                                                                        )}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
                                                 {transaction.transfer &&
                                                 !transaction.transfer
                                                     .reversed_at ? (
@@ -883,6 +1215,449 @@ export default function BankingIndex({
                 )}
             </div>
         </>
+    );
+}
+
+function BulkPostingDialog({
+    account,
+    transactions,
+    ledgerAccounts,
+    onSuccess,
+}: {
+    account: Account;
+    transactions: Transaction[];
+    ledgerAccounts: LedgerAccount[];
+    onSuccess: () => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const [accountCode, setAccountCode] = useState('');
+    const existingAccount = ledgerAccounts.find(
+        (ledgerAccount) => ledgerAccount.code === accountCode,
+    );
+    const incoming = transactions.filter(
+        (transaction) => Number(transaction.amount) > 0,
+    );
+    const outgoing = transactions.filter(
+        (transaction) => Number(transaction.amount) < 0,
+    );
+    const gross = transactions.reduce(
+        (sum, transaction) => sum + Math.abs(Number(transaction.amount)),
+        0,
+    );
+    const transactionDates = transactions
+        .map((transaction) => transaction.booked_on)
+        .sort();
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button size="sm">
+                    <ListPlus /> Bulk post
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Post selected bank movements</DialogTitle>
+                    <DialogDescription>
+                        Create one traceable accounting entry per movement,
+                        using the same counterpart account. The complete batch
+                        is atomic: if one movement fails, none are posted.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-2 rounded-md border sm:grid-cols-4">
+                    <Metric
+                        label="Movements"
+                        value={String(transactions.length)}
+                    />
+                    <Metric label="Incoming" value={String(incoming.length)} />
+                    <Metric label="Outgoing" value={String(outgoing.length)} />
+                    <Metric
+                        label="Gross amount"
+                        value={money(gross, account.currency)}
+                    />
+                </div>
+                <Form
+                    action={`/banking/accounts/${account.id}/transactions/bulk-post`}
+                    method="post"
+                    className="grid gap-4"
+                    onSuccess={() => {
+                        setOpen(false);
+                        setAccountCode('');
+                        onSuccess();
+                    }}
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            {transactions.map((transaction) => (
+                                <input
+                                    key={transaction.id}
+                                    type="hidden"
+                                    name="transaction_ids[]"
+                                    value={transaction.id}
+                                />
+                            ))}
+                            <div className="grid gap-2">
+                                <Label htmlFor="bulk-account-code">
+                                    Counterpart accounting code
+                                </Label>
+                                <Input
+                                    id="bulk-account-code"
+                                    name="account_code"
+                                    value={accountCode}
+                                    onChange={(event) =>
+                                        setAccountCode(event.target.value)
+                                    }
+                                    list="ledger-account-options"
+                                    inputMode="numeric"
+                                    placeholder="626"
+                                    pattern="[0-9]{3,12}"
+                                    required
+                                />
+                                {existingAccount && (
+                                    <p className="text-xs text-muted-foreground">
+                                        {existingAccount.name}
+                                    </p>
+                                )}
+                                {errors.account_code && (
+                                    <p className="text-sm text-destructive">
+                                        {errors.account_code}
+                                    </p>
+                                )}
+                            </div>
+                            {/^\d{3,12}$/.test(accountCode) &&
+                                !existingAccount && (
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="bulk-account-name">
+                                            New subaccount name
+                                        </Label>
+                                        <Input
+                                            id="bulk-account-name"
+                                            name="account_name"
+                                            placeholder="For example: Card commissions"
+                                            required
+                                        />
+                                        {errors.account_name && (
+                                            <p className="text-sm text-destructive">
+                                                {errors.account_name}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+                            {errors.transaction_ids && (
+                                <p className="text-sm text-destructive">
+                                    {errors.transaction_ids}
+                                </p>
+                            )}
+                            <div className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+                                Selected dates: {date(transactionDates[0])} –{' '}
+                                {date(transactionDates.at(-1)!)}
+                            </div>
+                            <Button
+                                disabled={
+                                    processing ||
+                                    !/^\d{3,12}$/.test(accountCode)
+                                }
+                            >
+                                <ListPlus />
+                                {processing
+                                    ? 'Posting batch…'
+                                    : `Post ${transactions.length} movements`}
+                            </Button>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function StatementImportPanel({ account }: { account: Account }) {
+    const [file, setFile] = useState<File | null>(null);
+    const [preview, setPreview] = useState<StatementPreview | null>(null);
+    const [previewing, setPreviewing] = useState(false);
+    const [importing, setImporting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [acceptMismatch, setAcceptMismatch] = useState(false);
+    const [inputVersion, setInputVersion] = useState(0);
+
+    const previewStatement = async () => {
+        if (!file || previewing) {
+            return;
+        }
+
+        setPreviewing(true);
+        setPreview(null);
+        setError(null);
+        setAcceptMismatch(false);
+
+        try {
+            const body = new FormData();
+            body.append('statement', file);
+            const token = document
+                .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+            const response = await fetch(
+                `/banking/accounts/${account.id}/import/preview`,
+                {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        ...(token ? { 'X-CSRF-TOKEN': token } : {}),
+                    },
+                    body,
+                },
+            );
+            const payload = (await response.json()) as
+                | StatementPreview
+                | { message?: string; errors?: Record<string, string[]> };
+
+            if (!response.ok) {
+                const validation =
+                    'errors' in payload
+                        ? Object.values(payload.errors ?? {}).flat()[0]
+                        : undefined;
+
+                throw new Error(
+                    validation ||
+                        ('message' in payload ? payload.message : undefined) ||
+                        'The statement could not be previewed.',
+                );
+            }
+
+            setPreview(payload as StatementPreview);
+        } catch (reason) {
+            setError(
+                reason instanceof Error
+                    ? reason.message
+                    : 'The statement could not be previewed.',
+            );
+        } finally {
+            setPreviewing(false);
+        }
+    };
+
+    const importStatement = () => {
+        if (
+            !file ||
+            !preview ||
+            preview.created === 0 ||
+            (preview.control_valid === false && !acceptMismatch)
+        ) {
+            return;
+        }
+
+        router.post(
+            `/banking/accounts/${account.id}/import`,
+            { statement: file },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onStart: () => setImporting(true),
+                onFinish: () => setImporting(false),
+                onSuccess: () => {
+                    setFile(null);
+                    setPreview(null);
+                    setError(null);
+                    setAcceptMismatch(false);
+                    setInputVersion((current) => current + 1);
+                },
+                onError: (errors) =>
+                    setError(
+                        String(
+                            errors.statement ??
+                                'The statement changed and could not be imported.',
+                        ),
+                    ),
+            },
+        );
+    };
+
+    return (
+        <div className="grid gap-3 rounded-md border bg-muted/20 p-3">
+            <div>
+                <div className="text-sm font-medium">
+                    Preview statement import
+                </div>
+                <div className="text-xs text-muted-foreground">
+                    Validate the file and inspect duplicates before creating any
+                    bank movement.
+                </div>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+                <div className="grid min-w-64 flex-1 gap-2">
+                    <Label htmlFor={`statement-${account.id}`}>
+                        Statement CSV or Norma 43
+                    </Label>
+                    <Input
+                        key={inputVersion}
+                        id={`statement-${account.id}`}
+                        type="file"
+                        accept=".csv,.txt,.n43,.aeb,text/csv,text/plain"
+                        onChange={(event) => {
+                            setFile(event.target.files?.[0] ?? null);
+                            setPreview(null);
+                            setError(null);
+                            setAcceptMismatch(false);
+                        }}
+                    />
+                </div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!file || previewing || importing}
+                    onClick={() => void previewStatement()}
+                >
+                    <FileSearch />
+                    {previewing ? 'Checking…' : 'Preview'}
+                </Button>
+            </div>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            {preview && (
+                <div className="grid gap-3 border-t pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div className="text-sm font-medium">
+                                {preview.filename}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                                {preview.format === 'norma43'
+                                    ? 'Norma 43'
+                                    : 'CSV'}
+                                {preview.period_from && preview.period_to
+                                    ? ` · ${date(preview.period_from)} – ${date(preview.period_to)}`
+                                    : ''}
+                                {preview.source_account
+                                    ? ` · ${preview.source_account.entity}-${preview.source_account.office}-${preview.source_account.account.slice(-4)}`
+                                    : ''}
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <Badge variant="outline">
+                                {preview.total} rows
+                            </Badge>
+                            <Badge>{preview.created} new</Badge>
+                            <Badge variant="secondary">
+                                {preview.duplicates} already imported
+                            </Badge>
+                        </div>
+                    </div>
+                    {preview.opening_balance !== null && (
+                        <div className="grid grid-cols-2 rounded-md border sm:grid-cols-3">
+                            <Metric
+                                label="Opening balance"
+                                value={money(
+                                    preview.opening_balance,
+                                    account.currency,
+                                )}
+                            />
+                            <Metric
+                                label="Closing balance"
+                                value={money(
+                                    preview.closing_balance ?? 0,
+                                    account.currency,
+                                )}
+                            />
+                            <Metric
+                                label="Norma 43 control"
+                                value={
+                                    preview.control_valid ? 'Valid' : 'Mismatch'
+                                }
+                            />
+                        </div>
+                    )}
+                    {preview.sample.length > 0 && (
+                        <TableViewport>
+                            <table className="w-full min-w-[38rem] text-xs">
+                                <thead>
+                                    <tr className="border-b text-left text-muted-foreground">
+                                        <th className="py-2">Date</th>
+                                        <th>Description</th>
+                                        <th>Reference</th>
+                                        <th className="text-right">Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {preview.sample.map((movement, index) => (
+                                        <tr
+                                            key={`${movement.booked_on}-${movement.reference}-${index}`}
+                                            className="border-b"
+                                        >
+                                            <td className="py-2">
+                                                {date(movement.booked_on)}
+                                            </td>
+                                            <td className="max-w-64 truncate">
+                                                {movement.description}
+                                            </td>
+                                            <td>{movement.reference || '—'}</td>
+                                            <td className="text-right font-mono">
+                                                {money(
+                                                    movement.amount,
+                                                    account.currency,
+                                                )}
+                                            </td>
+                                            <td>
+                                                <Badge
+                                                    variant={
+                                                        movement.status ===
+                                                        'new'
+                                                            ? 'default'
+                                                            : 'secondary'
+                                                    }
+                                                >
+                                                    {movement.status === 'new'
+                                                        ? 'New'
+                                                        : 'Already imported'}
+                                                </Badge>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </TableViewport>
+                    )}
+                    {preview.control_valid === false && (
+                        <label className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                            <Checkbox
+                                checked={acceptMismatch}
+                                onCheckedChange={(checked) =>
+                                    setAcceptMismatch(checked === true)
+                                }
+                            />
+                            <span>
+                                The Norma 43 totals do not match its control
+                                record. I have reviewed the discrepancy and want
+                                to import it anyway.
+                            </span>
+                        </label>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-xs text-muted-foreground">
+                            The final import repeats duplicate and integrity
+                            checks in case data changed after this preview.
+                        </p>
+                        <Button
+                            type="button"
+                            disabled={
+                                importing ||
+                                preview.created === 0 ||
+                                (preview.control_valid === false &&
+                                    !acceptMismatch)
+                            }
+                            onClick={importStatement}
+                        >
+                            <Upload />
+                            {importing
+                                ? 'Importing…'
+                                : preview.created === 0
+                                  ? 'Nothing new to import'
+                                  : `Import ${preview.created} movements`}
+                        </Button>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 }
 
@@ -1238,6 +2013,703 @@ function PostingDialog({
                 </Form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+function ReconciliationRules({
+    account,
+    ledgerAccounts,
+    rules,
+    preview,
+    runs,
+}: {
+    account: Account;
+    ledgerAccounts: LedgerAccount[];
+    rules: ReconciliationRule[];
+    preview: RulePreview;
+    runs: RuleRun[];
+}) {
+    const [minimumConfidence, setMinimumConfidence] = useState('95');
+    const eligibleMatches =
+        preview.eligibleByConfidence[minimumConfidence] ?? 0;
+
+    return (
+        <details className="rounded-md border" open={rules.length === 0}>
+            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div>
+                    <div className="text-sm font-semibold">
+                        Reusable accounting rules
+                    </div>
+                    <div className="text-xs font-normal text-muted-foreground">
+                        {rules.filter((rule) => rule.is_active).length} active ·{' '}
+                        {preview.matched} of {preview.pending} pending movements
+                        can be safely posted
+                        {preview.conflicts > 0 &&
+                            ` · ${preview.conflicts} conflicts blocked`}
+                    </div>
+                </div>
+                <Badge variant={preview.matched ? 'secondary' : 'outline'}>
+                    Preview · {preview.matched} matches
+                </Badge>
+            </summary>
+            <div className="grid gap-5 border-t p-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(19rem,0.6fr)]">
+                <div className="grid gap-4">
+                    <Form
+                        action={`/banking/accounts/${account.id}/rules`}
+                        method="post"
+                        className="grid gap-3 rounded-md border bg-muted/20 p-3 md:grid-cols-2 xl:grid-cols-4"
+                    >
+                        <div className="grid gap-2 xl:col-span-2">
+                            <Label>Rule name</Label>
+                            <Input
+                                name="name"
+                                placeholder="Monthly bank fees"
+                                required
+                            />
+                        </div>
+                        <div className="grid gap-2 xl:col-span-2">
+                            <Label>Post to account</Label>
+                            <Select name="ledger_account_id" required>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select ledger account" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {ledgerAccounts.map((ledger) => (
+                                        <SelectItem
+                                            key={ledger.id}
+                                            value={String(ledger.id)}
+                                        >
+                                            {ledger.code} · {ledger.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="grid gap-2">
+                            <Label>Search in</Label>
+                            <Select name="match_field" defaultValue="either">
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="either">
+                                        Description or reference
+                                    </SelectItem>
+                                    <SelectItem value="description">
+                                        Description
+                                    </SelectItem>
+                                    <SelectItem value="reference">
+                                        Reference
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="grid gap-2">
+                            <Label>Condition</Label>
+                            <Select
+                                name="match_operator"
+                                defaultValue="contains"
+                            >
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="contains">
+                                        Contains
+                                    </SelectItem>
+                                    <SelectItem value="starts_with">
+                                        Starts with
+                                    </SelectItem>
+                                    <SelectItem value="exact">
+                                        Exact text
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="grid gap-2 xl:col-span-2">
+                            <Label>Text pattern</Label>
+                            <Input
+                                name="pattern"
+                                placeholder="COMISION MANTENIMIENTO"
+                                minLength={3}
+                                required
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label>Direction</Label>
+                            <Select name="direction" defaultValue="out">
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="out">
+                                        Money out
+                                    </SelectItem>
+                                    <SelectItem value="in">Money in</SelectItem>
+                                    <SelectItem value="any">Either</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <Field
+                            label="Minimum amount"
+                            name="min_amount"
+                            type="number"
+                        />
+                        <Field
+                            label="Maximum amount"
+                            name="max_amount"
+                            type="number"
+                        />
+                        <Field
+                            label="Priority"
+                            name="priority"
+                            type="number"
+                            value="100"
+                        />
+                        <Field
+                            label="Confidence %"
+                            name="confidence"
+                            type="number"
+                            value="95"
+                        />
+                        <input type="hidden" name="is_active" value="1" />
+                        <Button className="self-end xl:col-span-4 xl:justify-self-start">
+                            <ListPlus /> Create and preview rule
+                        </Button>
+                    </Form>
+
+                    <div className="grid gap-2">
+                        {rules.map((rule) => {
+                            const matched =
+                                preview.byRule.find(
+                                    (item) => item.rule_id === rule.id,
+                                )?.matched ?? 0;
+
+                            return (
+                                <div
+                                    key={rule.id}
+                                    className="grid gap-3 rounded-md border p-3 text-sm"
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-medium">
+                                                    {rule.name}
+                                                </span>
+                                                <Badge
+                                                    variant={
+                                                        rule.is_active
+                                                            ? 'secondary'
+                                                            : 'outline'
+                                                    }
+                                                >
+                                                    {rule.is_active
+                                                        ? `${matched} now`
+                                                        : 'Inactive'}
+                                                </Badge>
+                                                <Badge variant="outline">
+                                                    v{rule.current_version}
+                                                </Badge>
+                                            </div>
+                                            <div className="mt-1 text-xs text-muted-foreground">
+                                                Priority {rule.priority} ·{' '}
+                                                {rule.direction === 'out'
+                                                    ? 'outgoing'
+                                                    : rule.direction === 'in'
+                                                      ? 'incoming'
+                                                      : 'any direction'}{' '}
+                                                · {rule.match_field}{' '}
+                                                {rule.match_operator.replace(
+                                                    '_',
+                                                    ' ',
+                                                )}{' '}
+                                                “{rule.pattern}” →{' '}
+                                                <span className="font-mono">
+                                                    {rule.ledger_account.code}
+                                                </span>{' '}
+                                                {rule.ledger_account.name} ·{' '}
+                                                {rule.confidence}% confidence ·
+                                                used {rule.application_count}{' '}
+                                                times
+                                            </div>
+                                        </div>
+                                        <RuleGovernance
+                                            rule={rule}
+                                            ledgerAccounts={ledgerAccounts}
+                                        />
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {rules.length === 0 && (
+                            <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+                                No rules yet. Create a narrow, high-confidence
+                                rule and verify its preview before applying it.
+                            </div>
+                        )}
+                    </div>
+
+                    {preview.details.length > 0 && (
+                        <details className="rounded-md border">
+                            <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
+                                Movement-level preview ·{' '}
+                                {preview.details.length}
+                                {preview.details.length <
+                                preview.matched + preview.conflicts
+                                    ? ' shown'
+                                    : ''}
+                            </summary>
+                            <TableViewport className="border-t">
+                                <table className="w-full min-w-[48rem] text-xs">
+                                    <thead>
+                                        <tr className="border-b text-left text-muted-foreground">
+                                            <th className="py-2">Date</th>
+                                            <th>Movement</th>
+                                            <th className="text-right">
+                                                Amount
+                                            </th>
+                                            <th>Selected rule</th>
+                                            <th>Ledger account</th>
+                                            <th>Decision</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {preview.details.map((item) => (
+                                            <tr
+                                                key={item.transaction_id}
+                                                className="border-b align-top"
+                                            >
+                                                <td className="py-2">
+                                                    {date(item.booked_on)}
+                                                </td>
+                                                <td>
+                                                    <div className="max-w-xs font-medium">
+                                                        {item.description}
+                                                    </div>
+                                                    <div className="font-mono text-muted-foreground">
+                                                        {item.reference || '—'}
+                                                    </div>
+                                                </td>
+                                                <td className="text-right font-medium">
+                                                    {money(
+                                                        item.amount,
+                                                        account.currency,
+                                                    )}
+                                                </td>
+                                                <td>
+                                                    {item.rule_name} ·{' '}
+                                                    {item.confidence}%
+                                                </td>
+                                                <td>
+                                                    <span className="font-mono">
+                                                        {
+                                                            item.ledger_account
+                                                                .code
+                                                        }
+                                                    </span>{' '}
+                                                    {item.ledger_account.name}
+                                                </td>
+                                                <td>
+                                                    {item.conflict ? (
+                                                        <div>
+                                                            <Badge variant="destructive">
+                                                                Blocked conflict
+                                                            </Badge>
+                                                            <div className="mt-1 text-muted-foreground">
+                                                                {item.alternatives
+                                                                    .map(
+                                                                        (
+                                                                            alternative,
+                                                                        ) =>
+                                                                            `${alternative.rule_name} → ${alternative.account_code}`,
+                                                                    )
+                                                                    .join(', ')}
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <Badge variant="secondary">
+                                                            Ready to post
+                                                        </Badge>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </TableViewport>
+                        </details>
+                    )}
+                </div>
+
+                <div className="grid content-start gap-4">
+                    <div className="rounded-md border p-4">
+                        <div className="font-medium">Safe execution</div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Only pending movements above the selected confidence
+                            are posted. Every run and resulting journal entry
+                            retains the rule and operator trace.
+                        </p>
+                        {preview.truncated && (
+                            <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+                                Preview limited to {preview.scanned} movements.
+                                Apply in batches and review each result.
+                            </p>
+                        )}
+                        {preview.conflicts > 0 && (
+                            <p className="mt-2 text-xs text-destructive">
+                                {preview.conflicts} movement
+                                {preview.conflicts === 1 ? '' : 's'} matched
+                                rules pointing to different accounts. They are
+                                blocked until the rules are narrowed or removed.
+                            </p>
+                        )}
+                        <Form
+                            action={`/banking/accounts/${account.id}/apply-rules`}
+                            method="post"
+                            className="mt-4 grid gap-3"
+                            onSubmit={(event) => {
+                                if (
+                                    !window.confirm(
+                                        `Post ${eligibleMatches} movements at or above ${minimumConfidence}% confidence?`,
+                                    )
+                                ) {
+                                    event.preventDefault();
+                                }
+                            }}
+                        >
+                            <input
+                                type="hidden"
+                                name="confirmation"
+                                value={`APPLY-${preview.matched}`}
+                            />
+                            <div className="grid gap-2">
+                                <Label>Minimum confidence</Label>
+                                <Select
+                                    name="minimum_confidence"
+                                    value={minimumConfidence}
+                                    onValueChange={setMinimumConfidence}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="100">
+                                            100%
+                                        </SelectItem>
+                                        <SelectItem value="98">98%</SelectItem>
+                                        <SelectItem value="95">
+                                            95% · Recommended
+                                        </SelectItem>
+                                        <SelectItem value="90">90%</SelectItem>
+                                        <SelectItem value="80">80%</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Button disabled={eligibleMatches === 0}>
+                                <RefreshCw /> Apply {eligibleMatches} eligible
+                                matches
+                            </Button>
+                        </Form>
+                    </div>
+
+                    {runs.length > 0 && (
+                        <div className="rounded-md border p-4">
+                            <div className="text-sm font-medium">
+                                Recent rule runs
+                            </div>
+                            <div className="mt-3 grid gap-2">
+                                {runs.map((run) => (
+                                    <div
+                                        key={run.id}
+                                        className="grid gap-2 border-t pt-3 text-xs first:border-0 first:pt-0"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <div>
+                                                    Run #{run.id} · {run.status}
+                                                </div>
+                                                <div className="text-muted-foreground">
+                                                    {date(run.created_at)} ·{' '}
+                                                    {run.triggered_by?.name ??
+                                                        'User'}{' '}
+                                                    · minimum{' '}
+                                                    {run.minimum_confidence}%
+                                                </div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div>
+                                                    {run.matched_count} posted
+                                                </div>
+                                                <div className="text-muted-foreground">
+                                                    {run.skipped_count} skipped
+                                                    · {run.failed_count} failed
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {run.reversed_at && (
+                                            <div
+                                                className="rounded bg-muted/40 p-2 text-muted-foreground"
+                                                title={
+                                                    run.reversal_reason ??
+                                                    undefined
+                                                }
+                                            >
+                                                Reversed by{' '}
+                                                {run.reversed_by?.name ??
+                                                    'User'}{' '}
+                                                · {date(run.reversed_at)} ·{' '}
+                                                {run.reversal_reason}
+                                            </div>
+                                        )}
+                                        {run.can_reverse && (
+                                            <Form
+                                                action={`/banking/rule-runs/${run.id}/reverse`}
+                                                method="post"
+                                                className="grid gap-2 rounded border border-dashed p-2"
+                                                onSubmit={(event) => {
+                                                    if (
+                                                        !window.confirm(
+                                                            `Reverse all ${run.posting_count} postings from run #${run.id}?`,
+                                                        )
+                                                    ) {
+                                                        event.preventDefault();
+                                                    }
+                                                }}
+                                            >
+                                                <input
+                                                    type="hidden"
+                                                    name="confirmation"
+                                                    value={`REVERSE-${run.id}-${run.posting_count}`}
+                                                />
+                                                <Input
+                                                    name="reason"
+                                                    minLength={10}
+                                                    maxLength={500}
+                                                    placeholder="Reason for reversing the complete run"
+                                                    required
+                                                />
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                >
+                                                    Undo complete run
+                                                </Button>
+                                            </Form>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </details>
+    );
+}
+
+function RuleGovernance({
+    rule,
+    ledgerAccounts,
+}: {
+    rule: ReconciliationRule;
+    ledgerAccounts: LedgerAccount[];
+}) {
+    return (
+        <details className="basis-full rounded-md border border-dashed">
+            <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium">
+                Edit, pause or inspect version history
+            </summary>
+            <div className="grid gap-4 border-t p-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <Form
+                    action={`/banking/rules/${rule.id}`}
+                    method="patch"
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                >
+                    <div className="grid gap-2 xl:col-span-2">
+                        <Label>Name</Label>
+                        <Input name="name" defaultValue={rule.name} required />
+                    </div>
+                    <div className="grid gap-2 xl:col-span-2">
+                        <Label>Ledger account</Label>
+                        <Select
+                            name="ledger_account_id"
+                            defaultValue={String(rule.ledger_account.id)}
+                            required
+                        >
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {ledgerAccounts.map((ledger) => (
+                                    <SelectItem
+                                        key={ledger.id}
+                                        value={String(ledger.id)}
+                                    >
+                                        {ledger.code} · {ledger.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="grid gap-2">
+                        <Label>Search in</Label>
+                        <Select
+                            name="match_field"
+                            defaultValue={rule.match_field}
+                        >
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="either">
+                                    Description or reference
+                                </SelectItem>
+                                <SelectItem value="description">
+                                    Description
+                                </SelectItem>
+                                <SelectItem value="reference">
+                                    Reference
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="grid gap-2">
+                        <Label>Condition</Label>
+                        <Select
+                            name="match_operator"
+                            defaultValue={rule.match_operator}
+                        >
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="contains">
+                                    Contains
+                                </SelectItem>
+                                <SelectItem value="starts_with">
+                                    Starts with
+                                </SelectItem>
+                                <SelectItem value="exact">
+                                    Exact text
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="grid gap-2 xl:col-span-2">
+                        <Label>Text pattern</Label>
+                        <Input
+                            name="pattern"
+                            defaultValue={rule.pattern}
+                            minLength={3}
+                            required
+                        />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label>Direction</Label>
+                        <Select name="direction" defaultValue={rule.direction}>
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="out">Money out</SelectItem>
+                                <SelectItem value="in">Money in</SelectItem>
+                                <SelectItem value="any">Either</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <Field
+                        label="Minimum amount"
+                        name="min_amount"
+                        type="number"
+                        value={rule.min_amount ?? ''}
+                    />
+                    <Field
+                        label="Maximum amount"
+                        name="max_amount"
+                        type="number"
+                        value={rule.max_amount ?? ''}
+                    />
+                    <Field
+                        label="Priority"
+                        name="priority"
+                        type="number"
+                        value={String(rule.priority)}
+                    />
+                    <Field
+                        label="Confidence %"
+                        name="confidence"
+                        type="number"
+                        value={String(rule.confidence)}
+                    />
+                    <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                        <input type="hidden" name="is_active" value="0" />
+                        <Checkbox
+                            name="is_active"
+                            value="1"
+                            defaultChecked={rule.is_active}
+                        />
+                        Active
+                    </label>
+                    <div className="grid gap-2 sm:col-span-2 xl:col-span-3">
+                        <Label>Reason for change</Label>
+                        <Input
+                            name="change_reason"
+                            minLength={10}
+                            maxLength={500}
+                            placeholder="Explain why this rule is changing"
+                            required
+                        />
+                    </div>
+                    <Button className="sm:col-span-2 xl:col-span-4 xl:justify-self-start">
+                        <Pencil /> Save as version {rule.current_version + 1}
+                    </Button>
+                </Form>
+
+                <div className="grid content-start gap-3">
+                    <div>
+                        <div className="text-xs font-medium">
+                            Immutable history
+                        </div>
+                        <div className="mt-2 grid max-h-48 gap-2 overflow-y-auto">
+                            {rule.versions.map((version) => (
+                                <div
+                                    key={version.id}
+                                    className="rounded border p-2 text-xs"
+                                >
+                                    <div className="font-medium">
+                                        Version {version.version} ·{' '}
+                                        {version.changer?.name ?? 'System'}
+                                    </div>
+                                    <div className="text-muted-foreground">
+                                        {date(version.created_at)} ·{' '}
+                                        {version.change_reason}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    {rule.is_active && (
+                        <Form
+                            action={`/banking/rules/${rule.id}`}
+                            method="delete"
+                            className="grid gap-2 rounded border border-destructive/30 p-2"
+                        >
+                            <Label>Reason for pausing</Label>
+                            <Input
+                                name="reason"
+                                minLength={10}
+                                maxLength={500}
+                                placeholder="Why should future matches stop?"
+                                required
+                            />
+                            <Button size="sm" variant="outline">
+                                <Trash2 /> Pause rule
+                            </Button>
+                        </Form>
+                    )}
+                </div>
+            </div>
+        </details>
     );
 }
 
