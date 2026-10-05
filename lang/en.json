@@ -1,4 +1,5 @@
 {
+    "The reclassified payment accounting does not match its document. Review it before cancelling.": "The reclassified payment accounting does not match its document. Review it before cancelling.",
     "Explain the creditor correction with at least 10 characters.": "Explain the creditor correction with at least 10 characters.",
     "The creditor correction is blocked or its evidence has changed. Generate a new preview.": "The creditor correction is blocked or its evidence has changed. Generate a new preview.",
     "The nature and hierarchy of an account with journal movements cannot be changed.": "The nature and hierarchy of an account with journal movements cannot be changed.",

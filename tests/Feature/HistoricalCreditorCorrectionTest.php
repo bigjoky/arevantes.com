@@ -7,11 +7,13 @@ use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\JournalEntry;
+use App\Models\LedgerAccount;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\TaxReturn;
 use App\Models\User;
 use App\Services\Accounting\AccountingSynchronizer;
+use App\Services\Accounting\ExpensePaymentCancellation;
 use App\Services\Accounting\HistoricalCreditorCorrection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -67,6 +69,119 @@ class HistoricalCreditorCorrectionTest extends TestCase
         $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
         $this->assertContains('payment_history_requires_separate_review', $plan['blockers']);
         $this->assertSame([], $plan['proposed_lines']);
+    }
+
+    public function test_paid_invoice_reclassifies_both_debt_and_payments_without_changing_treasury(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        $actor = User::factory()->create(['role' => 'admin']);
+        $payment = SupplierPayment::create(['expense_id' => $expense->id, 'amount' => 121, 'method' => 'cash', 'paid_at' => '2026-09-16']);
+        app(AccountingSynchronizer::class)->syncSupplierPayment($payment);
+        $expense->update(['paid_amount' => 121, 'status' => 'paid']);
+        $originalPayment = $payment->fresh()->getAttributes();
+        $originalJournal = $payment->accountingEntry->load('lines')->toArray();
+        $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
+        $this->assertTrue($plan['eligible_for_reviewed_correction']);
+        $this->assertSame(0, $plan['outstanding_cents']);
+        $this->assertCount(1, $plan['payment_corrections']);
+        $service->apply($expense->id, $supplier->id, $supplier->service_payable_account_code, $plan['revision'], 'Reviewed paid invoice identity', $actor);
+        $this->assertSame($originalPayment, $payment->fresh()->getAttributes());
+        $this->assertSame($originalJournal, $payment->accountingEntry()->first()->load('lines')->toArray());
+        $this->assertSame('paid', $expense->fresh()->status);
+        $lines = JournalEntry::with('lines.account')->get()->flatMap->lines;
+        $this->assertEquals(121, $lines->where('account.code', '570')->sum('credit'));
+        foreach (['410', $supplier->service_payable_account_code] as $code) {
+            $this->assertEquals(0, $lines->where('account.code', $code)->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
+        }
+        // A later cancellation must restore the debt on the individual account.
+        app(ExpensePaymentCancellation::class)->cancel($expense, $payment, $actor, 'Wrong payment cancelled after review');
+        $lines = JournalEntry::with('lines.account')->get()->flatMap->lines;
+        $this->assertEquals(0, $lines->where('account.code', '570')->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
+        $this->assertEquals(0, $lines->where('account.code', '410')->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
+        $this->assertEquals(121, $lines->where('account.code', $supplier->service_payable_account_code)->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
+    }
+
+    public function test_partial_payment_plan_preserves_outstanding_balance_and_closed_payment_period_blocks(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        $payment = SupplierPayment::create(['expense_id' => $expense->id, 'amount' => 30, 'method' => 'cash', 'paid_at' => '2026-10-01']);
+        app(AccountingSynchronizer::class)->syncSupplierPayment($payment);
+        $expense->update(['paid_amount' => 30, 'status' => 'partial']);
+        $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
+        $this->assertTrue($plan['eligible_for_reviewed_correction']);
+        $this->assertSame(9100, $plan['outstanding_cents']);
+        AccountingPeriod::create(['year' => 2026, 'month' => 10, 'status' => 'closed', 'fiscal_year_id' => $expense->accountingEntry->fiscal_year_id]);
+        $this->assertContains('closed_or_missing_payment_period', $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code)['blockers']);
+    }
+
+    public function test_payment_document_discrepancies_and_missing_journal_block_correction(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        SupplierPayment::create(['expense_id' => $expense->id, 'amount' => 30, 'method' => 'cash', 'paid_at' => '2026-09-16']);
+        $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
+        $this->assertContains('payment_total_mismatch', $plan['blockers']);
+        $this->assertContains('payment_ledger_mismatch', $plan['blockers']);
+    }
+
+    public function test_multiple_partial_payments_preserve_the_specific_funding_accounts(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        $bank = LedgerAccount::create(['code' => '572999', 'name' => 'Specific bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true]);
+        foreach ([[30, 'cash', null], [40, 'bank_transfer', $bank->id]] as [$amount, $method, $account]) {
+            $payment = SupplierPayment::create(['expense_id' => $expense->id, 'amount' => $amount, 'method' => $method, 'ledger_account_id' => $account, 'paid_at' => '2026-09-16']);
+            app(AccountingSynchronizer::class)->syncSupplierPayment($payment);
+        }
+        $expense->update(['paid_amount' => 70, 'status' => 'partial']);
+        $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
+        $this->assertTrue($plan['eligible_for_reviewed_correction']);
+        $this->assertSame(5100, $plan['outstanding_cents']);
+        $service->apply($expense->id, $supplier->id, $supplier->service_payable_account_code, $plan['revision'], 'Reviewed both payment accounts', User::factory()->create(['role' => 'admin']));
+        $this->assertEquals(40, $bank->lines()->sum('credit'));
+        $this->assertSame(1, $bank->lines()->count());
+        $lines = JournalEntry::with('lines.account')->get()->flatMap->lines;
+        $this->assertEquals(51, $lines->where('account.code', $supplier->service_payable_account_code)->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
+    }
+
+    public function test_payment_evidence_changed_after_preview_prevents_all_writes(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        $payment = SupplierPayment::create(['expense_id' => $expense->id, 'amount' => 30, 'method' => 'cash', 'paid_at' => '2026-09-16']);
+        app(AccountingSynchronizer::class)->syncSupplierPayment($payment);
+        $expense->update(['paid_amount' => 30, 'status' => 'partial']);
+        $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
+        $payment->update(['reference' => 'Changed after preview']);
+        try {
+            $service->apply($expense->id, $supplier->id, $supplier->service_payable_account_code, $plan['revision'], 'Reviewed payment identity', User::factory()->create(['role' => 'admin']));
+            $this->fail('Stale payment evidence accepted');
+        } catch (ValidationException) {
+            $this->assertSame(2, JournalEntry::count());
+            $this->assertNull($expense->fresh()->supplier_id);
+        }
+    }
+
+    public function test_audit_failure_rolls_back_debt_and_payment_corrections_together(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        $payment = SupplierPayment::create(['expense_id' => $expense->id, 'amount' => 30, 'method' => 'cash', 'paid_at' => '2026-09-16']);
+        app(AccountingSynchronizer::class)->syncSupplierPayment($payment);
+        $expense->update(['paid_amount' => 30, 'status' => 'partial']);
+        $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
+        AuditLog::creating(function ($log) {
+            if ($log->event === 'historical_creditor_corrected') {
+                throw new \RuntimeException('Simulated audit failure');
+            }
+        });
+        try {
+            $service->apply($expense->id, $supplier->id, $supplier->service_payable_account_code, $plan['revision'], 'Reviewed atomic correction', User::factory()->create(['role' => 'admin']));
+            $this->fail('Audit failure ignored');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Simulated audit failure', $exception->getMessage());
+            $this->assertSame(2, JournalEntry::count());
+            $this->assertNull($expense->fresh()->supplier_id);
+            $this->assertNull($expense->fresh()->creditor_account_code);
+        } finally {
+            AuditLog::getEventDispatcher()->forget('eloquent.creating: '.AuditLog::class);
+        }
     }
 
     public function test_closed_period_wrong_identity_and_wrong_account_are_blocked(): void
