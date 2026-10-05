@@ -15,6 +15,13 @@ identificar gastos sin tercero/cuenta congelada, emisores incompatibles o ambigu
 divisas y movimientos/saldos contabilizados 400/410. Local: 17 gastos pendientes,
 15 con un proveedor coincidente y 2 sin coincidencia; saldo acreedor genérico 410
 de 2.334,91 €. No equivale a deuda exigible ni acredita el saldo de producción.
+Corrección histórica individual disponible por consola: vista previa por gasto,
+proveedor y cuenta elegida; aplicación explícita exige administrador, motivo y
+huella vigente. Conserva asientos originales y genera reclasificación 400/410,
+sin modificar base/IVA/importes. Bloquea pagos (incluidos anulados), identidad
+ambigua, periodos protegidos y discrepancias contables. Local: 5 casos técnicamente
+elegibles, pendientes de revisar naturaleza/cuenta; ninguno aplicado. Falta UI y
+circuito de corrección de los casos con pagos. No desplegado en producción.
 Prioridad contable antes de nuevas funcionalidades fiscales: conciliar y corregir
 con trazabilidad, sin reclasificación silenciosa. ACC-PGC.03: naturaleza por línea de compra/venta y cuentas concretas
 en cobros. ACC-PGC.04: inmovilizado, existencias, personal, divisas y cierre completo.

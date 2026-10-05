@@ -1,4 +1,6 @@
 {
+    "Explain the creditor correction with at least 10 characters.": "Explica la corrección del acreedor con al menos 10 caracteres.",
+    "The creditor correction is blocked or its evidence has changed. Generate a new preview.": "La corrección del acreedor está bloqueada o su evidencia ha cambiado. Genera una nueva vista previa.",
     "The nature and hierarchy of an account with journal movements cannot be changed.": "No se puede cambiar la naturaleza ni la jerarquía de una cuenta con movimientos contables.",
     "Review the supplier accounting account before continuing.": "Revisa la cuenta contable del proveedor antes de continuar.",
     "Multiple suppliers share this fiscal identity. Select and review the supplier explicitly.": "Varios proveedores comparten esta identidad fiscal. Selecciona y revisa el proveedor expresamente.",
