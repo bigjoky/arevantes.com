@@ -5,12 +5,14 @@ use App\Models\Expense;
 use App\Models\MonitoringReading;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
+use App\Models\User;
 use App\Models\WebsiteContactMail;
 use App\Models\WebsiteContactReceipt;
 use App\Models\WebVitalSample;
 use App\Services\Accounting\AccountingHealthReport;
 use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\HistoricalCreditorAudit;
+use App\Services\Accounting\HistoricalCreditorCorrection;
 use App\Services\Accounting\RecurringEntryProcessor;
 use App\Services\Accounting\SupplierMasterRecovery;
 use App\Services\AfterSales\ServiceWorkGenerator;
@@ -33,6 +35,20 @@ Artisan::command('accounting:health', function (AccountingHealthReport $report) 
 Artisan::command('accounting:creditor-audit', function (HistoricalCreditorAudit $report) {
     $this->line(json_encode($report->make(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 })->purpose('Read-only historical expense identities and posted creditor balances; no automatic correction');
+
+Artisan::command('accounting:creditor-correction {expense} {supplier} {account} {--apply} {--admin=} {--revision=} {--reason=}', function (HistoricalCreditorCorrection $correction) {
+    $expense = (int) $this->argument('expense');
+    $supplier = (int) $this->argument('supplier');
+    $account = (string) $this->argument('account');
+    if (! $this->option('apply')) {
+        $this->line(json_encode($correction->preview($expense, $supplier, $account), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
+        return;
+    }
+    $actor = User::findOrFail((int) $this->option('admin'));
+    $entry = $correction->apply($expense, $supplier, $account, (string) $this->option('revision'), (string) $this->option('reason'), $actor);
+    $this->info("Creditor correction posted as journal entry {$entry->id}.");
+})->purpose('Preview one explicitly selected historic creditor correction; apply requires admin, revision and reason');
 
 Artisan::command('accounting:supplier-masters {--apply}', function (SupplierMasterRecovery $recovery) {
     $this->line(json_encode($recovery->run((bool) $this->option('apply')), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

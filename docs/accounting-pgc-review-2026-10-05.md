@@ -134,3 +134,50 @@ Producción no inspeccionada ni desplegada en este incremento.
 Verificación del bloque de integridad de proveedores: 11 pruebas y 54 aserciones
 superadas tanto en SQLite como en PostgreSQL aislado, incluidos los dos nuevos
 casos de auditoría. Base de pruebas eliminada; formato y diff correctos.
+
+### Corrección histórica individual — mecanismo técnico, no saneamiento completo
+
+`accounting:creditor-correction {expense} {supplier} {account}` devuelve una vista
+previa sin escrituras. La cuenta se elige expresamente entre las cuentas del
+proveedor: no se infiere definitivamente 400/410 por la categoría. Referencia:
+[PGC, grupo 4](https://www.boe.es/buscar/act.php?id=BOE-A-2007-19884), que distingue
+proveedores y acreedores por servicios; la naturaleza de cada operación requiere
+revisión, no solo una coincidencia fiscal.
+
+La opción `--apply` exige `--admin`, `--revision` (huella de la vista previa) y
+`--reason` (al menos 10 caracteres). Solo administrador con `manage-catalog`.
+Bloqueos: no factura EUR, NIF/país incompatible o ambiguo, proveedor inactivo,
+cuenta no válida, asignación ya congelada, pagos históricos incluso anulados,
+importe pagado/estado pagado, ejercicio/mes cerrado, declaración preparada o
+presentada, falta de asiento original o diferencia entre documento y libro.
+Se exige que la cuenta original sea genérica 400/410 y esté disponible.
+
+Transacción por documento: bloquea gasto, declaraciones existentes del periodo,
+ejercicio, proveedor y cuentas; recalcula la evidencia y verifica la huella.
+Genera un asiento con cargo al acreedor genérico y abono al individual, en la fecha
+original y únicamente si el periodo sigue abierto. Conserva el asiento original,
+base, IVA, retenciones, importe, fechas y líneas fiscales; actualiza el vínculo y
+cuenta congelada. Auditoría guarda actor, motivo, evidencia y nuevo asiento.
+Una segunda aplicación queda bloqueada. No hay migración/backfill financiero.
+
+Limitaciones explícitas: herramienta de consola, aún sin pantalla; no resuelve
+facturas pagadas, abonos, anticipos, moneda extranjera, periodos cerrados ni casos
+con discrepancias previas. No certifica PGC ni permite dar por conciliado el saldo
+global. No sustituye una revisión de todas las vías de escritura/concurrencia.
+No se ejecutó `--apply` sobre documentos reales, ni en local ni en producción.
+
+Vista previa local usando la cuenta de servicios solo como escenario: 5 casos
+técnicamente elegibles (cuenta/naturaleza pendiente de revisión), 9 con histórico
+de pagos, 2 sin coincidencia fiscal y 3 que no cumplen factura EUR. Los motivos
+se solapan: no deben sumarse como documentos distintos. Producción sin cambios.
+
+Verificación específica en PostgreSQL aislado: 25 pruebas, 138 aserciones
+superadas (corrección histórica, integridad de proveedores y edición del gasto).
+Incluye conservación de asiento/IVA, saldo genérico tras reclasificación, pagos
+anulados, mes cerrado, NIF/cuenta incorrectos, declaración protegida, duplicados,
+permisos y huella desactualizada. Base temporal eliminada. El proceso inicial
+detectó dos campos obligatorios ausentes en el fixture de declaración fiscal
+(`snapshot`, `prepared_at`); corregidos en el test, sin alterar el esquema.
+Suite SQLite completa tras la corrección del fixture: 747 pruebas, 742 superadas
+y 5 omitidas, 10.900 aserciones. Formato, sintaxis, catálogos ES/EN y diff correctos.
+No hay cambios de UI, ni se afirma haber validado todos los circuitos contables.
