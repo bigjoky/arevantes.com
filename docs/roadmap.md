@@ -26,9 +26,15 @@ sin modificar base/IVA/importes. Ampliado a pagos activos contabilizados y
 coherentes: reclasifica deuda y cada pago en sus fechas, conservando tesorería,
 conciliaciones y documentos. Anulación posterior revierte el acreedor individual.
 Bloquea pagos ya anulados, anticipos, identidad ambigua, periodos protegidos y
-discrepancias contables. Local: 12 casos técnicamente elegibles, pendientes de
-revisar naturaleza/cuenta; ninguno aplicado. Falta UI y resolución supervisada
-de excepciones. No desplegado en producción.
+discrepancias contables. Aplicación local supervisada (05/10): 14 gastos ya
+individualizados con sus pagos, 23 asientos de reclasificación, 7 proveedores.
+Incluye recibos/facturas simplificadas con emisor fiscal identificado, sin cambiar
+su tipo ni su IVA. Hash de importes, impuestos, pagos, bancos, conciliaciones y
+asientos originales conservado; saldo de cuentas no acreedoras sin variación.
+Pendientes EXP-2026-00004/00005 (naturaleza sin verificar) y EXP-2026-00016
+(pago anulado). La clasificación de costes 629 sigue pendiente de revisión:
+individualizar 400/410 no corrige esa clasificación. Falta UI y resolución
+supervisada de excepciones. No desplegado en producción.
 Prioridad contable antes de nuevas funcionalidades fiscales: conciliar y corregir
 con trazabilidad, sin reclasificación silenciosa. ACC-PGC.03: naturaleza por línea de compra/venta y cuentas concretas
 en cobros. ACC-PGC.04: inmovilizado, existencias, personal, divisas y cierre completo.

@@ -14,7 +14,7 @@ class ExpenseCreditorRegistry
     /** Register a master only; never overwrite an existing identity from an invoice snapshot. */
     public function supplier(array $data): ?Supplier
     {
-        if (($data['type'] ?? null) !== 'invoice' || ! filled($data['issuer_tax_id'] ?? null)
+        if (! in_array($data['type'] ?? null, ['invoice', 'simplified_invoice', 'receipt'], true) || ! filled($data['issuer_tax_id'] ?? null)
             || ! filled($data['issuer_legal_name'] ?? null) || ($data['currency_code'] ?? 'EUR') !== 'EUR') {
             return null;
         }
