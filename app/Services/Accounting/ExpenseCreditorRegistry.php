@@ -64,6 +64,9 @@ class ExpenseCreditorRegistry
         if ($includeDecision) {
             $result['_accounting_control_decision'] = $decision;
         }
+        if (str_starts_with($category->expense_account_code ?? '', '2')) {
+            throw ValidationException::withMessages(['expense_category_id' => __('Capitalized expenses require the fixed asset correction workflow.')]);
+        }
 
         return $result;
     }

@@ -125,7 +125,7 @@ type TaxRate = {
 };
 type PartyBalance = {
     id: number;
-    kind: 'customer' | 'supplier' | 'supplier-services';
+    kind: 'customer' | 'supplier' | 'supplier-services' | 'supplier-assets';
     name: string;
     accountCode: string;
     ledgerBalance: number;

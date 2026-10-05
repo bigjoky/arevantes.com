@@ -1,4 +1,8 @@
 {
+    "Suppliers linked to fixed assets cannot be deleted. Deactivate them instead.": "Suppliers linked to fixed assets cannot be deleted. Deactivate them instead.",
+    "A fixed asset name is required and must not exceed 255 characters.": "A fixed asset name is required and must not exceed 255 characters.",
+    "The capitalization is blocked or its evidence has changed. Generate a new preview.": "The capitalization is blocked or its evidence has changed. Generate a new preview.",
+    "Capitalized expenses require the fixed asset correction workflow.": "Capitalized expenses require the fixed asset correction workflow.",
     "The reclassified payment accounting does not match its document. Review it before cancelling.": "The reclassified payment accounting does not match its document. Review it before cancelling.",
     "Explain the creditor correction with at least 10 characters.": "Explain the creditor correction with at least 10 characters.",
     "The creditor correction is blocked or its evidence has changed. Generate a new preview.": "The creditor correction is blocked or its evidence has changed. Generate a new preview.",

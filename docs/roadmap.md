@@ -4,7 +4,22 @@
 
 La confirmación normaliza una fecha de recepción idéntica a la fecha de emisión: es un dato duplicado que no aporta un hecho fiscal adicional y bloqueaba espuriamente facturas sencillas importadas. Una fecha de recepción diferente sigue bloqueando el registro y explica de forma expresa que necesita revisión documental y fiscal; los campos desconocidos se enumeran en vez de ocultarse tras un aviso genérico. La interfaz aclara que el número solicitado es el de la factura del proveedor, nunca la orden o el número interno de contabilización; el ERP asigna los identificadores internos al registrar. «Notas» son observaciones internas. «Referencia documental» es el identificador complementario del justificante (albarán, contrato o expediente), distinto de ambos números; aún no existe un campo estructurado para ella y se conserva temporalmente en notas con el prefijo `Ref. documental:`. Dependencia abierta: contrato aditivo con campo tipado y trazable de referencia documental, mapeo CSV y persistencia separada en el gasto, sin reescribir filas históricas. Aceptación: confirmar una factura simple con fecha de recepción igual a emisión, rechazar una recepción distinta sin crear gasto/asiento y mostrar la razón accionable; verificar manualmente la fila de producción antes de confirmarla. No se modifican datos de producción ni se activa confirmación automática.
 
-## Estado vigente y orden de ejecución — 05/10/2026
+## Estado vigente y orden de ejecución — 06/10/2026
+
+**Actualización ACC-PGC.04a (06/10):** primer circuito de adquisición de
+inmovilizado implementado y aplicado en localhost/develop a EXP-2026-00004.
+Registro propio, coste 65,29 € en 217 y proveedor individual 523000000577;
+IVA 13,71 € y pago 79 € conservados. Adquisición 07/01/2026, amortización
+pendiente de política, sin vida útil ni método inferidos. Los 17 gastos locales
+tienen ahora tercero/cuenta individual; no significa que todas sus categorías
+de coste o su deducibilidad estén validadas. Estado de producción no modificado.
+Consolas `accounting:capitalize` (vista previa/aplicación supervisada) y
+`accounting:fixed-assets` (consulta). Alcance inicial: gastos completos históricos
+con acreedor genérico, EUR y evidencia coherente; no documentos mixtos ni activos
+ya individualizados. Próximos pasos: UI de adquisiciones y correcciones de activos,
+política de amortización, revisión documental y costes restantes, después cierre,
+existencias/divisas y continuidad fiscal 303/390/347. Se mantiene el roadmap previo.
+El estado del 05/10 que sigue es histórico y queda actualizado por esta nota.
 
 **Prioridad ACC-PGC.01 (05/10):** revisión solicitada frente al PGC del BOE.
 Primera corrección estructural: emisores de facturas EUR conectados a maestros

@@ -315,3 +315,41 @@ informático/móvil, proveedor de inmovilizado 523 individual y reclasificación
 trazable de coste/deuda/pago. El activo no está todavía dado de alta ni capitalizado;
 no se asigna vida útil, método ni amortización automáticamente. También debe
 revisarse su tipo documental: el adjunto es factura, el registro actual es recibo.
+
+## Actualización 06/10 — primera adquisición de inmovilizado
+
+Implementado registro `accounting_fixed_assets`, proveedor de inmovilizado 523
+individual con sufijo NIF y capitalización supervisada. Vista previa con huella,
+administrador, motivo y transacción conjunta. Conserva originales y reclasifica
+deuda/pagos al acreedor 523 y coste al activo 21 seleccionado. Incluye IVA no
+deducible en el coste cuando consta en las líneas fiscales. Bloquea duplicados,
+evidencia obsoleta, periodos protegidos y deuda pendiente a largo plazo sin revisión.
+No permite editar el documento capitalizado por el editor ordinario ni eliminar
+su proveedor/cuenta. La migración no permite rollback destructivo con datos.
+
+Aplicación real solo en localhost `arevantes`, develop: EXP-2026-00004, teléfono
+HONOR X5C PLUS 128 GB, adquirido 07/01/2026. Activo 1, proveedor 9 PROMOVIL 3.0 SL,
+cuenta 523000000577, coste 65,29 € en 217, asiento de capitalización 71. IVA
+13,71 €, total/pago 79 € sin cambios. Se conserva su tipo actual `receipt`:
+la reclasificación documental a factura sigue pendiente, no se certifica deducción.
+Estado `depreciation_policy_pending`: sin vida útil, método ni cuotas inferidos.
+
+Verificación mediante hashes: IVA con IDs, pagos activos/anulados, bancos,
+conciliaciones y asientos preexistentes íntegros; únicamente tercero/cuenta,
+categoría y timestamp de ese gasto modificados. 17/17 gastos locales con acreedor
+individual, 70 asientos contabilizados equilibrados y con ejercicio. No implica
+validación de los costes 629 restantes, cierre completo ni estado de producción.
+
+Alcance inicial por consola: `accounting:capitalize` y `accounting:fixed-assets`.
+Todavía no hay pantalla propia, amortización, bajas, correcciones de activos ni
+adquisiciones mixtas/por líneas; este circuito inicial exige gasto histórico
+completo con cuenta acreedora genérica. Se bloquea la edición ordinaria mientras
+no exista el circuito específico de correcciones. Producción intacta.
+
+Validación final: SQLite completa 762 pruebas,
+757 superadas, 5 omitidas, 10.971 aserciones; selección financiera PostgreSQL
+48 pruebas/289 aserciones. Incluye protección de proveedor y editor ordinario;
+la base PostgreSQL aislada se eliminó tras las pruebas, sin tocar `arevantes`.
+Migración PostgreSQL vacía con rollback y reaplicación
+correctos. TypeScript, traducciones, ESLint, Pint y build Vite correctos; se mantiene
+el aviso de chunks grandes del build. No equivale a una auditoría integral certificada.

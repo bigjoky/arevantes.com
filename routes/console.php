@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AccountingFixedAsset;
 use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\MonitoringReading;
@@ -11,6 +12,7 @@ use App\Models\WebsiteContactReceipt;
 use App\Models\WebVitalSample;
 use App\Services\Accounting\AccountingHealthReport;
 use App\Services\Accounting\AccountingSynchronizer;
+use App\Services\Accounting\ExpenseCapitalization;
 use App\Services\Accounting\HistoricalCreditorAudit;
 use App\Services\Accounting\HistoricalCreditorCorrection;
 use App\Services\Accounting\RecurringEntryProcessor;
@@ -53,6 +55,24 @@ Artisan::command('accounting:creditor-correction {expense} {supplier} {account} 
 Artisan::command('accounting:supplier-masters {--apply}', function (SupplierMasterRecovery $recovery) {
     $this->line(json_encode($recovery->run((bool) $this->option('apply')), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 })->purpose('Preview or restore supplier masters from invoice issuers without changing documents or journals');
+
+Artisan::command('accounting:capitalize {expense} {supplier} {account} {--apply} {--admin=} {--revision=} {--name=} {--reason=}', function (ExpenseCapitalization $capitalization) {
+    $expense = (int) $this->argument('expense');
+    $supplier = (int) $this->argument('supplier');
+    $account = (string) $this->argument('account');
+    if (! $this->option('apply')) {
+        $this->line(json_encode($capitalization->preview($expense, $supplier, $account), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
+        return;
+    }
+    $asset = $capitalization->apply($expense, $supplier, $account, (string) $this->option('revision'), (string) $this->option('name'),
+        (string) $this->option('reason'), User::findOrFail((int) $this->option('admin')));
+    $this->info("Fixed asset {$asset->id} registered; depreciation policy pending.");
+})->purpose('Preview or explicitly capitalize one reviewed legacy expense without automatic depreciation');
+
+Artisan::command('accounting:fixed-assets', function () {
+    $this->line(json_encode(AccountingFixedAsset::orderBy('id')->get()->toArray(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+})->purpose('Read-only accounting fixed asset acquisition register');
 
 Artisan::command('accounting:recurring', function (RecurringEntryProcessor $processor) {
     $result = $processor->process();
