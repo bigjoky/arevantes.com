@@ -7,6 +7,7 @@ use App\Models\SalesDocument;
 use App\Models\WebVitalSample;
 use App\Services\Accounting\AccountingHealthReport;
 use App\Services\Accounting\AccountingSynchronizer;
+use App\Services\Accounting\HistoricalCreditorAudit;
 use App\Services\Accounting\RecurringEntryProcessor;
 use App\Services\Accounting\SupplierMasterRecovery;
 use App\Services\AfterSales\ServiceWorkGenerator;
@@ -24,6 +25,10 @@ Artisan::command('accounting:sync', function (AccountingSynchronizer $synchroniz
 Artisan::command('accounting:health', function (AccountingHealthReport $report) {
     $this->line(json_encode($report->make(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 })->purpose('Read-only accounting integrity diagnostics, not a compliance certificate');
+
+Artisan::command('accounting:creditor-audit', function (HistoricalCreditorAudit $report) {
+    $this->line(json_encode($report->make(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+})->purpose('Read-only historical expense identities and posted creditor balances; no automatic correction');
 
 Artisan::command('accounting:supplier-masters {--apply}', function (SupplierMasterRecovery $recovery) {
     $this->line(json_encode($recovery->run((bool) $this->option('apply')), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

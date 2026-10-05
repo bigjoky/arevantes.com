@@ -10,8 +10,13 @@ Asientos automáticos unificados con motor validado, contador de sincronización
 corregido y protección de cuentas con movimientos. Develop, no producción.
 No se reescriben históricos. Auditoría y secuencia en
 [revisión contable PGC](accounting-pgc-review-2026-10-05.md).
-ACC-PGC.02: conciliar saldos genéricos y terceros históricos, sin reclasificación
-silenciosa. ACC-PGC.03: naturaleza por línea de compra/venta y cuentas concretas
+ACC-PGC.02 en curso: informe de solo lectura `accounting:creditor-audit` para
+identificar gastos sin tercero/cuenta congelada, emisores incompatibles o ambiguos,
+divisas y movimientos/saldos contabilizados 400/410. Local: 17 gastos pendientes,
+15 con un proveedor coincidente y 2 sin coincidencia; saldo acreedor genérico 410
+de 2.334,91 €. No equivale a deuda exigible ni acredita el saldo de producción.
+Prioridad contable antes de nuevas funcionalidades fiscales: conciliar y corregir
+con trazabilidad, sin reclasificación silenciosa. ACC-PGC.03: naturaleza por línea de compra/venta y cuentas concretas
 en cobros. ACC-PGC.04: inmovilizado, existencias, personal, divisas y cierre completo.
 Estos requisitos alimentan el roadmap fiscal 303/390/347; no lo sustituyen ni
 permiten declarar cumplimiento PGC completo antes de cerrar las puertas pendientes.

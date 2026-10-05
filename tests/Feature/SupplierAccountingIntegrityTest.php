@@ -12,6 +12,7 @@ use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\ExpenseCreditorRegistry;
+use App\Services\Accounting\HistoricalCreditorAudit;
 use App\Services\Accounting\JournalPoster;
 use App\Services\Accounting\SupplierLedgerAccountManager;
 use App\Services\Accounting\SupplierMasterRecovery;
@@ -28,6 +29,37 @@ class SupplierAccountingIntegrityTest extends TestCase
         return ['expense_category_id' => ExpenseCategory::firstOrFail()->id, 'type' => 'invoice',
             'currency_code' => 'EUR', 'issuer_legal_name' => 'Supplier SA', 'issuer_tax_id' => 'A12345678',
             'document_number' => 'SUP-1', 'expense_date' => '2026-09-15', 'subtotal' => 100, 'tax_amount' => 21];
+    }
+
+    public function test_historical_audit_is_read_only_and_shows_generic_posted_creditor_balance(): void
+    {
+        $supplier = Supplier::create(['legal_name' => 'Supplier SA', 'tax_id' => 'A-12345678', 'country' => 'ES']);
+        $expense = Expense::create([...$this->data(), 'number' => 'EXP-AUDIT', 'amount' => 121, 'status' => 'pending']);
+        app(AccountingSynchronizer::class)->syncExpense($expense);
+        $before = $expense->fresh()->getAttributes();
+        $entries = JournalEntry::count();
+        $report = app(HistoricalCreditorAudit::class)->make();
+        $this->assertTrue($report['read_only']);
+        $this->assertFalse($report['compliance_certified']);
+        $this->assertSame(1, $report['expenses_requiring_review']);
+        $this->assertSame([$supplier->id], $report['expenses'][0]['matching_supplier_ids']);
+        $this->assertContains('missing_supplier', $report['expenses'][0]['issues']);
+        $generic = collect($report['posted_creditor_balances'])->firstWhere('account_code', '410');
+        $this->assertSame(12100, $generic['credit_balance_cents']);
+        $this->assertSame($before, $expense->fresh()->getAttributes());
+        $this->assertSame($entries, JournalEntry::count());
+        $this->assertSame(1, Supplier::count());
+    }
+
+    public function test_historical_audit_reports_wrong_supplier_identity_and_foreign_currency(): void
+    {
+        $supplier = Supplier::create(['legal_name' => 'Other', 'tax_id' => 'B99999999', 'country' => 'ES']);
+        Expense::create([...$this->data(), 'supplier_id' => $supplier->id, 'creditor_account_code' => $supplier->service_payable_account_code,
+            'currency_code' => 'USD', 'number' => 'EXP-MISMATCH', 'amount' => 121, 'status' => 'pending']);
+        $report = app(HistoricalCreditorAudit::class)->make();
+        $this->assertContains('supplier_identity_mismatch', $report['expenses'][0]['issues']);
+        $this->assertContains('currency_review', $report['expenses'][0]['issues']);
+        $this->assertSame([], $report['expenses'][0]['matching_supplier_ids']);
     }
 
     public function test_two_suppliers_with_same_nif_suffix_do_not_share_accounts(): void
