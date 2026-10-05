@@ -71,6 +71,30 @@ class HistoricalCreditorCorrectionTest extends TestCase
         $this->assertSame([], $plan['proposed_lines']);
     }
 
+    public function test_exactly_reversed_payment_is_preserved_and_only_active_payment_is_reclassified(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        $actor = User::factory()->create(['role' => 'admin']);
+        $cancelled = SupplierPayment::create(['expense_id' => $expense->id, 'amount' => 30, 'method' => 'cash', 'paid_at' => '2026-09-16']);
+        app(AccountingSynchronizer::class)->syncSupplierPayment($cancelled);
+        $expense->update(['paid_amount' => 30, 'status' => 'partial']);
+        app(ExpensePaymentCancellation::class)->cancel($expense, $cancelled, $actor, 'Mistaken payment cancelled');
+        $active = SupplierPayment::create(['expense_id' => $expense->id, 'amount' => 40, 'method' => 'cash', 'paid_at' => '2026-09-16']);
+        app(AccountingSynchronizer::class)->syncSupplierPayment($active);
+        $expense->update(['paid_amount' => 40, 'status' => 'partial']);
+        $cancelledEntries = JournalEntry::whereMorphedTo('source', $cancelled)->with('lines')->orderBy('id')->get()->toArray();
+        $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
+        $this->assertTrue($plan['eligible_for_reviewed_correction']);
+        $this->assertSame(4000, $plan['paid_cents']);
+        $this->assertCount(1, $plan['payment_corrections']);
+        $this->assertSame($active->id, $plan['payment_corrections'][0]['payment_id']);
+        $service->apply($expense->id, $supplier->id, $supplier->service_payable_account_code, $plan['revision'], 'Reversal and active payment reviewed', $actor);
+        $this->assertSame($cancelledEntries, JournalEntry::whereMorphedTo('source', $cancelled)->with('lines')->orderBy('id')->get()->toArray());
+        $this->assertFalse(JournalEntry::whereMorphedTo('source', $cancelled)->where('event', 'creditor_reclassification')->exists());
+        $lines = JournalEntry::with('lines.account')->get()->flatMap->lines;
+        $this->assertEquals(81, $lines->where('account.code', $supplier->service_payable_account_code)->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
+    }
+
     public function test_paid_invoice_reclassifies_both_debt_and_payments_without_changing_treasury(): void
     {
         [$expense, $supplier, $service] = $this->fixture();

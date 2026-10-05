@@ -262,3 +262,56 @@ Verificación de esta ampliación: 39 pruebas/236 aserciones en PostgreSQL aisla
 suite SQLite completa 755 pruebas, 750 superadas, 5 omitidas, 10.932 aserciones.
 Sin interfaz nueva: el asiento original sigue mostrando la cuenta histórica;
 su reclasificación y el saldo neto son la evidencia de la cuenta actual.
+
+### Resolución de excepciones y primera corrección de coste — 05/10
+
+Lectura visual de los adjuntos existentes: EXP-2026-00004 contiene un teléfono
+HONOR X5C de 79 €, no combustible. No se cambia a inmovilizado ni gasto menor
+sin conocer la política de la empresa; consulta al usuario pendiente. La cuenta
+523/217 y el tratamiento del gasto, si procede, necesitan un circuito específico,
+no debe forzarse 400 por ser una compra física. El PDF de EXP-2026-00005 describe
+«Reparto»: transporte de terceros, propuesta 624 contrastada con PGC grupo 6.
+El documento no muestra NIF del emisor: registrar esta incidencia fiscal y pedir
+factura completa; individualizar el acreedor no valida su deducibilidad ni el IVA.
+
+Ampliación del control de pagos anulados: admite únicamente pago original y
+reversión explícitamente vinculada, ambos contabilizados, misma fecha, cuentas
+e importes coherentes y posición neta cero. No genera asiento para ese pago
+anulado, solo para el activo sustituto. Historias incompletas o distintas siguen
+bloqueadas. La evidencia/fingerprint incluye ambos movimientos y sus periodos.
+
+El editor preserva ahora las filas e identificadores de impuestos cuando sus
+campos contables no cambian. Una modificación de categoría no debe eliminar y
+recrear líneas de IVA idénticas. Comparación normalizada sobre campos persistidos;
+las modificaciones reales de impuestos siguen su circuito existente.
+
+Aplicación local real: EXP-00005 a 410000000977, nuevo asiento 64;
+EXP-00016 a 410000000974, asientos 65/66 para deuda/pago activo. Se mantiene el
+pago anulado 12, su reversión 37 y el pago sustituto 13 sin cambios documentales.
+EXP-00005 pasa a categoría «Transporte y reparto», cuenta 624, mediante
+ExpenseCorrection y asientos compensatorios 67/68; no se renombra ni remapea la
+categoría general, para no afectar retroactivamente al resto de documentos.
+
+Guardas: solo base local `arevantes` en 127.0.0.1, transacción conjunta y comparación
+hash antes/después de datos financieros, filas/IDs de IVA, pagos, bancos,
+conciliaciones y asientos originales. Únicas modificaciones de documento admitidas:
+tercero/cuenta congelada, categoría del gasto 00005 y updated_at. Saldos fuera de
+400/410 y 624/629 sin cambios. 16 gastos individualizados, 1 pendiente (00004),
+67 asientos contabilizados sin descuadre ni ejercicio ausente. Producción intacta.
+
+Verificación: 31 pruebas y 204 aserciones superadas en SQLite y PostgreSQL aislado;
+incluye reversión exacta + pago activo y conservación de IDs fiscales al editar
+categoría. Sigue sin existir una certificación integral ni deducibilidad validada.
+
+Suite SQLite completa: 756 pruebas, 751 superadas, 5 omitidas, 10.940 aserciones.
+Base PostgreSQL de pruebas eliminada; formato y diff correctos.
+
+Confirmación posterior del usuario: EXP-2026-00004 se registra como inmovilizado.
+Se conserva la instrucción en AuditLog `fixed_asset_classification_requested`.
+No hay módulo contable de inmovilizados en el estado actual (InstallationAsset
+no equivale a un registro de activos propios con valor contable/amortización).
+Siguiente ACC-PGC.04a: registro de adquisición, cuenta 217 propuesta para equipo
+informático/móvil, proveedor de inmovilizado 523 individual y reclasificación
+trazable de coste/deuda/pago. El activo no está todavía dado de alta ni capitalizado;
+no se asigna vida útil, método ni amortización automáticamente. También debe
+revisarse su tipo documental: el adjunto es factura, el registro actual es recibo.

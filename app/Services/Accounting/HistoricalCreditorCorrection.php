@@ -49,9 +49,6 @@ class HistoricalCreditorCorrection
         if ($expense->creditor_account_code || ($expense->supplier_id && $expense->supplier_id !== $supplier->id)) {
             $blockers[] = 'already_assigned_or_different_supplier';
         }
-        if ($payments->contains(fn ($payment) => $payment->voided_at !== null)) {
-            $blockers[] = 'payment_history_requires_separate_review';
-        }
         $paidCents = $payments->whereNull('voided_at')->sum(fn ($payment) => $this->cents($payment->amount));
         if ($paidCents !== $this->cents($expense->paid_amount) || $paidCents > $this->cents($expense->amount)
             || ($expense->status === 'paid' && $paidCents !== $this->cents($expense->amount))) {
@@ -130,7 +127,24 @@ class HistoricalCreditorCorrection
             $net = array_filter($net);
             ksort($net);
             ksort($expectedPayment);
-            if ($paymentAmount <= 0 || $payment->purchase_document_id || $journals->count() !== 1
+            $original = $journals->firstWhere('event', 'payment');
+            if ($payment->voided_at !== null) {
+                $reversal = $journals->firstWhere('id', $payment->reversal_entry_id);
+                $originalNet = [];
+                foreach ($original?->lines ?? [] as $line) {
+                    $code = $line->account?->code ?? 'missing';
+                    $originalNet[$code] = ($originalNet[$code] ?? 0) + $this->cents($line->debit) - $this->cents($line->credit);
+                }
+                $originalNet = array_filter($originalNet);
+                ksort($originalNet);
+                if ($paymentAmount <= 0 || $payment->purchase_document_id || $journals->count() !== 2 || $net !== []
+                    || ! $original || $original->status !== 'posted' || $originalNet !== $expectedPayment
+                    || $original->entry_date->toDateString() !== $day->toDateString()
+                    || ! $reversal || $reversal->status !== 'posted' || $reversal->event !== 'payment_voided'
+                    || $reversal->reverses_entry_id !== $original->id || $reversal->entry_date->toDateString() !== $day->toDateString()) {
+                    $blockers[] = 'payment_history_requires_separate_review';
+                }
+            } elseif ($paymentAmount <= 0 || $payment->purchase_document_id || $journals->count() !== 1
                 || $journals->first()?->event !== 'payment' || $journals->first()?->status !== 'posted'
                 || $journals->first()?->entry_date->toDateString() !== $day->toDateString() || $net !== $expectedPayment) {
                 $blockers[] = 'payment_ledger_mismatch';
@@ -142,6 +156,10 @@ class HistoricalCreditorCorrection
                 $blockers[] = 'protected_payment_tax_return';
             }
             $paymentEvidence[] = [$journals->toArray(), $paymentYears->toArray(), $paymentPeriod?->toArray(), $paymentReturns->toArray()];
+            // Cancelled payment + exact reversal is already zero; never repost it.
+            if ($payment->voided_at !== null) {
+                continue;
+            }
             $paymentPlans[] = ['payment_id' => $payment->id, 'entry_date' => $day->toDateString(), 'amount_cents' => $paymentAmount,
                 'original_entry_ids' => $journals->pluck('id')->all(), 'proposed_lines' => [
                     ['account_code' => $accountCode, 'debit' => $paymentAmount / 100, 'credit' => 0],

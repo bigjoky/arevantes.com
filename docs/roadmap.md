@@ -27,8 +27,17 @@ individualizados con sus pagos, 23 asientos de reclasificación, 7 proveedores.
 Incluye recibos/facturas simplificadas con emisor fiscal identificado, sin cambiar
 su tipo ni su IVA. Hash de importes, impuestos, pagos, bancos, conciliaciones y
 asientos originales conservado; saldo de cuentas no acreedoras sin variación.
-Pendientes EXP-2026-00004/00005 (naturaleza sin verificar) y EXP-2026-00016
-(pago anulado). La clasificación de costes 629 sigue pendiente de revisión:
+Revisión posterior de adjuntos: EXP-00005 es reparto, individualizado y trasladado
+de coste 629 a 624 mediante corrección auditada; EXP-00016 individualizado tras
+validar reversión exacta y pago sustituto. Total local: 16/17 gastos con acreedor
+individual, 67 asientos contabilizados equilibrados. Solo EXP-2026-00004 pendiente:
+es un teléfono, no combustible; usuario confirma inmovilizado. Prioridad siguiente:
+ACC-PGC.04a, registro contable de activos, cuenta 217 propuesta y proveedor 523
+individual, adquisición trazable desde el gasto, sin depreciación automática hasta
+definir vida útil/método. No existe aún ese circuito; el gasto 00004 no se fuerza
+a 400/410 ni se da por capitalizado. Confirmación registrada en auditoría local.
+La factura adjunta de 00005 carece de NIF visible del emisor: solicitar documento
+completo, sin dar por validada su deducción fiscal. La clasificación restante de costes 629 sigue pendiente de revisión:
 individualizar 400/410 no corrige esa clasificación. Falta UI y resolución
 supervisada de excepciones. No desplegado en producción.
 Prioridad contable antes de nuevas funcionalidades fiscales: conciliar y corregir

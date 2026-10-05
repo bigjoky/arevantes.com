@@ -4,11 +4,13 @@ namespace App\Services\Accounting;
 
 use App\Models\AuditLog;
 use App\Models\Expense;
+use App\Models\ExpenseTaxLine;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
 use App\Models\TaxReturn;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -88,8 +90,14 @@ class ExpenseCorrection
             }
             $expense->update([...$data, 'amount' => $amount, 'paid_amount' => $paid,
                 'status' => $paid > 0 ? ($paid >= $amount ? 'paid' : 'partial') : (filled($data['due_date'] ?? null) && CarbonImmutable::parse($data['due_date'])->isPast() ? 'overdue' : 'pending')]);
-            $expense->taxLines()->delete();
-            $expense->taxLines()->createMany($taxLines);
+            $taxFields = (new ExpenseTaxLine)->getFillable();
+            $normalizeTaxLine = fn (array $line) => array_replace(array_fill_keys($taxFields, null), Arr::only($line, $taxFields));
+            $currentTaxLines = $expense->taxLines()->get()->map(fn ($line) => $normalizeTaxLine($line->getAttributes()))->all();
+            $updatedTaxLines = array_map($normalizeTaxLine, $taxLines);
+            if ($currentTaxLines != $updatedTaxLines) {
+                $expense->taxLines()->delete();
+                $expense->taxLines()->createMany($taxLines);
+            }
             $expense->refresh();
             $newLines = $this->accounting->expenseLines($expense);
             $entries = [];
