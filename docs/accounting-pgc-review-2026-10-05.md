@@ -112,3 +112,25 @@ confirma que gastos, compras, asientos, líneas y pagos no cambiaron. Diagnósti
 898 cuentas PGC, ningún padre ausente, 39 asientos, ninguno descuadrado ni sin
 ejercicio. Los 17 gastos históricos siguen sin vínculo y sin cuenta congelada:
 **esto está pendiente**, no se oculta ni se cuenta como saneamiento terminado.
+
+## ACC-PGC.02 — evidencia histórica de terceros (en curso)
+
+`php artisan accounting:creditor-audit` es un diagnóstico exclusivamente de lectura.
+Enumera gastos sin proveedor/cuenta congelada, identidad fiscal incompatible con
+el proveedor, varias coincidencias por país/NIF y divisas pendientes de revisión.
+No propone una cuenta definitiva ni enlaza documentos. La coincidencia de NIF es
+evidencia para revisar, no autorización para reclasificar un asiento.
+
+Agrega movimientos contabilizados de las cuentas 400/410, incluyendo reversiones;
+el saldo acreedor se expresa en céntimos. No equivale a facturas pendientes: puede
+incluir apertura, ajustes y asientos manuales. El informe no certifica cumplimiento
+ni cubre todavía compras, anticipos, inmovilizado o conciliación por documento.
+Consultas agrupadas y carga de proveedores por lotes siguiendo la guía PostgreSQL.
+
+Resultado local: 17 gastos requieren revisión; 15 tienen una única coincidencia
+fiscal y 2 ninguna. La cuenta genérica 410 tiene 191,31 € de débitos, 2.526,22 €
+de créditos y saldo acreedor 2.334,91 €. No se modificaron registros financieros.
+Producción no inspeccionada ni desplegada en este incremento.
+Verificación del bloque de integridad de proveedores: 11 pruebas y 54 aserciones
+superadas tanto en SQLite como en PostgreSQL aislado, incluidos los dos nuevos
+casos de auditoría. Base de pruebas eliminada; formato y diff correctos.
