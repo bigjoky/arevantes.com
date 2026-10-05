@@ -18,10 +18,13 @@ de 2.334,91 €. No equivale a deuda exigible ni acredita el saldo de producció
 Corrección histórica individual disponible por consola: vista previa por gasto,
 proveedor y cuenta elegida; aplicación explícita exige administrador, motivo y
 huella vigente. Conserva asientos originales y genera reclasificación 400/410,
-sin modificar base/IVA/importes. Bloquea pagos (incluidos anulados), identidad
-ambigua, periodos protegidos y discrepancias contables. Local: 5 casos técnicamente
-elegibles, pendientes de revisar naturaleza/cuenta; ninguno aplicado. Falta UI y
-circuito de corrección de los casos con pagos. No desplegado en producción.
+sin modificar base/IVA/importes. Ampliado a pagos activos contabilizados y
+coherentes: reclasifica deuda y cada pago en sus fechas, conservando tesorería,
+conciliaciones y documentos. Anulación posterior revierte el acreedor individual.
+Bloquea pagos ya anulados, anticipos, identidad ambigua, periodos protegidos y
+discrepancias contables. Local: 12 casos técnicamente elegibles, pendientes de
+revisar naturaleza/cuenta; ninguno aplicado. Falta UI y resolución supervisada
+de excepciones. No desplegado en producción.
 Prioridad contable antes de nuevas funcionalidades fiscales: conciliar y corregir
 con trazabilidad, sin reclasificación silenciosa. ACC-PGC.03: naturaleza por línea de compra/venta y cuentas concretas
 en cobros. ACC-PGC.04: inmovilizado, existencias, personal, divisas y cierre completo.

@@ -1,4 +1,5 @@
 {
+    "The reclassified payment accounting does not match its document. Review it before cancelling.": "La contabilidad del pago reclasificado no coincide con su documento. Revísala antes de anularlo.",
     "Explain the creditor correction with at least 10 characters.": "Explica la corrección del acreedor con al menos 10 caracteres.",
     "The creditor correction is blocked or its evidence has changed. Generate a new preview.": "La corrección del acreedor está bloqueada o su evidencia ha cambiado. Genera una nueva vista previa.",
     "The nature and hierarchy of an account with journal movements cannot be changed.": "No se puede cambiar la naturaleza ni la jerarquía de una cuenta con movimientos contables.",

@@ -181,3 +181,42 @@ detectó dos campos obligatorios ausentes en el fixture de declaración fiscal
 Suite SQLite completa tras la corrección del fixture: 747 pruebas, 742 superadas
 y 5 omitidas, 10.900 aserciones. Formato, sintaxis, catálogos ES/EN y diff correctos.
 No hay cambios de UI, ni se afirma haber validado todos los circuitos contables.
+
+### Ampliación: gastos con pagos activos — ACC-PGC.02
+
+Se amplía el mismo comando a pagos activos completos/parciales. La vista previa
+comprueba que el total pagado del gasto coincide con sus pagos, que ninguno excede
+la deuda y que cada pago conserva un único asiento original contabilizado y
+coherente (fecha, cuenta acreedora, importe y cuenta de financiación específica).
+Pago anterior a factura, histórico de anulaciones y discrepancias requieren un
+circuito específico: siguen bloqueados. Ejercicios, meses y declaraciones
+protegidas se revisan también para **cada fecha de pago**, no solo la factura.
+La huella incluye asientos de pagos y protección de todos los periodos afectados.
+
+Aplicación atómica: asiento de deuda (cargo genérico/abono individual) y asiento
+de cada pago (cargo individual/abono genérico), en sus fechas originales. No se
+modifican pagos, banco/caja/tarjeta/empleado, importes, fechas, conciliaciones ni
+líneas fiscales. Exige también `manage-purchase-payments` cuando hay pagos.
+Auditoría conserva los identificadores de todos los asientos. Los bloqueos siguen
+el orden gasto/pagos, declaraciones, ejercicios, proveedor y cuentas. Consultas
+de asientos/periodos agrupadas para evitar una consulta por cada pago.
+
+Anulación posterior: si existe reclasificación del pago, valida su posición neta
+original + ajuste y revierte contra la cuenta individual conservada en el gasto.
+Así no reaparece una deuda genérica después de cancelar. Conserva los controles
+de conciliación bancaria, fechas y protección fiscal del circuito de anulación.
+No se permiten anulaciones si la posición reclasificada no coincide con el pago.
+
+Vista previa local actualizada, cuenta de servicios usada solo como escenario:
+12 casos técnicamente elegibles, 2 sin identidad coincidente, 3 fuera de factura
+EUR, 1 con pago anulado y 1 con diferencia en los asientos de pago. Los motivos
+se solapan. Nada aplicado a documentos reales ni desplegado en producción.
+
+PostgreSQL aislado: 39 pruebas, 246 aserciones superadas (integridad de terceros,
+corrección histórica, edición y anulación de pagos). Nuevos casos: pago completo,
+parcial, cuentas de financiación específicas, varios pagos, anulación posterior,
+periodo de pago cerrado, pagos sin asiento/totales discordantes, evidencia
+desactualizada y rollback de todos los asientos si falla la auditoría.
+Suite SQLite completa: 753 pruebas, 748 superadas y 5 omitidas, 10.928 aserciones.
+Base PostgreSQL temporal eliminada; formato, catálogos ES/EN y diff correctos.
+Sin cambios de UI ni certificación de todos los circuitos PGC.
