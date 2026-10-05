@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 /** Explicit, reviewed reclassification only; no historical journal is rewritten. */
 class HistoricalCreditorCorrection
 {
-    public function preview(int $expenseId, int $supplierId, string $accountCode): array
+    public function preview(int $expenseId, int $supplierId, string $accountCode, bool $capitalizing = false): array
     {
         $expense = Expense::with(['category', 'supplier', 'taxLines'])->findOrFail($expenseId);
         $supplier = Supplier::findOrFail($supplierId);
@@ -61,10 +61,13 @@ class HistoricalCreditorCorrection
             $blockers[] = 'protected_tax_return';
         }
         $root = $accountCode === $supplier->payable_account_code ? '400' : ($accountCode === $supplier->service_payable_account_code ? '410' : null);
-        if (! $root || in_array($accountCode, ['400', '410'], true) || ! str_starts_with($accountCode, $root) || ! $account?->is_active || ! $account?->is_postable || $account?->type !== 'liability') {
+        if ($capitalizing && $accountCode === $supplier->fixed_asset_payable_account_code) {
+            $root = '523';
+        }
+        if (! $root || in_array($accountCode, ['400', '410', '523'], true) || ! str_starts_with($accountCode, $root) || ! $account?->is_active || ! $account?->is_postable || $account?->type !== 'liability') {
             $blockers[] = 'invalid_supplier_account';
         }
-        if (Supplier::where('id', '!=', $supplierId)->where(fn ($query) => $query->where('payable_account_code', $accountCode)->orWhere('service_payable_account_code', $accountCode))->exists()) {
+        if (Supplier::where('id', '!=', $supplierId)->where(fn ($query) => $query->where('payable_account_code', $accountCode)->orWhere('service_payable_account_code', $accountCode)->orWhere('fixed_asset_payable_account_code', $accountCode))->exists()) {
             $blockers[] = 'supplier_account_shared_with_other_identity';
         }
         $oldCode = $expense->supplier?->payable_account_code ?: '410';
@@ -167,7 +170,7 @@ class HistoricalCreditorCorrection
                 ]];
         }
         $revision = hash('sha256', json_encode([$expense->toArray(), $supplier->toArray(), $account?->toArray(), $oldAccount?->toArray(),
-            $entries->toArray(), $payments->toArray(), $years->toArray(), $period?->toArray(), $returns->toArray(), $paymentEvidence], JSON_THROW_ON_ERROR));
+            $entries->toArray(), $payments->toArray(), $years->toArray(), $period?->toArray(), $returns->toArray(), $paymentEvidence, $capitalizing], JSON_THROW_ON_ERROR));
 
         return ['read_only' => true, 'expense_id' => $expenseId, 'number' => $expense->number,
             'supplier_id' => $supplierId, 'from_account' => $oldCode, 'to_account' => $accountCode,
@@ -182,14 +185,14 @@ class HistoricalCreditorCorrection
             ] : []];
     }
 
-    public function apply(int $expenseId, int $supplierId, string $accountCode, string $revision, string $reason, User $actor): JournalEntry
+    public function apply(int $expenseId, int $supplierId, string $accountCode, string $revision, string $reason, User $actor, bool $capitalizing = false): JournalEntry
     {
         abort_unless($actor->hasRole('admin') && $actor->can('manage-catalog'), 403);
         if (mb_strlen(trim($reason)) < 10) {
             throw ValidationException::withMessages(['correction_reason' => __('Explain the creditor correction with at least 10 characters.')]);
         }
 
-        return DB::transaction(function () use ($expenseId, $supplierId, $accountCode, $revision, $reason, $actor) {
+        return DB::transaction(function () use ($expenseId, $supplierId, $accountCode, $revision, $reason, $actor, $capitalizing) {
             $expense = Expense::lockForUpdate()->findOrFail($expenseId);
             $payments = SupplierPayment::withoutGlobalScopes()->where('expense_id', $expenseId)->orderBy('id')->lockForUpdate()->get();
             $dates = $payments->toBase()->map(fn ($payment) => $payment->paid_at->toDateString())->push($expense->expense_date->toDateString())->unique()->sort()->values();
@@ -206,7 +209,7 @@ class HistoricalCreditorCorrection
             })->orderBy('id')->lockForUpdate()->get();
             Supplier::whereKey($supplierId)->lockForUpdate()->firstOrFail();
             LedgerAccount::whereIn('code', [$accountCode, $expense->supplier?->payable_account_code ?: '410'])->orderBy('id')->lockForUpdate()->get();
-            $plan = $this->preview($expenseId, $supplierId, $accountCode);
+            $plan = $this->preview($expenseId, $supplierId, $accountCode, $capitalizing);
             if (! hash_equals($plan['revision'], $revision) || ! $plan['eligible_for_reviewed_correction']) {
                 throw ValidationException::withMessages(['correction_reason' => __('The creditor correction is blocked or its evidence has changed. Generate a new preview.')]);
             }

@@ -223,6 +223,11 @@ class AccountingController extends Controller
                     (float) ($balances[$supplier->service_payable_account_code] ?? 0),
                     $supplierExpenses->where('creditor_account_code', $supplier->service_payable_account_code), 'supplier-services');
             }
+            $assetExpenses = $supplierExpenses->where('creditor_account_code', $supplier->fixed_asset_payable_account_code);
+            if ($supplier->fixed_asset_payable_account_code && ($assetExpenses->isNotEmpty() || (float) ($balances[$supplier->fixed_asset_payable_account_code] ?? 0) != 0)) {
+                $rows[] = $this->partyRow($supplier->id, $supplier->trade_name ?: $supplier->legal_name, $supplier->fixed_asset_payable_account_code,
+                    (float) ($balances[$supplier->fixed_asset_payable_account_code] ?? 0), $assetExpenses, 'supplier-assets');
+            }
 
             return $rows;
         })->filter(fn ($row) => $row['outstanding'] != 0 || $row['ledgerBalance'] != 0)->values();

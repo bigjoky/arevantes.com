@@ -1,6 +1,21 @@
 # Roadmap unificado de Arevantes
 
-## Estado vigente y orden de ejecución — 05/10/2026
+## Estado vigente y orden de ejecución — 06/10/2026
+
+**Actualización ACC-PGC.04a (06/10):** primer circuito de adquisición de
+inmovilizado implementado y aplicado en localhost/develop a EXP-2026-00004.
+Registro propio, coste 65,29 € en 217 y proveedor individual 523000000577;
+IVA 13,71 € y pago 79 € conservados. Adquisición 07/01/2026, amortización
+pendiente de política, sin vida útil ni método inferidos. Los 17 gastos locales
+tienen ahora tercero/cuenta individual; no significa que todas sus categorías
+de coste o su deducibilidad estén validadas. Estado de producción no modificado.
+Consolas `accounting:capitalize` (vista previa/aplicación supervisada) y
+`accounting:fixed-assets` (consulta). Alcance inicial: gastos completos históricos
+con acreedor genérico, EUR y evidencia coherente; no documentos mixtos ni activos
+ya individualizados. Próximos pasos: UI de adquisiciones y correcciones de activos,
+política de amortización, revisión documental y costes restantes, después cierre,
+existencias/divisas y continuidad fiscal 303/390/347. Se mantiene el roadmap previo.
+El estado del 05/10 que sigue es histórico y queda actualizado por esta nota.
 
 **Prioridad ACC-PGC.01 (05/10):** revisión solicitada frente al PGC del BOE.
 Primera corrección estructural: emisores de facturas EUR conectados a maestros

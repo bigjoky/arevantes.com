@@ -52,6 +52,9 @@ class ExpenseCreditorRegistry
         }
         app(SupplierLedgerAccountManager::class)->sync($supplier);
         $expenseCode = ExpenseCategory::findOrFail($data['expense_category_id'])->expense_account_code ?: '629';
+        if (str_starts_with($expenseCode, '2')) {
+            throw ValidationException::withMessages(['expense_category_id' => __('Capitalized expenses require the fixed asset correction workflow.')]);
+        }
         // Services outside the productive supply chain use 410. Other mappings need review.
         $code = str_starts_with($expenseCode, '60') ? $supplier->payable_account_code : $supplier->service_payable_account_code;
 

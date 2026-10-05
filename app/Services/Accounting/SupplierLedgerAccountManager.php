@@ -19,6 +19,9 @@ class SupplierLedgerAccountManager
             if (Schema::hasColumn('suppliers', 'service_payable_account_code')) {
                 $fields['service_payable_account_code'] = '4100';
             }
+            if (Schema::hasColumn('suppliers', 'fixed_asset_payable_account_code')) {
+                $fields['fixed_asset_payable_account_code'] = '523';
+            }
             $changes = [];
             foreach ($fields as $field => $parent) {
                 $code = $locked->$field;
@@ -35,7 +38,7 @@ class SupplierLedgerAccountManager
                 $digits = preg_replace('/\D/', '', (string) $locked->tax_id) ?: (string) $locked->id;
                 $suffix = str_pad(substr($digits, -3), 3, '0', STR_PAD_LEFT);
                 for ($sequence = 0; $sequence < 100000; $sequence++) {
-                    $code = $parent.str_pad((string) $sequence, 5, '0', STR_PAD_LEFT).$suffix;
+                    $code = $parent.str_pad((string) $sequence, max(5, 9 - strlen($parent)), '0', STR_PAD_LEFT).$suffix;
                     if (! LedgerAccount::where('code', $code)->exists()) {
                         break;
                     }

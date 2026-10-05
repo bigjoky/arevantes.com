@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccountingFixedAsset;
 use App\Models\Expense;
 use App\Models\LedgerAccount;
 use App\Models\Person;
@@ -51,7 +52,8 @@ class ChartOfAccountsController extends Controller
     public function destroy(LedgerAccount $account): RedirectResponse
     {
         if (! in_array($account->source, ['custom', 'customized'], true) || $account->lines()->exists() || LedgerAccount::where('parent_code', $account->code)->exists()
-            || Supplier::where('payable_account_code', $account->code)->orWhere('service_payable_account_code', $account->code)->exists()
+            || Supplier::where('payable_account_code', $account->code)->orWhere('service_payable_account_code', $account->code)->orWhere('fixed_asset_payable_account_code', $account->code)->exists()
+            || AccountingFixedAsset::where('ledger_account_id', $account->id)->exists()
             || Person::where('receivable_account_code', $account->code)->exists()
             || Expense::where('creditor_account_code', $account->code)->exists()) {
             throw ValidationException::withMessages(['account' => __('Only unused custom accounts without child accounts can be deleted.')]);

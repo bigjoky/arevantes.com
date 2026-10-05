@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccountingFixedAsset;
 use App\Models\DocumentSeries;
 use App\Models\LedgerAccount;
 use App\Models\Product;
@@ -85,6 +86,9 @@ class CatalogController extends Controller
 
     public function destroySupplier(Supplier $supplier): RedirectResponse
     {
+        if (AccountingFixedAsset::where('supplier_id', $supplier->id)->exists()) {
+            throw ValidationException::withMessages(['supplier' => __('Suppliers linked to fixed assets cannot be deleted. Deactivate them instead.')]);
+        }
         $supplier->delete();
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Supplier deleted.')]);

@@ -2,6 +2,7 @@
 
 namespace App\Services\Accounting;
 
+use App\Models\AccountingFixedAsset;
 use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\ExpenseTaxLine;
@@ -34,6 +35,9 @@ class ExpenseCorrection
         abort_unless($request->user()->hasRole('admin') && $request->user()->can('manage-catalog'), 403);
         DB::transaction(function () use ($expense, $data, $taxLines, $request) {
             $expense = Expense::lockForUpdate()->findOrFail($expense->id);
+            if (AccountingFixedAsset::where('expense_id', $expense->id)->exists()) {
+                $this->fail('Capitalized expenses require the fixed asset correction workflow.');
+            }
             $paid = round((float) $expense->payments()->sum('amount'), 2);
             if ($expense->status === 'paid' || ($paid > 0 && $paid >= (float) $expense->amount)) {
                 $this->fail('Paid expenses cannot be edited.');
