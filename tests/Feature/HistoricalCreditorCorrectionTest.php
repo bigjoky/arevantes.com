@@ -217,6 +217,24 @@ class HistoricalCreditorCorrectionTest extends TestCase
         $this->assertContains('document_ledger_mismatch', $plan['blockers']);
     }
 
+    public function test_identified_receipt_can_be_individualized_without_becoming_an_invoice(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        $expense->update(['type' => 'receipt']);
+        $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
+        $this->assertTrue($plan['eligible_for_reviewed_correction']);
+        $service->apply($expense->id, $supplier->id, $supplier->service_payable_account_code, $plan['revision'], 'Identified receipt creditor reviewed', User::factory()->create(['role' => 'admin']));
+        $this->assertSame('receipt', $expense->fresh()->type);
+        $this->assertEquals(21, $expense->fresh()->tax_amount);
+    }
+
+    public function test_receipt_without_fiscal_identity_still_requires_manual_review(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        $expense->update(['type' => 'receipt', 'issuer_tax_id' => null]);
+        $this->assertContains('supplier_identity_mismatch', $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code)['blockers']);
+    }
+
     public function test_prepared_return_and_ambiguous_supplier_identity_block_the_plan(): void
     {
         [$expense, $supplier, $service] = $this->fixture();

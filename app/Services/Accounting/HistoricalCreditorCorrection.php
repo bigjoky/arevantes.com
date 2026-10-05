@@ -31,8 +31,8 @@ class HistoricalCreditorCorrection
         $period = AccountingPeriod::where('year', $date->year)->where('month', $date->month)->first();
         $returns = TaxReturn::whereIn('status', ['prepared', 'filed'])->whereDate('period_from', '<=', $date)->whereDate('period_to', '>=', $date)->orderBy('id')->get();
         $blockers = [];
-        if ($expense->type !== 'invoice' || $expense->currency_code !== 'EUR') {
-            $blockers[] = 'invoice_eur_required';
+        if (! in_array($expense->type, ['invoice', 'simplified_invoice', 'receipt'], true) || $expense->currency_code !== 'EUR') {
+            $blockers[] = 'identified_document_eur_required';
         }
         if (! filled($expense->issuer_tax_id) || ! filled($expense->issuer_legal_name)
             || FiscalEntity::taxKey($expense->issuer_tax_id ?? '') !== FiscalEntity::taxKey($supplier->tax_id ?? '')

@@ -220,3 +220,45 @@ desactualizada y rollback de todos los asientos si falla la auditoría.
 Suite SQLite completa: 753 pruebas, 748 superadas y 5 omitidas, 10.928 aserciones.
 Base PostgreSQL temporal eliminada; formato, catálogos ES/EN y diff correctos.
 Sin cambios de UI ni certificación de todos los circuitos PGC.
+
+### Aplicación supervisada en localhost/develop — 05/10
+
+Se ejecutó realmente la corrección, no solo su vista previa. Destino validado:
+entorno `local`, PostgreSQL `127.0.0.1`, base `arevantes`, rama `develop`.
+No se ejecutó en producción. Los apartados anteriores que indican «nada aplicado»
+describen el estado anterior a esta intervención, no el estado vigente.
+
+La asignación de tercero también admite facturas simplificadas y recibos con
+razón social/NIF/país coincidentes y completos. No los convierte en facturas ni
+valida su deducibilidad: tipo documental, cálculo fiscal y clasificación se
+conservan. La creación de nuevos gastos con esos datos permite recuperar/reusar
+el proveedor; recibos sin identificación completa no generan un tercero supuesto.
+
+Selección revisada: EXP-00001/00002 (lavado y reunión/restauración) y
+EXP-00012/00013/00014/00015/00017 (telecomunicaciones) a sus cuentas individuales
+410; EXP-00003/00006/00007/00008/00009/00010/00011 (combustible según categoría y
+emisor) a sus cuentas 400. Todos los números corresponden a EXP-2026.
+Se creó el maestro identificado de CENTROS COMERCIALES CARREFOUR, S.A., sin
+modificar el emisor documental ni mezclarlo con SUPERMERCADOS CHAMPION.
+
+Aplicación en una transacción local con auditoría por documento y motivo explícito.
+14 gastos enlazados/con cuenta congelada; 23 asientos adicionales (14 de deuda y
+9 de pago). 7 proveedores, todos con ambas cuentas. 62 asientos contabilizados,
+ninguno descuadrado ni sin ejercicio. Se compararon hashes antes/después:
+campos del gasto salvo vínculo/cuenta/updated_at; líneas de impuestos; pagos
+incluidos anulados; transacciones bancarias y conciliaciones; asientos originales
+con sus líneas. Todos preservados. Saldos netos de cuentas ajenas a 400/410 sin
+variación. La clasificación del coste en 629 no se tocó: sigue siendo prioridad
+separada, no se presenta la individualización como cumplimiento PGC completo.
+
+Tres excepciones sin forzar: EXP-2026-00004 y EXP-2026-00005 requieren verificar
+la naturaleza del suministro/servicio; EXP-2026-00016 tiene histórico de pago
+anulado y requiere revisión de reversión. Mantienen su cuenta genérica.
+Saldo acreedor genérico 410 restante: 2.006,85 €, correspondiente al gasto 00005.
+Saldo acreedor PETROPRIX individual 400000000892: 328,06 €. Las demás cuentas
+individualizadas afectadas quedan con saldo cero por sus pagos conservados.
+
+Verificación de esta ampliación: 39 pruebas/236 aserciones en PostgreSQL aislado;
+suite SQLite completa 755 pruebas, 750 superadas, 5 omitidas, 10.932 aserciones.
+Sin interfaz nueva: el asiento original sigue mostrando la cuenta histórica;
+su reclasificación y el saldo neto son la evidencia de la cuenta actual.
