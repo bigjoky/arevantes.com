@@ -353,3 +353,21 @@ la base PostgreSQL aislada se eliminó tras las pruebas, sin tocar `arevantes`.
 Migración PostgreSQL vacía con rollback y reaplicación
 correctos. TypeScript, traducciones, ESLint, Pint y build Vite correctos; se mantiene
 el aviso de chunks grandes del build. No equivale a una auditoría integral certificada.
+
+### Consulta web posterior — 06/10
+
+Nueva ruta GET `/accounting/fixed-assets`, permiso `view-finance`, navegación de
+Contabilidad y ficha de consulta en tarjetas con búsqueda por activo/proveedor/
+gasto y paginación por cursor ID. Relaciones cargadas conjuntamente para evitar
+consultas por tarjeta. Expone coste de adquisición, no valor neto ficticio: todavía
+no hay amortización ni bajas contabilizadas. Incluye referencia al asiento, vínculo
+al gasto y autor; no hay acciones de escritura. Sin cambios en los datos locales.
+
+Pruebas dirigidas de capitalización y navegación: 17/17 y 172 aserciones. Build,
+TypeScript, catálogo ES/EN y ESLint correctos. Revisión visual no realizada: el
+Chrome requerido por Playwright no está instalado; no se alteraron credenciales.
+No desplegado en producción. Se mantienen pendientes UI de adquisición y
+corrección, política y calendario de amortización, revisión del tipo documental.
+Suite SQLite completa posterior: 764 pruebas, 759 superadas, 5 omitidas,
+11.000 aserciones. No se ha ejecutado una nueva suite PostgreSQL en este incremento
+de consulta; la selección PostgreSQL anterior corresponde al circuito de adquisición.

@@ -71,6 +71,7 @@ class WorkspaceNavigation
             $this->section('ACC', 'Accounting', 'scale', [
                 $this->when($user, 'view-finance', fn () => $this->item('Journal & reports', route('accounting.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Chart of accounts', route('accounting.accounts.index', absolute: false))),
+                $this->when($user, 'view-finance', fn () => $this->item('Fixed assets', route('accounting.fixed-assets.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Entry templates', route('accounting.templates.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('VAT', route('tax.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Issued invoice register', route('tax.issued', absolute: false))),

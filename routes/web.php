@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\AccountingFixedAssetController;
 use App\Http\Controllers\AccountingTemplateController;
 use App\Http\Controllers\ActionCenterController;
 use App\Http\Controllers\AdminController;
@@ -350,6 +351,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('finance/payment-batches/{paymentBatch}/sepa', [FinanceController::class, 'downloadPaymentBatch'])->middleware('can:approve-payments')->name('finance.payment-batches.sepa');
     Route::post('finance/payment-batches/{paymentBatch}/execute', [FinanceController::class, 'executePaymentBatch'])->middleware('can:approve-payments')->name('finance.payment-batches.execute');
     Route::get('accounting', [AccountingController::class, 'index'])->middleware('can:view-finance')->name('accounting.index');
+    Route::get('accounting/fixed-assets', [AccountingFixedAssetController::class, 'index'])->middleware('can:view-finance')->name('accounting.fixed-assets.index');
     Route::post('accounting/sync', [AccountingController::class, 'sync'])->middleware('can:manage-accounting')->name('accounting.sync');
     Route::post('accounting/entries', [AccountingController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.entries.store');
     Route::post('accounting/entries/{entry}/reverse', [AccountingController::class, 'reverse'])->middleware('can:manage-accounting')->name('accounting.entries.reverse');

@@ -17,6 +17,17 @@ política de amortización, revisión documental y costes restantes, después ci
 existencias/divisas y continuidad fiscal 303/390/347. Se mantiene el roadmap previo.
 El estado del 05/10 que sigue es histórico y queda actualizado por esta nota.
 
+**ACC-PGC.04a — consulta web (06/10):** disponible localmente en Contabilidad →
+Inmovilizado (`/accounting/fixed-assets`). Registro de solo lectura con búsqueda,
+paginación por cursor, gasto de origen, proveedor, cuentas, fecha/coste, asiento
+y autor. Acceso y visibilidad sujetos a `view-finance`; no habilita alta manual,
+corrección ni amortización sin backend seguro. Componentes existentes, sin
+anticipar un rediseño de sección. Traducción ES/EN y estructura adaptable por
+tarjetas. Verificados permisos, consulta/búsqueda sin generar asientos, TypeScript,
+catálogo, ESLint y build. Revisión visual pendiente: Chrome no está disponible
+para Playwright. No publicado. La política de amortización y la edición trazable
+siguen siendo los siguientes pasos, no se da por completo el módulo.
+
 **Prioridad ACC-PGC.01 (05/10):** revisión solicitada frente al PGC del BOE.
 Primera corrección estructural: emisores de facturas EUR conectados a maestros
 de proveedores, cuentas 4000/4100 individualizadas, cuenta del gasto conservada
