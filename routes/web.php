@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountingControlController;
 use App\Http\Controllers\AccountingController;
 use App\Http\Controllers\AccountingDraftController;
+use App\Http\Controllers\AccountingFixedAssetController;
 use App\Http\Controllers\AccountingReclassificationController;
 use App\Http\Controllers\AccountingTemplateController;
 use App\Http\Controllers\AccountingWorkspaceController;
@@ -482,6 +483,7 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('accounting/drafts/{entry}', [AccountingDraftController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.drafts.update');
         Route::post('accounting/drafts/{entry}/post', [AccountingDraftController::class, 'post'])->middleware('can:manage-accounting')->name('accounting.drafts.post');
         Route::get('accounting', [AccountingController::class, 'index'])->middleware('can:view-finance')->name('accounting.index');
+        Route::get('accounting/fixed-assets', [AccountingFixedAssetController::class, 'index'])->middleware('can:view-finance')->name('accounting.fixed-assets.index');
         Route::post('accounting/sync', [AccountingController::class, 'sync'])->middleware('can:manage-accounting')->name('accounting.sync');
         Route::post('accounting/entries', [AccountingController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.entries.store');
         Route::post('accounting/entries/{entry}/reverse', [AccountingController::class, 'reverse'])->middleware('can:manage-accounting')->name('accounting.entries.reverse');

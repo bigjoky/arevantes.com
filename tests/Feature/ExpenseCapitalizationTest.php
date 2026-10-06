@@ -16,6 +16,7 @@ use App\Services\Accounting\ExpensePaymentCancellation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ExpenseCapitalizationTest extends TestCase
@@ -134,5 +135,28 @@ class ExpenseCapitalizationTest extends TestCase
             $this->assertSame(__('Capitalized expenses require the fixed asset correction workflow.'), $exception->getMessage());
             $this->assertSame($before, $expense->fresh()->getAttributes());
         }
+    }
+
+    public function test_register_shows_source_links_and_search_without_posting_entries(): void
+    {
+        [$expense, $supplier, $service, $actor] = $this->fixture();
+        $plan = $service->preview($expense->id, $supplier->id, '217');
+        $asset = $service->apply($expense->id, $supplier->id, '217', $plan['revision'], 'Company phone', 'Confirmed as fixed asset', $actor);
+        $entries = JournalEntry::count();
+        $this->actingAs($actor)->get(route('accounting.fixed-assets.index', ['search' => 'phone']))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->component('accounting/fixed-assets')
+            ->has('assets.data', 1)->where('assets.data.0.id', $asset->id)
+            ->where('assets.data.0.expense.number', $expense->number)
+            ->where('assets.data.0.account.code', '217')
+            ->where('assets.data.0.creator.name', $actor->name));
+        $this->get(route('accounting.fixed-assets.index', ['search' => 'missing']))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->has('assets.data', 0));
+        $this->assertSame($entries, JournalEntry::count());
+    }
+
+    public function test_register_is_denied_to_users_without_financial_access(): void
+    {
+        $user = User::factory()->create(['role' => 'technician']);
+        $this->actingAs($user)->get(route('accounting.fixed-assets.index'))->assertForbidden();
     }
 }

@@ -1,4 +1,35 @@
 {
+    "Fixed assets": { "en": "Fixed assets", "es": "Inmovilizado" },
+    "Acquisition register. Depreciation and asset corrections are not available yet.": {
+        "en": "Acquisition register. Depreciation and asset corrections are not available yet.",
+        "es": "Registro de adquisiciones. La amortización y las correcciones de activos todavía no están disponibles."
+    },
+    "Search by asset, supplier or expense": {
+        "en": "Search by asset, supplier or expense",
+        "es": "Buscar por activo, proveedor o gasto"
+    },
+    "No fixed assets match this search.": {
+        "en": "No fixed assets match this search.",
+        "es": "No hay activos que coincidan con esta búsqueda."
+    },
+    "Acquisition date": {
+        "en": "Acquisition date",
+        "es": "Fecha de adquisición"
+    },
+    "Acquisition cost": {
+        "en": "Acquisition cost",
+        "es": "Coste de adquisición"
+    },
+    "Creditor account": { "en": "Creditor account", "es": "Cuenta acreedora" },
+    "Created by": { "en": "Created by", "es": "Registrado por" },
+    "Capitalization entry": {
+        "en": "Capitalization entry",
+        "es": "Asiento de capitalización"
+    },
+    "Depreciation policy pending": {
+        "en": "Depreciation policy pending",
+        "es": "Política de amortización pendiente"
+    },
     "AREVANTES · Inicio": {
         "en": "AREVANTES · Home",
         "es": "AREVANTES · Inicio"
