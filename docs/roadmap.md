@@ -6367,3 +6367,18 @@ Estado: implementación en checkout independiente desde main `dc7074e`, pendient
 | Verificación física | Pendiente iPhone/Android instalados: teclado, cámara mediante selector de archivos, safe areas y lectores de pantalla | Recorrido con datos sintéticos en HTTPS autorizado; no solicitar ubicación/cámara anticipadamente |
 
 Verificación y límites de esta entrega: [operations-mobile-02.md](operations-mobile-02.md). El backend de partes acepta kilometraje nullable pero la columna existente es no nula: el nuevo formulario normaliza vacío a cero, probado con guardado real en SQLite QA. No se alteró la API ni el esquema; revisar coherencia de esa validación en una corrección de backend independiente si se amplía su uso.
+
+## Proyectos e Instalaciones Móvil 03 — 28/10/2026
+
+Estado: implantado en checkout independiente, pendiente de autorización de publicación. Ver [informe](projects-mobile-03.md).
+
+| Capacidad | Estado / dependencia | Criterio de aceptación |
+|---|---|---|
+| Listados y fichas móviles | Implantado: tarjetas hasta 1023 px, filtros existentes y tablas desde 1024 | Sin desbordamientos en siete viewports, contratos y permisos conservados |
+| Técnica por servicio | Implantado: proyección aditiva de campos registrados; ausencias explícitas | Sin estimaciones presentadas como hechos ni datos FV en otros servicios |
+| Navegación proyecto/instalación/orden/Postventa | Implantado: destinos existentes y retorno local saneado | Orden vuelve a pestaña, filtros y página de su origen sin admitir URLs externas |
+| Formularios y diálogos | Implantado: guardas publicadas adaptadas a Inertia Form | Descarte confirmado, valores/errores conservados, una petición por envío |
+| Redes | Pendiente de contrato técnico específico autorizado; tipo/notas existentes conservados | Definir campos, catálogo y permisos antes de añadir controles; no inferirlos de FV |
+| Dispositivos físicos | Pendiente iOS/Android en HTTPS autorizado | Instalación, teclado, safe areas y lectores comprobados en dispositivos reales |
+
+Verificación local: 78 pruebas frontend, 40 backend (764 aserciones), build/tipos/lint/i18n y 91 comprobaciones de viewport satisfactorias. No publicado.
