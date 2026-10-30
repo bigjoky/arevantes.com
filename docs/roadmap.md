@@ -6467,3 +6467,17 @@ Cierre verificado. No se inicia conciliación automática, Nexo ni ECO-03.
 - Carencias pendientes: calendarios territoriales/individuales y reservas de vehículos/equipos no tienen relación de datos autorizada; requieren definir esas relaciones y criterios de negocio antes de ofrecer disponibilidad sobre ellas. No inventar horarios: configurar expresamente los perfiles anteriores.
 
 - Cierre OPS-02: migración propia254→255, seis históricos operativos y nueve jobs intactos, trece fuentes PHP verificadas; nueve GET autenticados200, públicos200/302 y bundle200. Dos perfiles conservan horario desconocido hasta configurarlo expresamente. Automatismos e integraciones desactivados. [Evidencia productiva](operations-planning-publication-2026-10-30.json).
+## Tesorería y Administración Móvil 05 — 30/10/2026
+
+Estado: implantado en checkout independiente, no publicado. Ver [verificación](finance-mobile-05.md).
+
+| Capacidad | Estado / dependencia | Criterio de aceptación |
+|---|---|---|
+| Tesorería, bancos, facturas y vencimientos móviles | Implantado sobre contratos actuales; tablas desde 1024 | 119 comprobaciones sin desbordamientos ni títulos ilegibles |
+| Protección de operaciones y borradores | Implantado con guardas y diálogos existentes | Confirmación, una petición simultánea, error conserva valores, descarte controlado |
+| Retorno financiero contextual | Implantado con destinos locales permitidos | Conservar filtros/ejercicio/página y rechazar destinos externos o rutas mutadoras |
+| Disponible bancario confirmado e histórico completo | Pendiente del contrato bancario y de saldos | Separar saldo confirmado, contable y previsiones, con fuente/fecha comprobables |
+| Aislamiento multientidad | Pendiente de modelo y políticas autorizadas del servidor | No anunciar separación hasta verificar empresa activa, consultas, escritura y documentos por entidad |
+| Dispositivos físicos | Pendiente iPhone/Android en HTTPS autorizado | Comprobar teclado, safe areas, lectores, instalación y caché sin datos productivos de prueba |
+
+Verificación: frontend y backend financiero, build/tipos/lint/i18n/Pint. Sin cambios de reglas contables, fiscales, permisos, migraciones ni infraestructura.
