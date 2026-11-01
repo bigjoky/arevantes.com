@@ -6522,3 +6522,22 @@ empleado autenticado.
 | SEC-01 multientidad | Fuera del alcance; depende del modelo y políticas de aislamiento | Validación independiente de las consultas y documentos por empresa antes de afirmar aislamiento multientidad |
 
 La verificación local no implica publicación ni sustituye las pruebas en teléfonos.
+
+## Fiscal y Contabilidad Móvil 07 — 31/10/2026
+
+Estado: adaptación implementada y verificada localmente, sin publicación. Se conservan las rutas, datos,
+permisos y cálculos existentes; las pruebas locales usan datos sintéticos.
+
+| Capacidad | Estado / dependencia | Criterio de aceptación |
+|---|---|---|
+| Diario, plan, mayor, sumas y saldos y detalle de asiento | Tarjetas móviles sobre contratos existentes; tablas conservadas en escritorio | Mostrar cuenta, fecha, concepto, debe, haber y saldo cuando corresponda, con acceso al origen |
+| Borradores y operaciones contables | Protección de navegación y envío en formulario de asiento; confirmación para contabilización y reversión | Conservar cambios al cancelar la salida, impedir envíos simultáneos y mantener errores del servidor |
+| Fiscal y evidencia del modelo 303 | Tarjetas y datos del contrato existente; el 303 es una proyección de trabajo limitada | Mostrar periodo, importes y estado sin confundir la proyección con una declaración presentada |
+| 303 fuera de periodos y supuestos validados; presentación AEAT | Pendiente de reglas fiscales y validación autorizada | No presentar resultados provisionales como declaración oficial ni habilitar presentación ficticia |
+| Modelos sin cálculo o flujos completos | Pendiente de backend y validación fiscal específica | Identificar cada modelo por estado real y verificar cálculos y justificantes antes de declararlo funcional |
+| Teléfonos físicos | Pendiente de validación en iPhone y Android con entorno autorizado | Confirmar navegación, teclado, accesibilidad y áreas seguras sin datos productivos de prueba |
+
+La verificación comprende 103 pruebas frontend, 218 pruebas backend y vistas en
+anchos de 320 a 1440 px. Diecinueve pruebas backend dependientes de PostgreSQL
+aislado quedaron omitidas; deben ejecutarse en un entorno preparado. La
+comprobación local no implica publicación ni modifica reglas fiscales o saldos.
