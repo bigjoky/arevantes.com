@@ -12,6 +12,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Documents\PurchaseInboxAutomation;
 use App\Services\Documents\PurchaseInvoiceMatcher;
+use App\Services\Finance\ReceivedInvoiceIntake;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -140,6 +141,12 @@ class PurchaseInboxController extends Controller
             'supplier_number' => ['required', 'string', 'max:255'],
             'issue_date' => ['required', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:issue_date'],
+            'intake' => ['nullable', Rule::in(['unified'])],
+            'operation_date' => ['nullable', 'date_format:Y-m-d'],
+            'accounting_date' => ['required_if:intake,unified', 'prohibited_unless:intake,unified', 'nullable', 'date_format:Y-m-d'],
+            'registered_on' => ['prohibited_unless:intake,unified', 'nullable', 'date_format:Y-m-d'],
+            'document_reference' => ['nullable', 'string', 'max:255'],
+            'confirm_other_year' => ['sometimes', 'boolean'],
             'subtotal' => ['required', 'numeric', 'min:0'],
             'shipping_cost' => ['nullable', 'numeric', 'min:0'],
             'tax_amount' => ['required', 'numeric', 'min:0'],
@@ -165,7 +172,13 @@ class PurchaseInboxController extends Controller
                 throw ValidationException::withMessages(['total' => __('The document total does not match the pending lines of the selected purchase order.')]);
             }
             $credit = $data['classification'] === 'supplier_credit_note';
-            $issued = app(DocumentNumber::class)->next($data['classification'], $data['issue_date']);
+            $intake = app(ReceivedInvoiceIntake::class);
+            $unified = ($data['intake'] ?? null) === 'unified';
+            $dates = $intake->dates($data, $unified);
+            $supplier = Supplier::findOrFail($data['supplier_id']);
+            $intake->assertIdentityAvailable($supplier->country ?: 'ES', $supplier->tax_id, $credit ? 'credit_note' : 'invoice', $data['supplier_number']);
+            $intake->assertWritable(substr((string) $data['issue_date'], 0, 10), $dates['accounting_date'], $dates['registered_on'], (bool) ($data['confirm_other_year'] ?? false));
+            $issued = app(DocumentNumber::class)->next($data['classification'], $dates['accounting_date']);
             $document = PurchaseDocument::create([
                 'type' => $data['classification'],
                 'source_document_id' => $order?->id,
@@ -179,6 +192,10 @@ class PurchaseInboxController extends Controller
                 'match_variance_amount' => 0,
                 'issue_date' => $data['issue_date'],
                 'due_date' => $data['due_date'] ?? null,
+                'operation_date' => $dates['operation_date'],
+                'accounting_date' => $unified ? $dates['accounting_date'] : null,
+                'registered_on' => $dates['registered_on'],
+                'document_reference' => filled($data['document_reference'] ?? null) ? trim($data['document_reference']) : null,
                 'subtotal' => ($credit ? -1 : 1) * (float) $data['subtotal'],
                 'shipping_cost' => ($credit ? -1 : 1) * $shippingCost,
                 'tax_amount' => ($credit ? -1 : 1) * (float) $data['tax_amount'],

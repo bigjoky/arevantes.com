@@ -1939,5 +1939,19 @@
     "Enter a reason for the vehicle assignment change.": "Indica el motivo del cambio de asignación del vehículo.",
     "The technician has no linked staff record. Absences cannot be checked.": "El técnico no tiene ficha de personal vinculada. No se pueden comprobar sus ausencias.",
     "Review and confirm the affected vehicle assignments before changing its status.": "Revisa y confirma las asignaciones afectadas antes de cambiar el estado del vehículo.",
-    "The assignee has no linked staff record. Absences cannot be checked.": "La persona asignada no tiene ficha de personal vinculada. No se pueden comprobar sus ausencias."
+    "The assignee has no linked staff record. Absences cannot be checked.": "La persona asignada no tiene ficha de personal vinculada. No se pueden comprobar sus ausencias.",
+    "A prepared or filed VAT return covers :date. Choose a later registration or accounting date.": "Una declaración de IVA preparada o presentada cubre el :date. Elige una fecha de registro o contabilización posterior.",
+    "The accounting date belongs to another fiscal year. Confirm it explicitly before continuing.": "La fecha contable pertenece a otro ejercicio. Confírmalo expresamente antes de continuar.",
+    "The accounting date cannot precede the invoice date.": "La fecha de contabilización no puede ser anterior a la fecha de factura.",
+    "The accounting date is required.": "La fecha de contabilización es obligatoria.",
+    "The date is not valid.": "La fecha no es válida.",
+    "The fiscal year for :date is not open.": "El ejercicio del :date no está abierto.",
+    "The invoice date cannot be in the future.": "La fecha de factura no puede ser futura.",
+    "The invoice date is required.": "La fecha de factura es obligatoria.",
+    "The invoice is posted in a fiscal year different from its issue year. Corporate tax: LIS art. 11.3 applies to expenses recorded in a later year.": "La factura se contabiliza en un ejercicio distinto al de su expedición. Impuesto sobre Sociedades: el art. 11.3 LIS regula los gastos contabilizados en un ejercicio posterior.",
+    "The operation date is later than the invoice date. Check that the invoice documents an advance payment.": "La fecha de operación es posterior a la de factura. Comprueba que la factura documenta un anticipo.",
+    "The registration date cannot be in the future.": "La fecha de registro no puede ser futura.",
+    "The registration date cannot precede the invoice date.": "La fecha de registro no puede ser anterior a la fecha de factura.",
+    "This supplier invoice is already registered in purchases or expenses.": "Esta factura del proveedor ya está registrada en compras o gastos.",
+    "The invoice date cannot be later than its accounting or registration date.": "La fecha de factura no puede ser posterior a su fecha de contabilización o de registro."
 }

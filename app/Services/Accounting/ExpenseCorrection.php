@@ -45,7 +45,17 @@ class ExpenseCorrection
             $before = self::snapshot($expense);
             $oldDate = $expense->expense_date->toDateString();
             $newDate = CarbonImmutable::parse($data['expense_date'])->toDateString();
-            $dates = array_unique([$oldDate, $newDate]);
+            // Invoices registered through the unified intake keep their own
+            // accounting date: compensations are posted on it, not on the issue date.
+            $postedOn = $expense->accounting_date?->toDateString();
+            if (($postedOn && $newDate > $postedOn) || ($expense->registered_on && $newDate > $expense->registered_on->toDateString())) {
+                $this->fail('The invoice date cannot be later than its accounting or registration date.');
+            }
+            $postOld = $postedOn ?? $oldDate;
+            $postNew = $postedOn ?? $newDate;
+            // Protected dates: posting dates and the VAT book date (registration, or
+            // issue for legacy invoices). A closed issue year alone does not block.
+            $dates = array_values(array_unique(array_filter($postedOn ? [$postedOn, $expense->registered_on?->toDateString() ?? $postedOn] : [$oldDate, $newDate])));
             sort($dates);
             foreach ($dates as $date) {
                 $year = FiscalYear::whereDate('starts_on', '<=', $date)->whereDate('ends_on', '>=', $date)->lockForUpdate()->first();
@@ -103,11 +113,11 @@ class ExpenseCorrection
             $expense->refresh();
             $newLines = $this->accounting->expenseLines($expense);
             $entries = [];
-            if ($posted && (! PostedAccountSnapshot::equivalent($oldLines, $newLines) || $oldDate !== $newDate)) {
+            if ($posted && (! PostedAccountSnapshot::equivalent($oldLines, $newLines) || $postOld !== $postNew)) {
                 // Preserve the original entry and every earlier correction. Compensate
                 // the previous document values, then post the revised values.
                 $event = Str::random(20);
-                foreach ([[$oldDate, $oldLines, true], [$newDate, $newLines, false]] as [$date, $lines, $reverse]) {
+                foreach ([[$postOld, $oldLines, true], [$postNew, $newLines, false]] as [$date, $lines, $reverse]) {
                     $lines = collect($lines)->filter(fn ($line) => (float) $line[1] !== 0.0 || (float) $line[2] !== 0.0)
                         ->map(fn ($line) => ['account_code' => $line[0], 'debit' => $line[$reverse ? 2 : 1], 'credit' => $line[$reverse ? 1 : 2]])->values()->all();
                     if ($lines) {

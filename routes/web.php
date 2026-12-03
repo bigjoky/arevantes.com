@@ -89,6 +89,7 @@ use App\Http\Controllers\PurchaseComparisonController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\PurchaseDeliveryController;
 use App\Http\Controllers\PurchaseFiscalReviewController;
+use App\Http\Controllers\ReceivedInvoiceController;
 use App\Http\Controllers\PurchaseInboxController;
 use App\Http\Controllers\PurchaseMailboxController;
 use App\Http\Controllers\PurchaseSettingsController;
@@ -392,6 +393,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('catalog/{product}', [SupplyWorkspaceController::class, 'productShow'])->whereNumber('product')->middleware('can:manage-catalog')->name('catalog.show');
     Route::get('billing', [BillingWorkspaceController::class, 'dashboard'])->name('billing.index');
     Route::get('billing/suppliers', [BillingWorkspaceController::class, 'suppliers'])->middleware('can:view-finance')->name('billing.suppliers');
+    Route::get('billing/supplier-invoices/new', [ReceivedInvoiceController::class, 'create'])->name('received-invoices.create');
     Route::get('billing/historical-invoices', [HistoricalInvoiceController::class, 'index'])->name('historical-invoices.index');
     Route::get('billing/historical-invoices/template', [HistoricalInvoiceController::class, 'template'])->name('historical-invoices.template');
     Route::post('billing/historical-invoices', [HistoricalInvoiceController::class, 'save'])->name('historical-invoices.store');

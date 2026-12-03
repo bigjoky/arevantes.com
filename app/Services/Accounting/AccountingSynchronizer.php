@@ -175,7 +175,7 @@ class AccountingSynchronizer
             }
             $lines[] = [$supplierAccount, $creditNote ? abs((float) $document->amount) : 0, $creditNote ? 0 : abs((float) $document->amount)];
 
-            return $this->post($document, 'document', $document->issue_date->toDateString(), $document->number, $userId, $lines);
+            return $this->post($document, 'document', ($document->accounting_date ?? $document->issue_date)->toDateString(), $document->number, $userId, $lines);
         });
     }
 
@@ -197,7 +197,7 @@ class AccountingSynchronizer
                 $this->decisions[] = $controlDecision;
             }
 
-            return $this->post($expense, 'document', $accountingDate ?? $expense->expense_date->toDateString(), $expense->number, $userId, $lines);
+            return $this->post($expense, 'document', $accountingDate ?? ($expense->accounting_date ?? $expense->expense_date)->toDateString(), $expense->number, $userId, $lines);
         });
     }
 

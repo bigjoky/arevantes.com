@@ -15,7 +15,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
 
@@ -30,22 +29,33 @@ final class HistoricalInvoiceController extends Controller
     {
         $this->authorizeAccess($request);
         $selectedYear = (int) $request->attributes->get('selected_fiscal_year', now()->year);
+
+        // The CSV import is a tab of the single received-invoice screen.
+        return app(ReceivedInvoiceController::class)->render($request, 'csv', $this->panel($request, $selectedYear));
+    }
+
+    /** CSV staging data for the unified screen; access is checked by the caller. */
+    public function panel(Request $request, int $selectedYear): array
+    {
         $rows = DB::table('historical_invoice_rows')->where(function ($query) use ($selectedYear) {
             $query->where('document->_staging_year', (string) $selectedYear);
             if ($selectedYear === 2026) {
                 $query->orWhereNull('document->_staging_year');
             }
-        })->orderByDesc('id')->limit(100)->get()->map(fn ($row) => [
+        })->orderByDesc('id')->limit(100)->get();
+        $versions = DB::table('historical_invoice_batches')->whereIn('id', $rows->pluck('batch_id')->unique())->pluck('template_version', 'id');
+        $rows = $rows->map(fn ($row) => [
             'id' => $row->id, 'batch_id' => $row->batch_id, 'status' => $row->status,
             'document' => json_decode($row->document, true), 'errors' => json_decode($row->errors, true),
             'expense_id' => $row->expense_id, 'evidence' => $row->evidence ? json_decode($row->evidence, true)['original_name'] : null,
             'created_at' => $row->created_at, 'accounting_date' => $row->accounting_date,
+            'template_version' => (int) ($versions[$row->batch_id] ?? 1),
         ]);
 
-        return Inertia::render('billing/historical-invoices', ['selectedYear' => $selectedYear, 'rows' => $rows,
+        return ['selectedYear' => $selectedYear, 'rows' => $rows,
             'suppliers' => Supplier::where('is_active', true)->orderBy('legal_name')->get(['id', 'legal_name', 'tax_id']),
             'categories' => ExpenseCategory::orderBy('name')->get(['id', 'name']),
-            'canManageSuppliers' => $request->user()->can('manage-catalog')]);
+            'canManageSuppliers' => $request->user()->can('manage-catalog')];
     }
 
     public function save(Request $request, ?int $id = null): RedirectResponse
@@ -87,6 +97,9 @@ final class HistoricalInvoiceController extends Controller
                         throw \Illuminate\Validation\ValidationException::withMessages(['year' => 'La preparación pertenece a otro ejercicio.']);
                     }
                     abort_if($row->expense_id || $row->status !== 'review_required', 409);
+                    if ((int) DB::table('historical_invoice_batches')->where('id', $row->batch_id)->value('template_version') === 2) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['row' => 'Las filas de la plantilla v2 se corrigen en el CSV y se vuelven a importar.']);
+                    }
                     $attributes = ['document' => json_encode($data, JSON_THROW_ON_ERROR), 'errors' => '[]', 'updated_at' => now()];
                     if ($evidence) {
                         // Preserve the previous file as audit evidence; never delete it on replacement.
@@ -119,7 +132,7 @@ final class HistoricalInvoiceController extends Controller
         } catch (\RuntimeException $exception) {
             throw \Illuminate\Validation\ValidationException::withMessages(['csv' => $exception->getMessage()]);
         }
-        $staging->fromCsv($rows, $request->user()->id, $year);
+        $staging->fromCsv($rows, $request->user()->id, $year, $reader->version);
 
         return back();
     }
@@ -128,7 +141,11 @@ final class HistoricalInvoiceController extends Controller
     {
         $this->authorizeAccess($request);
 
-        return response()->streamDownload(function () { $output = fopen('php://output', 'w'); fputcsv($output, CsvReader::COLUMNS, escape: ''); fclose($output); }, 'plantilla-facturas-historicas.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        // v2 is the template of the unified intake; v1 stays available for existing spreadsheets.
+        $legacy = $request->query('version') === '1';
+        $columns = $legacy ? CsvReader::COLUMNS : CsvReader::COLUMNS_V2;
+
+        return response()->streamDownload(function () use ($columns) { $output = fopen('php://output', 'w'); fputcsv($output, $columns, escape: ''); fclose($output); }, $legacy ? 'plantilla-facturas-historicas.csv' : 'plantilla-facturas-recibidas-v2.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function confirm(Request $request, int $id, ConfirmInvoice $service): RedirectResponse

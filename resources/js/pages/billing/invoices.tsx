@@ -75,7 +75,7 @@ export default function Invoices({
                                 href={
                                     customer
                                         ? '/sales/create?type=invoice'
-                                        : '/expenses?create=1'
+                                        : '/billing/supplier-invoices/new'
                                 }
                             >
                                 <Plus />
@@ -85,7 +85,7 @@ export default function Invoices({
                     )
                 }
             />
-            {historicalAvailable && <div className="mb-4"><Button variant="outline" asChild><Link href="/billing/historical-invoices">Regularización histórica</Link></Button></div>}
+            {historicalAvailable && <div className="mb-4"><Button variant="outline" asChild><Link href="/billing/supplier-invoices/new?tab=csv">Importación CSV</Link></Button></div>}
             <Panel title="">
                 <QueryFilters path={path} filters={filters}>
                     <label>

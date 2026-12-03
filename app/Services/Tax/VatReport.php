@@ -72,7 +72,7 @@ class VatReport
 
     private function received(Carbon $from, Carbon $to): Collection
     {
-        $purchases = PurchaseDocument::with(['lines', 'supplier'])->whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNot('status', 'review_required')->whereBetween('issue_date', [$from, $to])->orderBy('issue_date')->get()->flatMap(function ($document) {
+        $purchases = PurchaseDocument::with(['lines', 'supplier'])->whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNot('status', 'review_required')->whereRaw('coalesce(registered_on, issue_date) between ? and ?', [$from->toDateString(), $to->toDateString()])->orderByRaw('coalesce(registered_on, issue_date)')->get()->flatMap(function ($document) {
             // Fall back only for legacy documents without a snapshot, never per field.
             $identity = $document->supplier_snapshot ?: ($document->supplier?->only(['legal_name', 'tax_id']) ?? []);
             $party = ($identity['legal_name'] ?? null) ?: __('Unknown supplier');
@@ -97,24 +97,32 @@ class VatReport
                 $rows->push($this->row('received', $document->issue_date, $document->supplier_number ?: $document->number, $party, $taxId, 21, $shippingBase, $shippingVat, $shippingBase + $shippingVat, 'purchase_document', $document->id));
             }
 
-            return $rows;
+            return $this->booked($rows, $document->issue_date, $document->registered_on);
         });
-        $expenses = Expense::with(['supplier', 'taxLines'])->whereBetween('expense_date', [$from, $to])->orderBy('expense_date')->get()->flatMap(function ($expense) {
+        // RIVA art. 69: received invoices are booked in the period of their
+        // registration (declared receipt). Legacy rows without it keep the issue date.
+        $expenses = Expense::with(['supplier', 'taxLines'])->whereRaw('coalesce(registered_on, expense_date) between ? and ?', [$from->toDateString(), $to->toDateString()])->orderByRaw('coalesce(registered_on, expense_date)')->get()->flatMap(function ($expense) {
             $party = $expense->issuer_legal_name ?: $expense->supplier?->legal_name ?: ($expense->merchant_name ?: __('Unknown merchant'));
             $taxId = $expense->issuer_tax_id ?: $expense->supplier?->tax_id;
             if ($expense->taxLines->isEmpty()) {
-                return [$this->row('received', $expense->expense_date, $expense->document_number ?: $expense->number, $party, $taxId, (float) $this->effectiveRate($expense->subtotal, $expense->tax_amount), (float) $expense->subtotal, (float) $expense->tax_amount, (float) $expense->subtotal + (float) $expense->tax_amount, 'expense', $expense->id)];
+                return $this->booked(collect([$this->row('received', $expense->expense_date, $expense->document_number ?: $expense->number, $party, $taxId, (float) $this->effectiveRate($expense->subtotal, $expense->tax_amount), (float) $expense->subtotal, (float) $expense->tax_amount, (float) $expense->subtotal + (float) $expense->tax_amount, 'expense', $expense->id)]), $expense->expense_date, $expense->registered_on);
             }
 
-            return $expense->taxLines->where('kind', 'vat')->map(fn ($line) => $this->row(
+            return $this->booked($expense->taxLines->where('kind', 'vat')->map(fn ($line) => $this->row(
                 'received', $expense->expense_date, $expense->document_number ?: $expense->number,
                 $party, $taxId, (float) $line->tax_rate, (float) $line->taxable_base,
                 (float) $line->tax_amount, (float) $line->taxable_base + (float) $line->tax_amount,
                 'expense', $expense->id, (float) $line->deductible_amount,
-            ));
+            )), $expense->expense_date, $expense->registered_on);
         });
 
         return $purchases->concat($expenses)->sortBy('date')->values();
+    }
+
+    /** Book date is the registration date when known; the issue date stays visible. */
+    private function booked(Collection $rows, CarbonInterface $issueDate, ?CarbonInterface $registeredOn): Collection
+    {
+        return $rows->map(fn (array $row) => [...$row, 'date' => ($registeredOn ?? $issueDate)->toDateString(), 'issue_date' => $issueDate->toDateString()])->values();
     }
 
     private function row(string $direction, CarbonInterface $date, string $number, string $party, ?string $taxId, float $rate, float $base, float $vat, float $total, string $sourceType, int $sourceId, ?float $deductibleVat = null): array
