@@ -49,14 +49,21 @@ export function IntakeDates({
     const operationAfterIssue =
         operationValue !== '' && issue !== '' && operationValue > issue;
 
-    const date = (
-        name: string,
-        label: string,
-        help: string,
-        value: string,
-        onChange: (value: string) => void,
-        warning?: string | false,
-    ) => (
+    const date = ({
+        name,
+        label,
+        help,
+        value,
+        onChange,
+        warning,
+    }: {
+        name: string;
+        label: string;
+        help: string;
+        value: string;
+        onChange: (value: string) => void;
+        warning?: string | false;
+    }) => (
         <div className="grid min-w-0 gap-2">
             <Label htmlFor={`intake-${name}`}>{label}</Label>
             <Input
@@ -95,67 +102,70 @@ export function IntakeDates({
             )}
         >
             <div className="grid gap-4 sm:grid-cols-2">
-                {date(
-                    issueName,
-                    translate('Invoice date', locale),
-                    translate(
+                {date({
+                    name: issueName,
+                    label: translate('Invoice date', locale),
+                    help: translate(
                         'Date the supplier issued the document, as printed on the invoice.',
                         locale,
                     ),
-                    issue,
-                    (value) => {
+                    value: issue,
+                    onChange: (value) => {
                         setIssue(value);
 
                         if (accounting < value) {
                             setAccounting(value);
                         }
                     },
-                )}
-                {date(
-                    'operation_date',
-                    translate('Operation date', locale),
-                    translate(
+                })}
+                {date({
+                    name: 'operation_date',
+                    label: translate('Operation date', locale),
+                    help: translate(
                         'Date of the supply or service (accrual). It may be earlier or, for advance payments, later than the invoice date.',
                         locale,
                     ),
-                    operationValue,
-                    setOperation,
-                    operationAfterIssue &&
+                    value: operationValue,
+                    onChange: setOperation,
+                    warning:
+                        operationAfterIssue &&
                         translate(
                             'The operation date is later than the invoice date. Check that the invoice documents an advance payment.',
                             locale,
                         ),
-                )}
-                {date(
-                    'accounting_date',
-                    translate('Accounting date', locale),
-                    translate(
+                })}
+                {date({
+                    name: 'accounting_date',
+                    label: translate('Accounting date', locale),
+                    help: translate(
                         'Date of the journal entry. It cannot precede the invoice date and must fall in an open month and fiscal year.',
                         locale,
                     ),
-                    accounting,
-                    setAccounting,
-                    accountingBeforeIssue &&
+                    value: accounting,
+                    onChange: setAccounting,
+                    warning:
+                        accountingBeforeIssue &&
                         translate(
                             'The accounting date cannot precede the invoice date.',
                             locale,
                         ),
-                )}
-                {date(
-                    'registered_on',
-                    translate('Registration date', locale),
-                    translate(
+                })}
+                {date({
+                    name: 'registered_on',
+                    label: translate('Registration date', locale),
+                    help: translate(
                         'Entry in the received-invoice book: the date the invoice was received. It sets the VAT book period; the deduction quarter is confirmed in the fiscal review.',
                         locale,
                     ),
-                    registeredValue,
-                    setRegistered,
-                    registeredBeforeIssue &&
+                    value: registeredValue,
+                    onChange: setRegistered,
+                    warning:
+                        registeredBeforeIssue &&
                         translate(
                             'The registration date cannot precede the invoice date.',
                             locale,
                         ),
-                )}
+                })}
                 <div className="grid min-w-0 gap-2">
                     <Label htmlFor="intake-due_date">
                         {translate('Due date', locale)}

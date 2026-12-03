@@ -115,11 +115,15 @@ export function CsvImportPanel({
         });
     }
 
-    const field = (
-        name: Exclude<keyof FormData, 'evidence'>,
-        label: string,
+    const field = ({
+        name,
+        label,
         type = 'text',
-    ) => (
+    }: {
+        name: Exclude<keyof FormData, 'evidence'>;
+        label: string;
+        type?: string;
+    }) => (
         <label className="grid min-w-0 gap-1 text-sm">
             {label}
             <input
@@ -261,7 +265,10 @@ export function CsvImportPanel({
                                 }}
                             />
                         )}
-                        {field('supplier_tax_id', t('Supplier tax ID'))}
+                        {field({
+                            name: 'supplier_tax_id',
+                            label: t('Supplier tax ID'),
+                        })}
                         <label className="grid min-w-0 gap-1 text-sm">
                             {t('Expense category')}
                             <select
@@ -290,24 +297,51 @@ export function CsvImportPanel({
                                 </span>
                             )}
                         </label>
-                        {field('supplier_number', t('Issuer invoice number'))}
-                        {field('issue_date', t('Invoice date'), 'date')}
-                        {field('operation_date', t('Operation date'), 'date')}
-                        {field(
-                            'received_date',
-                            t(
+                        {field({
+                            name: 'supplier_number',
+                            label: t('Issuer invoice number'),
+                        })}
+                        {field({
+                            name: 'issue_date',
+                            label: t('Invoice date'),
+                            type: 'date',
+                        })}
+                        {field({
+                            name: 'operation_date',
+                            label: t('Operation date'),
+                            type: 'date',
+                        })}
+                        {field({
+                            name: 'received_date',
+                            label: t(
                                 'Proven receipt date (only if different; requires review)',
                             ),
-                            'date',
-                        )}
-                        {field('due_date', t('Due date'), 'date')}
-                        {field('taxable_base', t('Taxable base'))}
-                        {field('vat_rate', t('VAT %'))}
-                        {field('vat_amount', t('VAT amount'))}
-                        {field('withholding_rate', t('Withholding (%)'))}
-                        {field('withholding_amount', t('Withholding amount'))}
-                        {field('total', t('Total'))}
-                        {field('notes', t('Internal notes (optional)'))}
+                            type: 'date',
+                        })}
+                        {field({
+                            name: 'due_date',
+                            label: t('Due date'),
+                            type: 'date',
+                        })}
+                        {field({
+                            name: 'taxable_base',
+                            label: t('Taxable base'),
+                        })}
+                        {field({ name: 'vat_rate', label: t('VAT %') })}
+                        {field({ name: 'vat_amount', label: t('VAT amount') })}
+                        {field({
+                            name: 'withholding_rate',
+                            label: t('Withholding (%)'),
+                        })}
+                        {field({
+                            name: 'withholding_amount',
+                            label: t('Withholding amount'),
+                        })}
+                        {field({ name: 'total', label: t('Total') })}
+                        {field({
+                            name: 'notes',
+                            label: t('Internal notes (optional)'),
+                        })}
                         <label className="grid min-w-0 gap-1 text-sm">
                             {t('PDF evidence')}
                             <input

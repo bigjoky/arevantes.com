@@ -78,19 +78,27 @@ export default function ReceivedInvoice({
     const canInvoiceOrders = usePage().props.auth.abilities.managePurchases;
     const tabs = (
         [
-            ['invoice', translate('Invoice', locale), canRegister],
-            [
-                'order',
-                translate('Linked to a purchase order', locale),
-                canInvoiceOrders,
-            ],
-            ['csv', translate('CSV import', locale), csv !== null],
-        ] as [Tab, string, boolean][]
-    ).filter(([, , allowed]) => allowed);
+            {
+                name: 'invoice',
+                label: translate('Invoice', locale),
+                allowed: canRegister,
+            },
+            {
+                name: 'order',
+                label: translate('Linked to a purchase order', locale),
+                allowed: canInvoiceOrders,
+            },
+            {
+                name: 'csv',
+                label: translate('CSV import', locale),
+                allowed: csv !== null,
+            },
+        ] as { name: Tab; label: string; allowed: boolean }[]
+    ).filter(({ allowed }) => allowed);
     const [tab, setTab] = useState<Tab>(
-        tabs.some(([key]) => key === initialTab)
+        tabs.some(({ name }) => name === initialTab)
             ? initialTab
-            : (tabs[0]?.[0] ?? 'invoice'),
+            : (tabs[0]?.name ?? 'invoice'),
     );
 
     return (
@@ -122,7 +130,7 @@ export default function ReceivedInvoice({
                 }}
                 aria-label={translate('Registration method', locale)}
             >
-                {tabs.map(([key, label]) => (
+                {tabs.map(({ name: key, label }) => (
                     <button
                         key={key}
                         type="button"

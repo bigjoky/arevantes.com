@@ -156,11 +156,6 @@
   },
   {
     "file": "resources/js/components/received-invoices/csv-panel.tsx",
-    "value": "date",
-    "reason": "Technical route, action, field or service identifier; must not be localized."
-  },
-  {
-    "file": "resources/js/components/received-invoices/csv-panel.tsx",
     "value": "operation_date",
     "reason": "Technical route, action, field or service identifier; must not be localized."
   },

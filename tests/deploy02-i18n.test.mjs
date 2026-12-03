@@ -60,6 +60,27 @@ const reviewedContract = {
         'purchase',
     ],
     'resources/js/pages/accounting/control.tsx': ['expense'],
+    // UNI-FR: form field names and CSV columns passed as `name:`, never rendered.
+    'resources/js/components/received-invoices/csv-panel.tsx': [
+        'due_date',
+        'issue_date',
+        'notes',
+        'operation_date',
+        'received_date',
+        'supplier_number',
+        'supplier_tax_id',
+        'total',
+        'vat_amount',
+        'vat_rate',
+        'withholding_amount',
+        'withholding_rate',
+    ],
+    'resources/js/components/received-invoices/intake-dates.tsx': [
+        'accounting_date',
+        'registered_on',
+    ],
+    // UNI-FR: tab key passed as `name:` and read from ?tab=csv, never rendered.
+    'resources/js/pages/billing/received-invoice.tsx': ['csv'],
     'resources/js/components/project-journey.tsx': [
         'set_required_tasks',
         'close',
