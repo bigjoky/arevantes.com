@@ -21,6 +21,7 @@ import HistoricalDocumentDate from '@/components/historical-document-date';
 import { PaymentSourceFields } from '@/components/payment-source-fields';
 import type { PaymentSources } from '@/components/payment-source-fields';
 import ReceiptWarehouseCorrection from '@/components/receipt-warehouse-correction';
+import { IntakeDates } from '@/components/received-invoices/intake-dates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -1169,23 +1170,18 @@ export default function PurchaseShow({
                                 method="post"
                                 className="mt-3 grid gap-4"
                             >
+                                <input
+                                    name="intake"
+                                    type="hidden"
+                                    value="unified"
+                                />
                                 <div className="grid gap-4 sm:grid-cols-3">
                                     <Field
                                         label="Supplier invoice number"
                                         name="supplier_number"
                                     />
-                                    <Field
-                                        label="Issue date"
-                                        name="issue_date"
-                                        type="date"
-                                        value={today()}
-                                    />
-                                    <Field
-                                        label="Due date"
-                                        name="due_date"
-                                        type="date"
-                                    />
                                 </div>
+                                <IntakeDates today={today()} />
                                 <div className="grid max-w-sm gap-2">
                                     <Field
                                         label="Transport (before tax)"

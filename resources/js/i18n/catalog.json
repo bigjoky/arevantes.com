@@ -26926,5 +26926,265 @@
     "No uninvoiced purchase commitments.": {
         "es": "No hay compromisos de compra pendientes de facturar.",
         "en": "No uninvoiced purchase commitments."
+    },
+    "Invoice dates": {
+        "en": "Invoice dates",
+        "es": "Fechas de la factura"
+    },
+    "Each date has its own meaning. Past invoices use the same form: enter their real dates.": {
+        "en": "Each date has its own meaning. Past invoices use the same form: enter their real dates.",
+        "es": "Cada fecha tiene su propio significado. Las facturas antiguas usan el mismo formulario: indica sus fechas reales."
+    },
+    "Invoice date": {
+        "en": "Invoice date",
+        "es": "Fecha de factura"
+    },
+    "Date the supplier issued the document, as printed on the invoice.": {
+        "en": "Date the supplier issued the document, as printed on the invoice.",
+        "es": "Fecha en que el proveedor expidió el documento, tal como figura en la factura."
+    },
+    "Date of the supply or service (accrual). It may be earlier or, for advance payments, later than the invoice date.": {
+        "en": "Date of the supply or service (accrual). It may be earlier or, for advance payments, later than the invoice date.",
+        "es": "Fecha de la entrega o del servicio (devengo). Puede ser anterior o, en anticipos, posterior a la fecha de factura."
+    },
+    "Accounting date": {
+        "en": "Accounting date",
+        "es": "Fecha de contabilización"
+    },
+    "Date of the journal entry. It cannot precede the invoice date and must fall in an open month and fiscal year.": {
+        "en": "Date of the journal entry. It cannot precede the invoice date and must fall in an open month and fiscal year.",
+        "es": "Fecha del asiento. No puede ser anterior a la factura y debe caer en un mes y un ejercicio abiertos."
+    },
+    "Registration date": {
+        "en": "Registration date",
+        "es": "Fecha de registro"
+    },
+    "Entry in the received-invoice book: the date the invoice was received. It sets the VAT book period; the deduction quarter is confirmed in the fiscal review.": {
+        "en": "Entry in the received-invoice book: the date the invoice was received. It sets the VAT book period; the deduction quarter is confirmed in the fiscal review.",
+        "es": "Anotación en el libro de facturas recibidas: la fecha en que se recibió la factura. Determina el periodo del libro de IVA; el trimestre de deducción se confirma en la revisión fiscal."
+    },
+    "Payment due date agreed with the supplier.": {
+        "en": "Payment due date agreed with the supplier.",
+        "es": "Fecha de vencimiento del pago acordada con el proveedor."
+    },
+    "Documentary reference (optional)": {
+        "en": "Documentary reference (optional)",
+        "es": "Referencia documental (opcional)"
+    },
+    "Delivery note, contract or file that supports the invoice. Not the invoice number.": {
+        "en": "Delivery note, contract or file that supports the invoice. Not the invoice number.",
+        "es": "Albarán, contrato o expediente que respalda la factura. No es el número de factura."
+    },
+    "I confirm the posting in this fiscal year": {
+        "en": "I confirm the posting in this fiscal year",
+        "es": "Confirmo la contabilización en este ejercicio"
+    },
+    "Register received invoice": {
+        "en": "Register received invoice",
+        "es": "Registrar factura recibida"
+    },
+    "One form for every supplier invoice, current or past. The CSV import feeds the same validations.": {
+        "en": "One form for every supplier invoice, current or past. The CSV import feeds the same validations.",
+        "es": "Un único formulario para cualquier factura de proveedor, actual o antigua. La importación CSV aplica las mismas validaciones."
+    },
+    "Registration method": {
+        "en": "Registration method",
+        "es": "Forma de registro"
+    },
+    "Linked to a purchase order": {
+        "en": "Linked to a purchase order",
+        "es": "Vinculada a pedido"
+    },
+    "CSV import": {
+        "en": "CSV import",
+        "es": "Importación CSV"
+    },
+    "There are no purchase orders pending invoicing.": {
+        "en": "There are no purchase orders pending invoicing.",
+        "es": "No hay pedidos de compra pendientes de facturar."
+    },
+    "Purchase order and supplier invoice": {
+        "en": "Purchase order and supplier invoice",
+        "es": "Pedido de compra y factura del proveedor"
+    },
+    "The invoice is matched against the pending lines of the order. Differences require approval in the purchase file.": {
+        "en": "The invoice is matched against the pending lines of the order. Differences require approval in the purchase file.",
+        "es": "La factura se coteja con las líneas pendientes del pedido. Las diferencias requieren aprobación en la ficha de compra."
+    },
+    "The number printed on the supplier invoice, not the internal or journal number.": {
+        "en": "The number printed on the supplier invoice, not the internal or journal number.",
+        "es": "El número impreso en la factura del proveedor, no el número interno ni el del asiento."
+    },
+    "Registering invoice…": {
+        "en": "Registering invoice…",
+        "es": "Registrando factura…"
+    },
+    "The invoice is posted on its accounting date and booked on its registration date.": {
+        "en": "The invoice is posted on its accounting date and booked on its registration date.",
+        "es": "La factura se contabiliza en su fecha de contabilización y se anota en el libro en su fecha de registro."
+    },
+    "Importación CSV": {
+        "en": "CSV import",
+        "es": "Importación CSV"
+    },
+    "Proveedor (opcional)": {
+        "en": "Supplier (optional)",
+        "es": "Proveedor (opcional)"
+    },
+    "Sin proveedor asociado": {
+        "en": "No linked supplier",
+        "es": "Sin proveedor asociado"
+    },
+    "A prepared or filed VAT return covers :date. Choose a later registration or accounting date.": {
+        "en": "A prepared or filed VAT return covers :date. Choose a later registration or accounting date.",
+        "es": "Una declaración de IVA preparada o presentada cubre el :date. Elige una fecha de registro o contabilización posterior."
+    },
+    "The accounting date belongs to another fiscal year. Confirm it explicitly before continuing.": {
+        "en": "The accounting date belongs to another fiscal year. Confirm it explicitly before continuing.",
+        "es": "La fecha contable pertenece a otro ejercicio. Confírmalo expresamente antes de continuar."
+    },
+    "The accounting date cannot precede the invoice date.": {
+        "en": "The accounting date cannot precede the invoice date.",
+        "es": "La fecha de contabilización no puede ser anterior a la fecha de factura."
+    },
+    "The accounting date is required.": {
+        "en": "The accounting date is required.",
+        "es": "La fecha de contabilización es obligatoria."
+    },
+    "The date is not valid.": {
+        "en": "The date is not valid.",
+        "es": "La fecha no es válida."
+    },
+    "The fiscal year for :date is not open.": {
+        "en": "The fiscal year for :date is not open.",
+        "es": "El ejercicio del :date no está abierto."
+    },
+    "The invoice date cannot be in the future.": {
+        "en": "The invoice date cannot be in the future.",
+        "es": "La fecha de factura no puede ser futura."
+    },
+    "The invoice date is required.": {
+        "en": "The invoice date is required.",
+        "es": "La fecha de factura es obligatoria."
+    },
+    "The invoice is posted in a fiscal year different from its issue year. Corporate tax: LIS art. 11.3 applies to expenses recorded in a later year.": {
+        "en": "The invoice is posted in a fiscal year different from its issue year. Corporate tax: LIS art. 11.3 applies to expenses recorded in a later year.",
+        "es": "La factura se contabiliza en un ejercicio distinto al de su expedición. Impuesto sobre Sociedades: el art. 11.3 LIS regula los gastos contabilizados en un ejercicio posterior."
+    },
+    "The operation date is later than the invoice date. Check that the invoice documents an advance payment.": {
+        "en": "The operation date is later than the invoice date. Check that the invoice documents an advance payment.",
+        "es": "La fecha de operación es posterior a la de factura. Comprueba que la factura documenta un anticipo."
+    },
+    "The registration date cannot be in the future.": {
+        "en": "The registration date cannot be in the future.",
+        "es": "La fecha de registro no puede ser futura."
+    },
+    "The registration date cannot precede the invoice date.": {
+        "en": "The registration date cannot precede the invoice date.",
+        "es": "La fecha de registro no puede ser anterior a la fecha de factura."
+    },
+    "This supplier invoice is already registered in purchases or expenses.": {
+        "en": "This supplier invoice is already registered in purchases or expenses.",
+        "es": "Esta factura del proveedor ya está registrada en compras o gastos."
+    },
+    "The invoice date cannot be later than its accounting or registration date.": {
+        "en": "The invoice date cannot be later than its accounting or registration date.",
+        "es": "La fecha de factura no puede ser posterior a su fecha de contabilización o de registro."
+    },
+    "CSV file": {
+        "en": "CSV file",
+        "es": "Archivo CSV"
+    },
+    "Confirm registration": {
+        "en": "Confirm registration",
+        "es": "Confirmar registro"
+    },
+    "Confirm the staged data and post it on the accounting date?": {
+        "en": "Confirm the staged data and post it on the accounting date?",
+        "es": "¿Confirmas los datos preparados y su asiento en la fecha de contabilización?"
+    },
+    "Correct staged row": {
+        "en": "Correct staged row",
+        "es": "Corregir fila preparada"
+    },
+    "Create or manage suppliers": {
+        "en": "Create or manage suppliers",
+        "es": "Crear o gestionar proveedores"
+    },
+    "Download CSV template (v2)": {
+        "en": "Download CSV template (v2)",
+        "es": "Descargar plantilla CSV (v2)"
+    },
+    "Evidence": {
+        "en": "Evidence",
+        "es": "Justificante"
+    },
+    "Expense category": {
+        "en": "Expense category",
+        "es": "Categoría de gasto"
+    },
+    "Import for review": {
+        "en": "Import for review",
+        "es": "Importar para revisión"
+    },
+    "Internal notes (optional)": {
+        "en": "Internal notes (optional)",
+        "es": "Notas internas (opcional)"
+    },
+    "No number": {
+        "en": "No number",
+        "es": "Sin número"
+    },
+    "Open registered invoice": {
+        "en": "Open registered invoice",
+        "es": "Abrir factura registrada"
+    },
+    "PDF evidence": {
+        "en": "PDF evidence",
+        "es": "Justificante PDF"
+    },
+    "Previous template (v1)": {
+        "en": "Previous template (v1)",
+        "es": "Plantilla anterior (v1)"
+    },
+    "Proven receipt date (only if different; requires review)": {
+        "en": "Proven receipt date (only if different; requires review)",
+        "es": "Fecha de recepción acreditada (solo si difiere; requiere revisión)"
+    },
+    "Review and correct": {
+        "en": "Review and correct",
+        "es": "Revisar y corregir"
+    },
+    "Save staged row": {
+        "en": "Save staged row",
+        "es": "Guardar fila preparada"
+    },
+    "Select fiscal year 2024, 2025 or 2026 to import.": {
+        "en": "Select fiscal year 2024, 2025 or 2026 to import.",
+        "es": "Selecciona el ejercicio 2024, 2025 o 2026 para importar."
+    },
+    "Staged rows": {
+        "en": "Staged rows",
+        "es": "Filas preparadas"
+    },
+    "The accounting date belongs to another fiscal year. Confirm the posting in that year?": {
+        "en": "The accounting date belongs to another fiscal year. Confirm the posting in that year?",
+        "es": "La fecha contable pertenece a otro ejercicio. ¿Confirmas la contabilización en ese ejercicio?"
+    },
+    "There are no staged rows.": {
+        "en": "There are no staged rows.",
+        "es": "No hay filas preparadas."
+    },
+    "Up to 1 MB and 1,000 rows. Importing stages rows for review; it creates no obligations or journal entries. Each row is confirmed with the same validations as the form.": {
+        "en": "Up to 1 MB and 1,000 rows. Importing stages rows for review; it creates no obligations or journal entries. Each row is confirmed with the same validations as the form.",
+        "es": "Máximo 1 MB y 1.000 filas. La importación prepara filas para revisión; no crea obligaciones ni asientos. Cada fila se confirma con las mismas validaciones que el formulario."
+    },
+    "VAT %": {
+        "en": "VAT %",
+        "es": "IVA %"
+    },
+    "VAT amount": {
+        "en": "VAT amount",
+        "es": "Cuota IVA"
     }
 }

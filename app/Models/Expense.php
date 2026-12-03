@@ -17,13 +17,14 @@ class Expense extends Model
         'tax_regime', 'subtotal', 'tax_amount', 'withholding_rate', 'withholding_amount',
         'deductible_expense_percent', 'amount', 'paid_amount', 'status', 'notes',
         'tax_calculation_version', 'tax_calculation_snapshot',
+        'accounting_date', 'registered_on', 'document_reference', 'intake_source',
     ];
 
     protected function casts(): array
     {
         return ['accounting_overrides' => 'array',
             'expense_date' => 'date:Y-m-d', 'operation_date' => 'date:Y-m-d',
-            'due_date' => 'date:Y-m-d', 'subtotal' => 'decimal:2', 'tax_amount' => 'decimal:2',
+            'due_date' => 'date:Y-m-d', 'accounting_date' => 'date:Y-m-d', 'registered_on' => 'date:Y-m-d', 'subtotal' => 'decimal:2', 'tax_amount' => 'decimal:2',
             'withholding_rate' => 'decimal:3', 'withholding_amount' => 'decimal:2',
             'deductible_expense_percent' => 'decimal:2', 'amount' => 'decimal:2',
             'paid_amount' => 'decimal:2',

@@ -23,6 +23,7 @@ use App\Services\Documents\PurchaseOrderEditor;
 use App\Services\Documents\PurchaseWorkflow;
 use App\Services\Documents\SupplierInvoiceExtraction;
 use App\Services\Finance\ReceivedInvoiceIdentity;
+use App\Services\Finance\ReceivedInvoiceIntake;
 use App\Services\Inventory\ProjectMaterialAllocator;
 use App\Services\Inventory\StockLedger;
 use App\Services\Inventory\SupplyOperationFingerprint;
@@ -296,6 +297,12 @@ class PurchaseController extends Controller
             'supplier_number' => ['required', 'string', 'max:255', Rule::unique('purchase_documents', 'supplier_number')->where(fn ($query) => $query->where('supplier_id', $purchaseDocument->supplier_id)->where('type', 'supplier_invoice'))],
             'issue_date' => ['required', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:issue_date'],
+            'intake' => ['nullable', Rule::in(['unified'])],
+            'operation_date' => ['nullable', 'date_format:Y-m-d'],
+            'accounting_date' => ['required_if:intake,unified', 'prohibited_unless:intake,unified', 'nullable', 'date_format:Y-m-d'],
+            'registered_on' => ['prohibited_unless:intake,unified', 'nullable', 'date_format:Y-m-d'],
+            'document_reference' => ['nullable', 'string', 'max:255'],
+            'confirm_other_year' => ['sometimes', 'boolean'],
             'shipping_cost' => ['nullable', 'numeric', 'min:0'],
             'lines' => ['nullable', 'array'],
             'lines.*.line_id' => ['required', 'integer'],
@@ -308,10 +315,15 @@ class PurchaseController extends Controller
             abort_if($purchaseDocument->receiver_company_id !== null && (int) $purchaseDocument->receiver_company_id !== (int) CompanyProfile::min('id'), 422, 'La compra pertenece a otra empresa receptora.');
             $match = $matcher->match($purchaseDocument, $data['lines'] ?? [], isset($data['shipping_cost']) ? (float) $data['shipping_cost'] : null);
             $issuer = $purchaseDocument->supplierIdentity();
-            app(ReceivedInvoiceIdentity::class)->lockInput($issuer['country'] ?? 'ES', $issuer['tax_id'] ?? null, 'invoice', $data['supplier_number'], $purchaseDocument->receiver_company_id);
-            $issued = app(DocumentNumber::class)->next('supplier_invoice', $data['issue_date']);
+            $intake = app(ReceivedInvoiceIntake::class);
+            $dates = $intake->dates($data, ($data['intake'] ?? null) === 'unified');
+            $intake->assertIdentityAvailable($issuer['country'] ?? 'ES', $issuer['tax_id'] ?? null, 'invoice', $data['supplier_number'], $purchaseDocument->receiver_company_id);
+            $intake->assertWritable(substr((string) $data['issue_date'], 0, 10), $dates['accounting_date'], $dates['registered_on'], (bool) ($data['confirm_other_year'] ?? false));
+            $issued = app(DocumentNumber::class)->next('supplier_invoice', $dates['accounting_date']);
             $reviewRequired = $match['matching_status'] === 'review_required';
-            $invoice = PurchaseDocument::create(['accounting_overrides' => $data['accounting_overrides'] ?? $purchaseDocument->accounting_overrides, 'accounting_category_id' => $data['accounting_category_id'] ?? $purchaseDocument->accounting_category_id, 'type' => 'supplier_invoice', 'source_document_id' => $purchaseDocument->id, 'installation_id' => $purchaseDocument->installation_id, 'work_order_id' => $purchaseDocument->work_order_id, 'sales_document_id' => $purchaseDocument->sales_document_id, 'supplier_id' => $purchaseDocument->supplier_id, 'document_series_id' => $issued['series']->id, 'created_by' => $request->user()->id, 'number' => $issued['number'], 'supplier_number' => $data['supplier_number'], 'status' => $reviewRequired ? 'review_required' : 'registered', 'matching_status' => $match['matching_status'], 'match_variance_amount' => $match['variance_amount'], 'issue_date' => $data['issue_date'], 'due_date' => $data['due_date'] ?? null, ...$match['totals'], 'notes' => $purchaseDocument->notes, 'locked_at' => now()]);
+            $invoice = PurchaseDocument::create(['accounting_overrides' => $data['accounting_overrides'] ?? $purchaseDocument->accounting_overrides, 'accounting_category_id' => $data['accounting_category_id'] ?? $purchaseDocument->accounting_category_id, 'type' => 'supplier_invoice', 'source_document_id' => $purchaseDocument->id, 'installation_id' => $purchaseDocument->installation_id, 'work_order_id' => $purchaseDocument->work_order_id, 'sales_document_id' => $purchaseDocument->sales_document_id, 'supplier_id' => $purchaseDocument->supplier_id, 'document_series_id' => $issued['series']->id, 'created_by' => $request->user()->id, 'number' => $issued['number'], 'supplier_number' => $data['supplier_number'], 'status' => $reviewRequired ? 'review_required' : 'registered', 'matching_status' => $match['matching_status'], 'match_variance_amount' => $match['variance_amount'], 'issue_date' => $data['issue_date'], 'due_date' => $data['due_date'] ?? null, 'operation_date' => $dates['operation_date'],
+                'accounting_date' => ($data['intake'] ?? null) === 'unified' ? $dates['accounting_date'] : null, 'registered_on' => $dates['registered_on'],
+                'document_reference' => filled($data['document_reference'] ?? null) ? trim($data['document_reference']) : null, ...$match['totals'], 'notes' => $purchaseDocument->notes, 'locked_at' => now()]);
             $invoice->lines()->createMany($match['lines']);
             if (! $reviewRequired) {
                 $accounting->syncPurchaseDocument($invoice, $request->user()->id);

@@ -70,7 +70,7 @@ export const quickCreateActions = [
     },
     {
         label: 'Expense',
-        href: '/expenses?create=1',
+        href: '/billing/supplier-invoices/new',
         icon: ReceiptText,
         group: 'Supply',
         abilities: ['manageCatalog', 'viewFinance'],

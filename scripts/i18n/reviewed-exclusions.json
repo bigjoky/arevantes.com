@@ -123,5 +123,85 @@
     "file": "resources/js/pages/accounting/control.tsx",
     "value": "expense",
     "reason": "Technical entity-kind identifier used in a membership condition; user-facing labels are translated separately."
+  },
+  {
+    "file": "resources/js/components/received-invoices/intake-dates.tsx",
+    "value": "accounting_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/intake-dates.tsx",
+    "value": "registered_on",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/billing/received-invoice.tsx",
+    "value": "csv",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "supplier_tax_id",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "supplier_number",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "issue_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "operation_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "received_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "due_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "vat_rate",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "vat_amount",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "withholding_rate",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "withholding_amount",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "total",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "notes",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
   }
 ]

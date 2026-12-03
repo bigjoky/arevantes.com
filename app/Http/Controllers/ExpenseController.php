@@ -21,6 +21,7 @@ use App\Services\Accounting\SupplierPaymentSourceResolver;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Finance\OutstandingBalanceCalculator;
+use App\Services\Finance\ReceivedInvoiceIntake;
 use App\Services\Finance\ReceivedInvoiceIdentity;
 use App\Services\Tax\ExpenseDocumentaryCalculation;
 use App\Services\Tax\ExpenseDocumentaryReview;
@@ -45,8 +46,12 @@ class ExpenseController extends Controller
 {
     public function __construct(private OutstandingBalanceCalculator $balances) {}
 
-    public function index(): Response
+    public function index(): Response|RedirectResponse
     {
+        // Registration lives in the single received-invoice screen; keep old links working.
+        if (request()->query('create') === '1') {
+            return to_route('received-invoices.create');
+        }
         return Inertia::render('expenses/index', [
             'expenses' => Expense::with(['category:id,name', 'supplier:id,legal_name,trade_name'])->latest('expense_date')->get(),
             'canUseGroupedCalculation' => config('fiscal.grouped_expense_calculation') && request()->user()->hasRole('admin') && request()->user()->can('manage-catalog'),
@@ -211,6 +216,11 @@ class ExpenseController extends Controller
             'tax_lines.*.deductible_percent' => ['required', 'numeric', 'between:0,100'],
             'tax_lines.*.exemption_reason' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
+            'intake' => ['nullable', Rule::in(['unified'])],
+            'accounting_date' => [Rule::requiredIf(fn () => ! $editing && $request->input('intake') === 'unified'), 'prohibited_unless:intake,unified', 'nullable', 'date_format:Y-m-d'],
+            'registered_on' => ['prohibited_unless:intake,unified', 'nullable', 'date_format:Y-m-d'],
+            'document_reference' => ['prohibited_unless:intake,unified', 'nullable', 'string', 'max:255'],
+            'confirm_other_year' => ['sometimes', 'boolean'],
             'attachments' => ['nullable', 'array', 'max:10'],
             'attachments.*' => ['file', new SafeUpload(['pdf', 'jpg', 'jpeg', 'png', 'webp'], 10240)],
         ]);
@@ -284,6 +294,8 @@ class ExpenseController extends Controller
             $data = [...$data, ...AccountingOperationInput::validate($request, 'expense')];
         }
         if ($editing) {
+            // Intake dates are fixed at registration; corrections keep them.
+            unset($data['intake'], $data['accounting_date'], $data['registered_on'], $data['document_reference'], $data['confirm_other_year']);
             if (($request->has('accounting_overrides') && $request->input('accounting_overrides') != $editing->accounting_overrides) || $request->filled('accounting_category_id')) {
                 throw ValidationException::withMessages(['accounting' => __('Use the journal correction workflow for an already posted operation.')]);
             }
@@ -303,7 +315,11 @@ class ExpenseController extends Controller
                 $storedFiles[] = ['original_name' => $file->getClientOriginalName(), 'path' => $path, 'mime_type' => $file->getMimeType() ?: 'application/octet-stream', 'size' => $file->getSize()];
             }
 
-            $expense = app(ExpenseRegistration::class)->register($data, $taxLines->all(), $storedFiles, $request->user()->id);
+            $unified = ($data['intake'] ?? null) === 'unified';
+            $confirmOtherYear = (bool) ($data['confirm_other_year'] ?? false);
+            unset($data['intake'], $data['confirm_other_year']);
+            $expense = app(ReceivedInvoiceIntake::class)->registerExpense($data, $taxLines->all(), $storedFiles, $request->user()->id,
+                $unified ? 'form' : 'legacy_expense', $unified, $confirmOtherYear);
         } catch (Throwable $exception) {
             Storage::disk(config('filesystems.private'))->delete(array_column($storedFiles, 'path'));
 

@@ -27,6 +27,11 @@ class SelectedFiscalYear
             'accounting.entries.store', 'accounting.entries.reverse', 'accounting.corrections.store', 'accounting.drafts.store', 'accounting.drafts.update', 'accounting.drafts.post' => 'entry_date',
             default => null,
         };
+        // The unified received-invoice intake posts on its accounting date; the
+        // invoice date may legitimately belong to an earlier, closed year.
+        if ($field && $request->input('intake') === 'unified' && $request->filled('accounting_date')) {
+            $field = 'accounting_date';
+        }
         if (! $request->isMethod('GET') && $field) {
             $date = match ($routeName) {
                 'accounting.drafts.post' => ($request->route('entry') instanceof \App\Models\JournalEntry

@@ -6579,3 +6579,121 @@ exportación se ejecutan con datos sintéticos en SQLite y PostgreSQL. La descar
 por el navegador integrado quedó pendiente de confirmación por falta de evento
 de descarga. La verificación local no implica despliegue ni modifica datos
 productivos.
+
+## UNI-FR — alta unificada de facturas recibidas, fase 1 (auditoría), 03/12/2026
+
+Auditoría de solo lectura sobre `e335a0d` (origen `origin/main`, incluye la corrección REG-2026 del 28/11). La copia que sirve localhost:8000 (`develop`, `e6c1931`) no contiene ese commit ni #164/#165 y tiene cambios locales sin confirmar; integrar antes de la fase 3. Sin cambios de código, migraciones ni datos.
+
+Caminos actuales:
+
+| Aspecto | Gastos (`ExpenseController`) | Compras (`PurchaseController::invoice`, bandeja, `SupplierInvoiceDocumentController`) | Histórica (`HistoricalInvoiceController`, `StageInvoices`, `ConfirmInvoice`) |
+| --- | --- | --- | --- |
+| Fechas | `expense_date` (expedición), `operation_date`, `due_date` | `issue_date`, `due_date`; sin fecha de operación | `issue_date`, `operation_date`, `received_date` (solo si igual a emisión), `due_date`, `accounting_date` en la fila de preparación |
+| Fecha del asiento | `expense_date` | `issue_date` | `accounting_date` → `ExpenseRegistration::register(..., $accountingDate)` |
+| Destino | `expenses` + `expense_tax_lines` | `purchase_documents` + líneas de producto; cotejo con pedido/recepciones | `expenses` (vía `ExpenseRegistration`, el mismo servicio del alta de gastos) |
+| Líneas fiscales | Varias (IVA, recargo), % deducible, retención, regímenes | Por línea de producto y tipo; portes 624/21 % | Una línea IVA, 100 % deducible, retención 0, ES, EUR, régimen general |
+| Cuentas | 629/categoría, 472 por tipo, 4751, 400/410 | 600/producto, 624, 472, 400 | Las de gasto |
+| Identidad/duplicados | `ReceivedInvoiceIdentity` (receptor+país+NIF+clase+número, sin ejercicio), índice único y comprobación previa | Igual más índice `(supplier_id,type,supplier_number)` | Igual más repetición dentro del lote y NIF igual al del maestro |
+| Protección | Mes cerrado y ejercicio abierto (en el asiento); **no comprueba declaración IVA preparada/presentada** | Igual que gastos | Ejercicio abierto de emisión y asiento, mes, declaración preparada/presentada en ambas fechas, confirmación de otro ejercicio |
+| Revisión fiscal | Posterior: `ExpenseFiscalReview` + `FiscalDeductionPeriod` (`registered_on`, año/trimestre; solo 2026 2T–4T) | `PurchaseFiscalReview` + mismo periodo | Prohíbe `deduction_*`; revisión posterior ordinaria |
+| Permisos | Alta `manage-catalog`; edición admin | `manage-purchases` | Flag, admin, perfil, `manage-accounting`, `view-finance`, permiso específico |
+| Adjuntos | Hasta 10 PDF/imagen | 1 original con hash y extracción | 1 PDF privado con SHA-256 verificado al confirmar |
+| Auditoría | Asiento y decisiones de cuentas | Eventos de compra | Eventos de preparación y confirmación |
+
+Hallazgos:
+- La histórica ya registra mediante el servicio común de gastos; su valor añadido está en la preparación revisable, el CSV, la verificación del justificante, la doble protección por fechas y la confirmación entre ejercicios.
+- Desalineación de fechas: el libro de IVA (`VatReport`) usa la fecha de expedición; el saldo de la 472 (`VatLedger`, liquidación) usa la fecha del asiento; el 303 preliminar usa la expedición o el periodo explícito. Una contabilización en otro trimestre separa libro, cuenta 472 y 303 y aparece como diferencia de conciliación.
+- La numeración interna del gasto usa el ejercicio de la fecha contable.
+- Ordinario y compras no bloquean altas cuando la declaración de IVA del periodo está preparada o presentada. Hay que cerrar esta carencia en el servicio único.
+- La referencia documental sigue en notas (`Ref. documental:`), sin campo tipado.
+
+Norma (para la propuesta): el asiento sigue el devengo contable (PGC, marco conceptual; LIS art. 11.3 para gastos contabilizados en un ejercicio posterior). El IVA se deduce en el periodo en que se soporta la cuota, es decir, cuando se recibe la factura (LIVA arts. 97, 98 y 99.Tres), o en los cuatro años siguientes (art. 99.Tres). La anotación en el libro de recibidas se hace por orden de recepción y dentro del periodo en que se deduce (RIVA arts. 64 y 69). La fecha de operación consta si difiere de la expedición (RD 1619/2012 art. 6.1.f) y puede ser anterior o posterior (anticipos, LIVA art. 75.Dos). Conclusión: contabilización, registro en libro y periodo de deducción son datos distintos, con valores por defecto encadenados.
+
+Pruebas: no ejecutadas en esta fase; esta copia no tiene `vendor/`. Pendiente: decisiones fiscales y de negocio planteadas al usuario y propuesta de fase 2, que debe aprobar antes de crear migraciones.
+
+## UNI-FR — fase 2 (propuesta pendiente de aprobación), 03/12/2026
+
+Decisiones confirmadas por el usuario sobre la fase 1:
+1. La identidad de factura sigue siendo global (receptor+país+NIF+clase+número), sin ejercicio.
+2. La fecha de registro equivale a la recepción declarada y no puede ser anterior a la factura. Una recepción acreditada distinta sigue bloqueada para revisión.
+3. La operación puede ser anterior o posterior a la factura; si es posterior, solo se muestra un aviso.
+4. Una factura de un ejercicio cerrado se contabiliza en el ejercicio abierto con confirmación expresa y aviso de LIS art. 11.3; no se reabren ejercicios.
+
+Propuesta:
+- **Servicio único** `ReceivedInvoiceIntake`: normaliza, valida fechas, identidad, protección de periodos y declaraciones, y confirmación entre ejercicios, y después delega en un escritor. Por defecto el escritor es `ExpenseRegistration` (`expenses`). Si la factura se vincula a un pedido, delega en el registro de compras (`purchase_documents`), que conserva el cotejo y las existencias. Lo usan el formulario, el CSV, la bandeja de compras y `purchases.invoice`.
+- **Migraciones aditivas, columnas nulables y sin relleno retroactivo.**
+  - `expenses`: `accounting_date`, `registered_on`, `document_reference`, `intake_source`.
+  - `purchase_documents`: `operation_date`, `accounting_date`, `registered_on`, `document_reference`.
+  - Staging: se reutilizan `historical_invoice_*`, con `template_version` en los lotes.
+- **Registros antiguos**: no se migran. Si `accounting_date` o `registered_on` faltan, se leen como hoy (expedición / asiento existente).
+- **Fechas por defecto**: operación = factura; contabilización = hoy; registro = contabilización; trimestre de deducción propuesto = el del registro, confirmado en la revisión fiscal existente.
+- **Libro de recibidas**: usa `registered_on ?? fecha de expedición` (RIVA art. 69), de modo que libro, 472 y 303 queden alineados en los registros nuevos.
+- **Pantallas y rutas**: una pantalla nueva con formulario y pestaña CSV. Las rutas antiguas redirigen o delegan sin romper enlaces; las preparaciones pendientes se muestran en la pestaña de importación.
+- **CSV**: plantilla v2 con contabilización, referencia, categoría y líneas. La v1 se sigue aceptando. Cada fila pasa por el mismo servicio y las mismas validaciones.
+- **Pruebas**: las listadas en la petición, más la regresión FIN-02/FIN-03/REG-2026 y la concurrencia PostgreSQL.
+
+Requisito previo: integrar `origin/main` en la copia de localhost:8000, que corresponde al usuario.
+
+## UNI-FR — fase 3 (implementación), 03/12/2026
+
+Trabajo en el worktree `claude/unified-supplier-invoices-a1c672`, sobre `e335a0d`. Sin commit, sin push y sin publicar. No está en la copia que sirve localhost:8000.
+
+Hecho:
+- **Migración aditiva** `2026_12_03_090000_add_received_invoice_intake_dates`: columnas nulables, sin relleno retroactivo y con `down()`.
+  - `expenses`: `accounting_date`, `registered_on`, `document_reference`, `intake_source`.
+  - `purchase_documents`: `operation_date`, `accounting_date`, `registered_on`, `document_reference`.
+  - `historical_invoice_batches`: `template_version`.
+- **Servicio único `ReceivedInvoiceIntake`**:
+  - Fechas: la operación puede ser anterior o posterior a la factura (si es posterior, aviso). La contabilización y el registro no pueden ser anteriores a la factura, y el registro no puede ser futuro. Si el asiento cae en otro ejercicio, se pide confirmación con aviso de LIS art. 11.3.
+  - Identidad global con bloqueo consultivo.
+  - Protección del ejercicio y del mes de las fechas de contabilización y de registro.
+  - Bloqueo si hay una declaración de IVA preparada o presentada.
+  - Lo usan el formulario, el CSV, `purchases.invoice` y la bandeja de compras. Las altas ordinarias quedan ahora protegidas frente a declaraciones preparadas o presentadas.
+- **Asientos**: compras y gastos se contabilizan en `accounting_date`; los registros antiguos siguen usando la fecha de expedición. Las correcciones mantienen la fecha contable guardada.
+- **Libro de recibidas** (`VatReport`): se ordena y filtra por `registered_on ?? expedición`. Así libro, 472 y 303 coinciden en los registros nuevos.
+- **Pantalla única** `/billing/supplier-invoices/new`, con tres pestañas: factura, vinculada a pedido e importación CSV.
+  - Fechas visibles con su explicación: factura, operación, contabilización, registro y vencimiento. También la referencia documental.
+  - `expenses?create=1` y `/billing/historical-invoices` llevan a esta pantalla.
+  - Los permisos no se amplían.
+- **CSV v2**: las cuatro fechas, referencia, categoría, hasta tres tipos de IVA y retención. Cada fila valida aritmética, fechas, proveedor único, categoría e identidad. Las filas v2 se confirman por el mismo servicio. La v1 se sigue aceptando con sus reglas, y su plantilla está en `?version=1`.
+
+Pruebas, sobre SQLite en memoria:
+- Nuevas (`ReceivedInvoiceIntakeTest`, `ReceivedInvoiceCsvTest`, `UnifiedIntakeConcurrencyTest`): 16 pruebas, 13 superadas, 126 aserciones; 3 omitidas porque solo corren en PostgreSQL. Cubren:
+  - factura actual y factura antigua;
+  - operación distinta de la factura;
+  - contabilización en otro mes y en el ejercicio siguiente;
+  - periodo cerrado y declaración preparada;
+  - duplicado;
+  - vinculación a pedido;
+  - corrección;
+  - CSV con filas válidas e inválidas;
+  - plantillas v1 y v2;
+  - permisos.
+- Regresión (ExpenseFiscalReview, PurchaseFiscalReview, Model303Preview, Tax, VatSettlementWorkflow, Historical*, Expense*, Purchase*, PurchaseInbox, VatLedger, SelectedFiscalYear): 104 pruebas, 96 superadas, 1.385 aserciones, 8 omitidas. La línea base era de 90 pruebas y 1.120 aserciones.
+- Suite completa: 1.291 pruebas, 1.221 superadas, 16.814 aserciones, 70 omitidas, 0 fallos.
+- Pint en los ficheros nuevos, `types:check`, ESLint y build: correctos. Prettier en los ficheros tocados: correcto. i18n: las 64 cadenas que faltan ya faltaban antes y están en ficheros que este trabajo no toca.
+
+- Concurrencia en PostgreSQL, ejecutada por el usuario el 03/12/2026 sobre la base aislada `arevantes_reg2026_concurrency_test`, con `UnifiedIntakeConcurrencyTest` y `HistoricalInvoiceConcurrencyTest`: 10 pruebas, todas superadas, 62 aserciones. Cubren:
+  - duplicado simultáneo;
+  - dos facturas distintas con numeración distinta;
+  - registro en carrera con el cierre de mes;
+  - las siete pruebas REG-2026 existentes, entre ellas las de declaración de IVA y cierre de ejercicio.
+
+Pendiente:
+- Integración en la copia de localhost:8000 (03/12/2026, autorizada por el usuario):
+  - Fusión en tres vías de 24 ficheros sobre los cambios sin confirmar de `develop`, más 9 ficheros nuevos. Los conflictos de código eran de formato en el lado `develop`. En `lang/es.json`, `catalog.json` y el roadmap se añadió contenido sin perder ninguna clave.
+  - Sin commit y sin borrar nada: `pages/billing/historical-invoices.tsx` queda en su sitio, aunque ya no se usa.
+  - Migración aplicada en la base local `arevantes` con autorización expresa. Solo añade columnas que pueden quedar vacías y no rellena los registros existentes.
+  - En la copia integrada, `types:check` pasa. Pruebas: 168, de las que pasan 152, con 1.994 aserciones y 15 omitidas. Falla `HistoricalInvoiceConfirmationTest`, cuya versión en `develop` exige PostgreSQL. Ya fallaba antes y no se ha tocado.
+- Revisión visual en localhost:8000 (03/12/2026), en escritorio y en móvil (375 px), sin enviar ningún formulario:
+  - Se ven las tres pestañas y las seis fechas con su explicación. La fecha de operación sigue a la de factura, y el aviso de LIS art. 11.3 aparece cuando cambia el ejercicio.
+  - No hay desbordamiento horizontal en móvil. `/expenses?create=1` y `/billing/historical-invoices` llevan a la pantalla nueva.
+  - Corregido: el estado de la fila CSV aparecía como «registered». La entrada `registered` del catálogo, que ya existía, pisa la traducción de «Registered»; el panel usa ahora «Registrada».
+  - Pestañas en móvil: ahora forman una rejilla de una columna por pestaña con texto centrado y caben en una sola fila; desde `sm` se mantiene la barra horizontal. Verificado a 375 px.
+  - Error de consola «An unknown error occurred when fetching the script»: es el registro de `commercial-field-sw.js`, ya existente.
+    - Lo rechaza el navegador integrado del entorno de trabajo, pero el script responde 200 con `application/javascript` y su sintaxis es válida.
+    - La aplicación ya captura el fallo, así que no se cambia nada.
+    - Falta confirmar en Chrome o Safari reales que el registro funciona.
+- La pestaña de pedido factura las líneas pendientes. Ajustar líneas, portes o diferencias se sigue haciendo en la ficha de compra, que ya usa las mismas fechas y el mismo servicio.
+- CSV v2: solo proveedores españoles y régimen general.
+- La preparación sigue limitada a la ventana de ejercicios 2024–2026.
