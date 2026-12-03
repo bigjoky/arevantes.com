@@ -6697,3 +6697,20 @@ Pendiente:
 - La pestaña de pedido factura las líneas pendientes. Ajustar líneas, portes o diferencias se sigue haciendo en la ficha de compra, que ya usa las mismas fechas y el mismo servicio.
 - CSV v2: solo proveedores españoles y régimen general.
 - La preparación sigue limitada a la ventana de ejercicios 2024–2026.
+
+## UNI-FR — publicación en producción, 03/12/2026
+
+- PR #166 fusionada en `main` como merge commit `7971f8e`, que incluye `98203b4` (alta unificada) y `f455a68` (contrato de exclusiones i18n de `deploy02`).
+- Antes de fusionar, CI en verde: PHP 8.4, PHP 8.5 y lint. El primer intento falló porque `tests/deploy02-i18n.test.mjs` no tenía revisadas las 15 exclusiones nuevas. Lección: ejecutar también `npm run test:frontend` antes de abrir la PR.
+- Laravel Cloud desplegó `depl-a35fdcd2-ea80-4fc7-aa2d-89abe3812370` sin errores, con el commit `7971f8e` de la rama `main`, a las 18:08:28 UTC.
+- Migración: el despliegue **no** la ejecutó. El entorno tiene `deployCommand` vacío y el build no incluye `migrate`. `migrate:status --pending` la mostraba pendiente.
+  - Se aplicó con `cloud command:run`: `php artisan migrate --force --path=database/migrations/2026_12_03_090000_add_received_invoice_intake_dates.php`, con resultado DONE en 849 ms y salida 0.
+  - Ya no quedan migraciones pendientes.
+  - Entre las 18:08:19 y las 18:12:20, los logs no muestran respuestas 5xx ni errores de columna. Solo hay un «error waiting on adopted process» a las 18:09:03, del reinicio de procesos.
+- Comprobaciones tras el despliegue: `/up` y `/login` responden 200, y `/billing/supplier-invoices/new` redirige a `/login` sin sesión.
+- Etiqueta `v2026.12.03.1`.
+- Pendiente:
+  - Revisar la pantalla en producción con una sesión real.
+  - Corregir `docs/deployment-laravel-cloud.md`: dice que el despliegue ejecuta `migrate --force`, pero las migraciones se aplican a mano con `cloud command:run`. Otra opción es configurar `php artisan migrate --force` como comando de despliegue.
+  - Incorporar `main` a `develop`, que no contiene esta rama.
+
