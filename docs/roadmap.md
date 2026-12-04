@@ -6575,3 +6575,20 @@ exportación se ejecutan con datos sintéticos en SQLite y PostgreSQL. La descar
 por el navegador integrado quedó pendiente de confirmación por falta de evento
 de descarga. La verificación local no implica despliegue ni modifica datos
 productivos.
+
+## COM-01 / TES-01 / FV-01 — auditoría y base parcial 10/11/2026
+
+Detalle, relaciones, permisos propuestos y criterios técnicos: `docs/com-tes-fv-auditoria-arquitectura.md`. Sin publicación. El cálculo aislado de porcentaje no constituye liquidación operativa.
+
+| ID | Estado | Dependencias | Criterio de aceptación |
+| --- | --- | --- | --- |
+| ECO-CENTRO-01 | Pendiente | Imputación completa, reconciliación compras/gastos, cobertura y tratamiento fiscal | Proyección por instalación con fuentes y estados, decimales exactos, desconocidos explícitos y sin duplicidad; pruebas por periodo y ciclo completo. |
+| COM-01 | Parcial: aritmética aislada y arquitectura | Centro económico; permisos granulares, asignaciones históricas, reglas y contratos | Fichas, objetivos, comparación y liquidaciones completas con versiones, snapshots, reparto, aprobación, pagos parciales, correcciones, concurrencia e idempotencia verificadas; no calcular margen incompleto. |
+| TES-01 | Especificación; implementación pendiente | Cajas y custodios, permisos, revisión legal vigente, integración de todos los escritores y contabilidad | Caja restringida con conciliación, reversos, pruebas concurrentes y control de valor total; histórico solo revisión sin fabricar hechos. |
+| FV-01 | Especificación; implementación pendiente | Tratamiento documental autorizado, datos técnicos completos de catálogo, fuente de irradiación e hipótesis verificadas | Flujo seguro con revisión humana, motor determinista, incertidumbre y presupuesto preliminar, probado con muestras sintéticas y permiso de acceso. |
+
+### COM-01 — incremento local 10/11/2026
+
+Se amplió la aritmética aislada con tramos progresivos y cuantía fija y se añadió un contrato de cálculo de margen que exige importe y referencia de evidencia para cada categoría. Son componentes puros sin conexión al ERP: la presencia de una referencia no verifica por sí sola la evidencia ni autoriza liquidar. Ocho pruebas unitarias, 15 aserciones, aprobadas; Pint aprobado. Sigue pendiente implementar y probar la certificación real de cobertura, persistencia, reglas, permisos, flujos, pagos, concurrencia e interfaz descritos en COM-01. El coste y margen existentes aún no se han sustituido.
+
+La instancia de localhost:8000 sirve otra copia (`~/Sites/arevantes.com`, commit distinto). Configura PostgreSQL en loopback y base `arevantes`, pero no se ha acreditado que sus datos sean sintéticos. El incremento de cálculo se ha integrado en la copia que sirve localhost; todavía no tiene interfaz ni conexión operativa. PostgreSQL responde; no se ejecutaron migraciones ni pruebas PostgreSQL para este incremento. No hay URL operativa de COM-01, datos de demostración ni verificación visual.
