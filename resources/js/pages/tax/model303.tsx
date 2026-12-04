@@ -16,6 +16,14 @@ type Evidence = {
     vat: number;
     deductible_vat?: number | null;
     fiscal_issues?: string[];
+    event_evidence_cases?: {
+        case_id: number;
+        event_type: string;
+        version: number;
+        status: string;
+        gaps: string[];
+    }[];
+    review_current?: boolean;
     registered_on?: string | null;
     deduction_year?: number | null;
     deduction_quarter?: number | null;
@@ -31,12 +39,26 @@ type Group = {
 };
 type Preview = {
     period: { year: number; quarter: number };
-    version: string;
-    source: string;
+    version: string | null;
+    source: string | null;
+    regulatory_context: {
+        status: string;
+        source: string | null;
+        casillas?: string;
+        changes: { id: string; calculable: boolean; missing_data?: string[] }[];
+    };
     supported: boolean;
     ready: boolean;
+    special_payment_deduction: {
+        box: string;
+        status: 'unavailable';
+        amount: null;
+        reason: string;
+        source: string;
+    } | null;
     groups: Group[];
     pendingIssued: Evidence[];
+    issuedDiagnostics: (Evidence & { candidate: boolean })[];
     pendingReceived: Evidence[];
     deferredReceived: Evidence[];
     deductions: {
@@ -47,6 +69,26 @@ type Preview = {
         vat: number | null;
         documents: Evidence[];
     }[];
+};
+
+const issuedIssueLabels: Record<string, string> = {
+    review_stale: 'Fiscal review evidence has changed',
+    classification_unverified: 'Fiscal classification has not been verified',
+    accrual_unverified: 'Accrual date and treatment require review',
+    period_unsupported: 'No validated box design exists for this period',
+    document_unidentified: 'Document type or source is unavailable',
+    customer_country_missing: 'Customer country is missing',
+    customer_country_non_es: 'Customer country is not Spain',
+    rate_not_supported: 'VAT rate is outside the preliminary candidate scope',
+    zero_rate_unverified:
+        '0 % rate: zero-rated or exempt supply not verified (boxes 150-152 not calculated)',
+    rectification_unverified:
+        'Rectification cause and treatment require review',
+    advance_indicator: 'Advance indicator: review payment and accrual dates',
+    event_evidence_stale:
+        'Linked event evidence has changed; review its latest version',
+    event_evidence_unvalidated:
+        'An evidence-only event case is linked; it does not validate treatment or assign a tax period',
 };
 
 const deductionBoxes = [
@@ -73,7 +115,7 @@ type Reconciliation = {
     pending_rows: number;
     rows: {
         direction: string;
-        candidate_vat: number;
+        candidate_vat: number | null;
         book_vat: number | null;
         ledger_vat: number | null;
         book_difference: number | null;
@@ -112,7 +154,7 @@ type SavedComparison = {
     totals: {
         key: string;
         saved: number | null;
-        candidate: number;
+        candidate: number | null;
         difference: number | null;
     }[];
     book_changes: {
@@ -217,14 +259,16 @@ export default function Model303({
                             ))}
                         </select>
                     </label>
-                    <a
-                        href={preview.source}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-sm underline"
-                    >
-                        {t('AEAT instructions')}
-                    </a>
+                    {preview.source ? (
+                        <a
+                            href={preview.source}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-sm underline"
+                        >
+                            {t('AEAT instructions for 2026')}
+                        </a>
+                    ) : null}
                 </div>
                 <section className="rounded-lg border border-amber-500 p-4 text-sm">
                     <h2 className="font-semibold">
@@ -238,7 +282,34 @@ export default function Model303({
                     {!preview.supported ? (
                         <p className="mt-2 font-semibold">
                             {t(
-                                'This design only covers quarters 2 to 4 of 2026. Other periods require their own validated rules.',
+                                'The 2027 law includes published changes, but its 303 boxes are not available in this preview.',
+                            )}
+                        </p>
+                    ) : null}
+                    {preview.period.year === 2027 ? (
+                        <p className="mt-2">
+                            {t(
+                                'RDL 43/2026 defines an optional annual VAT regime for qualifying small businesses. Eligibility and option are not confirmed for this company; no 2026 boxes or calculations are reused.',
+                            )}
+                        </p>
+                    ) : null}
+                    {preview.period.year === 2026 &&
+                    preview.period.quarter >= 2 &&
+                    preview.regulatory_context.changes.some(
+                        (change) => !change.calculable,
+                    ) ? (
+                        <p className="mt-2">
+                            {t(
+                                'The specific HAC/27/2026 guaranteed advance-payment deduction is not calculated: the ERP lacks the qualifying payment and guarantee evidence.',
+                            )}
+                        </p>
+                    ) : null}
+                    {preview.special_payment_deduction ? (
+                        <p className="mt-2">
+                            {t('Box')} [{preview.special_payment_deduction.box}
+                            ]:{' '}
+                            {t(
+                                'Unavailable: required qualifying payment and delivery evidence is not recorded. No amount is included.',
                             )}
                         </p>
                     ) : null}
@@ -638,6 +709,17 @@ export default function Model303({
                 </section>
                 <section className="rounded-lg border p-4">
                     <h2 className="font-semibold">
+                        {t('Issued VAT review diagnostics')}
+                    </h2>
+                    <p className="text-sm">
+                        {t(
+                            'Candidates are not verified fiscal classifications. Customer country does not establish where VAT is due. Advance indicators do not determine accrual.',
+                        )}
+                    </p>
+                    <EvidenceList rows={preview.issuedDiagnostics} />
+                </section>
+                <section className="rounded-lg border p-4">
+                    <h2 className="font-semibold">
                         {t('Final result and carried-forward credits')}
                     </h2>
                     <p className="text-sm">
@@ -692,6 +774,86 @@ function EvidenceList({ rows }: { rows: Evidence[] }) {
                                             · {t('Fiscal registration date')}:{' '}
                                             {row.registered_on ?? '—'}
                                         </p>
+                                    ) : null}
+                                    {row.source_type === 'sales_document' ? (
+                                        <>
+                                            <Link
+                                                className="mt-1 block underline"
+                                                href={`/sales/${row.source_id}`}
+                                            >
+                                                {t('View issued document')}
+                                            </Link>
+                                            <Link
+                                                className="mt-1 block underline"
+                                                href={`/tax/issued/${row.source_id}/classification`}
+                                            >
+                                                {t(
+                                                    'Review fiscal classification',
+                                                )}
+                                            </Link>
+                                            <Link
+                                                className="mt-1 block underline"
+                                                href="/tax/issued/evidence"
+                                            >
+                                                {t(
+                                                    'Open advance and rectification evidence',
+                                                )}
+                                            </Link>
+                                            {(
+                                                row.event_evidence_cases ?? []
+                                            ).map((eventCase) => (
+                                                <Link
+                                                    className="mt-1 block underline"
+                                                    key={eventCase.case_id}
+                                                    href={`/tax/issued/evidence/${eventCase.case_id}`}
+                                                >
+                                                    {t(
+                                                        eventCase.event_type ===
+                                                            'advance'
+                                                            ? 'Advance evidence case'
+                                                            : 'Rectification evidence case',
+                                                    )}{' '}
+                                                    #{eventCase.case_id} ·{' '}
+                                                    {t(eventCase.status)}
+                                                </Link>
+                                            ))}
+                                            {row.review_current && (
+                                                <p>
+                                                    {t(
+                                                        'Fiscal review recorded and evidence unchanged',
+                                                    )}
+                                                </p>
+                                            )}
+                                            {'candidate' in row && (
+                                                <p>
+                                                    {(
+                                                        row as Evidence & {
+                                                            candidate: boolean;
+                                                        }
+                                                    ).candidate
+                                                        ? t(
+                                                              'Preliminary candidate',
+                                                          )
+                                                        : t(
+                                                              'Not assigned to a candidate box',
+                                                          )}
+                                                </p>
+                                            )}
+                                            <ul className="mt-2 list-disc pl-4 text-muted-foreground">
+                                                {(row.fiscal_issues ?? []).map(
+                                                    (issue) => (
+                                                        <li key={issue}>
+                                                            {t(
+                                                                issuedIssueLabels[
+                                                                    issue
+                                                                ] ??
+                                                                    'Pending classification',
+                                                            )}
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </>
                                     ) : null}
                                     {isExpense(row) ? (
                                         <Link

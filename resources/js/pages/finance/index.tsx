@@ -245,7 +245,8 @@ type TreasuryEvent = {
         | 'expense'
         | 'forecast_item'
         | 'credit_card'
-        | 'credit_facility';
+        | 'credit_facility'
+        | 'fiscal_obligation';
     sourceId: number;
     label: string;
     href: string;
@@ -4127,6 +4128,7 @@ const forecastSourceLabel = (source: TreasuryEvent['sourceType']) =>
         forecast_item: 'Planned item',
         credit_card: 'Credit card settlement',
         credit_facility: 'Card settlement',
+        fiscal_obligation: 'Fiscal obligation',
     })[source];
 const monthLabel = (month: number) =>
     new Intl.DateTimeFormat(document.documentElement.lang, {

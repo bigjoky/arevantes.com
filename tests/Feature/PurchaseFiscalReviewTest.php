@@ -47,6 +47,45 @@ class PurchaseFiscalReviewTest extends TestCase
         return $this->post(route('tax.purchases.classification.update', $invoice), $data);
     }
 
+    public function test_2026_first_quarter_purchase_is_classified_without_posting(): void
+    {
+        $invoice = $this->invoice();
+        $invoice->update(['issue_date' => '2026-02-01']);
+        $data = $this->data($invoice, ['registered_on' => '2026-02-01', 'deduction_year' => 2026, 'deduction_quarter' => 1]);
+        $this->save($invoice, $data)->assertSessionHasNoErrors();
+        $this->get('/tax/models/303?year=2026&quarter=1')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.deductions.0.vat', 0.34)->where('preview.ready', false));
+        $this->assertSame(0, TaxReturn::count());
+        $this->assertSame(0, JournalEntry::count());
+        $invoice->lines()->first()->update(['description' => 'Revised evidence']);
+        $this->get('/tax/models/303?year=2026&quarter=1')->assertInertia(fn (Assert $page) => $page
+            ->where('preview.deductions.0.vat', null)->has('preview.pendingReceived', 1));
+    }
+
+    public function test_2027_first_quarter_review_and_period_guards(): void
+    {
+        $this->travelTo(now()->setDate(2027, 3, 15));
+        $invoice = $this->invoice();
+        $invoice->update(['issue_date' => '2027-01-15']);
+        FiscalYear::updateOrCreate(['year' => 2027], ['starts_on' => '2027-01-01', 'ends_on' => '2027-12-31', 'status' => 'open']);
+        $data = $this->data($invoice, ['registered_on' => '2027-01-15', 'deduction_year' => 2027, 'deduction_quarter' => 1]);
+        $this->save($invoice, $data)->assertSessionHasNoErrors();
+        $this->assertTrue(app(PurchaseFiscalReview::class)->isCurrent($invoice->fresh()));
+        $this->get('/tax/models/303?year=2027&quarter=1')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.supported', false)->where('preview.ready', false)->has('preview.pendingReceived', 1)
+            ->where('preview.deductions.0.vat', null)->where('reconciliation.rows.1.candidate_vat', null));
+        $this->assertSame(0, TaxReturn::count());
+        $this->assertSame(0, JournalEntry::count());
+        $this->save($invoice, $this->data($invoice, ['registered_on' => '2027-01-15', 'deduction_year' => 2028, 'deduction_quarter' => 1]))->assertSessionHasErrors('operation_class');
+        AccountingPeriod::updateOrCreate(['year' => 2027, 'month' => 2], ['fiscal_year_id' => FiscalYear::where('year', 2027)->firstOrFail()->id, 'status' => 'closed']);
+        $this->save($invoice, $this->data($invoice, ['registered_on' => '2027-01-15', 'deduction_year' => 2027, 'deduction_quarter' => 2]))->assertSessionHasErrors('operation_class');
+        $this->assertSame(1, $invoice->fresh()->fiscalClassification->deduction_quarter);
+        $invoice->lines()->first()->update(['description' => 'Changed']);
+        $this->assertFalse(app(PurchaseFiscalReview::class)->isCurrent($invoice->fresh()));
+        $this->save($invoice, $data)->assertSessionHasErrors('operation_class');
+        $this->actingAs(User::factory()->create(['role' => 'technician']))->post(route('tax.purchases.classification.update', $invoice), $data)->assertForbidden();
+    }
+
     public function test_audited_review_preserves_invoice_and_projects_documentary_cents(): void
     {
         $invoice = $this->invoice();
@@ -191,5 +230,40 @@ class PurchaseFiscalReviewTest extends TestCase
         $this->get('/tax/models/303?year=2026&quarter=3')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('preview.deductions.0.vat', null)->has('preview.pendingReceived', 1)
             ->where('preview.pendingReceived.0.source_id', $invoice->id)->where('preview.pendingReceived.0.deductible_vat', null));
+    }
+
+    public function test_december_invoice_received_in_january_is_deducted_in_the_next_open_fiscal_year(): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 20));
+        $invoice = $this->invoice();
+        $invoice->update(['issue_date' => '2026-12-28']);
+        $crossYear = ['registered_on' => '2027-01-10', 'deduction_year' => 2027, 'deduction_quarter' => 1];
+        // The 2027 fiscal year does not exist yet: the deduction period cannot be assigned.
+        $this->save($invoice, $this->data($invoice, $crossYear))->assertSessionHasErrors('operation_class');
+        $this->assertNull($invoice->fresh()->fiscalClassification);
+        $next = FiscalYear::create(['year' => 2027, 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31', 'status' => 'open']);
+        // A period earlier than the registration is still rejected across years.
+        $this->save($invoice, $this->data($invoice, [...$crossYear, 'deduction_year' => 2026, 'deduction_quarter' => 4]))->assertSessionHasErrors('operation_class');
+        $this->save($invoice, $this->data($invoice, $crossYear))->assertSessionHasNoErrors();
+        $review = $invoice->fresh()->fiscalClassification;
+        $this->assertSame([2027, 1, '2027-01-10'], [$review->deduction_year, $review->deduction_quarter, $review->registered_on->toDateString()]);
+        $this->assertTrue(app(PurchaseFiscalReview::class)->isCurrent($invoice->fresh()));
+        $this->assertSame('2026-12-28', $invoice->fresh()->issue_date->toDateString());
+        $this->get('/tax/models/303?year=2026&quarter=4')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.deductions.0.vat', null)->has('preview.deferredReceived', 1)
+            ->where('preview.deferredReceived.0.deduction_year', 2027)->where('preview.deferredReceived.0.deduction_quarter', 1));
+        $this->get('/tax/models/303?year=2027&quarter=1')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.supported', false)->where('preview.ready', false)->has('preview.pendingReceived', 1)
+            ->where('preview.deductions.0.vat', null));
+        $this->assertSame(0, TaxReturn::count());
+        $this->assertSame(0, JournalEntry::count());
+        // Closing the target year protects the assignment and the withdrawal.
+        $next->update(['status' => 'closed']);
+        $this->save($invoice, $this->data($invoice, [...$crossYear, 'deduction_quarter' => 2]))->assertSessionHasErrors('operation_class');
+        $this->save($invoice, $this->data($invoice, ['operation_class' => 'pending']))->assertSessionHasErrors('operation_class');
+        $this->assertSame(1, $invoice->fresh()->fiscalClassification->deduction_quarter);
+        $this->get(route('tax.purchases.classification.show', $invoice))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('canReview', false));
+        $this->assertSame(1, AuditLog::where('event', 'purchase_fiscal_classified')->count());
     }
 }

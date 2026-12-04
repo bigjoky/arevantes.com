@@ -132,6 +132,9 @@ class PurchaseFiscalReview
             app(AccountingPeriodManager::class)->assertOpen($date);
             $periods = app(FiscalDeductionPeriod::class);
             $period = $data['operation_class'] === 'pending' ? null : $periods->validate($purchaseDocument->issue_date, $data);
+            // Both supported years at most: the source year is already locked, so this keeps ascending order.
+            $periods->lockTargetYear($period, $year);
+            $periods->lockTargetYear($periods->stored($purchaseDocument->fiscalClassification), $year);
             $periods->assertOpen($period);
             $periods->assertOpen($periods->stored($purchaseDocument->fiscalClassification));
             // The year lock serializes with settlement posting and monthly closure.

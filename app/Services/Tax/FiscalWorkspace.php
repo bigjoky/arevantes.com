@@ -68,7 +68,7 @@ class FiscalWorkspace
         })->all();
     }
 
-    private function hasEvidence(object $row, mixed $record): bool
+    public function hasEvidence(object $row, mixed $record): bool
     {
         if ($row->status !== 'filed' || ! $row->filed_on || ! $row->filing_reference || ! $record?->receipt_path || ! preg_match('/^[a-f0-9]{64}$/i', $record->receipt_sha256 ?? '')) {
             return false;

@@ -11,9 +11,14 @@ use Illuminate\Support\Collection;
 
 class VatReport
 {
-    public function make(int $year, ?int $quarter = null): array
+    /** A month is only for monthly 303 periods; quarterly callers keep passing the quarter. */
+    public function make(int $year, ?int $quarter = null, ?int $month = null): array
     {
-        [$from, $to] = $this->period($year, $quarter);
+        if ($month !== null && ($quarter !== null || $month < 1 || $month > 12)) {
+            throw new \InvalidArgumentException('A VAT report period is a quarter or a month, not both.');
+        }
+        [$from, $to] = $month ? [Carbon::create($year, $month, 1)->startOfDay(), Carbon::create($year, $month, 1)->endOfMonth()->endOfDay()]
+            : $this->period($year, $quarter);
         $issued = $this->issued($from, $to);
         $received = $this->received($from, $to);
         $output = round((float) $issued->sum('vat'), 2);
@@ -23,7 +28,9 @@ class VatReport
         $ledgerInput = $ledger['input']['total'];
 
         return [
-            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'year' => $year, 'quarter' => $quarter],
+            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'year' => $year, 'quarter' => $quarter,
+                // Quarterly reports keep their exact shape: saved settlement fingerprints depend on it.
+                ...($month ? ['month' => $month] : [])],
             'issued' => $issued->values(), 'received' => $received->values(),
             'summary' => [
                 'taxableBaseIssued' => round((float) $issued->sum('base'), 2), 'outputVat' => $output,

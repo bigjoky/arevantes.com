@@ -27186,5 +27186,9 @@
     "VAT amount": {
         "en": "VAT amount",
         "es": "Cuota IVA"
+    },
+    "authorized": {
+        "en": "Authorized",
+        "es": "Autorizada"
     }
 }
