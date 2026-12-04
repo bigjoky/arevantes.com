@@ -175,7 +175,7 @@
 }
 .av-eyebrow {
     font-family: 'Instrument Sans', Arial, sans-serif !important;
-    font-size: 11px !important;
+    font-size: var(--fs-caps-11) !important;
     letter-spacing: 0.18em !important;
     text-transform: uppercase;
     font-weight: 500;
@@ -208,7 +208,7 @@
     right: 25px;
     color: white;
     background: #003c32c9;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
     padding: 4px 10px;
 }
 .av-section {
@@ -268,7 +268,7 @@
     overflow: hidden;
 }
 .av-network-art span {
-    font-size: 11px;
+    font-size: var(--fs-min-11);
     letter-spacing: 0.2em;
 }
 .av-network-art i {
@@ -282,7 +282,7 @@
     );
 }
 .av-network-art small {
-    font-size: 10px;
+    font-size: var(--fs-min-10);
 }
 .av-tinted {
     background: #efefe9;
@@ -307,7 +307,7 @@
     padding: 20px;
 }
 .av-project-copy .av-eyebrow {
-    font-size: 10px !important;
+    font-size: var(--fs-min-10) !important;
     margin-bottom: 8px !important;
 }
 .av-project h3 {
@@ -402,7 +402,7 @@
     margin-top: 28px;
     padding-top: 22px;
     color: #59645f;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
 }
 .av-breadcrumbs {
     display: flex;
@@ -477,7 +477,7 @@
 .av-brands small {
     display: block;
     margin-top: 24px;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
     color: #59645f;
 }
 .av-solution-card {
@@ -823,5 +823,176 @@
         scroll-behavior: auto !important;
         animation: none !important;
         transition: none !important;
+    }
+}
+
+/* Dark mode (UI-AUDIT.11): same `.dark` class and appearance storage as the
+   ERP, mapped onto the unified dark scale (--dk-*). Brand greens stay on the
+   CTA band and solid fills; photos are untouched. */
+.dark .av-site {
+    --av-ink: var(--dk-text);
+    --av-paper: var(--dk-canvas);
+    color-scheme: dark;
+}
+.dark .av-site :is(a, button, input, textarea, select, summary):focus-visible {
+    outline-color: var(--dk-accent);
+}
+.dark :is(.av-header, .av-nav) {
+    border-color: var(--dk-border);
+}
+.dark :is(.av-nav a:hover, .av-footer a:hover) {
+    color: var(--dk-accent);
+}
+.dark :is(.av-dropdown, .av-company, .av-footer-bottom, .av-page-heading) {
+    border-color: var(--dk-border);
+}
+.dark .av-button:not(.av-button-light),
+.dark .av-filter [aria-current] {
+    background: var(--dk-accent-fill);
+    border-color: var(--dk-accent-fill);
+}
+.dark .av-button:not(.av-button-light):hover {
+    background: var(--dk-accent-muted);
+}
+.dark .av-button-light {
+    background: var(--dk-text);
+    color: #003c32 !important;
+    border-color: var(--dk-text);
+}
+.dark .av-button-light:hover {
+    background: var(--dk-text-muted);
+}
+.dark .av-skip {
+    background: var(--dk-surface-2);
+}
+.dark .av-hero {
+    background: var(--dk-surface-1);
+}
+.dark .av-hero::before {
+    background: linear-gradient(
+        90deg,
+        var(--dk-canvas) 0%,
+        color-mix(in srgb, var(--dk-canvas) 95%, transparent) 28%,
+        color-mix(in srgb, var(--dk-canvas) 64%, transparent) 47%,
+        transparent 70%
+    );
+}
+@media (max-width: 760px) {
+    .dark .av-hero::before {
+        background: linear-gradient(
+            180deg,
+            var(--dk-canvas) 0%,
+            color-mix(in srgb, var(--dk-canvas) 96%, transparent) 36%,
+            color-mix(in srgb, var(--dk-canvas) 63%, transparent) 58%,
+            transparent 80%
+        );
+    }
+}
+.dark .av-text-link {
+    border-bottom-color: var(--dk-border-strong);
+}
+.dark .av-text-link:hover {
+    border-color: var(--dk-accent);
+}
+.dark
+    :is(
+        .av-section-heading > p,
+        .av-service p,
+        .av-project p,
+        .av-step-number span,
+        .av-steps p,
+        .av-footer-bottom,
+        .av-page-heading > p,
+        .av-benefits p,
+        .av-brands small,
+        .av-solution-card > span,
+        .av-solution-card p,
+        .av-faq p,
+        .av-empty,
+        .av-gallery figcaption
+    ) {
+    color: var(--dk-text-muted);
+}
+.dark :is(.av-tinted, .av-benefits, .av-brands) {
+    background: var(--dk-surface-1);
+}
+.dark .av-project {
+    background: var(--dk-surface-2);
+}
+.dark .av-image-missing {
+    background: var(--dk-surface-2);
+    color: var(--dk-text-muted);
+}
+.dark
+    :is(
+        .av-step-number,
+        .av-solution-card,
+        .av-faq details,
+        .av-empty,
+        .av-filter a,
+        .av-menu,
+        .av-dropdown
+    ) {
+    border-color: var(--dk-border-strong);
+}
+.dark :is(.av-field input, .av-field select, .av-field textarea) {
+    background: var(--dk-surface-2);
+    border-color: var(--dk-input-border);
+    color: var(--dk-text);
+}
+.dark .av-error {
+    color: var(--dk-danger);
+}
+.dark .av-status {
+    background: var(--dk-success-surface);
+}
+
+/* Theme selector in the header (UI-AUDIT.12). */
+.av-theme {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid #becac0;
+    border-radius: 999px;
+}
+.av-theme button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--av-ink);
+    cursor: pointer;
+}
+.av-theme button:hover {
+    background: #e6ebe5;
+}
+.av-theme button[aria-pressed='true'] {
+    background: #003c32;
+    color: #fff;
+}
+.av-theme svg {
+    width: 16px;
+    height: 16px;
+}
+.dark .av-theme {
+    border-color: var(--dk-border-strong);
+}
+.dark .av-theme button:hover {
+    background: var(--dk-surface-2);
+}
+.dark .av-theme button[aria-pressed='true'] {
+    background: var(--dk-accent-fill);
+    color: var(--dk-on-accent);
+}
+@media (max-width: 760px) {
+    .av-theme {
+        align-self: flex-start;
+    }
+    .av-theme button {
+        width: 44px;
+        height: 44px;
     }
 }

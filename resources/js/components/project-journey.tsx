@@ -101,7 +101,7 @@ export default function ProjectJourney({ journey }: { journey?: Journey }) {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                             <h3 className="font-medium">{block.title}</h3>
                             <span
-                                className={`rounded px-2 py-1 text-xs ${block.state === 'blocked' ? 'bg-amber-100 text-amber-900' : 'bg-muted text-muted-foreground'}`}
+                                className={`rounded px-2 py-1 text-xs ${block.state === 'blocked' ? 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-muted text-muted-foreground'}`}
                             >
                                 {labels[block.state] || block.state}
                             </span>

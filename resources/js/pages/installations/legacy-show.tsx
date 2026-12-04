@@ -1280,7 +1280,7 @@ export default function InstallationShow({
                                     />
                                 </div>
                                 {profitability.quality.issues.length ? (
-                                    <div className="rounded-md border border-amber-300/60 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+                                    <div className="rounded-md border border-amber-300/60 bg-amber-50 p-3 text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-100">
                                         <div className="font-medium">
                                             Datos que requieren revisión
                                         </div>
@@ -1649,7 +1649,7 @@ export default function InstallationShow({
                                                     </DialogContent>
                                                 </Dialog>
                                                 {aiActivityMessage ? (
-                                                    <div className="mt-3 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-700">
+                                                    <div className="mt-3 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-700 dark:text-emerald-300">
                                                         {aiActivityMessage}
                                                     </div>
                                                 ) : null}
@@ -1830,7 +1830,7 @@ export default function InstallationShow({
                                                 </div>
                                             ) : null}
                                             {aiFeedbackMessage ? (
-                                                <p className="mt-3 text-sm text-emerald-700">
+                                                <p className="mt-3 text-sm text-emerald-700 dark:text-emerald-300">
                                                     {aiFeedbackMessage}
                                                 </p>
                                             ) : null}

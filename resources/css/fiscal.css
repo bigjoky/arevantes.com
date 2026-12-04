@@ -46,7 +46,7 @@
 .fiscal-note,
 .fiscal-footnote {
     font-size: 12px;
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-kpi strong {
     display: block;
@@ -57,7 +57,7 @@
 }
 .fiscal-kpi small {
     display: block;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
 }
 .fiscal-controls,
 .fiscal-filters {
@@ -72,7 +72,7 @@
     display: grid;
     gap: 5px;
     font-size: 12px;
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-workspace select,
 .fiscal-form select {
@@ -143,9 +143,9 @@
 }
 .fiscal-workspace th {
     text-align: left;
-    color: #617fa1;
+    color: var(--text-secondary);
     background: #f7f8fa;
-    font-size: 10px;
+    font-size: var(--fs-min-10);
     font-weight: 500;
     padding: 9px;
 }
@@ -158,7 +158,7 @@
     display: block;
     color: #617a98;
 }
-.fiscal-workspace a {
+.fiscal-workspace a:not([data-slot='button']) {
     color: #126c8a;
 }
 .fiscal-state {
@@ -167,7 +167,7 @@
     border-radius: 5px;
     background: #e4f7ee;
     color: #008b62;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
     white-space: nowrap;
 }
 .fiscal-state-draft,
@@ -198,7 +198,7 @@
     padding: 9px 0;
 }
 .fiscal-dl dt {
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-dl dd {
     text-align: right;
@@ -223,7 +223,7 @@
     font-size: 13px;
 }
 .fiscal-model small {
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-unavailable {
     display: block;
@@ -336,4 +336,52 @@
     .fiscal-mobile07 { min-width: 0; padding-bottom: calc(6rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
     .fiscal-mobile07 :is(input, select, textarea) { min-width: 0; max-width: 100%; font-size: 16px; }
     .fiscal-mobile07 :is(button, select) { min-height: 44px; }
+}
+
+/* Fiscal workspaces use explicit light palette values above; restore hierarchy in dark mode. */
+.dark .arevantes-shell .fiscal-workspace {
+    color: var(--foreground);
+}
+.dark .arevantes-shell .fiscal-workspace :is(.billing-panel, .fiscal-record) {
+    color: var(--foreground);
+    background: var(--card);
+    border-color: var(--border);
+}
+.dark .arevantes-shell .fiscal-workspace .billing-panel > [data-slot='card-header'] {
+    border-color: var(--border);
+}
+.dark .arevantes-shell .fiscal-workspace :is(
+    .fiscal-kpi span,
+    .fiscal-kpi small,
+    .fiscal-context,
+    .fiscal-note,
+    .fiscal-footnote,
+    .fiscal-controls label,
+    .fiscal-filters label,
+    .fiscal-form label,
+    .fiscal-dl dt,
+    .fiscal-model small,
+    th,
+    td small
+) {
+    color: var(--muted-foreground);
+}
+.dark .arevantes-shell .fiscal-workspace :is(th, .fiscal-model) {
+    background: var(--muted);
+}
+.dark .arevantes-shell .fiscal-workspace :is(
+    th,
+    td,
+    .fiscal-dl > div,
+    .fiscal-model
+) {
+    border-color: var(--border);
+}
+.dark .arevantes-shell .fiscal-workspace a:not([data-slot='button']) {
+    color: var(--dk-accent);
+}
+.dark .arevantes-shell .fiscal-workspace :is(select, input, textarea) {
+    color: var(--foreground);
+    background: var(--card);
+    border-color: var(--input);
 }

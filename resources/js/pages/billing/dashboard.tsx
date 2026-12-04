@@ -211,8 +211,22 @@ export default function BillingDashboard({
                     title="Evolución facturación y cobros"
                     action={
                         <div className="billing-legend">
-                            <span>● Facturación</span>
-                            <span>● Cobros</span>
+                            <span>
+                                <i
+                                    className="billing-legend-swatch"
+                                    data-series="invoiced"
+                                    aria-hidden="true"
+                                />
+                                Facturación
+                            </span>
+                            <span>
+                                <i
+                                    className="billing-legend-swatch"
+                                    data-series="received"
+                                    aria-hidden="true"
+                                />
+                                Cobros
+                            </span>
                         </div>
                     }
                 >
@@ -235,8 +249,8 @@ export default function BillingDashboard({
                                         type="monotone"
                                         dataKey="invoiced"
                                         name="Facturación"
-                                        stroke="#009565"
-                                        fill="#009565"
+                                        stroke="var(--billing-series-invoiced)"
+                                        fill="var(--billing-series-invoiced)"
                                         fillOpacity={0.06}
                                     />
                                     {capabilities.payments && (
@@ -244,8 +258,8 @@ export default function BillingDashboard({
                                             type="monotone"
                                             dataKey="received"
                                             name="Cobros"
-                                            stroke="#7bdeb0"
-                                            fill="#7bdeb0"
+                                            stroke="var(--billing-series-received)"
+                                            fill="var(--billing-series-received)"
                                             fillOpacity={0.1}
                                         />
                                     )}

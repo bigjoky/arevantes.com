@@ -617,7 +617,7 @@ export default function QuoteShow({
                     </section>
                 )}
                 {!!materialPreview.classification_warnings?.length && (
-                    <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+                    <section className="rounded-lg border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 p-4 text-sm text-amber-950">
                         <h2 className="font-semibold">
                             Revisa la clasificación de materiales antes de
                             aceptar

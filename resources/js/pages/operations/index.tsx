@@ -508,7 +508,7 @@ function OperationalExceptions({ items }: { items: OperationalException[] }) {
                             className="flex gap-3 bg-background p-3 hover:bg-muted/70"
                         >
                             <Icon
-                                className={`mt-0.5 size-4 shrink-0 ${item.severity === 'critical' ? 'text-destructive' : 'text-amber-600'}`}
+                                className={`mt-0.5 size-4 shrink-0 ${item.severity === 'critical' ? 'text-destructive' : 'text-amber-600 dark:text-amber-300'}`}
                             />
                             <div className="min-w-0">
                                 <div className="truncate text-sm font-medium">
@@ -1038,7 +1038,7 @@ function Week({
                                                 JSON.stringify(order),
                                             )
                                         }
-                                        className={`relative rounded border p-2 pr-9 text-xs ${order.has_schedule_conflict ? 'border-destructive bg-destructive/5' : 'border-blue-300 bg-blue-50 dark:bg-blue-950/20'}`}
+                                        className={`relative rounded border p-2 pr-9 text-xs ${order.has_schedule_conflict ? 'border-destructive bg-destructive/5' : 'border-blue-300 dark:border-sky-500/40 bg-blue-50 dark:bg-blue-950/20'}`}
                                     >
                                         <Link
                                             href={`/work-orders?work_order=${order.id}`}
@@ -1061,7 +1061,7 @@ function Week({
                                                 className={
                                                     order.material_status ===
                                                     'ready'
-                                                        ? 'mt-1 text-green-700'
+                                                        ? 'mt-1 text-green-700 dark:text-emerald-300'
                                                         : 'mt-1 text-destructive'
                                                 }
                                             >

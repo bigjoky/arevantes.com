@@ -706,8 +706,8 @@ function GeocodingFields({
                                 <p
                                     className={
                                         selected.house_number_match
-                                            ? 'mt-1 text-xs text-green-700'
-                                            : 'mt-1 text-xs text-amber-700'
+                                            ? 'mt-1 text-xs text-green-700 dark:text-emerald-300'
+                                            : 'mt-1 text-xs text-amber-700 dark:text-amber-300'
                                     }
                                 >
                                     {selected.house_number_match
@@ -747,8 +747,8 @@ function GeocodingFields({
                                 <span
                                     className={
                                         result.house_number_match
-                                            ? 'mt-1 block text-xs text-green-700'
-                                            : 'mt-1 block text-xs text-amber-700'
+                                            ? 'mt-1 block text-xs text-green-700 dark:text-emerald-300'
+                                            : 'mt-1 block text-xs text-amber-700 dark:text-amber-300'
                                     }
                                 >
                                     {result.house_number_match
@@ -763,7 +763,9 @@ function GeocodingFields({
 
             {message && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                    {selected && <Check className="size-4 text-green-600" />}
+                    {selected && (
+                        <Check className="size-4 text-green-600 dark:text-emerald-300" />
+                    )}
                     {message}
                 </p>
             )}
