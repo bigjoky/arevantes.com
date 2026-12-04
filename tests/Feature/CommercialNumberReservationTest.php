@@ -21,6 +21,12 @@ class CommercialNumberReservationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // PostgreSQL sequences advance even when RefreshDatabase rolls back.
+        // Reset transactionally in the disposable test database so this test
+        // starts with the same identity state as its isolated execution.
+        if (DB::getDriverName() === 'pgsql' && str_ends_with(DB::connection()->getDatabaseName(), '_test')) {
+            DB::statement('ALTER SEQUENCE opportunities_id_seq RESTART WITH 1');
+        }
         $this->travelTo(now()->setDate(2026, 10, 26));
     }
 

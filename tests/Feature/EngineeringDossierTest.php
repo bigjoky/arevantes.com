@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Engineering\EngineeringDossierWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -21,6 +22,15 @@ use Tests\TestCase;
 class EngineeringDossierTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // PostgreSQL identity sequences do not roll back with test inserts.
+        if (DB::getDriverName() === 'pgsql' && str_ends_with(DB::connection()->getDatabaseName(), '_test')) {
+            DB::statement('ALTER SEQUENCE engineering_dossiers_id_seq RESTART WITH 1');
+        }
+    }
 
     public function test_execution_creates_one_native_order_and_retries_return_the_same_order(): void
     {
