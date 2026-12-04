@@ -33,6 +33,7 @@ use App\Services\Finance\PurchaseCommitmentAnalysis;
 use App\Services\Finance\ReceivableRiskAnalysis;
 use App\Services\Finance\TreasuryForecast;
 use App\Services\Supply\SupplyScenarioPlanner;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,7 +58,7 @@ class FinanceController extends Controller
     {
         $selectedYear = (int) $request->attributes->get('selected_fiscal_year', now()->year);
         $end = FiscalYear::where('year', $selectedYear)->value('ends_on');
-        $historical = $end ? \Carbon\Carbon::parse($end)->endOfDay()->lt(now()) : $selectedYear < now()->year;
+        $historical = $end ? Carbon::parse($end)->endOfDay()->lt(now()) : $selectedYear < now()->year;
         if ($request->input('view') !== 'manage' && (! $request->has('year') || $request->has('area') || $historical) && ! $request->has('planning_request')) {
             return app(FinanceWorkspaceController::class)->index($request, app(FinanceWorkspace::class), $forecast);
         }

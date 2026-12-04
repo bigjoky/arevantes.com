@@ -6,6 +6,7 @@ use App\Models\AccountingFixedAsset;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\JournalEntry;
+use App\Models\LedgerAccount;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\User;
@@ -23,9 +24,22 @@ class ExpenseCapitalizationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Individual creditor accounts are assigned explicitly; the ledger never provisions them. */
+    private function assignAccounts(Supplier $supplier): Supplier
+    {
+        foreach (['payable_account_code' => '4000', 'service_payable_account_code' => '4100', 'fixed_asset_payable_account_code' => '523'] as $field => $parent) {
+            $code = $parent.str_pad('678', max(5, 9 - strlen($parent)) + 3, '0', STR_PAD_LEFT);
+            LedgerAccount::create(['code' => $code, 'name' => $supplier->legal_name, 'type' => 'liability', 'parent_code' => $parent,
+                'level' => strlen($code), 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
+            $supplier->forceFill([$field => $code])->save();
+        }
+
+        return $supplier->fresh();
+    }
+
     private function fixture(int $deductiblePercent = 100): array
     {
-        $expense = Expense::create(['expense_category_id' => ExpenseCategory::firstOrFail()->id, 'number' => 'EXP-ASSET',
+        $expense = Expense::create(['expense_category_id' => ExpenseCategory::firstOrFail()->id, 'number' => 'EXP-ASSET', 'document_number' => 'F-ASSET-1',
             'type' => 'invoice', 'issuer_legal_name' => 'Phone vendor', 'issuer_tax_id' => 'A12345678', 'issuer_country' => 'ES',
             'expense_date' => '2026-09-15', 'currency_code' => 'EUR', 'subtotal' => 100, 'tax_amount' => 21, 'amount' => 121, 'status' => 'pending']);
         if ($deductiblePercent !== 100) {
@@ -34,6 +48,8 @@ class ExpenseCapitalizationTest extends TestCase
         }
         app(AccountingSynchronizer::class)->syncExpense($expense);
         $supplier = Supplier::create(['legal_name' => 'Phone vendor', 'tax_id' => 'A12345678', 'country' => 'ES', 'is_active' => true]);
+
+        $supplier = $this->assignAccounts($supplier);
 
         return [$expense, $supplier, app(ExpenseCapitalization::class), User::factory()->create(['role' => 'admin'])];
     }

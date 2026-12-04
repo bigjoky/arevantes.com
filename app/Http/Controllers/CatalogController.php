@@ -10,6 +10,7 @@ use App\Models\Supplier;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Services\Accounting\AccountingAccountPolicy;
+use App\Services\SupplierCreation;
 use App\Support\BusinessLineCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,9 +74,9 @@ class CatalogController extends Controller
 
     public function storeSupplier(Request $request): RedirectResponse
     {
-        $result = app(\App\Services\SupplierCreation::class)->create($this->validateSupplier($request));
+        $result = app(SupplierCreation::class)->create($this->validateSupplier($request));
         if ($result['existing']) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['tax_id' => 'Ya existe un proveedor con este identificador y país.']);
+            throw ValidationException::withMessages(['tax_id' => 'Ya existe un proveedor con este identificador y país.']);
         }
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Supplier created.')]);

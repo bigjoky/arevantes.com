@@ -33,6 +33,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -468,7 +469,7 @@ class ExpenseController extends Controller
                     return;
                 }
                 // A new form key must not silently create the same historical payment twice.
-                if ($lockedExpense && \Illuminate\Support\Facades\Schema::hasTable('historical_invoice_rows')
+                if ($lockedExpense && Schema::hasTable('historical_invoice_rows')
                     && DB::table('historical_invoice_rows')->where('expense_id', $lockedExpense->id)->exists()) {
                     $duplicate = SupplierPayment::where('expense_id', $lockedExpense->id)
                         ->whereDate('paid_at', $data['paid_at'])->where('amount', $data['amount'])

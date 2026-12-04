@@ -227,6 +227,11 @@ export default function AccountingIndex({
 
     const renderHeader = (exportAction?: React.ReactNode) => (
         <PageHeader
+            className={
+                view === 'journal'
+                    ? 'max-lg:[&_.shell-actions]:!w-full max-lg:[&_.shell-actions]:!min-w-0 max-lg:[&_.shell-actions>div]:!max-w-full max-lg:[&_.shell-actions>div]:!min-w-0 max-lg:[&_.shell-actions>div]:!flex-wrap max-lg:[&_.shell-page-heading]:!flex-col max-lg:[&_.shell-page-heading]:!items-stretch'
+                    : undefined
+            }
             title={
                 <>
                     {view === 'journal'
@@ -1171,7 +1176,7 @@ function Journal({
                                         <span title={status(entry)}>
                                             {entry.status === 'posted' &&
                                             !entry.reversal ? (
-                                                <Check className="mx-auto size-4 text-emerald-700" />
+                                                <Check className="mx-auto size-4 text-emerald-700 dark:text-emerald-300" />
                                             ) : (
                                                 status(entry)
                                             )}
@@ -1232,7 +1237,7 @@ function Journal({
                                 </div>
                                 <Badge
                                     variant="outline"
-                                    className="border-emerald-200 bg-emerald-50 text-emerald-800"
+                                    className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300"
                                 >
                                     {selected.status === 'posted' && (
                                         <Check className="mr-1 size-3" />
@@ -1467,7 +1472,7 @@ function Journal({
                                             {selected.history.map((event) => (
                                                 <li
                                                     key={event.id}
-                                                    className="border-l-2 border-emerald-200 pl-4"
+                                                    className="border-l-2 border-emerald-200 pl-4 dark:border-emerald-500/40"
                                                 >
                                                     <p className="text-sm">
                                                         {event.description}
@@ -1513,7 +1518,7 @@ function JournalDocuments({ entry }: { entry: Entry }) {
                         key={document.id}
                         className="flex items-center gap-3 rounded-md border p-4"
                     >
-                        <FileText className="size-7 shrink-0 text-emerald-700" />
+                        <FileText className="size-7 shrink-0 text-emerald-700 dark:text-emerald-300" />
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">
                                 {document.name}
@@ -1555,7 +1560,7 @@ function JournalDocuments({ entry }: { entry: Entry }) {
                     href={entry.source_href}
                     className="flex items-center gap-3 rounded-md border p-4 text-sm hover:bg-muted"
                 >
-                    <FileText className="size-6 text-emerald-700" />
+                    <FileText className="size-6 text-emerald-700 dark:text-emerald-300" />
                     Consultar documento de origen
                 </Link>
             )}

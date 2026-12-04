@@ -28,7 +28,7 @@ class AccountingAccountPolicy
     public const DEFAULTS = ['receivable' => '430', 'supplier' => '400', 'creditor' => '410', 'bank' => '572', 'cash' => '570', 'revenue' => '700', 'purchase' => '600', 'expense' => '629', 'customer_advance' => '438', 'supplier_advance' => '407', 'output_vat' => '477', 'input_vat' => '472', 'withholding' => '4751', 'employee_advance' => '460', 'employee_payable' => '465'];
 
     public const ROLES = [
-        'receivable' => ['430', 'asset'], 'supplier' => ['400', 'liability'], 'creditor' => ['410', 'liability'],
+        'receivable' => ['430', 'asset'], 'supplier' => ['400', 'liability'], 'creditor' => ['410', 'liability'], 'fixed_asset_creditor' => ['523', 'liability'],
         'credit_card' => ['520', 'liability'], 'treasury_other' => ['57', 'asset'], 'bank' => ['572', 'asset'], 'cash' => ['570', 'asset'], 'revenue' => ['7', 'income'], 'purchase' => ['6', 'expense'],
         'expense' => ['6', 'expense'], 'inventory' => ['3', 'asset'], 'fixed_asset' => ['2', 'asset'],
         'customer_advance' => ['438', 'liability'], 'supplier_advance' => ['407', 'asset'],

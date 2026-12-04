@@ -20,6 +20,10 @@ class ExpenseCapitalization
         $expense = Expense::with(['category', 'taxLines'])->findOrFail($expenseId);
         $supplier = Supplier::findOrFail($supplierId);
         $assetAccount = LedgerAccount::where('code', $assetCode)->first();
+        if (AccountingFixedAsset::where('expense_id', $expenseId)->exists()) {
+            return ['expense_id' => $expenseId, 'supplier_id' => $supplierId, 'asset_account' => $assetCode,
+                'eligible' => false, 'blockers' => ['asset_already_registered'], 'revision' => '', 'depreciation_status' => 'policy_pending'];
+        }
         $creditor = app(HistoricalCreditorCorrection::class)->preview($expenseId, $supplierId, $supplier->fixed_asset_payable_account_code ?? '', true);
         $blockers = $creditor['blockers'];
         if (! $assetAccount?->is_active || ! $assetAccount?->is_postable || $assetAccount?->type !== 'asset' || ! str_starts_with($assetCode, '21')) {

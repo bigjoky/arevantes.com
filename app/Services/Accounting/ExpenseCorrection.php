@@ -115,10 +115,9 @@ class ExpenseCorrection
                 'status' => $paid > 0 ? ($paid >= $amount ? 'paid' : 'partial') : (filled($data['due_date'] ?? null) && CarbonImmutable::parse($data['due_date'])->isPast() ? 'overdue' : 'pending')])
             );
             $taxFields = (new ExpenseTaxLine)->getFillable();
-            $normalizeTaxLine = fn (array $line) => array_replace(array_fill_keys($taxFields, null), Arr::only($line, $taxFields));
-            $currentTaxLines = $expense->taxLines()->get()->map(fn ($line) => $normalizeTaxLine($line->getAttributes()))->all();
-            $updatedTaxLines = array_map($normalizeTaxLine, $taxLines);
-            if ($currentTaxLines != $updatedTaxLines) {
+            $normalize = fn (array $line) => array_replace(array_fill_keys($taxFields, null), Arr::only($line, $taxFields));
+            $current = $expense->taxLines()->get()->map(fn ($line) => $normalize($line->getAttributes()))->all();
+            if ($current != array_map($normalize, $taxLines)) {
                 $expense->taxLines()->delete();
                 $expense->taxLines()->createMany($taxLines);
             }

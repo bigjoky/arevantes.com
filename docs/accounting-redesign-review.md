@@ -8,7 +8,7 @@ Laravel 13 / PHP 8.4, Inertia 3, React 19, TypeScript, Recharts, shadcn, Brick M
 
 Modelos reales: LedgerAccount, JournalEntry, JournalLine, AccountingTemplate, AccountingTemplateLine, AccountingRecurringRun, AccountingPeriod, FiscalYear, DocumentSeries, AuditLog, CompanyProfile, Person, Supplier, SalesDocument, SalesDocumentPayment, PurchaseDocument, SupplierPayment y Expense. Servicios reutilizados: JournalPoster, AccountingSynchronizer, AccountingPeriodManager, FiscalYearClosing, DocumentNumber y CorporateTaxCalculator. No se crea otro motor ni código Nexo.
 
-Referencia normativa revisada: [PGC, RD 1514/2007 consolidado en BOE](https://www.boe.es/buscar/act.php?id=BOE-A-2007-19884). El catálogo PGC y el equilibrio Debe/Haber no acreditan por sí solos clasificación, valoración ni formulación correcta de cuentas anuales. Se mantiene la revisión previa `docs/accounting-pgc-review-2026-10-05.md`; no se trasladan sus afirmaciones de publicación a este incremento.
+Referencia normativa revisada: [PGC, RD 1514/2007 consolidado en BOE](https://www.boe.es/buscar/act.php?id=BOE-A-2007-19884). El catálogo PGC y el equilibrio Debe/Haber no acreditan por sí solos clasificación, valoración ni formulación correcta de cuentas anuales. Se mantiene la revisión previa `docs/accounting-pgc-review-local-pre-sync-20261110.md`; no se trasladan sus afirmaciones de publicación a este incremento.
 
 ## Entrega de los 37 puntos solicitados
 

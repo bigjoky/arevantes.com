@@ -1,5 +1,20 @@
 # Roadmap unificado de Arevantes
 
+## ACC-ACREEDORES/INMOVILIZADO — integración de develop sobre main, 04/12/2026
+
+Rama local `feature/acc-creditors-fixed-assets` (sin publicar). Recupera de develop la auditoría y la reclasificación revisada de acreedores históricos, la individualización de gastos identificados, la conciliación de pagos revertidos, la adquisición de inmovilizado desde un gasto revisado (`accounting:capitalize`) y el registro de inmovilizado de solo lectura (`/accounting/fixed-assets`).
+
+Adaptación a la política vigente de main («validar asociaciones explícitas, nunca crear cuentas»): el ERP ya no aprovisiona subcuentas 400/410/523 por proveedor. La cuenta individual de proveedor de inmovilizado (523) debe asignarse de forma explícita y se valida con el nuevo rol `fixed_asset_creditor`; sin ella la vista previa queda bloqueada (`invalid_supplier_account`). El sincronizador reconoce un acreedor 523 y una categoría de grupo 2 tras capitalizar, y el uso de cuentas incluye `fixed_asset_payable_account_code` y `accounting_fixed_assets`.
+
+Verificación: suite PHP completa 1.319 pruebas (70 omitidas) sin fallos; frontend 107/107; ESLint, Prettier y compilación correctos.
+
+Pendiente:
+- ACC-FA-01 — pantalla para asignar la cuenta 523 al proveedor. Dependencia: contrato de asignación de cuentas por entidad (`ENTITY_ROLES` de proveedor). Estado: pendiente. Aceptación: un administrador asigna una 523 activa y contabilizable; una cuenta incompatible se rechaza; queda traza de auditoría.
+- ACC-FA-02 — política de amortización (vida útil, método, fecha de inicio). Estado: pendiente; los activos quedan en `depreciation_policy_pending` y no se infiere ningún dato. Aceptación: no se genera amortización sin política aprobada.
+- ACC-FA-03 — adquisiciones y correcciones de activos desde la interfaz. Estado: pendiente; hoy solo por consola supervisada.
+
+No se modifican datos locales ni de producción.
+
 ## REG-2026 — corrección de fecha redundante y significado de campos, 28/11/2026
 
 La confirmación normaliza una fecha de recepción idéntica a la fecha de emisión: es un dato duplicado que no aporta un hecho fiscal adicional y bloqueaba espuriamente facturas sencillas importadas. Una fecha de recepción diferente sigue bloqueando el registro y explica de forma expresa que necesita revisión documental y fiscal; los campos desconocidos se enumeran en vez de ocultarse tras un aviso genérico. La interfaz aclara que el número solicitado es el de la factura del proveedor, nunca la orden o el número interno de contabilización; el ERP asigna los identificadores internos al registrar. «Notas» son observaciones internas. «Referencia documental» es el identificador complementario del justificante (albarán, contrato o expediente), distinto de ambos números; aún no existe un campo estructurado para ella y se conserva temporalmente en notas con el prefijo `Ref. documental:`. Dependencia abierta: contrato aditivo con campo tipado y trazable de referencia documental, mapeo CSV y persistencia separada en el gasto, sin reescribir filas históricas. Aceptación: confirmar una factura simple con fecha de recepción igual a emisión, rechazar una recepción distinta sin crear gasto/asiento y mostrar la razón accionable; verificar manualmente la fila de producción antes de confirmarla. No se modifican datos de producción ni se activa confirmación automática.
@@ -39,7 +54,7 @@ para sus pagos, recuperación no destructiva de maestros y diagnóstico contable
 Asientos automáticos unificados con motor validado, contador de sincronización
 corregido y protección de cuentas con movimientos. Develop, no producción.
 No se reescriben históricos. Auditoría y secuencia en
-[revisión contable PGC](accounting-pgc-review-2026-10-05.md).
+[revisión contable PGC](accounting-pgc-review-local-pre-sync-20261110.md).
 ACC-PGC.02 en curso: informe de solo lectura `accounting:creditor-audit` para
 identificar gastos sin tercero/cuenta congelada, emisores incompatibles o ambiguos,
 divisas y movimientos/saldos contabilizados 400/410. Local: 17 gastos pendientes,
@@ -3173,7 +3188,7 @@ para sus pagos, recuperación no destructiva de maestros y diagnóstico contable
 Asientos automáticos unificados con motor validado, contador de sincronización
 corregido y protección de cuentas con movimientos. Develop, no producción.
 No se reescriben históricos. Auditoría y secuencia en
-[revisión contable PGC](accounting-pgc-review-2026-10-05.md).
+[revisión contable PGC](accounting-pgc-review-local-pre-sync-20261110.md).
 ACC-PGC.02: conciliar saldos genéricos y terceros históricos, sin reclasificación
 silenciosa. ACC-PGC.03: naturaleza por línea de compra/venta y cuentas concretas
 en cobros. ACC-PGC.04: inmovilizado, existencias, personal, divisas y cierre completo.
