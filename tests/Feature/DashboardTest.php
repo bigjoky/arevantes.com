@@ -862,6 +862,8 @@ class DashboardTest extends TestCase
 
     public function test_authenticated_users_can_geocode_an_installation_address()
     {
+        config(['services.nominatim.url' => 'https://nominatim.openstreetmap.org']);
+        Http::preventStrayRequests();
         $user = User::factory()->create();
         $this->actingAs($user);
         Cache::clear();
