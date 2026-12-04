@@ -20,6 +20,8 @@ class OperationsWorkspaceController extends Controller
 {
     public function dashboard(Request $r, OperationsWorkspace $w)
     {
+        abort_unless($r->user()->hasRole('admin'), 403);
+
         if ($r->has('view')) {
             $target = in_array($r->input('view'), ['week', 'month'], true) ? 'operations.planning' : 'operations.activities';
 
@@ -34,6 +36,8 @@ class OperationsWorkspaceController extends Controller
 
     public function planning(Request $r, OperationsWorkspace $w)
     {
+        abort_unless($r->user()->hasRole('admin'), 403);
+
         return Inertia::render('operations/planning', $w->planning($r));
     }
 
@@ -82,6 +86,8 @@ class OperationsWorkspaceController extends Controller
 
     public function agenda(Request $r, OperationsWorkspace $w)
     {
+        abort_unless($r->user()->hasRole('admin'), 403);
+
         return Inertia::render('operations/agenda', $w->agenda($r));
     }
 }

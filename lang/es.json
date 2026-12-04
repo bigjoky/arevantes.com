@@ -2423,5 +2423,10 @@
     "The package was not created: the file \":name\" is not in storage. Attach it again.": "No se ha creado el paquete: el archivo «:name» no está en el almacenamiento. Vuelve a adjuntarlo.",
     "Signature link created. Copy it now: it will not be shown again.": "Enlace de firma creado. Cópialo ahora: no se volverá a mostrar.",
     "Documents sent for signature.": "Documentos enviados para firmar.",
-    "Signature link cancelled.": "Enlace de firma anulado."
+    "Signature link cancelled.": "Enlace de firma anulado.",
+    "At least one administrator must retain essential permissions.": "At least one administrator must retain essential permissions.",
+    "This operation is being processed or requires review before retrying.": "This operation is being processed or requires review before retrying.",
+    "This user cannot be deleted while mobile operations are retained.": "This user cannot be deleted while mobile operations are retained.",
+    "Another access change is in progress. Please retry.": "Another access change is in progress. Please retry.",
+    "Another operation is using this account. Please retry.": "Another operation is using this account. Please retry."
 }

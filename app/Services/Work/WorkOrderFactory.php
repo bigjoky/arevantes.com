@@ -39,7 +39,8 @@ class WorkOrderFactory
     {
         return DB::transaction(function () use ($data, $createdBy): WorkOrder {
             $data = ($data['frozen_technical_contract'] ?? false) ? $data : $this->prepare($data);
-            $installation = Installation::lockForUpdate()->findOrFail($data['installation_id']);
+            $query = Installation::query();
+            $installation = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->findOrFail($data['installation_id']);
             if (filled($data['activity_id'] ?? null)) {
                 $sourceActivity = CrmActivity::whereKey($data['activity_id'])->lockForUpdate()->firstOrFail();
                 abort_unless($sourceActivity->installation_id === $installation->id, 422);

@@ -7,6 +7,8 @@ use App\Models\CompanyProfile;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\Company\CompanyWorkspace;
+use App\Services\Security\AdministratorGuard;
+use App\Services\Security\DeleteUserWithMobileReservations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -168,9 +170,16 @@ class StaffController extends Controller
     {
         $this->ensurePersonCategory($staff, 'staff');
 
-        abort_if($staff->user?->id === request()->user()->id, 422, __('You cannot delete your own staff profile.'));
-        $staff->user?->delete();
-        $staff->delete();
+        app(AdministratorGuard::class)->run(function () use ($staff): void {
+            $locked = Person::query()->whereKey($staff->id)->lockForUpdate()->firstOrFail();
+            $user = $locked->user()->first();
+            abort_if($user?->id === request()->user()->id, 422, __('You cannot delete your own staff profile.'));
+            if ($user) {
+                Gate::authorize('manage-access');
+                app(DeleteUserWithMobileReservations::class)->delete($user);
+            }
+            $locked->delete();
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Staff profile deleted.')]);
 

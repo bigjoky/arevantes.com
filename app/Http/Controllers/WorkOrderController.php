@@ -15,12 +15,14 @@ use App\Models\WorkOrderTemplate;
 use App\Rules\SafeUpload;
 use App\Services\Inventory\ProjectMaterialPlanner;
 use App\Services\Operations\FinancialClearanceGuard;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\InstallationWorkOrderSynchronizer;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderFactory;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderRescheduler;
+use App\Services\Work\WorkOrderSignatureWriter;
 use App\Services\Work\WorkOrderStateManager;
 use App\Support\Time\BusinessTime;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -113,7 +115,9 @@ class WorkOrderController extends Controller
         $data = $factory->prepare($data);
         $ownerId = isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null;
         $order = DB::transaction(function () use ($schedule, $factory, $data, $request, $ownerId): WorkOrder {
-            Installation::whereKey($data['installation_id'])->lockForUpdate()->firstOrFail();
+            $query = Installation::whereKey($data['installation_id']);
+            $installation = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->firstOrFail();
+            abort_unless($request->user()->hasRole('admin') || $installation->commercial_user_id === $request->user()->id || $installation->technician_user_id === $request->user()->id, 403);
             $schedule->lockTechnicians([$ownerId]);
             $schedule->assertAvailable($ownerId, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? [], $data['service_zone'] ?? null);
 
@@ -126,10 +130,10 @@ class WorkOrderController extends Controller
 
     public function updateSchedule(Request $request, WorkOrder $workOrder, WorkOrderRescheduler $rescheduler, InstallationWorkOrderSynchronizer $installations, FinancialClearanceGuard $financialClearance): RedirectResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        app(AssignedRecordAccess::class)->authorize($request->user(), $workOrder, 'assigned_user_id');
         $data = $this->validatedSchedule($request);
         $reason = $request->validate(['reschedule_reason' => ['required', 'string', 'max:1000']])['reschedule_reason'];
-        $rescheduler->reschedule($workOrder, $data, $reason, $request->user()->id);
+        $rescheduler->reschedule($workOrder, $data, $reason, $request->user()->id, authorizeLocked: fn (WorkOrder $locked) => app(AssignedRecordAccess::class)->authorize($request->user(), $locked, 'assigned_user_id'));
         $installations->sync($workOrder);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work order schedule updated.')]);
@@ -147,7 +151,7 @@ class WorkOrderController extends Controller
             'items.*.scheduled_start' => ['required', 'date'],
             'items.*.scheduled_end' => ['required', 'date', 'after:items.*.scheduled_start'],
         ]);
-        $batch = $rescheduler->bulk($data['items'], $data['reason'], $request->user()->id);
+        $batch = $rescheduler->bulk($data['items'], $data['reason'], $request->user()->id, fn (WorkOrder $order) => app(AssignedRecordAccess::class)->authorize($request->user(), $order, 'assigned_user_id'));
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work orders rescheduled. Batch: :batch', ['batch' => $batch])]);
     }
@@ -381,12 +385,7 @@ class WorkOrderController extends Controller
         abort_unless(preg_match('/^data:image\/png;base64,(.+)$/', $data['signature'], $matches), 422, __('Invalid signature data.'));
         $binary = base64_decode($matches[1], true);
         abort_if($binary === false || strlen($binary) > 750000 || ! str_starts_with($binary, "\x89PNG\r\n\x1a\n"), 422, __('Invalid signature data.'));
-        if ($workOrder->signature_path) {
-            Storage::disk(config('filesystems.private'))->delete($workOrder->signature_path);
-        }
-        $path = "work-orders/{$workOrder->id}/signature.png";
-        Storage::disk(config('filesystems.private'))->put($path, $binary);
-        $workOrder->update(['signed_by_name' => $data['signed_by_name'], 'signature_path' => $path, 'signed_at' => BusinessTime::now()]);
+        app(WorkOrderSignatureWriter::class)->replace($workOrder, $data['signed_by_name'], $binary, fn (WorkOrder $locked) => app(AssignedRecordAccess::class)->authorize($request->user(), $locked, 'assigned_user_id'));
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Customer signature captured.')]);
     }

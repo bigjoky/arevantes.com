@@ -4,7 +4,9 @@ namespace App\Console\Commands;
 
 use App\Models\PermissionProfile;
 use App\Models\User;
+use App\Services\Security\AdministratorGuard;
 use Illuminate\Console\Command;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class SetUserRole extends Command
 {
@@ -32,19 +34,24 @@ class SetUserRole extends Command
 
         $slug = $role === 'admin' ? 'administrator' : $role;
         $profile = PermissionProfile::where('slug', $slug)->firstOrFail();
-        $administrator = PermissionProfile::where('slug', 'administrator')->firstOrFail();
-        if ($user->permission_profile_id === $administrator->id && $profile->id !== $administrator->id && User::where('permission_profile_id', $administrator->id)->count() === 1) {
-            $this->error('The last administrator cannot be demoted.');
+        try {
+            app(AdministratorGuard::class)->run(function ($administrator) use ($user, $profile, $role): void {
+                $user->refresh();
+                if (($user->permission_profile_id === $administrator->id || $user->role === 'admin') && $profile->id !== $administrator->id) {
+                    app(AdministratorGuard::class)->ensureCanRemove($user, $administrator);
+                }
+                $user->update([
+                    'role' => $role,
+                    'permission_profile_id' => $profile->id,
+                    'access_reviewed_at' => now(),
+                    'access_review_due_at' => now()->addMonths((int) config('security.access_review_months', 3)),
+                ]);
+            });
+        } catch (HttpExceptionInterface $exception) {
+            $this->error($exception->getMessage());
 
             return self::FAILURE;
         }
-
-        $user->update([
-            'role' => $role,
-            'permission_profile_id' => $profile->id,
-            'access_reviewed_at' => now(),
-            'access_review_due_at' => now()->addMonths((int) config('security.access_review_months', 3)),
-        ]);
         $this->info("{$user->email} is now {$role}.");
 
         return self::SUCCESS;

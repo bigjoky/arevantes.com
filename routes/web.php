@@ -153,7 +153,11 @@ use App\Http\Controllers\WorkspaceShortcutController;
 use App\Http\Middleware\AccountingCompanyContext;
 use App\Http\Controllers\Storefront\StoreMediaController;
 use App\Http\Middleware\CompanyWorkspaceContext;
+use App\Http\Middleware\EnsureOwnedOpportunity;
 use App\Http\Middleware\ProtectCustomerPortalLinks;
+use App\Http\Middleware\RequireAdministratorForUnscopedOperations;
+use App\Http\Middleware\RequireVerifiableCustomerAssignment;
+use App\Http\Middleware\RequireVerifiableQuoteAssignment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -273,38 +277,42 @@ Route::middleware(['auth'])->group(function () {
     Route::post('remote-stations/refresh', [RemoteStationController::class, 'refresh'])
         ->middleware(['can:manage-installations', 'throttle:10,1'])
         ->name('remote-stations.refresh');
-    Route::post('people/{person}/restore', [PersonController::class, 'restore'])
-        ->middleware('can:manage-customers')
-        ->name('people.restore');
-    Route::resource('people', PersonController::class)->middleware('can:manage-customers');
-    Route::post('people/{person}/contacts', [CustomerContactController::class, 'store'])->middleware('can:manage-customers')->name('people.contacts.store');
-    Route::patch('people/{person}/contacts/{contact}', [CustomerContactController::class, 'update'])->middleware('can:manage-customers')->name('people.contacts.update');
-    Route::delete('people/{person}/contacts/{contact}', [CustomerContactController::class, 'destroy'])->middleware('can:manage-customers')->name('people.contacts.destroy');
-    Route::post('people/{person}/tags', [CustomerTagController::class, 'store'])->middleware('can:manage-customers')->name('people.tags.store');
-    Route::delete('people/{person}/tags/{tag}', [CustomerTagController::class, 'destroy'])->middleware('can:manage-customers')->name('people.tags.destroy');
-    Route::post('people/{person}/consents', [CustomerConsentController::class, 'store'])->middleware('can:manage-customers')->name('people.consents.store');
-    Route::post('people/{person}/merge', CustomerMergeController::class)->middleware('can:manage-customers')->name('people.merge');
+    Route::middleware(RequireVerifiableCustomerAssignment::class)->group(function () {
+        Route::post('people/{person}/restore', [PersonController::class, 'restore'])
+            ->middleware('can:manage-customers')
+            ->name('people.restore');
+        Route::resource('people', PersonController::class)->middleware('can:manage-customers');
+        Route::post('people/{person}/contacts', [CustomerContactController::class, 'store'])->middleware('can:manage-customers')->name('people.contacts.store');
+        Route::patch('people/{person}/contacts/{contact}', [CustomerContactController::class, 'update'])->middleware('can:manage-customers')->name('people.contacts.update');
+        Route::delete('people/{person}/contacts/{contact}', [CustomerContactController::class, 'destroy'])->middleware('can:manage-customers')->name('people.contacts.destroy');
+        Route::post('people/{person}/tags', [CustomerTagController::class, 'store'])->middleware('can:manage-customers')->name('people.tags.store');
+        Route::delete('people/{person}/tags/{tag}', [CustomerTagController::class, 'destroy'])->middleware('can:manage-customers')->name('people.tags.destroy');
+        Route::post('people/{person}/consents', [CustomerConsentController::class, 'store'])->middleware('can:manage-customers')->name('people.consents.store');
+        Route::post('people/{person}/merge', CustomerMergeController::class)->middleware('can:manage-customers')->name('people.merge');
+    });
     Route::post('crm/filters', [SavedCrmFilterController::class, 'store'])->middleware('can:manage-customers')->name('crm-filters.store');
     Route::get('crm/customers/lookup', CustomerPhoneLookupController::class)
-        ->middleware(['can:manage-customers', 'throttle:60,1'])
+        ->middleware(['can:manage-customers', 'throttle:60,1', RequireVerifiableCustomerAssignment::class])
         ->name('crm-customers.lookup');
     Route::delete('crm/filters/{filter}', [SavedCrmFilterController::class, 'destroy'])->middleware('can:manage-customers')->name('crm-filters.destroy');
     Route::patch('crm/settings', [CrmSettingsController::class, 'update'])->middleware('can:manage-customers')->name('crm-settings.update');
-    Route::post('opportunities/{opportunity}/activities', [OpportunityController::class, 'storeActivity'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.activities.store');
-    Route::patch('opportunities/{opportunity}/activities/{activity}/complete', [OpportunityController::class, 'completeActivity'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.activities.complete');
-    Route::patch('opportunities/{opportunity}/stage', [OpportunityController::class, 'changeStage'])->middleware('can:manage-customers')->name('opportunities.stage');
-    Route::post('opportunities/{opportunity}/notes', [OpportunityController::class, 'storeNote'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.notes.store');
-    Route::post('opportunities/{opportunity}/restore', [OpportunityController::class, 'restore'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.restore');
+    Route::middleware(EnsureOwnedOpportunity::class)->group(function () {
+        Route::post('opportunities/{opportunity}/activities', [OpportunityController::class, 'storeActivity'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.activities.store');
+        Route::patch('opportunities/{opportunity}/activities/{activity}/complete', [OpportunityController::class, 'completeActivity'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.activities.complete');
+        Route::patch('opportunities/{opportunity}/stage', [OpportunityController::class, 'changeStage'])->middleware('can:manage-customers')->name('opportunities.stage');
+        Route::post('opportunities/{opportunity}/notes', [OpportunityController::class, 'storeNote'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.notes.store');
+        Route::post('opportunities/{opportunity}/restore', [OpportunityController::class, 'restore'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.restore');
+        Route::resource('opportunities', OpportunityController::class)->only(['index', 'show', 'store', 'update', 'destroy'])->withTrashed(['show'])->middleware('can:manage-customers');
+    });
     Route::get('commercial', CommercialDashboardController::class)->name('commercial.index');
-    Route::resource('opportunities', OpportunityController::class)->only(['index', 'show', 'store', 'update', 'destroy'])->withTrashed(['show'])->middleware('can:manage-customers');
     Route::get('engineering', [EngineeringDossierController::class, 'index'])->middleware('can:view-installations')->name('engineering.index');
     Route::post('engineering', [EngineeringDossierController::class, 'store'])->middleware('can:manage-installations')->name('engineering.store');
     Route::patch('engineering/{engineeringDossier}', [EngineeringDossierController::class, 'update'])->middleware('can:manage-installations')->name('engineering.update');
@@ -313,8 +321,8 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('engineering/{engineeringDossier}/schedule', [EngineeringDossierController::class, 'schedule'])->middleware('can:manage-operations')->name('engineering.schedule');
     Route::get('engineering/{engineeringDossier}/availability', [EngineeringDossierController::class, 'availability'])->middleware('can:manage-operations')->name('engineering.availability');
     Route::post('engineering/{engineeringDossier}/work-order', [EngineeringDossierController::class, 'createWorkOrder'])->middleware('can:manage-operations')->name('engineering.work-order');
-    Route::post('people/{person}/portal', [CustomerPortalController::class, 'invite'])->middleware('can:manage-customers')->name('people.portal.invite');
-    Route::delete('people/{person}/portal/{access}', [CustomerPortalController::class, 'revoke'])->middleware('can:manage-customers')->name('people.portal.revoke');
+    Route::post('people/{person}/portal', [CustomerPortalController::class, 'invite'])->middleware(['can:manage-customers', RequireVerifiableCustomerAssignment::class])->name('people.portal.invite');
+    Route::delete('people/{person}/portal/{access}', [CustomerPortalController::class, 'revoke'])->middleware(['can:manage-customers', RequireVerifiableCustomerAssignment::class])->name('people.portal.revoke');
     Route::delete('document-deliveries/{delivery}', [DocumentDeliveryController::class, 'revoke'])->middleware('can:manage-installations')->name('document-deliveries.revoke');
     Route::resource('staff', StaffController::class)->middleware('can:manage-staff');
     Route::get('human-resources', HumanResourcesController::class)->middleware('can:manage-staff')->name('human-resources.index');
@@ -350,7 +358,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('knowledge/{knowledgeDocument}/reindex', [KnowledgeDocumentController::class, 'reindex'])->middleware('can:manage-staff')->name('knowledge.reindex');
     Route::delete('knowledge/{knowledgeDocument}', [KnowledgeDocumentController::class, 'destroy'])->middleware('can:manage-staff')->name('knowledge.destroy');
     Route::get('operations/activities', [OperationsController::class, 'index'])->middleware('can:manage-operations')->name('operations.activities');
-    Route::get('operations/calendar/{user}', [OperationsWorkspaceController::class, 'calendar'])->name('operations.calendar');
+    Route::get('operations/calendar/{user}', [OperationsWorkspaceController::class, 'calendar'])->middleware(['can:manage-operations', RequireAdministratorForUnscopedOperations::class])->name('operations.calendar');
     Route::get('operations/vehicles/availability', [OperationalVehicleController::class, 'availability'])->middleware('can:manage-installations')->name('operations.vehicles.availability');
     Route::get('operations/activities/{activity}/vehicle-history', [OperationalVehicleController::class, 'activityHistory'])->middleware('can:manage-operations')->name('operations.activities.vehicle-history');
     Route::get('operations/vehicles', [OperationalVehicleController::class, 'index'])->middleware('can:manage-operations')->name('operations.vehicles.index');
@@ -359,7 +367,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('operations/vehicles/{vehicle}', [OperationalVehicleController::class, 'update'])->middleware('can:manage-installations')->name('operations.vehicles.update');
     Route::patch('operations/vehicles/{vehicle}/blocks/{block}/cancel', [OperationalVehicleController::class, 'cancelBlock'])->middleware('can:manage-installations')->name('operations.vehicles.blocks.cancel');
     Route::post('operations/vehicles/{vehicle}/blocks', [OperationalVehicleController::class, 'block'])->middleware('can:manage-installations')->name('operations.vehicles.blocks');
-    Route::get('operations/planning/{workOrder}/availability', [OperationsWorkspaceController::class, 'availability'])->middleware('can:manage-installations')->name('operations.planning.availability');
+    Route::get('operations/planning/{workOrder}/availability', [OperationsWorkspaceController::class, 'availability'])->middleware(['can:manage-installations', RequireAdministratorForUnscopedOperations::class])->name('operations.planning.availability');
     Route::get('operations/planning', [OperationsWorkspaceController::class, 'planning'])->middleware('can:manage-operations')->name('operations.planning');
     Route::get('operations/agenda', [OperationsWorkspaceController::class, 'agenda'])->middleware('can:manage-operations')->name('operations.agenda');
     Route::get('operations', [OperationsWorkspaceController::class, 'dashboard'])->middleware('can:manage-operations')->name('operations.index');
@@ -798,7 +806,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('operations/field-service/users/{user}', [FieldServiceSettingsController::class, 'updateProfile'])->middleware('can:manage-installations')->name('field-service.profiles.update');
     Route::post('operations/work-order-templates', [FieldServiceSettingsController::class, 'storeTemplate'])->middleware('can:manage-installations')->name('work-order-templates.store');
     Route::patch('operations/work-order-templates/{template}', [FieldServiceSettingsController::class, 'updateTemplate'])->middleware('can:manage-installations')->name('work-order-templates.update');
-    Route::get('quotes', [QuoteController::class, 'index'])->middleware('can:manage-quotes')->name('quotes.index');
+    Route::get('quotes', [QuoteController::class, 'index'])->middleware(['can:manage-quotes', RequireVerifiableQuoteAssignment::class])->name('quotes.index');
     Route::get('planning-scenarios', [PlanningScenarioController::class, 'index'])->middleware('can:manage-admin')->name('planning-scenarios.index');
     Route::post('planning-scenarios', [PlanningScenarioController::class, 'store'])->middleware('can:manage-admin')->name('planning-scenarios.store');
     Route::post('planning-scenarios/calibrations', [PlanningScenarioController::class, 'generateCalibrations'])->middleware('can:manage-admin')->name('planning-scenarios.calibrations.store');
@@ -819,26 +827,28 @@ Route::middleware(['auth'])->group(function () {
     Route::post('planning-requests/{scenarioRequest}/promotion', [PlanningScenarioRequestController::class, 'promote'])->name('planning-scenario-requests.promotion.store');
     Route::post('planning-requests/{scenarioRequest}/exceptions/tasks/assignment', [PlanningScenarioRequestController::class, 'assignTasks'])->name('planning-scenario-requests.exceptions.tasks.assignment.store');
     Route::post('planning-requests/{scenarioRequest}/exceptions/reservations', [PlanningScenarioRequestController::class, 'resolveReservations'])->name('planning-scenario-requests.exceptions.reservations.store');
-    Route::post('quote-templates', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.store');
-    Route::put('quote-templates/{quoteTemplate}', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.update');
-    Route::delete('quote-templates/{quoteTemplate}', [QuoteController::class, 'destroyTemplate'])->middleware('can:manage-quotes')->name('quote-templates.destroy');
-    Route::get('quotes/create', [QuoteController::class, 'create'])->middleware('can:manage-quotes')->name('quotes.create');
-    Route::post('quotes', [QuoteController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.store');
-    Route::get('quotes/{quote}', [QuoteController::class, 'show'])->middleware('can:manage-quotes')->name('quotes.show');
-    Route::get('quotes/{quote}/edit', [QuoteController::class, 'edit'])->middleware('can:manage-quotes')->name('quotes.edit');
-    Route::put('quotes/{quote}', [QuoteController::class, 'updateDocument'])->middleware('can:manage-quotes')->name('quotes.document.update');
-    Route::patch('quotes/{quote}/status', [QuoteController::class, 'updateStatus'])->middleware('can:manage-quotes')->name('quotes.status.update');
-    Route::post('quotes/{quote}/approval', [QuoteController::class, 'approve'])->middleware('can:approve-quotes')->name('quotes.approval.store');
-    Route::post('quotes/{quote}/project', [QuoteController::class, 'startProject'])->middleware('can:manage-installations')->name('quotes.project.store');
-    Route::delete('quotes/{quote}', [QuoteController::class, 'destroy'])->middleware('can:manage-quotes')->name('quotes.destroy');
-    Route::post('quotes/{quote}/duplicate', [QuoteController::class, 'duplicate'])->middleware('can:manage-quotes')->name('quotes.duplicate');
-    Route::get('quotes/{quote}/deliveries/{delivery}/pdf', [QuoteController::class, 'deliveryPdf'])->middleware('can:manage-quotes')->name('quotes.deliveries.pdf');
-    Route::post('quotes/{quote}/send', [DocumentDeliveryController::class, 'sendQuote'])->middleware('can:manage-quotes')->name('quotes.send');
-    Route::get('quotes/{quote}/pdf', [SalesDocumentController::class, 'quotePdf'])->middleware('can:manage-quotes')->name('quotes.pdf');
-    Route::get('quotes/{quote}/pdf/without-watermark', [SalesDocumentController::class, 'quotePdfWithoutWatermark'])->middleware('can:manage-admin')->name('quotes.pdf.without-watermark');
-    Route::post('quotes/{quote}/paper-acceptance', [QuotePaperAcceptanceController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance');
-    Route::get('quotes/{quote}/paper-acceptance/{history}', [QuotePaperAcceptanceController::class, 'download'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance.download');
-    Route::post('quotes/{quote}/convert', [SalesDocumentController::class, 'convert'])->middleware('can:manage-installations')->name('quotes.convert');
+    Route::middleware(RequireVerifiableQuoteAssignment::class)->group(function () {
+        Route::post('quote-templates', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.store');
+        Route::put('quote-templates/{quoteTemplate}', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.update');
+        Route::delete('quote-templates/{quoteTemplate}', [QuoteController::class, 'destroyTemplate'])->middleware('can:manage-quotes')->name('quote-templates.destroy');
+        Route::get('quotes/create', [QuoteController::class, 'create'])->middleware('can:manage-quotes')->name('quotes.create');
+        Route::post('quotes', [QuoteController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.store');
+        Route::get('quotes/{quote}', [QuoteController::class, 'show'])->middleware('can:manage-quotes')->name('quotes.show');
+        Route::get('quotes/{quote}/edit', [QuoteController::class, 'edit'])->middleware('can:manage-quotes')->name('quotes.edit');
+        Route::put('quotes/{quote}', [QuoteController::class, 'updateDocument'])->middleware('can:manage-quotes')->name('quotes.document.update');
+        Route::patch('quotes/{quote}/status', [QuoteController::class, 'updateStatus'])->middleware('can:manage-quotes')->name('quotes.status.update');
+        Route::post('quotes/{quote}/approval', [QuoteController::class, 'approve'])->middleware('can:approve-quotes')->name('quotes.approval.store');
+        Route::post('quotes/{quote}/project', [QuoteController::class, 'startProject'])->middleware('can:manage-installations')->name('quotes.project.store');
+        Route::delete('quotes/{quote}', [QuoteController::class, 'destroy'])->middleware('can:manage-quotes')->name('quotes.destroy');
+        Route::post('quotes/{quote}/duplicate', [QuoteController::class, 'duplicate'])->middleware('can:manage-quotes')->name('quotes.duplicate');
+        Route::get('quotes/{quote}/deliveries/{delivery}/pdf', [QuoteController::class, 'deliveryPdf'])->middleware('can:manage-quotes')->name('quotes.deliveries.pdf');
+        Route::post('quotes/{quote}/send', [DocumentDeliveryController::class, 'sendQuote'])->middleware('can:manage-quotes')->name('quotes.send');
+        Route::get('quotes/{quote}/pdf', [SalesDocumentController::class, 'quotePdf'])->middleware('can:manage-quotes')->name('quotes.pdf');
+        Route::get('quotes/{quote}/pdf/without-watermark', [SalesDocumentController::class, 'quotePdfWithoutWatermark'])->middleware('can:manage-admin')->name('quotes.pdf.without-watermark');
+        Route::post('quotes/{quote}/paper-acceptance', [QuotePaperAcceptanceController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance');
+        Route::get('quotes/{quote}/paper-acceptance/{history}', [QuotePaperAcceptanceController::class, 'download'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance.download');
+        Route::post('quotes/{quote}/convert', [SalesDocumentController::class, 'convert'])->middleware('can:manage-installations')->name('quotes.convert');
+    });
     Route::get('sales', [SalesDocumentController::class, 'index'])->middleware('can:manage-installations')->name('sales.index');
     Route::get('sales-workflow', [SalesOperationsController::class, 'index'])->middleware('can:manage-installations')->name('sales-workflow.index');
     Route::post('sales-workflow/{salesDocument}/reserve', [SalesOperationsController::class, 'reserve'])->middleware('can:manage-catalog')->name('sales-workflow.reserve');

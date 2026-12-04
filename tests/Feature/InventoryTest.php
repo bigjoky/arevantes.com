@@ -21,6 +21,7 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderTemplate;
 use App\Services\Work\WorkOrderFactory;
 use App\Services\Work\WorkOrderPlanningReadiness;
+use Brick\Math\BigDecimal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -51,7 +52,10 @@ class InventoryTest extends TestCase
             'type' => 'receipt', 'warehouse_id' => $source->id, 'reference' => 'PO-1',
             'lines' => [['product_id' => $product->id, 'quantity' => 2, 'unit_cost' => 500, 'serials' => 'INV-001, INV-002']],
         ])->assertRedirect();
-        $this->assertSame(2.0, (float) StockMovementLine::where('warehouse_id', $source->id)->sum('quantity'));
+        // SUM returns an integer on SQLite and NUMERIC(…,3) on PostgreSQL.
+        // Compare exactly at the quantity's stored scale without rounding.
+        $sum = (string) StockMovementLine::where('warehouse_id', $source->id)->sum('quantity');
+        $this->assertSame('2.000', (string) BigDecimal::of($sum)->toScale(3));
         $this->assertSame('2.000', StockBalance::where('warehouse_id', $source->id)->where('product_id', $product->id)->value('quantity'));
         $this->assertSame(2, SerialNumber::where('status', 'available')->count());
 
@@ -212,6 +216,11 @@ class InventoryTest extends TestCase
             'lines' => [['product_id' => $product->id, 'quantity' => 10, 'unit_cost' => 2]],
         ])->assertRedirect();
         $this->post(route('work-orders.materials.reserve', $order), [
+            'warehouse_id' => $warehouse->id,
+            'product_id' => $product->id,
+            'quantity' => 8,
+        ])->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->post(route('work-orders.materials.reserve', $order), [
             'warehouse_id' => $warehouse->id,
             'product_id' => $product->id,
             'quantity' => 8,

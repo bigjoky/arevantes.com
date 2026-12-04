@@ -10,6 +10,7 @@ use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
 use App\Models\Supplier;
 use App\Models\WorkOrder;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,6 +22,35 @@ class GlobalSearchController extends Controller
         $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:100']]);
         $term = $data['q'];
         $results = collect();
+
+        // Related customers, suppliers and documents have no verified user assignment.
+        // Do not expose their data merely because an assigned record references them.
+        if (! $request->user()->hasRole('admin')) {
+            $user = $request->user();
+            $access = app(AssignedRecordAccess::class);
+            if ($user->can('manage-customers')) {
+                $access->scope(Opportunity::query(), $user, 'owner_user_id')
+                    ->where(fn ($q) => $q->whereSearch('code', $term)->orWhereSearch('title', $term)->orWhereSearch('source', $term)->orWhereSearch('notes', $term))
+                    ->limit(5)->get()->each(fn ($item) => $results->push(['group' => 'Opportunities', 'title' => $item->code.' · '.$item->title, 'subtitle' => $item->stage, 'href' => route('opportunities.show', $item, false)]));
+            }
+            if ($user->can('view-installations')) {
+                Installation::query()->where(fn ($q) => $q->where('commercial_user_id', $user->id)->orWhere('technician_user_id', $user->id))
+                    ->where(fn ($q) => $q->whereSearch('project_reference', $term)->orWhereSearch('site_name', $term)->orWhereSearch('site_address_line_1', $term)->orWhereSearch('site_city', $term)->orWhereSearch('site_postal_code', $term))
+                    ->limit(5)->get()->each(fn ($item) => $results->push(['group' => 'Installations', 'title' => $item->project_reference ?: $item->site_name ?: __('Installation #:id', ['id' => $item->id]), 'subtitle' => $item->status, 'href' => route('installations.show', $item, false)]));
+            }
+            if ($user->can('manage-operations')) {
+                $access->scope(WorkOrder::query(), $user, 'assigned_user_id')
+                    ->where(fn ($q) => $q->whereSearch('number', $term)->orWhereSearch('title', $term)->orWhereSearch('status', $term))
+                    ->limit(5)->get()->each(fn ($item) => $results->push(['group' => 'Work orders', 'title' => $item->number.' · '.$item->title, 'subtitle' => $item->status, 'href' => route('work-orders.index', ['work_order' => $item->id], false)]));
+            }
+            if ($user->can('view-purchases')) {
+                $access->scope(PurchaseDocument::query(), $user, 'assigned_to')
+                    ->where(fn ($q) => $q->whereSearch('number', $term)->orWhereSearch('supplier_number', $term)->orWhereSearch('status', $term))
+                    ->limit(5)->get()->each(fn ($item) => $results->push(['group' => 'Purchases', 'title' => $item->number, 'subtitle' => $item->status, 'href' => route('purchases.show', $item, false)]));
+            }
+
+            return response()->json(['results' => $results->take(30)->values()]);
+        }
 
         if (Gate::forUser($request->user())->allows('manage-customers')) {
             Person::where('category', 'customer')->where(fn ($q) => $q->whereSearch('company_name', $term)->orWhereSearch('first_name', $term)->orWhereSearch('last_name', $term)->orWhereSearch('email', $term)->orWhereSearch('phone', $term)->orWhereSearch('tax_id', $term))->limit(5)->get()->each(fn ($person) => $results->push(['group' => 'Customers', 'title' => $person->company_name ?: trim($person->first_name.' '.$person->last_name), 'subtitle' => collect([$person->city, $person->email])->filter()->implode(' · '), 'href' => route('people.show', $person, false)]));

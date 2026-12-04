@@ -22,8 +22,12 @@ class ProjectJourney
         $installation ??= $opportunity?->installation;
         // CRM relations may contain only identity fields; evaluate persisted requirements and revision.
         $installation = $installation?->fresh();
-        $quotes = Quote::query()->when($installation, fn ($q) => $q->where('installation_id', $installation->id), fn ($q) => $q->where('opportunity_id', $opportunity?->id));
-        $quote = (clone $quotes)->where('status', 'accepted')->latest('id')->first() ?? $quotes->latest('id')->first();
+        $canSeeQuotes = $user->hasRole('admin') && $user->can('manage-quotes');
+        $quote = null;
+        if ($canSeeQuotes) {
+            $quotes = Quote::query()->when($installation, fn ($q) => $q->where('installation_id', $installation->id), fn ($q) => $q->where('opportunity_id', $opportunity?->id));
+            $quote = (clone $quotes)->where('status', 'accepted')->latest('id')->first() ?? $quotes->latest('id')->first();
+        }
         $opportunity ??= $quote?->opportunity ?? $installation?->opportunities()->latest('id')->first();
         $blocks = [];
         $materialRows = [];
@@ -35,7 +39,7 @@ class ProjectJourney
         } else {
             $block('commercial', 'Situación comercial', 'unavailable', 'Sin permiso para consultar el CRM.', null, null);
         }
-        if ($user->can('manage-quotes')) {
+        if ($canSeeQuotes) {
             $history = $quote?->statusHistory()->where('to_status', 'accepted')->latest('id')->first();
             $block('quote', 'Presupuesto y aceptación', $quote ? ($quote->status === 'accepted' ? 'complete' : 'pending') : 'unrecorded', $quote ? $quote->number.' · '.(['draft' => 'Borrador', 'sent' => 'Enviado', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado', 'expired' => 'Caducado'][$quote->status] ?? $quote->status).($history?->channel === 'paper' ? ' · firmado en papel por '.$history->signed_by_name : '') : 'Sin presupuesto registrado.', $quote?->creator?->name, $quote ? '/quotes/'.$quote->id : ($opportunity ? '/quotes/create?opportunity='.$opportunity->id : '/quotes/create'), $quote ? 'Revisar presupuesto' : 'Preparar presupuesto');
         } else {
@@ -56,7 +60,7 @@ class ProjectJourney
         $technicalHref = $survey ? '/work-orders/manage?work_order='.$survey->id : '/work-orders/create?installation='.$installation->id.'&kind=survey';
         $materialsHref = $execution->first() ? '/work-orders/manage?work_order='.$execution->first()->id : '/work-orders/create?installation='.$installation->id;
         $block('technical', 'Visita y validación técnica', ! $canOperate ? 'unavailable' : ($technical ? 'complete' : ($required === false ? 'not_required' : ($required === true ? 'blocked' : 'unrecorded'))), ! $canOperate ? 'Sin permiso para consultar operaciones.' : ($technical ? 'Hay una visita completada o un expediente de ingeniería aprobado.' : ($required === false ? 'Este proyecto no requiere validación técnica previa.' : ($required === true ? 'Completa una visita técnica o aprueba ingeniería antes de ejecutar.' : 'El requisito técnico todavía no está definido.'))), $technicalOwner, $canOperate ? $technicalHref : null, 'Revisar validación técnica');
-        $finance = $user->can('view-finance');
+        $finance = $user->can('view-finance') && $canSeeQuotes;
         if ($finance) {
             $docs = SalesDocument::where('installation_id', $installation->id)->where('type', 'invoice')->withSum('payments as collected', 'amount')->get();
             $issued = (float) $docs->where('status', '!=', 'draft')->sum('amount');
@@ -69,23 +73,27 @@ class ProjectJourney
             $advanceLabel = $quote && (float) $quote->acceptance_payment_percentage <= 0 ? 'no requerido' : (['pending' => 'pendiente', 'partial' => 'parcialmente cobrado', 'cleared' => 'confirmado', 'not_required' => 'no requerido'][$installation->financial_status] ?? 'sin definir');
             $block('finance', 'Cobros y facturas', $financeState, sprintf('Cobrado: %.2f € · Facturado: %.2f € · %d hitos cobrados pendientes de facturar. Anticipo: %s.', $collected, $issued, $collectedDrafts, $advanceLabel), null, $quote && $user->can('manage-quotes') ? '/quotes/'.$quote->id.'?tab=billing' : '/billing/payments', 'Revisar cobros y facturación');
         } else {
-            $block('finance', 'Cobros y facturas', 'unavailable', 'Sin permiso para consultar importes ni cobros.', null, null);
+            $block('finance', 'Cobros y facturas', 'unavailable', 'La información financiera no está disponible con el alcance actual.', null, null);
         }
         if ($canOperate) {
-            $plan = app(ProjectMaterialPlanner::class)->summary($installation);
-            $unmapped = $quote ? count(app(QuoteMaterialReadiness::class)->classificationWarnings($quote)) : 0;
-            $purchases = $user->can('view-purchases') ? DB::table('purchase_document_lines')->join('purchase_documents', 'purchase_documents.id', '=', 'purchase_document_lines.purchase_document_id')
-                ->where('purchase_documents.installation_id', $installation->id)->where('purchase_documents.type', 'purchase_order')->whereIn('purchase_documents.status', ['ordered', 'partially_received', 'received'])
-                ->groupBy('purchase_document_lines.product_id')->selectRaw('purchase_document_lines.product_id, sum(quantity) as ordered, sum(received_quantity - returned_quantity) as received')->get()->keyBy('product_id') : collect();
-            $materialRows = collect($plan['rows'])->map(fn ($row) => [
-                'description' => $row['description'], 'planned' => $row['planned_quantity'], 'consumed' => $row['actual_quantity'], 'reserved' => $row['reserved_quantity'], 'available' => $row['available_quantity'],
-                'ordered' => $user->can('view-purchases') ? (float) ($purchases[$row['product_id']]->ordered ?? 0) : null,
-                'received' => $user->can('view-purchases') ? (float) ($purchases[$row['product_id']]->received ?? 0) : null,
-            ])->all();
-            $remaining = collect($plan['rows'])->sum('remaining_quantity');
-            $available = $remaining <= collect($plan['rows'])->sum(fn ($r) => min($r['remaining_quantity'], $r['available_quantity'] + $r['reserved_quantity']));
-            $purchaseCount = $user->can('view-purchases') ? $installation->purchaseDocuments()->where('type', 'purchase_order')->whereIn('status', ['ordered', 'partially_received'])->count() : null;
-            $block('materials', 'Materiales y compras', $unmapped ? 'pending' : (count($plan['rows']) === 0 ? 'unrecorded' : ($available ? 'complete' : 'blocked')), count($plan['rows']).' productos planificados · '.$unmapped.' conceptos o materiales con clasificación logística pendiente.'.($purchaseCount !== null ? ' '.$purchaseCount.' pedidos pendientes de recepción.' : ' Compras no disponibles para este perfil.').' Comprado, recibido, reservado y consumido son estados distintos.', null, $materialsHref, 'Revisar materiales');
+            if ($canSeeQuotes) {
+                $plan = app(ProjectMaterialPlanner::class)->summary($installation);
+                $unmapped = $quote ? count(app(QuoteMaterialReadiness::class)->classificationWarnings($quote)) : 0;
+                $purchases = $user->can('view-purchases') ? DB::table('purchase_document_lines')->join('purchase_documents', 'purchase_documents.id', '=', 'purchase_document_lines.purchase_document_id')
+                    ->where('purchase_documents.installation_id', $installation->id)->where('purchase_documents.type', 'purchase_order')->whereIn('purchase_documents.status', ['ordered', 'partially_received', 'received'])
+                    ->groupBy('purchase_document_lines.product_id')->selectRaw('purchase_document_lines.product_id, sum(quantity) as ordered, sum(received_quantity - returned_quantity) as received')->get()->keyBy('product_id') : collect();
+                $materialRows = collect($plan['rows'])->map(fn ($row) => [
+                    'description' => $row['description'], 'planned' => $row['planned_quantity'], 'consumed' => $row['actual_quantity'], 'reserved' => $row['reserved_quantity'], 'available' => $row['available_quantity'],
+                    'ordered' => $user->can('view-purchases') ? (float) ($purchases[$row['product_id']]->ordered ?? 0) : null,
+                    'received' => $user->can('view-purchases') ? (float) ($purchases[$row['product_id']]->received ?? 0) : null,
+                ])->all();
+                $remaining = collect($plan['rows'])->sum('remaining_quantity');
+                $available = $remaining <= collect($plan['rows'])->sum(fn ($r) => min($r['remaining_quantity'], $r['available_quantity'] + $r['reserved_quantity']));
+                $purchaseCount = $user->can('view-purchases') ? $installation->purchaseDocuments()->where('type', 'purchase_order')->whereIn('status', ['ordered', 'partially_received'])->count() : null;
+                $block('materials', 'Materiales y compras', $unmapped ? 'pending' : (count($plan['rows']) === 0 ? 'unrecorded' : ($available ? 'complete' : 'blocked')), count($plan['rows']).' productos planificados · '.$unmapped.' conceptos o materiales con clasificación logística pendiente.'.($purchaseCount !== null ? ' '.$purchaseCount.' pedidos pendientes de recepción.' : ' Compras no disponibles para este perfil.').' Comprado, recibido, reservado y consumido son estados distintos.', null, $materialsHref, 'Revisar materiales');
+            } else {
+                $block('materials', 'Materiales y compras', 'unavailable', 'La información de materiales no está disponible con el alcance actual.', null, null);
+            }
             $pendingOrders = $execution->whereNotIn('status', ['completed', 'cancelled']);
             $issues = [];
             foreach ($pendingOrders as $order) {

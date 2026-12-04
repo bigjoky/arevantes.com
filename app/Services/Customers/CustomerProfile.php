@@ -21,7 +21,8 @@ class CustomerProfile
     public function build(Person $customer, ?User $user = null): array
     {
         $can = fn (string $ability) => $user === null || $user->can($ability);
-        $quotes = Quote::query()->when(! $can('manage-quotes'), fn ($q) => $q->whereRaw('1 = 0'))
+        $canSeeQuotes = $user?->hasRole('admin') && $user->can('manage-quotes');
+        $quotes = Quote::query()->when(! $canSeeQuotes, fn ($q) => $q->whereRaw('1 = 0'))
             ->with('installation:id,project_reference,site_name')
             ->where('person_id', $customer->id)
             ->latest('issue_date')
@@ -70,7 +71,7 @@ class CustomerProfile
             ->latest()
             ->limit(12)
             ->get();
-        $communications = DocumentDelivery::query()->when(! $can('manage-quotes') || ! $can('manage-installations'), fn ($q) => $q->whereRaw('1 = 0'))
+        $communications = DocumentDelivery::query()->when(! $canSeeQuotes || ! $can('manage-installations'), fn ($q) => $q->whereRaw('1 = 0'))
             ->with(['quote:id,person_id,number', 'salesDocument:id,person_id,number'])
             ->where(fn ($query) => $query
                 ->whereHas('quote', fn ($quote) => $quote->where('person_id', $customer->id))
@@ -107,6 +108,7 @@ class CustomerProfile
                     ->whereHas('document', fn ($query) => $query->where('person_id', $customer->id))
                     ->sum('amount'), 2),
             ],
+            'quotes_available' => (bool) $canSeeQuotes,
             'quotes' => $quotes->map(fn (Quote $quote) => [
                 'id' => $quote->id,
                 'number' => $quote->number,
