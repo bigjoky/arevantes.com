@@ -1,0 +1,21 @@
+{
+  "initial_source_drift": [],
+  "current_changes_since_DEPLOY01": [
+    "app/Services/Accounting/IssuedInvoiceCorrection.php",
+    "resources/js/components/project-journey.tsx",
+    "resources/js/i18n/catalog.json",
+    "scripts/deployment/freeze-candidate.py",
+    "scripts/deployment/local-checks.py",
+    "scripts/i18n/check-catalog.mjs",
+    "tests/Feature/DeploymentIncrementalTest.php",
+    "tests/Feature/IssuedInvoiceCorrectionTest.php",
+    "tests/Feature/PostgresRecoveryRehearsalTest.php"
+  ],
+  "invalidated_or_extended_checks": {
+    "i18n_and_frontend": "rerun due to catalog/checker/label changes",
+    "financial_custody": "rerun suite and real recovery due to explicit audit archive metadata",
+    "incremental": "extended and rerun with volume/blocking",
+    "qa_tools": "new exclusive config and web checks; not a production change"
+  },
+  "production_or_cloud_access": false
+}

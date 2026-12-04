@@ -1,0 +1,2 @@
+[  240172ms] Unhandled Promise Rejection: TypeError: Load failed
+    at unknown (http://127.0.0.1:8027/build/assets/app-CIZWOOaC.js:11:63784)

@@ -1,0 +1,276 @@
+{
+  "status": "deployed_and_reopened",
+  "production_url": "https://arevantes.com",
+  "commit": "5473a9045a7be07d6f54df6de382a689071f66d0",
+  "deployment": "depl-a315ca58-cbcb-4116-aa10-abc9cdef77c1",
+  "deployment_finished_utc": "2026-10-27T22:25:43Z",
+  "maintenance_removed_utc": "2026-10-27T22:28:46Z",
+  "verification_recorded_utc": "2026-10-28T04:32:57.334212+00:00",
+  "production_database_separate_from_local": true,
+  "automatic_push_deployment": false,
+  "automatic_migration_hook": false,
+  "source_release_worktree": "/Users/joaquinarevalobueno/.codex/worktrees/publish-customer-journey/arevantes.com",
+  "root_concurrent_work_preserved": true,
+  "ssl_enforcement_verified": true,
+  "tests": {
+    "laravel_full": {
+      "tool": "phpunit",
+      "result": "passed",
+      "tests": 1071,
+      "passed": 1029,
+      "assertions": 14961,
+      "duration_ms": 63656,
+      "skipped": 42
+    },
+    "received_invoice_after_rls_amendment": {
+      "tool": "phpunit",
+      "result": "passed",
+      "tests": 21,
+      "passed": 20,
+      "assertions": 62,
+      "duration_ms": 2763,
+      "skipped": 1
+    },
+    "frontend_passed": 59,
+    "types_passed": true,
+    "lint_passed": true,
+    "production_build_passed": true
+  },
+  "production_migrations": {
+    "ok": true,
+    "exit": 0,
+    "migrations_before": 239,
+    "migrations_after": 249,
+    "shared_maintenance": true
+  },
+  "production_postflight": {
+    "legacy_business_tables_verified": 211,
+    "all_legacy_business_rows_unchanged": true,
+    "migrations": 249,
+    "enabled_triggers": 16,
+    "invalid_indexes": 0,
+    "fiscal_registry_rls": true,
+    "time_strict_passed": true,
+    "economic_readonly_passed": true,
+    "documentary_review": {
+      "historical_original_missing": [
+        11
+      ],
+      "previously_authorized": true,
+      "unreferenced_old_pdf_objects": 2,
+      "current_originals_integrity_verified": true,
+      "orphan_bytes_not_reclassified_or_modified": true,
+      "orphan_file_hash_matches_filename": true,
+      "manual_historical_attribution_remains_open": true
+    },
+    "original_download_without_archive_blocked": true,
+    "shared_maintenance_still_active": true,
+    "production_svg_patch_verified": true,
+    "time_totals": {
+      "precise": 0,
+      "legacy_unambiguous": 99,
+      "ambiguous": 0,
+      "invalid_or_nonexistent": 0,
+      "divergent": 0,
+      "empty": 81
+    }
+  },
+  "http_smoke": {
+    "routes": [
+      {
+        "path": "/",
+        "status": 200,
+        "destination": "/",
+        "bytes": 12520
+      },
+      {
+        "path": "/login",
+        "status": 200,
+        "destination": "/login",
+        "bytes": 6568
+      },
+      {
+        "path": "/up",
+        "status": 200,
+        "destination": "/up",
+        "bytes": 2768
+      },
+      {
+        "path": "/servicios",
+        "status": 200,
+        "destination": "/servicios",
+        "bytes": 7719
+      },
+      {
+        "path": "/empresa",
+        "status": 200,
+        "destination": "/empresa",
+        "bytes": 7759
+      },
+      {
+        "path": "/proceso",
+        "status": 200,
+        "destination": "/proceso",
+        "bytes": 7720
+      },
+      {
+        "path": "/contacto",
+        "status": 200,
+        "destination": "/contacto",
+        "bytes": 7920
+      },
+      {
+        "path": "/proyectos",
+        "status": 200,
+        "destination": "/proyectos",
+        "bytes": 10964
+      },
+      {
+        "path": "/dashboard",
+        "status": 200,
+        "destination": "/login",
+        "bytes": 6568
+      },
+      {
+        "path": "/quotes",
+        "status": 200,
+        "destination": "/login",
+        "bytes": 6568
+      },
+      {
+        "path": "/opportunities",
+        "status": 200,
+        "destination": "/login",
+        "bytes": 6568
+      },
+      {
+        "path": "/execution/projects/1",
+        "status": 200,
+        "destination": "/login",
+        "bytes": 6568
+      },
+      {
+        "path": "/commercial-field.webmanifest",
+        "status": 200,
+        "destination": "/commercial-field.webmanifest",
+        "bytes": 856
+      },
+      {
+        "path": "/commercial-field-sw.js",
+        "status": 200,
+        "destination": "/commercial-field-sw.js",
+        "bytes": 1512
+      }
+    ],
+    "built_assets_checked": 14,
+    "all_asset_status_200": true
+  },
+  "authenticated_readonly_smoke": [
+    {
+      "path": "/dashboard",
+      "status": 200,
+      "inertia": "true",
+      "bytes": 26700
+    },
+    {
+      "path": "/quotes",
+      "status": 200,
+      "inertia": "true",
+      "bytes": 37951
+    },
+    {
+      "path": "/quotes/1",
+      "status": 200,
+      "inertia": "true",
+      "bytes": 66043
+    },
+    {
+      "path": "/opportunities/1",
+      "status": 200,
+      "inertia": "true",
+      "bytes": 62308
+    },
+    {
+      "path": "/execution/projects/1",
+      "status": 200,
+      "inertia": "true",
+      "bytes": 26379
+    }
+  ],
+  "final_recovery": {
+    "capture-receipt-redacted.json": {
+      "data_reader": "supabase_read_only_user",
+      "read_only": true,
+      "atomic_data_snapshot_single_select": true,
+      "tables": 214,
+      "total_rows": 96407,
+      "data_bytes": 16397746,
+      "data_sha256": "6a8f56f944931004006c6af50ecad86be3f16ccdcf3fa604a3d55e05808186ef",
+      "schema_dump_sha256": "348de3a57b47f431714b4ceb3ba3b06599d34ae938b25fbe1281b03a83de8117",
+      "capture_seconds": 5.62,
+      "snapshot_utc": "2026-10-27T22:20:03.176481+00:00",
+      "credentials_exported_as_config": false,
+      "production_writes": false,
+      "format": "native pg_dump public schema plus atomic typed JSON row snapshot; native strings preserve numeric precision"
+    },
+    "baseline-restore-receipt-redacted.json": {
+      "baseline_database": "arevantes_prod02_final_restore_verify_test",
+      "marker_verified": true,
+      "native_schema_restored": true,
+      "all_rows_and_types_restored": true,
+      "tables_verified": 214,
+      "rows_verified": 96407,
+      "restore_sql_seconds": 37.237,
+      "source_written": false,
+      "passwords_or_users_enabled_on_target": false,
+      "constraints_and_indexes_restored": true,
+      "new_TIME_ECO_triggers_not_expected_in_old_baseline": true
+    },
+    "document-restore-redacted.json": {
+      "authenticated_packages": true,
+      "manifest_signed": true,
+      "restored_files_verified": 13,
+      "known_historical_invoice_without_archive": [
+        11
+      ],
+      "altered_document_rejected": true,
+      "missing_document_detected": true,
+      "document_restore_seconds": 0.008,
+      "all_files_inside_encrypted_perimeter": true,
+      "no_original_file_deleted_or_overwritten": true
+    },
+    "final-migration-rehearsal-redacted.json": {
+      "migrations_applied": 10,
+      "legacy_tables_preserved": 214,
+      "all_original_column_values_unchanged": true,
+      "enabled_TIME_ECO_triggers": 16,
+      "invalid_indexes": 0,
+      "baseline_preserved_unmodified": true,
+      "clone_marker_verified": true,
+      "postgres_version": "17.6",
+      "icu_collation": "en-US /153.121",
+      "seconds": 9.535,
+      "production_migrations": false
+    }
+  },
+  "retention_deadline_madrid": "2026-11-03T22:49:51.575991+01:00",
+  "retirement_requires_separate_authorization": true,
+  "historical_document_limitations": {
+    "invoice_11_original_missing": "Previously explicitly accepted; no reconstruction as original; ordinary download remains blocked",
+    "unreferenced_old_objects": {
+      "count": 2,
+      "associated_directory_document_ids": [
+        4,
+        13
+      ],
+      "hash_matches_filename": true,
+      "current_linked_originals_integrity_valid": true,
+      "no_reclassification_or_modification": true,
+      "attribution_review_pending": true,
+      "outside_authorized_referenced_file_export": true
+    }
+  },
+  "protected_recovery_storage_dismounted": true,
+  "protected_recovery_postgres_stopped": true,
+  "backup_files_and_keys_preserved": true
+}

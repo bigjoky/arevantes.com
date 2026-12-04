@@ -1,0 +1,56 @@
+{
+  "node_declared_root": null,
+  "php_required": "^8.4.1",
+  "node_effectively_tested": "25.4.0",
+  "node24_alias_target": "/opt/homebrew/Cellar/node/25.4.0",
+  "node24_validated": true,
+  "production_runtime_reference": "23/10 Cloud inventory in docs/pwa-private-staging-execution-plan.md: PHP8.5/Node24; current remote configuration not accessed",
+  "package_engines": {
+    "node_modules/@tailwindcss/vite": null,
+    "node_modules/@vitejs/plugin-react": {
+      "node": "^20.19.0 || >=22.12.0"
+    },
+    "node_modules/typescript": {
+      "node": ">=14.17"
+    },
+    "node_modules/vite": {
+      "node": "^20.19.0 || >=22.12.0"
+    }
+  },
+  "postgres_tested": "18.6",
+  "php_tested": "8.5.12",
+  "php_tzdb": "2026.5",
+  "postgres_tzdata": "2026c-r0",
+  "backup_clients": "18.6 from the existing local container; same-major restore tested; target version unknown",
+  "tz_acceptance": "Madrid gap/fold and explicit instants must pass on every runtime; no historical offset guessing",
+  "node24_actual": {
+    "node": "v24.22.1",
+    "icu": "78.3",
+    "tz": "2026e"
+  },
+  "node24_binary_sha256": "6f32069480ec14d52b6d7b1f3c7124cfbbc46203abf5ddf5c65b127435f3f329",
+  "node24_checks": [
+    {
+      "check": "build",
+      "exit": 0
+    },
+    {
+      "check": "types:check",
+      "exit": 0
+    },
+    {
+      "check": "lint:check",
+      "exit": 0
+    },
+    {
+      "check": "i18n:check",
+      "exit": 0
+    },
+    {
+      "check": "test:frontend",
+      "exit": 0
+    }
+  ],
+  "system_alias_unchanged": true,
+  "production_versions_changed": false
+}

@@ -1,0 +1,4 @@
+[   12544ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo-dark.svg:0
+[   12545ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo.svg:0
+[   12552ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/action-center:0
+[   12716ms] [WARNING] Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}. @ http://localhost:8000/build/assets/app-CV5cB3QX.js:10

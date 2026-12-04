@@ -1,5 +1,53 @@
 # Roadmap unificado de Arevantes
 
+> **Estado vigente — SEC-01, 28/10/2026:** P0 fiscal corregido y verificado en producción mediante DDL, sin reinicio. Seguridad versionada en `4550293`; aplicación Cloud sigue `5473a90`, con 250 migraciones registradas. Cierre técnico de publicación POST-01 verificado, manteniendo sus incidencias residuales y la incertidumbre sobre accesos históricos. [Informe A–J](/Users/joaquinarevalobueno/.codex/state/plugins/codex-security/scans/arevantes.com/artifacts-748858810c795b8d1d92969a709724d9e100f6f36f95f1bdd7cd9e0af3597350/findings/sec01-fixed.md).
+
+## Web corporativa pública — 26/10/2026
+
+- **WEB.01 · Implantado e integrado en local:** rediseño editorial multipágina conforme al encargo y mockup: portada de seis secciones, índice de servicios, cuatro áreas, empresa, proceso, contacto, portfolio y fichas. SVG canónico intacto, verde oficial, estilos `.av-site` aislados. Rutas de servicios anteriores conservadas y alias 301; nuevas páginas incluidas en sitemap y metadatos de servidor. Actualidad queda como futura página `public/*`, sin contenido o blog vacío. Detalles y archivos en [auditoría y verificación del rediseño](public-website-redesign-2026-10-26.md).
+- **WEB.02 · Conservado y probado:** contacto existente con CRM, CSRF, consentimiento, throttle y honeypot. Nuevo formulario accesible usa el mismo POST y categorías admitidas. Portfolio consume solo publicaciones del backend, mantiene filtros/fichas y diferencia consultas vacías de capacidades pendientes. Sin cambios de ERP, esquema, permisos ni datos reales; únicamente exclusión de las nuevas páginas del layout/contexto autenticados.
+- **WEB.03 · Pendiente de material autorizado:** fotografía panorámica equivalente al mockup y fotografías de redes, baterías y recarga; dependencia: originales propios o licencia acreditada. Actual: imágenes locales de servicios identificadas como ilustrativas y composición gráfica para redes. Aceptación: incorporar originales optimizados con texto alternativo y procedencia, sin atribuir stock a ejecuciones.
+- **WEB.04 · Pendiente de backend autorizado:** categoría de redes en contacto/CRM y filtro de portfolio. Dependencia: ampliación aprobada del catálogo y flujo de asignación; actual: correo directo para redes, formulario limitado a categorías reales. Aceptación: solicitud de redes crea el interés correcto, llega al responsable y supera validación/deduplicación sin reclasificarla como otra actividad.
+- **WEB.05 · Pendiente de contenido verificable:** historia ampliada, equipo, credenciales y futuras fichas técnicas. Dependencia: textos, fotografías y documentos autorizados. Aceptación: contenidos contrastados y enlaces a documentos existentes. Sin retratos ficticios, cifras inventadas ni acreditación de partners; marcas mencionadas con alcance explícito.
+- **WEB.06 · Verificado en navegador:** diez páginas a 390/768/1440 px, 30 recorridos con HTTP 200, cero errores JS y sin desbordamiento horizontal; menú móvil/Escape y preselección de contacto. Build, tipos, formato y lint afectados; 67 pruebas backend/674 aserciones y 32 frontend correctas; 23 enlaces internos HTTP 200; capturas e informe referenciados arriba. La entrega de notificaciones se prueba aislada, no mediante correos reales. Instancia única `localhost:8000`, copia servida `ffe1`, integración selectiva; **no publicado en producción**.
+
+
+
+## Identidad corporativa — 25/10/2026
+
+- **BRAND.01 · Implantado e integrado en local:** maestro `public/brand/arevantes-logo.svg`, idéntico a `Group.svg`, SHA-256 `ccf9d9cb2ef4a56ed3ba9e89f8f87cd51ff378a10e8671ff971dbc7607a10394`. Único SVG oficial; retiradas variante antigua y recreaciones del shell y PDF. Sidebar y navegación conservados; retirado el símbolo decorativo sesgado para no deformar la marca.
+- **BRAND.02 · Implantado y probado:** edición directa de Empresa → Configuración → Logo y marca, archivos privados, campo existente `CompanyProfile.logo_path`, permiso `manage-tax`, sin migraciones. Servicio `CompanyBrand`, contrato Inertia `branding`, fallback oficial para recurso no configurado/ausente y restauración. SVG validado con lista permitida y bloqueo de contenido activo/referencias externas, sin modificar los aceptados. Raster existentes admitidos. Vistas públicas reciben maestro; área autenticada y documentos reciben recurso configurado.
+- **BRAND.03 · Resuelto y verificado:** soporte de los colores estáticos Display P3 del maestro en el lector SVG de Dompdf mediante parche Composer bloqueado por hash. Conversión de espacio de color a sRGB al emitir vectores PDF; no altera el archivo ni genera otra versión ni rasteriza. Alcance y límites en `patches/README.md`. Pruebas de ambos colores y ausencia de objetos raster; revisión visual de las tres páginas del presupuesto. Servicios/plantillas de venta y compra probados. PDF archivados inmutables.
+- **BRAND.04 · Integrado y comprobado en la instancia única:** cambios de `d539` fusionados en `ffe1`, respetando trabajo ajeno; visible en `http://localhost:8000/company/settings`. Comprobados en navegador subida, guardado, persistencia tras recargar, restauración y carga del maestro. Inicialización local al SVG oficial con archivo WebP previo conservado; cuenta QA temporal eliminada. No publicado en producción.
+- **Verificación:** 37 pruebas, 380 aserciones; TypeScript, build, Pint, ESLint y Prettier correctos. SVG idéntico byte por byte. Captura en `output/playwright/company-branding-restored.png`; detalles y archivos en [implementación del branding](company-branding.md).
+
+- **Ajuste solicitado de sidebar:** retirada la línea decorativa CSS `::after` bajo el logo; presentación blanca exclusivamente dentro de `.sidebar-brand` con filtro CSS, autorizada expresamente por el usuario. El trazo integrado en el SVG se conserva y se ve blanco junto con el resto del logo. Maestro y colores de las demás vistas/PDF intactos.
+
+- **BRAND.05 · Nuevos originales, implantados en local:** `logo.svg` sustituye el maestro principal (`arevantes-logo.svg`, SHA-256 `a8874c40789e6cc39489e0c0598784151c15cb8fd9cb9fad29407984d483907e`); `logo_dark.svg` se incorpora como variante oficial para fondo oscuro (`arevantes-logo-dark.svg`, SHA-256 `269be205829ef12a4a39ab21e78543d3463664ea1a5eef4ba17d5195512526f9`). Ambos conservados byte por byte. Contrato Inertia aditivo para variante oscura y fallback; componente común elige según tema o fondo explícito. Sidebar y panel oscuro de acceso usan variante oscura sin filtros; previsualización de Empresa sobre blanco mantiene principal. Una personalización existente mantiene su propio recurso en ambos temas, sin sustituirla por otra marca. Pruebas de selección de tema/fondo, contrato y hashes. Esta actualización posterior a v2026.10.25.2 está integrada en localhost:8000, no publicada.
+
+## Revisión de pendientes y prioridad propuesta — 25/10/2026
+
+Revisión documental contrastada con las últimas entregas de main (PR #145–155) y las verificaciones de producción registradas. Este bloque es la lectura actual de prioridades; las notas posteriores conservan el histórico y sus estados a la fecha. El orden siguiente es una propuesta para revisión del usuario, no una autorización para implementar o publicar todos los bloques.
+
+Ya publicados y fuera de la cola de desarrollo: rediseño general, navegación PWA básica, plantillas comerciales de instalaciones, habilidades mediante casillas, recorrido de aceptación/proyecto/preparación/entrega/cierre y sus hotfixes de órdenes y CRM. Esto no cierra las carencias específicas de cada sección. Los registros antiguos que dicen «solo local», «pendiente publicación» o «cierre administrativo pendiente» deben contrastarse con estas entregas; no justifican rehacer capacidades ya publicadas. La validación en teléfonos y las funciones expresamente pendientes siguen abiertas.
+
+| Orden | Prioridad propuesta | Pendiente real / referencias | Próximo resultado y criterio de salida |
+|---|---|---|---|
+| 1 | P0: estabilización inmediata | TIME-01, fechas en la hora repetida de Madrid | Fechas, caducidades, SLA y disponibilidad documental conservan el instante en ambas ocurrencias de las 02:xx; regresión en Europe/Madrid. Revisar históricos ambiguos sin conversión masiva silenciosa. Incidencia reproducida en baseline y registrada al final del documento |
+| 2 | P1: siguiente bloque | FIN-01/02, ACC-PGC.02/03, UI-ACC-20/21/24/28, UI-FIN-19 | Completar integridad monetaria y conciliación: anticipos, cobros, facturas, abonos, asientos y cuentas concretas; carreras de pagos/rectificaciones/cierres. Importes y saldos reproducibles sin doble efecto ni reclasificación histórica automática |
+| 3 | P1: transversal a cada entrega | UI-QUOTES-08/09, UI-PROJECTS-08, UI-COMP-15/17 | Revisar permisos y asignación en detalle/PDF/envío/exportación, privacidad HR y edición concurrente entre pantallas antiguas/nuevas. Pruebas negativas con perfiles distintos y sesiones reales; no confundir filtro con autorización |
+| 4 | P1: explotación del recorrido publicado | JOURNEY-12, UI-PROJECTS-04/05 | Revisar clasificación logística de conceptos y requisitos documentales históricos; responsables y tareas obligatorias reales por expediente. No suponer material, visita válida o legalización por ausencia de datos. El cierre administrativo ya existe y no debe desarrollarse otra vez |
+| 5 | P1: preparación operativa | JOURNEY-13, UI-OPS-02/03/09/11 | Calendario efectivo, ausencias, festivos, disponibilidad y conflictos homogéneos; versiones esperadas en consumidores antiguos. Añadir cuadrillas/vehículos solo tras acordar necesidad y modelo; pruebas de conflictos y carga con volumen |
+| 6 | P1: programa fiscal dependiente de integridad | FIN-03.303, FIN-05.390/347 y obligaciones aplicables | Conciliar libros, contabilidad y borradores; tratamiento auditado de diferencias, perfil censal y compensaciones, revisión con asesoría. Después completar expedientes de modelos. Fechas antiguas del programa son objetivos internos y necesitan replanificación; no son plazos legales confirmados ni autorización de presentación |
+| 7 | P1: validar antes de ampliar móvil | UI-MOB-NAV-02, UI-PWA-09/E01/E02/10 | iPhone y Android reales: formularios, teclado, atrás, sesión, accesibilidad, pérdida de red y actualizaciones. Medir rendimiento. QA privado propuesto, todavía sin infraestructura ni gasto autorizado |
+| 8 | P2: completar documentación y entrega | UI-OPS-07, UI-PROJECTS-05/06, UI-QUOTES-05/06 | Parte de trabajo PDF, biblioteca documental e historia consolidada autorizada; documentos técnicos de propuesta y entrega de correo resistente a reintentos. Preservar originales históricos y no llamar original a una regeneración |
+| 9 | P2: profundidad de almacén | UI-SUP-04/07/08/09/10/12/18 | Cobertura/preparación física por OT, liberación de cuarentena, trazabilidad y conversiones de unidades; valoración según criterio contable acordado. La corrección trazable del almacén de recepción ya está publicada; ampliar pruebas de concurrencia por operación |
+| 10 | P2: gestión comercial y alertas | UI-QUOTES-02/10, UI-COMMERCIAL-03/04/05/06, UI-PWA-05/07 | Responsable distinto de autor, seguimiento de inactividad, métricas comparables, selectores escalables y bandeja de notificaciones antes de push. Confirmar reglas, fuentes y permisos sin inventar históricos ni objetivos |
+| 11 | P2: cumplimiento y documentos oficiales, sujeto a aplicabilidad | FIN-04/05/06/07, UI-BILL-19/20, UI-ACC-12/17/19 | SIF/VERI*FACTU en pruebas, factura electrónica estructurada, estados/libros oficiales y evidencias de legalización. Dependen de integridad contable y perfil/obligaciones confirmados; revalidar fuentes y calendario antes de fijar activación, sin remisiones reales automáticas |
+| 12 | P3: evolución posterior o condicionada | ENG-ENERGY, horizontes 2–4, multiempresa y recursos avanzados | Estudios energéticos/CUPS, ampliación de posventa y automatización tras estabilizar el núcleo. La multiempresa debe permanecer bloqueada mientras no exista aislamiento integral; si se necesita activarla, su segregación pasa a requisito previo, no a mejora opcional |
+
+Los controles de publicación, regresión de recorridos, permisos, PostgreSQL y pruebas visuales forman parte de cada bloque. No se plantea una nueva aplicación o módulo paralelo. Este resumen actualiza prioridades y evita contar notas históricas como nuevas tareas; no equivale a una auditoría completa nueva de todas las capacidades.
+
 ## Estado vigente y orden de ejecución — 05/10/2026
 
 **Prioridad ACC-PGC.01 (05/10):** revisión solicitada frente al PGC del BOE.
@@ -3080,9 +3128,519 @@ navegador de selección y guardado de Electricidad e Instalaciones solares en el
 usuario ficticio local. Sin migraciones ni cambios a perfiles de producción
 como parte de la publicación.
 
+## Menú móvil — 23/10/2026
+
+| ID | Estado | Dependencias | Criterio de aceptación / evidencia |
+| --- | --- | --- | --- |
+| UI-MOB-NAV-01 | Implantado local en 8000 | Radix Sheet y auth.navigation existentes | Panel fixed visible sobre overlay; cierres X/Escape/exterior/navegación, foco y scroll restaurados; navegación y permisos existentes. Ver mobile-navigation-review.md; 14 pruebas frontend y 11 pruebas de permisos (515 aserciones), tipos/lint/build correctos |
+| UI-MOB-NAV-02 | Pendiente validación en Safari iPhone y modo instalado | iPhone físico o simulador iOS disponible y sesión autorizada | Repetir aperturas, navegación, scroll, rotación y barras Safari expandidas/contraídas; controles fuera de safe areas y sin bloqueo residual. Pruebas a 320/390/820/1440 px en navegador de escritorio no equivalen a esta validación |
+
+No se añaden capacidades de negocio ni se duplican catálogos de rutas. Este corte
+permanece local y no modifica el sidebar desktop aprobado.
+
+## PWA adaptativa iOS / Android — 23/10/2026
+
+El nuevo corte es local en 8000 y conserva el trabajo anterior. La corrección
+anterior del drawer sí se publicó como v2026.10.23.4 (f79866655e90b34c491c261158d8c747808ac9b6);
+el rediseño PWA posterior no forma parte de ese despliegue.
+
+| ID | Estado | Dependencias | Criterio de aceptación |
+| --- | --- | --- | --- |
+| UI-PWA-01 | Implantado local: shell móvil y cinco destinos autorizados | Inertia, auth.navigation, Radix y shell existentes | Una barra inferior, Menú completo buscable, grupos y favoritos reales, cabecera sin drawer principal; historial/retroceso de Inertia y escritorio conservado |
+| UI-PWA-02 | Implantado local: Inicio financiero, Agenda y detalles | FinancialOverview, OperationsWorkspace y fichas existentes | Métricas sin demo; eventos cronológicos con origen/rango/zona horaria y enlaces; vistas táctiles y tablas de evolución legibles; fichas a una columna y vuelta contextual |
+| UI-PWA-03 | Implantado local: búsqueda, cuenta y acciones disponibles | GlobalSearch, selector corporativo y QuickCreate existentes | Cancelación de consulta obsoleta, agrupación/filtro/error, datos de cuenta reales, acciones solo autorizadas, hoja Radix y logout con vaciado de prefetch/historial cifrado |
+| UI-PWA-04 | Implantado local: manifest/caché/actualización | Manifest y worker existentes, iconos corporativos aprobados | ID estable, Inicio como arranque; solo aviso offline e iconos en CacheStorage; datos privados/escrituras siempre red; activación explícita sin recarga automática; bloquear actualización si hay formulario abierto |
+| UI-PWA-05 | Pendiente: bandeja completa de notificaciones | Endpoint paginado personal, read individual, prioridades reales, autorización y pruebas IDOR | Todas/no leídas/importantes y contador total real; no inferir prioridad ni total desde preview limitado. Hoy se reutilizan los últimos cinco avisos no leídos y marcar todos; contratos aditivos en types/mobile.ts |
+| UI-PWA-06 | Implantado local: crear tarea operativa personal | Endpoint /operations/activities y permiso manageOperations existentes | Hoja móvil con título, vencimiento, prioridad y asignación al usuario actual; procesamiento/errores del backend y bloqueo sin conexión. No hay otro sistema de tareas; asociaciones avanzadas en el formulario existente de Operaciones |
+| UI-PWA-07 | Pendiente: Web Push | Suscripciones por usuario/dispositivo, VAPID/servicio, revocación/logout y consentimiento contextual | Alta/baja tras gesto explícito y verificación de entrega; iOS Home Screen y Chrome Android real, sin prometer entrega garantizada. No solicitar permisos automáticamente |
+| UI-PWA-08 | Pendiente: icono maskable certificado | Recurso corporativo aprobado con zona segura verificada | Máscaras Android no recortan la marca; se conservan iconos any y apple-touch-icon, sin declarar maskable un archivo no verificado |
+| UI-PWA-09 | Pendiente validación en dispositivos reales | iPhone/Safari y Android/Chrome, instalación y sesión autorizada | Safe areas, teclado, rotación, gestos/retroceso, logout+atrás, pérdida de conexión y actualización en modo instalado. Emulación de tamaño desktop no equivale a estas pruebas |
+
+| UI-PWA-10 | Pendiente: medición y ajuste de rendimiento en dispositivo | Dispositivos reales, métricas de carga y revisión de chunks existentes | Medir Inicio/Agenda y formularios con red móvil; separar gráficos pesados si la medición lo exige. Continúa el aviso previo de chunks >500 kB; no se añade una dependencia de animación ni se afirma rendimiento nativo |
+
+Evidencias y alcance de cada pantalla en `docs/pwa-native-review.md`. No se crea
+otra aplicación, otra entidad calendario ni caché de operaciones privadas.
+
+### Estabilización posterior de la PWA — E-01 / E-02 (23/10/2026)
+
+| ID | Estado | Dependencias | Criterio de aceptación / evidencia |
+| --- | --- | --- | --- |
+| UI-PWA-E01 | Corregido local; pendiente certificación en teléfonos | Form Inertia, Dialog/Sheet Radix y endpoint operativo existentes | Cierre limpio directo; cambios requieren Seguir editando/Descartar; cancelar conserva título/fecha/prioridad/errores; reset solo al descarte o éxito. Botón/Escape/exterior/retroceso protegidos; guard de petición/doble envío. 10 pruebas frontend nuevas y 2 backend; recorrido de cierres real en viewport móvil. Sin persistencia del borrador ni cambios de negocio. |
+| UI-PWA-E02 | Corregido local; pendiente VoiceOver/TalkBack | Foco del shell móvil y retroceso Inertia | Tras Menú → retroceso nativo, foco en BUTTON Menú comprobado. Confirmación enfoca Seguir editando; cancelar devuelve foco a la hoja. |
+| UI-PWA-QA | Propuesta preparada, infraestructura NO creada | Aprobación, presupuesto, barrera de ingreso verificada, corte Git autorizado, recursos QA aislados y TLS | Aplicación QA separada sin recursos/secretos productivos, datos sintéticos y cuentas por rol; prueba iPhone/Android normal e instalada, red lenta/errores/sesión/actualizaciones. Detalles y límites en docs/pwa-e01-correction-and-staging-proposal.md. |
+
+Auditoría QA privada (23/10/2026): `docs/pwa-private-staging-execution-plan.md`
+y fotografía SHA-256 de los 40 archivos pendientes en
+`docs/pwa-qa-source-inventory.json`. Cloud confirma Basic Auth en edge para
+Growth+; plan contratado pendiente de verificar en Billing. No se confirma
+allowlist de entrada. Propuesta: aplicación independiente, PostgreSQL y bucket
+QA exclusivos, sesiones/cache database, sin workers/scheduler/integraciones.
+Infraestructura, cambio de plan, corte Git y publicación siguen sin autorizar.
+
 
 ### Órdenes de trabajo: contenido cortado bajo el calendario (2026-10-24)
 
 - Implantado en local: listado y detalle apilados hasta pantallas amplias (2xl), columnas sin anchura mínima intrínseca y desplazamiento horizontal limitado a cada tabla. Cabecera del detalle adaptable a varias filas.
-- Verificación: TypeScript y ESLint correctos. La base local no contiene órdenes; pendiente comprobación visual con una orden y publicación en producción.
+- Verificación: TypeScript y ESLint correctos. Vista móvil comprobada con una orden ficticia local. Publicado en producción mediante PR #152, versión v2026.10.24.2; despliegue confirmado y manifest de producción verificado con las nuevas clases de distribución.
 - Criterio de aceptación: listado y detalle legibles sin solapamientos ni contenido cortado en la división, manteniendo accesibles las acciones y el desplazamiento de tablas.
+
+
+### Cierre de órdenes: consulta de evidencias compatible con PostgreSQL (2026-10-24)
+
+- Corregido el orden heredado por fecha en la consulta agrupada de evidencias, que causaba un error 500 al completar una orden en producción. Las validaciones de firma, fotos, checklist y materiales se conservan.
+- Verificación: 10 pruebas / 85 aserciones correctas; regresión falla sin el arreglo; consulta corregida probada en PostgreSQL de producción sin modificar la orden. Publicado mediante PR #153, v2026.10.24.3; despliegue confirmado y comprobación de cierre verificada en producción: validación 422 esperada y estado de la orden conservado.
+
+## Recorrido de captación a instalación y cierre — 24/10/2026
+
+Estado: publicado en producción, v2026.10.24.4 (PR #154), tras revisión y aprobación del usuario. Se conserva una única instancia http://localhost:8000 y la base SQLite local de demostración; PostgreSQL se usa en bases desechables separadas para pruebas. Auditoría y reglas detalladas en [customer-installation-journey-review.md](customer-installation-journey-review.md).
+
+| ID | Estado y alcance | Dependencias / decisión | Criterio de aceptación |
+|---|---|---|---|
+| JOURNEY-01 | Publicado v2026.10.24.4: captación web por email o teléfono, resolución por teléfono y deduplicación PostgreSQL | Person, Opportunity, resolver, consentimiento y SLA existentes | Un contacto sin email entra; falta de ambos canales se valida; reintentos no duplican el mismo interés |
+| JOURNEY-02 | Publicado v2026.10.24.4: aceptación en papel | Workflow y QuoteStatusHistory ampliado, almacenamiento privado y gate manage-quotes | Fecha, firmante, actor, motivo, versión y justificante; validación de vigencia en fecha real de firma; sin duplicar anticipo ni emitir factura |
+| JOURNEY-03 | Publicado v2026.10.24.4: proyecto sin programación obligatoria y reutilización de visita/proyecto | Vínculos reales de oportunidad y actividades; bloqueo de presupuesto y oportunidad | Sin fecha/técnico no se crea visita; vínculo ambiguo o proyecto incompatible se rechaza; dos peticiones simultáneas comparten proyecto |
+| JOURNEY-04 | Publicado v2026.10.24.4: recorrido compartido en oportunidad y proyecto | Servicios de CRM, presupuestos, operaciones, inventario y finanzas actuales | Estados independientes, responsable cuando consta, siguiente acción autorizada y enlaces con contexto; no disponible y sin registrar diferenciados |
+| JOURNEY-05 | Publicado v2026.10.24.4: preparación de orden sin anticipo y control común de ejecución | FinancialClearanceGuard, TechnicalExecutionGuard y TechnicianSchedule | Se permite preparar sin reservar material; la ejecución mantiene anticipo, habilidades, disponibilidad, ausencias y validación técnica; dispensa administrativa motivada |
+| JOURNEY-06 | Publicado v2026.10.24.4: claridad de cobro y emisión | Hitos y contabilidad existentes conservados | Cobro no emite automáticamente; fechas de borrador no se muestran como emisión; cantidades editadas respetan cobros y total contratado |
+| JOURNEY-07 | Publicado v2026.10.24.4: materiales con estados separados, aviso de clasificación y aprovisionamiento por proyecto | Catálogo y componentes; validación técnica de necesidades | Necesario, pedido, recibido neto, reservado, consumido y disponible se distinguen; stock no utilizable no figura disponible; no duplicar aprovisionamiento entre órdenes |
+| JOURNEY-08 | Publicado v2026.10.24.4: corrección del almacén de recepción | Ledger, series, reservas, GoodsReceipt y auditoría existentes | Traslado compensatorio único, cantidades originales conservadas, reintentos seguros; salidas posteriores/material reservado o series no disponibles bloquean la corrección |
+| JOURNEY-09 | Publicado v2026.10.24.4: distinción de plantillas | QuoteTemplate y WorkOrderTemplate existentes | Creación comercial visible y separada de habilidades/checklists técnicos; actualizar plantilla no cambia propuestas existentes |
+| JOURNEY-10 | Publicado v2026.10.24.4: ejecución, entrega y cierre separados | Confirmación humana de entrega; tareas explícitamente obligatorias; revisión económica | Varias órdenes contempladas; una visita no hace retroceder ejecución; cierre y reapertura auditados con revisión entera contra decisiones simultáneas |
+| JOURNEY-11 | Publicado v2026.10.24.4: excepción al cierre económico aprobada por el usuario | Permiso de administración, autorización expresa y motivo obligatorio | Cierra con pendientes económicos conservados y visibles; registra actor, fecha, motivo, importes y facturas pendientes. No omite requisitos de ejecución/entrega. Pruebas de autorización, motivo, auditoría y conservación de documentos aprobadas |
+| JOURNEY-12 | Pendiente: clasificación histórica de tareas y conceptos libres | Revisión por una persona responsable; posible revisión de presupuesto aceptado | No inventar que una línea libre es material ni que una tarea histórica acredita legalización; avisos y revisión visibles |
+| JOURNEY-13 | Pendiente: volumen alto, calendario laboral completo y recursos colectivos | UI-OPS-02/03/11, cuadrillas/vehículos, paginación de recursos | No inferir disponibilidad efectiva de calendarios inexistentes ni certificar preparación por datos incompletos |
+
+Verificación local completada: suite general 938 aprobadas / 8 omitidas (14.362 aserciones); PostgreSQL aislado 43 aprobadas / 443 aserciones y concurrencia con conexiones independientes 2 aprobadas / 16 aserciones; compras/recepciones 11 aprobadas / 172 aserciones; TypeScript, ESLint, Pint y compilación correctos. Revisión visual escritorio 1440 px y móvil 390 px, incluida aceptación en papel, creación sin fecha/técnico, bloqueo de cierre y corrección en compras. Detalle, límites y enlaces de revisión en `docs/customer-installation-journey-review.md`. Regla económica de cierre confirmada: excepción administrativa expresa y motivada. No se han modificado datos ni ejecutado acciones en producción.
+
+
+Actualización de cierre económico (24/10/2026): decisión del usuario confirmada. Administración puede autorizar expresamente una excepción económica con motivo obligatorio. Se conservan cobros y facturas pendientes y su visibilidad; la auditoría registra actor, fecha, motivo e importes/documentos de la decisión. La excepción no omite órdenes o documentación obligatoria ni emite facturas o registra cobros. Implantado solo en local. Sustituye el criterio económico provisional anterior.
+
+
+Publicado en producción el 24/10/2026 con autorización del usuario: PR #154, versión v2026.10.24.4, commit 8a176866deb332a6bc7b1b398f048b84d3f1a03d, deployment depl-a30eb6c5-0758-4617-8b76-5fe7c38b1479 confirmado correcto. Tres migraciones aplicadas, fuentes principales coincidentes con la versión, rutas registradas y consultas del recorrido en oportunidad/proyecto correctas en PostgreSQL de producción. Salud y login HTTP 200. No se han cargado datos de demostración ni ejecutado pruebas destructivas en producción. Copia exacta de publicación: 939 pruebas aprobadas / 8 omitidas; 44 pruebas PostgreSQL más dos de concurrencia aprobadas; 29 pruebas frontend y CI PHP 8.4/8.5 y calidad correctos.
+
+
+### CRM: apertura de oportunidades con proyecto vinculado (25/10/2026)
+
+- Error reproducido localmente y confirmado con una consulta de lectura en producción: la relación de instalación del CRM solo cargaba campos de identidad. El recorrido leía requisitos, estado económico y revisión ausentes, y fallaba al formatear `updated_at`.
+- Corrección: el recorrido recupera el proyecto persistido completo antes de evaluar sus estados; no se oculta la ausencia de datos con valores por defecto. Sin migraciones ni cambios en documentos o cobros.
+- Regresión HTTP: abrir oportunidad con propuesta aceptada y proyecto vinculado debe responder 200 y conservar requisitos, revisión, fecha de actualización, entrega y cierre reales. La prueba falla con el código anterior; incluye acceso a la propuesta vinculada.
+- Estado: publicado y verificado en producción, v2026.10.25.1 (PR #155).
+
+Incidencia independiente detectada en la verificación del hotfix (25/10/2026): la hora local repetida de Europe/Madrid pierde el offset al persistir y recuperarlo, y desplaza 60 minutos en la primera ocurrencia (+02:00 frente a +01:00). Seis pruebas de caducidad, SLA y disponibilidad documental fallan también en main sin este hotfix; 25 pruebas de esas áreas pasan en UTC. Estado: pendiente de revisión específica de persistencia/comparación temporal; criterio de aceptación: mismo instante y caducidad/SLA correctos en ambas ocurrencias de las 02:xx, sin reescribir fechas históricas ambiguas automáticamente. Dependencia: definición explícita del instante para campos históricos y reglas de conversión. No se cambia el huso de producción para resolver el CRM.
+
+Hotfix publicado y verificado: PR #155, versión v2026.10.25.1, commit 11ba268bb286ff126113117d55a9f76bc7b7e140, deployment depl-a30fecf1-2b73-496d-b89c-19421b6e1e8b correcto. Apertura del controlador CRM y propuesta vinculada verificada en producción sin errores, fuente coincidente y salud/login HTTP 200; ninguna modificación de datos de clientes. 50 pruebas dirigidas aprobadas / 681 aserciones; PostgreSQL 45 aprobadas / 481 aserciones más 2 de concurrencia / 16 aserciones. Calidad CI correcta; 6 fallos temporales preexistentes confirmados también en baseline durante la hora repetida de Madrid; suite completa adicional UTC 940 aprobadas / 8 omitidas (14.400 aserciones).
+
+### Fase Comercial Móvil 01 — 25/10/2026 (local, sin publicar)
+
+Alcance implantado: CRM, Clientes y Presupuestos. Tarjetas y búsqueda CRM con etapas/transiciones del backend; tarjetas de clientes sin NIF/CIF en el resumen y contacto directo; líneas de presupuestos legibles en detalle/edición; etiquetas accesibles; confirmación de borradores, bloqueo de doble envío y conservación de errores; navegación contextual. Reutiliza rutas, formularios, permisos, cálculos y PDF existentes. No añade datos, endpoints, migraciones ni funcionalidades de negocio.
+
+Verificación: 42 pruebas frontend, 86 backend/1.580 aserciones, tipos, lint del alcance y build correctos; comprobación de diff correcta. Navegador local a 390×844, 412×915 y escritorio 1440×900. Se corrigió el registro tardío de `popstate` que permitía desmontar el formulario antes de protegerlo; validado con borrador de cliente y retroceso del navegador. Barra inferior, Menú, manifest y worker sin modificaciones de esta fase. El punto de entrada registra únicamente el guard comercial antes de Inertia.
+
+| Carencia / seguimiento | Dependencias | Estado | Criterio de aceptación |
+| --- | --- | --- | --- |
+| Validación física móvil, teclado, VoiceOver/TalkBack, safe areas y gestos | Teléfonos y versión de pruebas autorizada | Pendiente; no se afirma prueba física | Recorridos, edición, validación, descarte y sesión sin pérdida ni doble envío en iPhone y Android instalados |
+| Paginación exhaustiva del pipeline Kanban | Contrato actual de pipeline; Tabla ya paginada | Limitación comunicada; alternativa Tabla disponible | No presentar el conjunto cargado como totalidad paginada; valorar contrato aditivo solo si se requiere |
+| Restauración exacta de scroll entre relaciones | Historial Inertia y validación física | Parámetros conservados; matriz de posiciones pendiente | Volver mantiene filtro/página/búsqueda y posición cuando resulte viable, sin persistir datos sensibles |
+| Calidad global de traducciones y temporalidad | Tareas ajenas presentes/concurrentes | 79 cadenas pendientes y 1 error ESLint global en última revisión | Resolver en sus tareas y repetir comprobaciones globales antes de publicar |
+| Contraste de shell global observado en esta copia | Navegación/PWA preexistente; fuera del alcance comercial | Sin ampliar el rediseño global | Revisar dispositivos/tema en tarea propia; no cambiar identidad instalada en esta fase |
+| Corte Git revisable | Cambios de expedientes, temporalidad y PWA presentes en la misma copia | Pendiente de autorización posterior | Separar alcance sin perder trabajo previo; ninguna publicación automática |
+
+Informe y capturas: [Fase Comercial Móvil 01](commercial-mobile-01-review.md). Datos y controles no disponibles no se han simulado; estados vacíos representan consultas reales. Esta entrada no implica despliegue.
+
+### TIME-01 — Estabilización temporal, primer incremento local (25/10/2026)
+
+Continúa la incidencia de la hora repetida descrita en el hotfix CRM. **Implementado y verificado localmente; no publicado; la estabilización transversal sigue abierta.** Diagnóstico, políticas de compatibilidad, alcance y riesgos: [informe temporal](time-stabilization-2026-10-25.md).
+
+Se conservan Europe/Madrid y las fechas civiles contractuales. Dos migraciones aditivas incorporan 35 auxiliares UTC en diez modelos, sin backfill ni reescritura histórica. Escritura Eloquent individual/masiva, comparación de caducidades y avisos, disponibilidad, partes e historial de reprogramaciones conservan el instante. Se rechazan horas nuevas ambiguas/inexistentes sin desplazamiento explícito. React utiliza Madrid en los puntos operativos corregidos y conserva la ocurrencia al editar sin cambiar la hora.
+
+| Seguimiento | Dependencias | Estado real | Criterio de aceptación |
+| --- | --- | --- | --- |
+| TIME-01a — Instantes críticos y cambios de hora | Cast, reloj, consultas y migraciones aditivas | Implantado local en 35 campos; sin publicación | Ambas ocurrencias sobreviven a persistencia, proyección, actualización masiva e historial; caducidad exacta, disponibilidad y duración verificadas en PostgreSQL |
+| TIME-01b — Inventario histórico | Comando de auditoría de solo lectura; evidencia de origen | Auditoría local: 21 valores antiguos inequívocos, 0 ambiguos, 0 inválidos. Producción sin auditar | Inventario autorizado de producción; revisión trazable de ambigüedades sin inventar desplazamiento ni modificar documentos históricos |
+| TIME-01c — Extender cobertura y preparar publicación | Escritores externos/SQL, timestamps restantes, consultas agrupadas y versiones mixtas | Pendiente | Clasificar fecha civil frente a instante por campo; revisar todos los escritores del alcance y evitar auxiliares obsoletos; comprobar recuperación sin eliminar evidencia UTC nueva |
+| TIME-01d — Selección de hora repetida | Necesidad de negocio y formulario existente | Validación implantada; selector explícito pendiente | Si se requiere esa hora, elegir primera/segunda ocurrencia; conservar instantes existentes y rechazar horas inexistentes sin normalización silenciosa |
+| TIME-01e — Incidencias PostgreSQL previas | Versionado documental y gobernanza de calibraciones | 3 fallos reproducidos también sin este cambio | Sustituir bloqueo de agregados por coordinación transaccional válida y verificar concurrencia en tarea propia |
+| TIME-01f — Corte integrado revisable | Trabajo concurrente de marca, expedientes y móvil | Pendiente; se conserva todo el trabajo ajeno | Revisar combinación final, suite global y traducciones antes de solicitar publicación; ninguna publicación automática |
+
+Verificaciones ejecutadas:
+
+- Regresión completa en copia aislada de `origin/main` con el alcance temporal superpuesto: **952 aprobadas, 9 omitidas, 14.453 aserciones** (961 casos). No equivale a validar todos los cambios concurrentes de la copia compartida.
+- PostgreSQL 18.6 real en base desechable separada: grupo de 40 casos con **37 aprobados y 3 fallos previos**, 546 aserciones; órdenes de trabajo por separado **9 aprobadas / 76 aserciones**. Los tres fallos son `FOR UPDATE is not allowed with aggregate functions`, confirmados en la referencia sin este incremento. Las pruebas temporales incluyen sesión PostgreSQL en Pacific/Honolulu y el tipo timestamptz real.
+- Suite temporal específica en PostgreSQL: **13 aprobadas / 55 aserciones**, sin fallos ni omisiones.
+- Suite temporal + órdenes local: **21 aprobadas, 1 omitida / 129 aserciones**; la omitida corresponde a comprobación exclusiva de PostgreSQL.
+- Frontend: **42 pruebas aprobadas** en la última ejecución compartida, incluidas tres nuevas de fechas/zonas; tipos y compilación correctos. Formato PHP y lint del alcance temporal correctos. La comprobación global de traducciones mantiene **79 cadenas pendientes**; no se declara aprobada.
+- Migraciones aplicadas solamente a la base local. Pruebas de down/up y fixtures exclusivamente en bases aisladas. Sin datos reales usados para pruebas destructivas.
+
+No se implementa Nexo ni contabilidad futura, no se rediseñan interfaces y no se ha hecho commit, push ni despliegue de esta intervención. La publicación requiere aprobación posterior.
+
+### Comercial Móvil 01B — estabilización y aislamiento (25/10/2026, local)
+
+R-01 corregida: regresar desde Menú sobre un borrador comercial conserva campos y foco sin pedir descarte; salir realmente del formulario mantiene la confirmación. La hoja global de tareas conserva su guard. Cambios 01B limitados al hook comercial, comparación de entradas de historial y pruebas.
+
+Corte reproducible de 19 archivos contra `e426a7abdc223f1310ede034e13ac2c1d2bf5cfe`, validado mediante parche/hashes y copia aislada sin `.env`: build, tipos, lint, 45 frontend y 90 backend/1.633 aserciones correctos. Checkout combinado: última ejecución 49 frontend, tipos/lint correctos. Las 79 traducciones pendientes coinciden exactamente con la base, sin nuevas cadenas pendientes comerciales. Matriz de 56 vistas sin desbordamiento a los siete anchos solicitados; no equivale a validación física.
+
+| Pendiente | Dependencia/origen | Estado | Criterio de aceptación |
+| --- | --- | --- | --- |
+| R-02: pérdida de borradores al cruzar 1023–1024 px | Layout global preexistente que desmonta la página al alternar MobileExperience | **Bloqueo para preparar publicación**; reproducido en presupuesto: total 121 antes, 0 después | Misma instancia/estado de formulario al cruzar ambos sentidos; sin persistencia sensible, sin reconstrucción de formularios y sin regresiones no comerciales |
+| Verificación física PWA | iPhone/Android instalados | Pendiente | Teclado, safe areas, sesión, foco, Atrás y actualización comprobados con cuentas/datos de prueba autorizados |
+| Traducciones globales | 79 cadenas ya pendientes en base fija | Preexistente; fuera de cambios comerciales | Resolver por alcance propietario o aceptar explícitamente el pendiente antes de publicación; no ocultar el fallo global |
+| Integración del corte | Parche/manifiesto y resolución R-02 | Aislamiento preparado; sin commit/PR/despliegue | Actualizar y validar contra SHA aprobado, revisar hunks compartidos y añadir solo documentación comercial |
+
+Dictamen: **no apto para preparar publicación hasta corregir R-02**. [Informe 01B](commercial-mobile-01b-review.md), inventario y parche en `docs/commercial-mobile-01b/`. No se modifica el shell global dentro de esta revisión ni se incorpora trabajo ajeno para ocultar bloqueos.
+
+### TIME-02 — Segundo incremento temporal: integridad y preparación (25/10/2026, local)
+
+**APTO PARA PREPARAR DESPLIEGUE; sin publicación autorizada.** Continúa TIME-01 y actualiza sus riesgos: no cierra P0 transversal ni acredita estado de producción. [Informe, matriz de escritores, archivos y procedimientos](time-stabilization-second-increment.md). [Resultados y huellas](time-stabilization-02-verification.json).
+
+| Seguimiento | Estado comprobado | Dependencia / criterio restante |
+| --- | --- | --- |
+| Escritores de los 35 campos | Auditados en modelos, relaciones, controladores, servicios, automatizaciones, jobs/comandos y búsquedas SQL del repositorio. insert/upsert y actualizaciones masivas normalizados | Inventariar clientes externos de producción antes de publicar; usar una única versión compatible |
+| Integridad PostgreSQL | Trigger en diez tablas rechaza pares incompatibles y auxiliares obsoletos; audit strict detecta divergencias existentes | Mantenimiento y parada coordinada de escritores; no desplegar con versiones mixtas |
+| Lectores y proyecciones | Comparaciones/rangos/orden/pluck y get([...]) preservan instantes. Analítica, Kanban, dashboard y cronologías union corregidos | Nuevas consultas SQL/agrupadas deben declarar el instante o seleccionar su auxiliar; no confiar en strings locales |
+| Migraciones | 35 timestamptz(6) nullable verificados; nueve índices usados por consultas; down protege evidencia y bloquea tablas antes de inspeccionar | Medir duración de índices con volumen representativo; no ejecutar rollback de columnas con UTC nuevo |
+| Fallos de agregados PostgreSQL | **Corregidos**: instalación padre para versiones/publicación; advisory lock por serie para propuestas; propuesta padre para evaluación/gobernanza. Deduplicación dentro del bloqueo | Cuatro pruebas con dos procesos realmente bloqueados aprobadas; conservar índices únicos existentes |
+| Formularios y agendas | Conversión independiente de zona del dispositivo y duración real; reprogramación sin cambios conserva ambas ocurrencias | Sin necesidad funcional demostrada de selector nocturno: mantener rechazo explicativo de entrada ambigua/inexistente |
+| Auditoría | Solo lectura; totales sin datos personales; detecta vacío, precisión, ambigüedad, invalidez y divergencia; strict con salida de bloqueo | Producción **no auditada**. Revisión manual autorizada con evidencia, actor, fecha, motivo y AuditLog antes/después |
+| Integración concurrente | Suite de copia aislada incluye expedientes, marca/PDF, móvil y PWA actuales; sin descartar trabajo ajeno | Revisar el corte final antes de cualquier operación Git/publicación; repetir si entra código nuevo |
+| Calidad ajena al alcance | ESLint global ya correcto. Persisten 79 cadenas de traducción previas/concurrentes | Resolver en la tarea correspondiente; no declarar i18n aprobado |
+| Publicación y recuperación | Procedimiento exacto preparado y no ejecutado | Autorización, staging/backup restaurable, audit strict sin incidencias, diez triggers activos y arranque coordinado. Recuperar solo con código UTC compatible; conservar columnas/evidencia |
+
+Migraciones: `2026_10_25_030000` y `031000` mantienen las columnas aditivas e incorporan protección de down; nuevas `040000_guard_precise_instant_writes` y `041000_index_precise_instant_queries`. Ninguna transforma automáticamente históricos ni se ha aplicado a producción.
+
+Resultados: suite completa combinada **963 aprobadas / 15 omitidas / 14.554 aserciones**. PostgreSQL de módulos afectados: **151 aprobadas / 2.423 aserciones**, sin fallos; concurrencia **4 aprobadas / 20 aserciones**; repetición temporal/migraciones final **20 aprobadas / 200 aserciones** (subconjunto repetido, no casos únicos adicionales). Frontend **50 aprobadas**; TypeScript, ESLint global, sintaxis/formato PHP, build y diff correctos. i18n: **79 pendientes, no aprobado**. Auditoría local strict: 21 antiguos inequívocos, cero ambiguos/invalidos/divergentes; producción no inspeccionada.
+
+No se cambia globalmente la zona Laravel, no se modifica lógica fiscal ni importes, no se implementa Nexo ni se rediseña la identidad. No se ha hecho commit, push, merge ni despliegue. Las puertas de producción permanecen abiertas como pendientes verificables, no como trabajo ya publicado.
+
+### Cierre de desarrollo local TIME-02 — 26/10/2026
+
+Revisión previa a la auditoría económica: rama y worktrees inspeccionados; las huellas de todos los archivos temporales de `time-stabilization-02-verification.json` coinciden. **Desarrollo técnico local del segundo incremento concluido**, con las validaciones ya registradas (963 aprobadas/15 omitidas en regresión integrada, 50 frontend, PostgreSQL y concurrencia aprobados). No se vuelve a ampliar el alcance temporal salvo incidencia crítica relacionada.
+
+Permanecen **pendientes** el corte revisado y staging de volumen, preparación operativa del despliegue y auditoría de producción expresamente autorizada. Sigue prohibida la convivencia de escritores antiguos/nuevos; recuperación únicamente con código compatible con UTC y preservación de evidencia. **P0 temporal no desplegado ni cerrado en producción.** No se han ejecutado auditorías, migraciones ni publicaciones en producción.
+
+### Comercial Móvil 01C — R-02 resuelto localmente (26/10/2026)
+
+Continuidad del layout: un único MobileExperience y un único host estable de página cambian de presentación sin desmontar la página Inertia. Sidebar/cabecera de escritorio y navegación móvil se alternan; no se duplican páginas. La tarea global abierta conserva el formulario en escritorio y el foco vuelve al control del shell vigente. No se añaden almacenamiento ni funciones de negocio.
+
+Verificación: cliente, presupuesto de dos líneas, oportunidad, tarea, Menú/Atrás/Adelante y respuesta real de validación con petición en curso, cruzando 1023↔1024. 70 vistas en 320/390/412/768/1023/1024/1440, sin página/navegación duplicadas ni desbordamiento. Pruebas nuevas detectan el árbol anterior. Incremento de cuatro archivos separado del parche inmutable 01B y validado en copia aislada de base fija + 01B + R-02, sin `.env` ni bases existentes.
+
+| Seguimiento | Estado | Dependencia / criterio de aceptación |
+| --- | --- | --- |
+| R-02: pérdida al cruzar breakpoint | **Corregido en local**; sustituye el bloqueo histórico de 01B | Mantener host/página únicos y campos/totales al cruzar ambos sentidos; regresiones y evidencia en informe 01C |
+| Preparación de integración | **Apto para corte aislado**, sin publicación | Verificar hashes, aplicar primero 01B y después incremento R-02 sobre base aprobada; no incluir cambios concurrentes |
+| Prueba física PWA y respuesta válida lenta | Pendiente | iPhone/Android, teclado/lectores/gestos y sesión; completar prueba de guardado válido en entorno de pruebas aprobado |
+| Traducciones globales | 79 pendientes preexistentes, sin cambios de esta fase | Resolver por alcance propietario o aceptar explícitamente la deuda antes de publicación |
+
+[Informe R-02 / 01C](commercial-mobile-01c-review.md), parche y manifiesto en `docs/commercial-mobile-01c/`. Sin commit, push, merge ni despliegue.
+
+### Integridad económica existente — primer incremento local, 26/10/2026
+
+**Diagnóstico e implementación local terminados dentro del alcance; NO APTO PARA DESPLIEGUE.** No se ha implementado Nexo, cambiado contratos fiscales, reescrito históricos ni publicado. Se conserva el trabajo concurrente de web/marca/móvil/PWA; la verificación corresponde a una copia congelada del árbol combinado, no a una publicación.
+
+| Seguimiento | Estado real | Dependencias / criterio de aceptación |
+| --- | --- | --- |
+| ECO-01 P0: reintentos de creación documental | Corregido y verificado localmente | UUID/huella, unicidad y bloqueo PG; una intención repetida devuelve un documento. Inventariar escritores antiguos sin clave antes de publicar |
+| ECO-02 P0: pedido/albarán facturados simultáneamente | Corregido y verificado localmente | Compartir bloqueo de raíz/capacidad también en corrección; dos conexiones no superan cantidad origen |
+| ECO-03 P0: cobros/pagos concurrentes y contabilización frente a borrado | Corregido y verificado localmente | Un efecto por clave, saldo no excedido, rechazo controlado de clave cruzada y ningún asiento sin recibo |
+| ECO-04 P1: borrado sin tesorería | Corregido y verificado localmente | 403 sin permiso; contabilización/conciliación comprobadas bajo bloqueo |
+| ECO-05 P1: estado tras abono | Corregido y verificado localmente | Saldo neto y estado coherentes; `paid_amount` solo dinero real, sin recibos inventados |
+| ECO-06 P1: archivo PDF y fallo parcial | Corregido y verificado localmente | Rollback de número/asiento/documento, limpieza solo de archivo nuevo; no reutilizar ni sobrescribir evidencia alterada |
+| ECO-07 P1: identidad externa proveedor/gasto | Índices preparados, aplicados y verificados solo localmente | Reproducen validadores existentes; duplicados bloquean migración completa sin alterar filas. Preflight de producción requiere autorización |
+| ECO-08 P1: aceptación obsoleta | Corregido y verificado localmente | Revalidar aceptación bajo bloqueo antes de crear documento |
+| ECO-09 P1: total positivo con descuento 100% | Corregido y verificado localmente | Rechazar combinación contradictoria, conservar precisión y redondeo actuales |
+| ECO-10 P1: formulario obsoleto de serie | Corregido y verificado localmente | Bloquear ejercicio→serie y revalidar contador/prefijo; emisión intermedia no permite retroceso |
+| Originales históricos sin archivo/identidad congelada | **Pendiente; condiciona despliegue económico** | Inventario autorizado y decisión sobre recuperación o bloqueo/identificación de reconstrucción; nunca regeneración silenciosa |
+| Doble fuente compras/gastos y proveedores por NIF | **Pendiente de decisión; condiciona despliegue económico** | Acordar fuente canónica/espejo y prevención cruzada; no fusionar ni borrar históricos automáticamente |
+| Anulación de cobros de cliente contabilizados | Pendiente funcional explícito | Definir actor/motivo, reversión y conciliación; no borrar ni confiar en una reversión aislada para actualizar saldo |
+| Arevia búsqueda PostgreSQL | Fallo P2 preexistente abierto | Reproducido también antes del parche; búsqueda autorizada de referencia debe recuperar el registro sin ampliar permisos |
+| Traducciones | 211 cadenas en comprobación global actual; no aprobado | Recuento distinto del anterior temporal de 79; resolver/aceptar deuda del corte integrado sin afirmar aprobación |
+| Preparación y recuperación | Pendiente de autorización y decisiones anteriores | Corte revisado, escritores coordinados, preflight de duplicados, staging/backup; conservar claves, archivos y evidencia al recuperar |
+
+Verificación final: suite completa **982 aprobadas / 26 omitidas / 14.745 aserciones / 0 fallos** (1.008 casos). PostgreSQL económico: **155 aprobadas / 1 fallo preexistente / 2.352 aserciones** (156 casos); concurrencia aparte **11 aprobadas / 69 aserciones**, dos procesos reales. Frontend **56 aprobadas**, TypeScript, ESLint global, formato PHP de archivos afectados, build y diff aprobados; i18n no aprobado. No sumar ejecuciones repetidas como casos únicos. TIME-02 conserva sus **62 huellas intactas** y condición **APTO PARA PREPARAR DESPLIEGUE**, con auditoría/publicación de producción pendientes.
+
+Informe: [Auditoría económica 26/10/2026](economic-integrity-audit-2026-10-26.md). Evidencia: `economic-integrity-verification-2026-10-26.json`. Siguiente incremento recomendado: **identidad documental y custodia de originales**, resolviendo fuentes cruzadas e históricos antes del despliegue; después, anulación trazable de cobros. Sin commit, push, merge ni acciones en producción.
+
+### ECO-02 — identidad fiscal compartida y custodia documental (26/10/2026)
+
+**Implementado y verificado técnicamente en local para los flujos cubiertos. NO APTO PARA DESPLIEGUE integrado.** Sin commit, push, merge, producción ni modificaciones/recálculos/fusiones de históricos. La denominación del incremento ECO-02 no sustituye los identificadores de incidencias ECO-01…10 de la auditoría anterior.
+
+| Seguimiento | Estado real | Dependencia / criterio de aceptación |
+| --- | --- | --- |
+| TIME-02 | Concluido y verificado localmente, despliegue pendiente | 62 huellas originales intactas. Mantener las puertas y coordinación de escritores UTC; no marcar cerrado en producción |
+| ECO-01, incremento económico anterior | Correcciones locales conservadas, despliegue pendiente | Once carreras PG repetidas/aprobadas; no afirmar publicación por tener código local |
+| Identidad fiscal entre compras/gastos | Corregido y verificado localmente | Un propietario económico existente; registro compartido sin importes. Restricción PG por receptor/país/NIF/tipo/número, comprobación de legado y reserva permanente |
+| Proveedores con NIF coincidente | Corregido y verificado localmente | No usar nombre ni `supplier_id` como identidad fiscal exclusiva; no fusionar proveedores automáticamente |
+| Reintentos y concurrencia | Verificado localmente | Dos procesos: un documento y un asiento por identidad; números distintos/importes iguales admitidos. Conservar idempotencia previa |
+| Receptor y efectos económicos | Verificado dentro del contexto operativo único | Guardas de pagos, asientos y conciliación. Otra empresa no es operable desde la sesión actual; no se implementa selector multiempresa |
+| Corrección autorizada de gasto | Conservada y protegida | Mantener motivo, permisos, revisión y periodos; alias anterior/nuevo reservados, sin liberar evidencia |
+| Original de factura emitida | Corregido y verificado localmente | Solo devolver archivo archivado con SHA-256 válido. Ausencia o alteración bloquea descarga; no reconstruir automáticamente |
+| Reconstrucción informativa | Implementada y verificada localmente | Administrador, acción expresa, aviso/marca y nombre inequívocos; no usar marca actual para completar históricos, no guardar ni sustituir original, registrar auditoría |
+| Borrado y evidencia recibida | Protegido y probado | Rechazar factura con identidad conservada antes de tocar adjuntos; no borrar archivos si BD rechaza la operación |
+| Diagnóstico histórico | Comando de solo lectura preparado y verificado en PG aislado | Distinguir colisión de identidad, coincidencia inferida y mismo original no confirmado; mostrar efectos/referencias/custodia. Producción necesita autorización expresa |
+| Resolución de históricos | **Pendiente de autorización y revisión individual** | Procedimiento en informe. Conservar originales, pagos, conciliaciones, asientos, actor, motivo y decisión. No hay fusión ni limpieza automática |
+| Migraciones 100000…103000 | Preparadas/probadas; aplicadas solo al esquema local y pruebas | Sin backfill. En la base local se comprobaron 13 tablas: cero cambios de datos y cero reservas históricas creadas. No retirar guardas/claves con evidencia |
+| Fallos PostgreSQL ajenos a ECO-02 | **4 abiertos** | Arevia; tipo de importe en snapshot de fecha de compra; diagnóstico Deye; `rpo_seconds` fraccionario en restauración PG. Reproducidos en código anterior; resolver la recuperación antes de despliegue |
+| Deuda global de traducciones | Pendiente, no aprobada | 211 cadenas pendientes en el recuento actual; no mezclar con aprobación de TypeScript/ESLint |
+| Staging y publicación | **Pendientes; sin autorización de publicación** | Corte revisado, diagnóstico autorizado, originales/contradicciones revisados, respaldo restaurable y escritores coordinados; repetir controles del corte final |
+
+Resultados: suite general **1.002 aprobadas / 30 omitidas / 0 fallos / 14.805 aserciones** (1.032 casos). PG ampliado **273 aprobadas / 4 fallos previos / 3.774 aserciones** (277 casos); carreras nuevas **4 aprobadas / 25 aserciones** y anteriores **11 aprobadas / 69 aserciones**, separadas. Frontend **56 aprobadas**; tipos, ESLint, build, formato PHP y diff aprobados. Las omisiones no se cuentan como aprobadas y las ejecuciones repetidas no son casos únicos adicionales.
+
+[Mapa previo](eco-02-architecture.md), [informe ECO-02](eco-02-identity-custody-2026-10-26.md) y `eco-02-verification-2026-10-26.json`. Siguiente incremento recomendado tras este cierre técnico: anulación trazable de cobros de clientes contabilizados; no iniciado. Antes de publicar siguen siendo obligatorios los pendientes de recuperación y revisión histórica.
+
+Reversibilidad comprobada: rechazo de los cuatro downs con evidencia; reversión/reaplicación sin reservas conserva el histórico. Repetición PG final de identidad/migraciones: **20 aprobadas / 62 aserciones**, sin sumar como casos únicos adicionales. Instante nuevo de reserva `timestamptz`, sin ampliar TIME-02 ni convertir históricos.
+
+### STAB-03 — regresiones PostgreSQL y recuperación (26/10/2026)
+
+**Corregido y verificado localmente. APTO PARA PREPARAR DESPLIEGUE; publicación pendiente de autorización.** Este corte sustituye el estado de los cuatro fallos PostgreSQL abiertos en ECO-02, sin modificar sus resultados históricos documentados.
+
+| Prioridad / capacidad | Estado real | Dependencia / criterio de aceptación |
+| --- | --- | --- |
+| P0 restauración PG y RPO/RTO | Corregido, 7 ensayos reales aprobados | Destino desechable marcado, firma/origen, exclusión concurrente, limpieza autorizada y rechazo de guardas ausentes. Segundos enteros y microsegundos; sin reescribir históricos |
+| P1 búsqueda Arevia | Corregida y verificada PG | Encontrar referencia sin ampliar permisos financieros |
+| P1 snapshot de fecha de compra | Prueba corregida y precisión verificada | Comparar representación decimal canónica; sin cambios de redondeo ni importes |
+| P1 salud Deye / recuperación | Fixture corregido y salud reforzada | Mantener requisitos de credenciales; una restauración fallida reciente no queda oculta por éxito anterior |
+| P1 preflight anterior a ECO-02 | Implementado, lectura y compatibilidad verificadas | Detectar bloqueos/identidad inferida/custodia/efectos sin reclamar identidades ni reparar históricos |
+| Custodia y recuperación | BD y paquete PDF sintéticos probados por separado | **Pendiente** respaldo/recuperación del almacenamiento real y staging representativo; SQL no contiene originales |
+| TIME-02 / guardas ECO-02 | Conservadas | 62 huellas temporales intactas; migraciones y guardas económicas sin cambios; coordinar escritores UTC |
+| Traducciones | 211 candidatos inventariados, pendientes y no aprobados | Inventario por módulo/origen; no cambios frontend STAB-03 ni limpieza general de catálogo |
+| Producción e históricos | **Pendientes, sin acceso ni publicación** | Autorización expresa, preflight real, revisión individual de contradicciones y originales, corte final y ensayo staging |
+
+Verificación final: suite general **1.020 aprobadas / 38 omitidas / 0 fallos / 14.902 aserciones** (1.058 casos). PG ampliado **296 aprobadas / 0 fallos / 3.887 aserciones**. Carreras económicas **11/69**, identidad ECO-02 **4/25**, recuperación real **7/94** (pruebas/aserciones). Las carreras y recuperación omitidas en la suite general se ejecutan explícitamente en PG; no sumar repeticiones como casos únicos. Frontend **56 aprobadas**; tipos, ESLint, build, formato PHP, sintaxis Python y diff comprobados. Sin nuevas migraciones STAB-03, Nexo ni ECO-03.
+
+[Informe STAB-03](stab-03-stabilization-2026-10-26.md), [procedimiento](stab-03-recovery-preflight.md), [evidencia](stab-03-verification-2026-10-26.json) e [inventario i18n](stab-03-i18n-inventory.json). Siguiente incremento: preparar staging y diagnóstico autorizado, resolver hallazgos antes del despliegue; no iniciar automáticamente nuevas funciones económicas.
+
+### DEPLOY-01 — preparación integral de staging y despliegue seguro (27/10/2026)
+
+**Preparación local y ensayos aislados realizados. NO APTO PARA SOLICITAR AUTORIZACIÓN DE DESPLIEGUE del corte integrado. Sin acciones en producción, recursos remotos, commit, push, merge o publicación.**
+
+| Capacidad / dependencia | Implementado local | Probado staging | Preparado producción | Autorizado | Desplegado | Verificado producción |
+| --- | --- | --- | --- | --- | --- | --- |
+| Corte e inventario de 36 worktrees | Sí; manifiesto 1.677 fuentes y hashes, cambios preservados | Copia congelada CLI | Requiere revisión de cambios concurrentes | No | No | No |
+| TIME-02/ECO-01/ECO-02/STAB-03 | Conservados; TIME-02 62 hashes y STAB-03 intactos | Pruebas PG locales | Condicionado a puertas siguientes | No | No | No |
+| Migración incremental | Ejecutor sintético marcado | Sí; esquema anterior con documentos/pago/asiento/auditoría; 943 aserciones, datos preservados | Pendiente volumen/locks/versiones de destino | No | No | No |
+| Preflight integral | Lectura consistente, severidades y esquema/archivos | Sí; hora ambigua e históricos sintéticos detectados; sin reparar | Pendiente auditoría real autorizada y revisión individual | No | No | No |
+| Recuperación SQL y PDF independiente | Reutiliza STAB-03 | Sí; 7/94 sintéticas, 20 tablas y 16 triggers | Pendientes respaldo/archivos/claves reales | No | No | No |
+| Escritores y publicación | Inventario y runbook preparados | Rechazos y carreras probados | Pendiente inventario operativo externo, parada coordinada y hook Cloud | No | No | No |
+| Web/móvil/PWA/identidad/PDF concurrentes | Preservados y incluidos en regresión | Backend/frontend automatizado; visual y teléfonos pendientes | Pendiente revisión del corte integrado | No | No | No |
+| Runtime y traducciones | PHP 8.5.12 / Node 25.4.0 / PG 18.6 comprobados; i18n 211 pendientes | Local; no remoto certificado | Paridad Node 24/destino y tratamiento i18n pendientes | No | No | No |
+
+Resultados: general **1.020 aprobadas / 39 omitidas / 0 fallos / 14.902 aserciones**, PG relacionado **276 aprobadas / 1 omitida / 0 fallos / 3.197 aserciones**; incremental **1/943**, carreras económicas **11/69**, identidad **4/25**, temporales **4/20**, fiscales **4/34**, expedientes **2/16**, privilegios backend **1/81**, salud **2/8**, recuperación **7/94** (pruebas/aserciones). La omitida PG de privilegios se ejecuta en base separada; no sumar grupos solapados o repeticiones como casos únicos. Frontend **56 aprobadas**, tipos/lint/build/plataforma/dependencias/formato/sintaxis/diff comprobados; i18n no aprobado.
+
+Corregidos únicamente fixtures de numeración PG e identidad fiscal de carreras anteriores; ningún cambio fiscal, de guardas, migraciones o interfaz. El ejecutor aísla también los archivos ficticios entre suites. Incremental sintético 69 ms, límites de espera 2s/ejecución 60s; no extrapolar a producción. No se levantó otro puerto ni se realizó auditoría visual.
+
+[Informe A–K](deploy-01-preparation-2026-10-27.md), [runbook](deploy-01-runbook.md), [manifiesto](deploy-01-candidate-manifest.json), [evidencia](deploy-01-verification-2026-10-27.json), [inventario de escritores](deploy-01-writer-inventory.json). Próximo paso: revisar corte y staging web autorizado; diagnóstico real solo con autorización, resolver hallazgos antes de solicitar publicación. No iniciar ECO-03 ni Nexo.
+
+### DEPLOY-02 — certificación local y staging aislado (27/10/2026)
+
+**QA local certificado para el alcance sintético registrado. Elegible técnicamente para staging remoto con runtime validado y recursos/autorización previos. NO APTO PARA SOLICITAR AUTORIZACIÓN DE PRODUCCIÓN.** Sin Cloud/prod, recursos de pago, commit, push, merge o publicación; sin ECO-03/Nexo ni cambios fiscales.
+
+| Estado requerido | Estado real y criterio |
+| --- | --- |
+| Desarrollo completado localmente | Corrección acotada: rutas/hash de versiones PDF en auditorías futuras; originales/históricos sin reconstruir. i18n211 clasificados:195 traducciones,6 invariantes,10 identificadores conservados |
+| Verificado en entorno aislado | Candidato1.687 fuentes,384 pendientes respecto a HEAD/1.303 contexto; manifiestos SHA y748 generados.16 tablas con10.000 entregas/2.000 facturas adicionales, conciliación/archivo/auditoría preservados; bloqueo DDL controlado e idempotencia |
+| Staging certificado | **Local**, http://127.0.0.1:8027, rol/base/clave/storage/sesión/caché/cola propios, integraciones apagadas; rutina habitual8000 intacta.14 checks HTTP,12 pantallas/anchos WebKit. **Remoto no certificado**, teléfonos físicos/PWA standalone pendientes |
+| Preflight de producción | **Pendiente, no ejecutado**. Lectura sintética y SQL adicional probados, incluidas anomalías de banco/numeración. Sin modificaciones automáticas |
+| Preparado para solicitar autorización | **Staging remoto: técnicamente apto** con PHP8.5.12/Node24.22.1/PG18.6 o runtime revalidado; recursos/TLS/acceso y aprobación antes de usarlo. **Producción: no apto** hasta resolver baseline/históricos/custodia/escritores/SLA y revisión de corte |
+| Publicación autorizada | No para este candidato |
+| Publicado | No por DEPLOY-02; no se infiere versión productiva actual |
+| Verificado en producción | No |
+
+Node24 probado realmente con ejecutable temporal24.22.1; el alias Homebrew node@24 sigue apuntando a25.4.0 y no se cambió. Frontend59/59, tipos/lint/i18n/build pasan en ambos. Global i18n0 faltantes con10 exclusiones técnicas revisadas; no implica auditoría de todo texto dinámico. TIME-02 conserva62 huellas; STAB-03 solo amplía prueba de recuperación. Retirada previa del SVG claro conservada sin aprobar: decidir compatibilidad de consumidores antiguos antes de publicar.
+
+Resultados finales: general **1.020 aprobadas /40 omitidas /0 fallos /14.906 aserciones** (1.060 casos), PG **276 aprobadas /1 omitida /0 fallos /3.201 aserciones**. Incremental **1/12.960**, diagnóstico **1/8**, carreras económicas **11/69**, identidad **4/25**, temporales **4/20**, fiscales **4/34**, expedientes **2/16**, privilegios **1/81**, salud **2/8**, API PG **39/258**, recuperación **7/101** (pruebas/aserciones). No sumar grupos solapados ni repeticiones como casos nuevos. La omitida PG de privilegios se verifica separadamente.
+
+Último DDL sintético203ms después de liberar lock; bloqueo55P03 a2.028ms, sin perder filas; no extrapolar a producción. Serializar reconstrucciones: el paralelismo inicial agotó locks del clúster local; no se aumentaron parámetros ni se debilitó ningún trigger. SQL y archivos se recuperan por separado y se verifican conjuntamente para el fixture/versiones/AuditLog, sin afirmar custodia real ni RPO/RTO empresariales.
+
+[Informe A–M](deploy-02-certification-2026-10-27.md), [dependencias](deploy-02-dependencies.md), [manifiesto](deploy-02-candidate-manifest.json), [clasificación](deploy-02-change-classification.json), [escritores](deploy-02-writer-matrix.json), [runbook](deploy-02-runbook.md) y [evidencia](deploy-02-verification-2026-10-27.json). Próximas decisiones: aprobar corte concurrente/SVG, recursos de staging aislados y objetivos de recuperación; diagnóstico real solo autorizado, resolver hallazgos antes de solicitar publicación. No iniciar funciones nuevas.
+
+### DEPLOY-03 — preparación de staging remoto independiente (27/10/2026)
+
+**Preparación local completada; PREPARADO PARA APROVISIONAMIENTO AUTORIZADO como propuesta, no autorización de ejecución. Staging remoto y producción NO certificados por esta fase.** DEPLOY-01/02 mantienen su estado completado localmente. Sin nuevos despliegues, recursos, costes, acceso a datos productivos, commit/push/merge ni migraciones remotas.
+
+| Entrega / carencia | Estado, dependencia y criterio de aceptación |
+| --- | --- |
+| Inventario Cloud | Consultados solo metadatos, sin contexto productivo operativo ni secretos. Producción main con push-to-deploy y migrate automático; dos previews no certificados. No reutilizarlos como QA |
+| Diseño independiente | Propuesta nueva organización QA Growth/app/entorno Frankfurt, clúster PG y buckets exclusivos, claves/cookies/prefijos propios, correo log, procesos e integraciones apagados |
+| Checker local | Implementado offline,7 tests aprobados con variantes y redacción; política no resuelta bloquea. No valida solo por APP_ENV. No sustituye evidencia independiente ni autorización |
+| Aprovisionamiento remoto | **Pendiente de autorización**, cotización regional y techo de gasto. Crear solamente IDs nuevos aprobados; nada contratado |
+| Red/acceso/scopes | **Pendiente real**: Basic Auth todos los hostnames, TLS, egress verificable, IAM/grants QA. Obtener evidencia; si Cloud no ofrece egress requerido revisar alternativa antes de instalar ERP |
+| Inventario efectivo | Contrato preparado; capturador remoto y adaptación de ejecutores locales **pendientes** tras autorización, antes de toda escritura. Booleans del inventario requieren recibos; no autoafirmar aislamiento |
+| Runtime remoto | PHP8.5/Node24 seleccionables; patches/PG18.6/tzdata desconocidos. Capturar y repetir grupos afectados en runtime real; no cambiar producción |
+| Corte Git | 1.687 fuentes DEPLOY-02 conservadas; HEAD no basta. Preparación Git/push QA requiere autorización y revisión de corte/SVG; no main |
+| Certificación remota | Plan completo preparado; **ningún ensayo remoto ejecutado**. Exige instalación limpia, SQL/temporal/economía/custodia, recovery, permisos/APIs y navegador móvil autenticado |
+| RPO/RTO y custodia | Objetivos/retención pendientes de aprobación; medir SQL+archivos coherentes, no usar edad del backup como pérdida máxima |
+| Preflight productivo | Pendiente y no autorizado: baseline, históricos, custodia y escritores reales; resolver bloqueantes antes de pedir publicación |
+| Producción | Sin nuevos despliegues por esta intervención; fase productiva bloqueada hasta autorización expresa posterior |
+
+[Informe A–N](deploy-03-preparation-2026-10-27.md), [runbook15 etapas](deploy-03-runbook.md), [metadatos saneados](deploy-03-cloud-metadata.json), [herramienta/contrato](../deployment/staging/README.md) y [verificación local](deploy-03-verification-2026-10-27.json). No iniciar ECO-03/Nexo ni alterar fiscalidad/identidad/guardas temporales o económicas.
+
+
+## Publicación productiva verificada — PROD-02
+
+Publicado `5473a90` en producción, con diez migraciones y recuperación verificada. ERP reabierto. [Resultado y verificaciones](prod-02-production-release-verified.md). Pendiente: atribución documental de dos PDF antiguos sin referencia; se mantiene la carencia histórica autorizada de factura 11. No se cerró esta revisión por desplegar.
+
+
+## POST-01 — Supervisión y cierre condicionado, 28/10/2026
+
+[Informe A–H](post-01-supervision-2026-10-28.md) y [evidencia redactada](post-01-supervision-2026-10-28.json). Commit productivo `5473a9045a7be07d6f54df6de382a689071f66d0`; deployment `depl-a315ca58-cbcb-4116-aa10-abc9cdef77c1`. No commits, push, migraciones o despliegues POST-01.
+
+| Capacidad / dependencia | Estado real | Aceptación / verificación pendiente |
+|---|---|---|
+| TIME-02, ECO-01/ECO-02 y STAB-03 incluidos en el candidato | Publicados; diez migraciones, 249 registradas | Auditores actuales sin divergencias temporales/económicas; no equivale a convertir 99 legados ni cubrir cualquier cambio local posterior |
+| Web/identidad/expedientes/móvil-PWA del candidato | Publicados; lecturas privadas/móviles y recursos públicos correctos | No cerrar fotos/contenidos/categoría redes pendientes, teléfono físico/PWA standalone ni staging remoto no certificado |
+| POST-01.SEC-01 P0, vista fiscal | Confirmado: anon ve 10 filas, tablas de origen no visibles; sin corrección por restricción READ ONLY | Aprobar intervención, negar acceso indebido sin romper backend, prueba negativa PG y verificación autorizada; bloquea cierre sin reservas |
+| Custodia documental P1 | Originales4/13 íntegros;11 conserva carencia histórica; dos PDF sin referencia, sin cambios | Atribuir con evidencia antes de vincular o retirar; no sustituir originales |
+| Recuperación / retirada P1 con fecha | Cuatro manifiestos, diez paquetes y52 hashes verificados; montaje RO desmontado; referencias/claves disponibles | Autorizar [operación acotada de retirada](post-01-recovery-retirement-procedure.md) antes03/11/2026 22:49:51 Madrid; no borrar ni prorrogar automáticamente |
+| Operación y colas P1 | P2D/hook/migraciones automáticas apagados; scheduler/workers no activos; seis jobs antiguos | Revisar vigencia y efectos antes de decidir consumo/cancelación/reprogramación y activación; no comunicaciones retroactivas indiscriminadas |
+| Rendimiento y404 P2 | Cero500 en ventana revisada; action-center hasta4,3s;262assets404 con prefijo duplicado, origen no acreditado | Localizar origen y medir solución; no declarar faltantes280assets existentes |
+| Revisión de funciones P2 | Cinco search_path mutables; avisosEXECUTE event_trigger contextualizados | Evaluar por función sin aplicar cambios genéricos ni silenciar linter |
+| Anulación trazable de cobros contabilizados | Siguiente incremento funcional recomendado, no iniciado | Primero resolver P0 y procedimiento de publicación; conservar recibo original, contrapartida/conciliación, actor y motivo |
+
+Nexo y contabilidad futura no iniciados. POST-01 no añade funcionalidades ni modifica datos históricos.
+
+
+## SEC-01 — P0 fiscal corregido y verificado en producción, 28/10/2026
+
+Estado **fixed**. Contención 12:12:08 y registro versionado 12:22:13 Europe/Madrid. [Informe A–J y pruebas](/Users/joaquinarevalobueno/.codex/state/plugins/codex-security/scans/arevantes.com/artifacts-748858810c795b8d1d92969a709724d9e100f6f36f95f1bdd7cd9e0af3597350/findings/sec01-fixed.md). Git main/hotfix `45502935a41860531a2c896a29d2d07162471694`: únicamente migración y prueba focalizada. No se publicaron otros cambios locales.
+
+- Causa: vista pública con privilegios del propietario postgres y grants heredados de Supabase; rol anon veía diez candidatos fiscales pese a RLS de las tablas originales.
+- Corrección: REVOKE ALL a PUBLIC/anon/authenticated y security_invoker=true, sin reemplazar vista, cambiar RLS, ampliar privilegios o modificar histórico económico.
+- Reproducible: `2026_10_28_121228_restrict_public_received_invoice_view`; hash9aa7d2d26417db736d408f6fe00481d526143aa1fb855504b9e81e866e8d9572. Up idempotente; down rechaza restaurar acceso público. En una restauración aplicar SEC-01 antes de abrir tráfico/API.
+- PostgreSQL17.6 real: 39 pruebas/272 aserciones más cuatro carreras/25 aserciones;43 pruebas distintas correctas. Sintaxis/Pint y revisión independiente aprobadas. Datos exclusivamente sintéticos en destinos nuevos marcados.
+- Producción: anon y authenticated fallan42501; Data API anónima real devuelve401/42501, sin filas; única vista pública auditada segura; backend conserva diez candidatos,16triggers y nueve tablas económicas idénticas por hash. Auditores, login y doce rutas privadas correctos; sin nuevos500 ni errores de permisos del backend en ventana revisada.
+- Hotfix aplicado únicamente por DDL y registro de esta migración (249→250). Aplicación Cloud conserva5473a90/depl-a315ca58-cbcb-4116-aa10-abc9cdef77c1, sin reinicio/redeploy. Push-to-deploy, hook y migrate automático siguen apagados; workers/scheduler no activados.
+- POST-01: resuelto el bloqueo P0 y cerrado técnicamente el corte de publicación tras comprobación negativa real. No se declara inexistencia de acceso indebido histórico: logs escasos, sin consulta externa a la vista observada; no permiten confirmar ni descartar extracción pasada.
+
+| Tarea residual separada | Estado tras SEC-01 |
+|---|---|
+| Seis jobs antiguos | Sin consumir; revisión pendiente antes de activar procesos |
+| Dos PDF sin referencia y carencia histórica11 | Sin modificar, enlazar o eliminar; revisión documental abierta |
+| Copia cifrada | Retención inalterada03/11/2026 22:49:51 Europe/Madrid; retirada requiere autorización |
+| Rendimiento | Pendiente; no optimizado en este hotfix |
+|404 de assets | Pendiente de atribución; no cambios frontend |
+|search_path de funciones | Revisión separada, sin cambios |
+|Futuro ECO-03 / Nexo | No iniciados |
+
+No se han modificado facturas, cobros, gastos, compras ni asientos. No se amplía esta corrección a cerrar la investigación documental o una posible exposición anterior.
+
+
+## OPS-01 — Auditoría y guardas operativas preparadas, 28/10/2026
+
+**Actualización de publicación, 28/10/2026:** OPS-01 publicado como `8974e9b21f0a11cc7fa02e31f687b588538d9f97` (parche aprobado `49c91a7`, conservando la base móvil ya productiva). Deployment `depl-a31739ee-3d1c-43fe-b1a6-adc2b835e7f0` correcto. PostgreSQL17.6:101 pruebas funcionales/887 aserciones y una carrera aislada/8 aserciones; build y Pint correctos. Jobs3/4/5 en `ops01-quarantine`, payloads intactos, auditorías576–578; jobs1/2/6 siguen default. Los seis conservan attempts0 y reserved_atnull. Guardas efectivas deshabilitan las tres integraciones y registran0 tareas; workers/scheduler siguen apagados, sin migraciones ejecutadas. Siete GET privados y /up,/login200. [Recibo de publicación](ops-01-publication-receipt-2026-10-28.json). La activación operativa sigue pendiente de autorización; el diagnóstico y tabla siguientes describen el estado anterior a esta publicación.
+
+**BLOQUEADO para activar producción.** [Informe A–H](ops-01-controlled-automation-audit-2026-10-28.md), [evidencia redactada](ops-01-evidence-2026-10-28.json). Aplicación5473a90/seguridad4550293/250migraciones; workers/scheduleroff, seisjobsdefault sin cambios. Correcciones únicamente en rama localfix/ops-01-controlled-jobs, commit49c91a780392788057ac97ef5ac286dc61f47f32; sinpush/deploy ni cambio de la instancia8000.
+
+| Dependencia | Estado real | Criterio de aceptación |
+|---|---|---|
+| Auditoría individual | B:3/4/5; C:1/2/6; ningúnA | Autorizar tratamiento individual, confirmar vigencia de preguntas/aviso y conservar evidencia privada |
+| Vigencia/idempotencia/concurrencia | Guardas locales probadas; no implantadas | Publicación aprobada, fuentes efectivas verificadas y monitor de reservas/uncertainty |
+| Presupuesto temporal de cola | Activo90s frente aArevia240s; propuesta600s y límite480s | Verificar effective retry_after>timeout+margen antes de reservar trabajos |
+| Colas nuevas separadas | Preparadasops-push/ops-arevia/ops-geocode | Consumir solo la cola revisada; default/retenciones sin consumidor |
+| Integraciones | Maillog; APNs incompleto/0dispositivos; Arevialoopback sin disponibilidad acreditada; fabricantes con credenciales presentes | Aprobación y verificación específica de cada destino, sin asumir salud por campos configurados |
+| Scheduler | Cloudapagado; perfiles localesdisabled/heartbeat_only preparados | Publicar código y aprobar latido separado; no activar catálogo entero ni procesos económicos/de limpieza |
+| Verificación | Suite1041pass/48skip; PG17.6 seleccionado40funcionales+carrera real; estilo/diff correctos | No sumar repeticiones como pruebas únicas ni extrapolar mocks a entrega real |
+
+No se consumió, movió o eliminó ningún job; ni se enviaron comunicaciones o consultas a fabricantes/IA/geocodificación. No se modificaron facturas, cobros, asientos o documentos. No se inició ECO-03/Nexo ni se alteró la retención de la copia cifrada.
+
+
+## Procedimiento habitual de publicación — 28/10/2026
+
+Adoptado el flujo simplificado de [desarrollo y publicación](deployment-laravel-cloud.md), con [perfil operativo local](../scripts/production-release-profile.json) y regla permanente en AGENTS.md. Implementar → pruebas pertinentes y compilación → commit/push selectivos → deploy manual Cloud → comprobar SHA, estado y rutas → informe breve. Comprobaciones adicionales solo según el riesgo real; sin nuevas fases DEPLOY ni recertificaciones generales rutinarias.
+
+Preparación documental/local verificada; **sin cambios en Cloud ni publicación**. Push-to-deploy, hook/migraciones automáticas, workers y scheduler siguen desactivados. Los seis trabajos OPS-01 permanecen protegidos y pendientes de decisión; este procedimiento no autoriza consumirlos. Backups y custodia conservan sus reglas. Criterio para próximas entregas: publicación solicitada del cambio compatible, candidato sin trabajo ajeno y verificación final de rutas afectadas.
+
+
+## Anulación trazable de cobros de clientes — 28/10/2026
+
+Publicado y verificado en producción: commit `58a2b2c71f9ad50d262de1250ae2499dcad01cc0`, deployment `depl-a3176ec0-7166-44bf-afc8-f2bac7f3b9fd`. Migración propia aplicada250→251, hashes de las seis tablas económicas comprobadas idénticos; cinco GET privados y /up,/login200. [Recibo de publicación](customer-receipt-cancellation-publication-2026-10-28.json). Integrada en el detalle del cobro de Facturación, accesible desde Tesorería, sin módulo nuevo.
+
+- Administrador con permisos efectivos de administración, gestión de instalaciones y Tesorería; motivo obligatorio, confirmación expresa, revisión y clave idempotente. Conserva cobro original, actor, fecha UTC, motivo y enlaces contables.
+- Reutiliza JournalPoster: contrapartida de las líneas originales en su fecha/periodo abierto; también revierte la imputación 438→430 de anticipos ya facturados. No modifica asientos contabilizados ni genera devoluciones bancarias. Recalcula cobrado, saldo, factura y anticipo mediante servicios existentes.
+- Bloquea cobros conciliados o procedentes del banco, ejercicios/periodos cerrados, declaraciones preparadas/presentadas y asientos previamente revertidos o incoherentes. La corrección bancaria de estos cobros queda fuera de este incremento; no se deshacen conciliaciones automáticamente.
+- Excluye anulaciones de proyecciones activas de Facturación, Tesorería, cierres e indicadores; conserva el acceso histórico desde factura/asientos. Evita borrar el documento padre con historial de cobros anulados y repetir la creación con una clave anulada.
+- Migración aditiva `2026_10_28_171540_add_cancellation_history_to_sales_document_payments`: cinco columnas anulables, claves foráneas y unicidad de la clave de anulación; no reescribe histórico. Down bloqueado si hay anulaciones.
+- Verificado: regresión económica PostgreSQL17.6 (102 pruebas/1654 aserciones); tres carreras reales en dos procesos (28 aserciones), comprobación final de cobros/traducciones (18 pruebas/99 aserciones), suite general1055 aprobadas/49 omitidas. Tipos, lint de TSX afectados, ES/EN, build y estilo revisados. Pruebas solo con datos sintéticos. La carrera se ejecuta aislada por su preparación destructiva de la base de pruebas marcada.
+- Criterio de cierre: migración única verificada, deployment del commit selectivo, rutas200 y guardas OPS/colas históricas intactas. Workers, scheduler e integraciones no se activan.
+
+Cierre: versión efectiva y fuentes contrastadas; columnas históricas de cobros, facturas, asientos, líneas, movimientos y conciliaciones conservadas por hash. Jobs3/4/5 siguen en cuarentena y1/2/6 en default, todos attempts0/sin reserva; workers, scheduler e integraciones OPS desactivados. No se han anulado cobros reales durante la verificación.
+
+
+## Conciliación bancaria publicada — 29/10/2026
+
+Publicado y verificado: commit `093845b4a48f5f7fce80c23c75fb0824d3b74b06` (funcionalidad `d77adcc` y ajuste de fecha fiscal), deployment `depl-a318af86-d059-4b81-ba26-76f66a677f25`, finalizado a las 09:58:17 Europe/Madrid. [Evidencia](bank-reconciliation-publication-2026-10-29.json).
+
+- Bancos y conciliación incorpora filtros, pendientes ERP, búsqueda y sugerencias explicables, conciliaciones parciales N:M, discrepancias e historial. Confirmación, motivo, permisos, revisión, locks e idempotencia; sin conciliación automática ni movimientos ficticios.
+- Desconciliar conserva el cobro/pago y revierte únicamente su reclasificación bancaria. Operaciones originadas desde el banco siguen protegidas hasta disponer de corrección contable específica. Anular cobros es una acción separada.
+- Migración propia aplicada251→252 bajo mantenimiento; históricos sin reescritura, columnas originales de nueve tablas económicas idénticas por hash. Nuevos instantes en UTC; no se inventan offsets históricos. Mantenimiento retirado.
+- Suite general1.071 aprobadas/50 omitidas; PostgreSQL17.6 económico103 pruebas/1.462 aserciones; cuatro carreras reales/42 aserciones; ajuste fiscal final22 pruebas/263 aserciones en ambos motores. Tipos, lint, traducciones, build y Pint correctos. Escritorio/móvil con datos sintéticos y red interceptada; no se han probado acciones económicas sobre producción.
+- GET autenticados de conciliación, candidatos, cobros, Finanzas, factura y asiento200; /up y /login200, acceso bancario anónimo302. Fuentes efectivas verificadas. El lote remoto agotó su tiempo y se sustituyó por comprobaciones separadas aprobadas. Sin archivos de logs de aplicación disponibles en el contenedor; monitor de deployments sin errores y rutas afectadas sin500.
+- Seis jobs históricos intactos:3/4/5 cuarentena y1/2/6 default; tres trabajos nuevos7/8/9 también conservados pendientes. Ninguno ejecutado o reservado. Workers, scheduler, integraciones OPS, push-to-deploy y migraciones automáticas desactivados. Backups, retención y originales documentales no modificados.
+
+Cierre verificado. No se inicia conciliación automática, Nexo ni ECO-03.
+
+
+## ACC-01 — Control del plan de cuentas y rectificaciones (29/10/2026)
+
+- Estado: publicado y verificado en producción el 29/10/2026. Código `26abc366b98f2bb5ed4db27a69518c3a41376958`; deployment `depl-a31942d0-2fdf-4b92-bdd1-4ae32d544e9a` succeeded.
+- Implementado: gestión y usos de cuentas, asignaciones expresas futuras, jerarquía configurable, conceptos ES/EN, borradores equilibrados, anotaciones y ajustes trazables/idempotentes, búsqueda del diario en servidor y revisión informativa.
+- Dependencias: motor contable, periodos, identidad fiscal y conciliación existentes; migración aditiva específica. Sin Nexo ni ECO-03.
+- Criterio de aceptación: pruebas contables y concurrencia PostgreSQL 17.6, tipos/estilo/catálogo/compilación, comprobación visual escritorio/móvil y conservación de históricos antes/después de publicar.
+- Verificado: 1.090 pruebas generales, 121 económicas PostgreSQL 17.6, cinco carreras reales, 88 frontend, tipos/estilo/catálogo/build y escritorio/móvil. Detalle y límites: [ACC-01](accounting-control-acc01.md). Migración propia252→253, doce históricos y triggers intactos por hash; nueve GET privados200, públicos200/302. Jobs y automatismos sin cambios. Evidencia: [publicación ACC-01](accounting-control-publication-2026-10-29.json).
+
+
+## ACC-02 — Saldos consolidados y reclasificación asistida (29/10/2026)
+
+- Estado: completado, publicado y verificado en producción. Código `98753f322da22589e89f1edaa746368942478a22`; deployment `depl-a319aee6-7c9a-4652-bb2e-06285599458b` succeeded, 29/10/2026 20:52:14 UTC.
+- Alcance: situación contable en fichas de clientes y proveedores, cuentas históricas y anticipos con evidencia; mayor paginado; reclasificación individual y lotes supervisados sobre ACC-01, con vista previa, revisión e idempotencia.
+- Dependencias: rectificaciones, cierres, identidad documental y conciliación existentes. Una tabla aditiva de trazabilidad, sin reescritura histórica.
+- Criterios de aceptación: ambas capacidades publicadas; pruebas PostgreSQL 17.6, concurrencia y regresión económica; tipos/lint/ES-EN/build y visual escritorio/móvil; versión/rutas e históricos verificados en producción.
+- Límites y tratamiento de atribución incierta: [ACC-02](accounting-consolidation-acc02.md). No activar automatismos ni jobs pendientes.
+
+- Verificación local ACC-02: 1.104 pruebas generales, 101 económicas PostgreSQL 17.6, ocho carreras reales/64 aserciones, 88 frontend, tipos/estilo/ES-EN/build y flujo visual escritorio/móvil. Históricos intactos en quince tablas, migración propia253→254, once GET privados200 y contratos nuevos confirmados. Jobs y automatismos sin cambios. Evidencia: [publicación ACC-02](accounting-consolidation-publication-2026-10-29.json).
+
+## OPS-02 — Planificación, disponibilidad y conflictos (30/10/2026)
+
+- Estado: publicado y verificado en producción. Código `c41df6d649a7e8043bf75307ad7e287b5cc3077b`; deployment `depl-a31aaf63-8a12-4280-9a91-0bcd25d97b7d` succeeded, 30/10/2026 08:49:20 UTC. Mantenimiento retirado.
+- Alcance: jornada semanal configurable en perfil existente; disponibilidad confirmada/no disponible/desconocida; comprobación compartida con Ingeniería, órdenes, CRM y sustituciones de RR. HH.; día/semana/mes, filtros, carga, confirmación, historial y locks de técnicos. Sin módulo paralelo.
+- Dependencias: perfiles/habilidades, ausencias y calendario global de RR. HH., órdenes/actividades/UTC existentes. Migración aditiva propia nullable, sin reescribir históricos.
+- Criterios de aceptación: disponibilidad y estados cerrados respetados; carreras PostgreSQL sin doble reserva; calendario/agenda sin duplicados; ES/EN, teclado y escritorio/móvil; publicación manual del candidato exacto y nueve jobs intactos.
+- Verificación local: suite general 1.114 aprobadas/53 omitidas, PostgreSQL 17.6 41 pruebas/435 aserciones (tres carreras reales), frontend 88, tipos/estilo/catálogo/build. Detalle, reglas y límites: [OPS-02](operations-planning-ops02.md).
+- Carencias pendientes: calendarios territoriales/individuales y reservas de vehículos/equipos no tienen relación de datos autorizada; requieren definir esas relaciones y criterios de negocio antes de ofrecer disponibilidad sobre ellas. No inventar horarios: configurar expresamente los perfiles anteriores.
+
+- Cierre OPS-02: migración propia254→255, seis históricos operativos y nueve jobs intactos, trece fuentes PHP verificadas; nueve GET autenticados200, públicos200/302 y bundle200. Dos perfiles conservan horario desconocido hasta configurarlo expresamente. Automatismos e integraciones desactivados. [Evidencia productiva](operations-planning-publication-2026-10-30.json).
+
+### OPS-02 — Corrección de presentación de horarios (30/10/2026)
+
+- Corregida la distribución libre de horas: días separados, turnos numerados e Inicio/Fin visibles y alineados con los componentes del ERP. Columnas adaptadas al ancho real de cada ficha; turnos 3/4 desplegables y abiertos si contienen datos.
+- Conservado el contrato de formulario y los valores guardados. Sin cambios de reglas, esquema ni datos. Verificación visual1440/390 px sin desbordamiento, alineación y teclado; tercer turno existente y FormData conservados.88 frontend, tipos, ESLint, catálogo y build correctos. Publicado y verificado: `8fd86320c6973022ff442979d223295e7a28b98c`, deployment `depl-a31ab765-daf2-4b59-8e76-3cb9642d5bc8` succeeded. Etiquetas específicas Hora de inicio/Hora de fin también verificadas en inglés. Ruta autenticada200 y bundle servido comprobado; sin migraciones ni mantenimiento, nueve jobs conservados.
+
+## OPS-03 — Calendarios individuales y vehículos (publicado)
+
+Estado: publicado en producción el 31/10/2026 con el commit `4d4aba792788ffa23539eac9b6754696df4174cf`, deployment `depl-a31cae7a-90de-40a7-8cc5-4353801cf9ba`. Se reutilizan órdenes, actividades, turnos, ausencias y festivos existentes. La migración aditiva `2026_10_30_230000_create_operational_vehicles` se aplicó expresamente; se comprobaron seis historiales operativos y nueve trabajos sin cambios.
+
+| Capacidad | Estado y dependencia | Criterio de aceptación |
+|---|---|---|
+| Agenda individual | Publicado; turnos y festivos registrados, ausencias sin revelar sus motivos privados | Datos propios o permisos de planificación, sin presentar como libre una disponibilidad desconocida |
+| Vehículos y reservas | Publicado con migración aditiva aplicada | Evitar solapamientos entre órdenes, visitas y bloqueos mediante validación transaccional y conservar historial |
+| Preparación de órdenes | Publicado | No mostrar como preparada una orden cuyo vehículo requerido falte o esté indisponible |
+| Fechas ambiguas | El servidor acepta instantes explícitos y rechaza horas locales ambiguas; selección de ambas ocurrencias en la interfaz pendiente de revisión | Elegir sin ambigüedad cualquiera de las dos ocurrencias y rechazar horas inexistentes |
+| Revisión visual y publicación | Completadas | Escritorio y móvil, regresión, compilación, migración y rutas productivas verificadas |
+
+Verificación parcial: PostgreSQL 17.6, 23 pruebas y 234 aserciones, incluidas carreras reales; 97 pruebas frontend superadas, tipos y compilación correctos. Las pantallas de calendario, vehículos y planificación se han inspeccionado con datos sintéticos a 1440 y 390 px, sin desbordamiento. Regresión global: 1.130 pruebas superadas y 54 omitidas, 15.834 aserciones; despliegue y rutas autenticadas de vehículos, calendario, planificación, agenda, orden y proyecto comprobados; `/up` y `/login` devuelven 200. Workers, scheduler, despliegue y migraciones automáticos continúan desactivados. Los festivos disponibles son los registrados en el calendario existente; no se infieren festivos territoriales. No existe custodia documental específica de vehículos.
+
+## OPS-04 — Ejecución móvil de órdenes (en curso, no publicado)
+
+Estado: trabajo local en `feature/ops04-mobile-execution`, sin despliegue. La interfaz existente reutiliza órdenes, reservas, temporizador y evidencia; las pruebas locales no acreditan disponibilidad en producción.
+
+| Capacidad | Estado y dependencia | Criterio de aceptación |
+|---|---|---|
+| Inicio, pausa y datos de la orden | Mejora local: temporizador y vehículo visibles en el resumen, horario presentado en Europe/Madrid | Verificar con técnico asignado en escritorio y teléfono, incluyendo permisos y reintentos |
+| Evidencias requeridas | Mejora local: selección del requisito y progreso al subir fotos/documentos existentes | Verificar evidencia privada, validación, reintentos y ausencia de duplicados en PWA y API |
+| Firma existente | Mejora local: se conserva la firma anterior y se rechaza una nueva en orden cerrada | Comprobar concurrencia en PostgreSQL y vincular una firma nueva a la versión concreta del parte; la firma histórica de la orden no acredita por sí sola ese vínculo |
+| Parte provisional y definitivo | Pendiente: instantánea, documento firmado, PDF definitivo con SHA-256 y custodia privada | No modificar originales, verificar descarga e integridad y dejar constancia del actor y documento concreto |
+| Materiales e incidencias | Existen reservas, consumos y estados bloqueados; pendiente completar y verificar el recorrido móvil de entregas, sobrantes, incidencias y permisos | Evitar duplicaciones y movimientos ficticios; conservar trazabilidad y distinguir pendientes de cierre técnico |
+| Cierre | Las reglas existentes exigen firma y foto de forma global | Adaptar requisitos al tipo de orden sin eliminar garantías vigentes ni bloquear opcionales, con pruebas de checklist y pendientes |
+| Conectividad y publicación | Pendiente verificación de reconexión, navegador real, regresiones y despliegue | No presentar el flujo como offline ni publicar hasta superar las garantías solicitadas |
+
+Se ha detectado que la API móvil dispone de idempotencia, mientras que los formularios web de la PWA requieren comprobación específica ante reintentos. La disponibilidad de documentación, incidencias y devoluciones debe distinguirse de su ausencia de datos.
+
+Verificación parcial: PostgreSQL 17.6, 47 pruebas y 363 aserciones; 97 pruebas frontend, TypeScript, catálogo de traducciones y compilación correctos. Falta la verificación visual y de los flujos pendientes; el navegador no ha probado este incremento. No se ha aplicado ninguna migración ni realizado cambios de producción.

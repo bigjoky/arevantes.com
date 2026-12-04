@@ -1,0 +1,142 @@
+{
+  "date": "2026-10-27",
+  "scope": "Cloud control-plane metadata only; no runtime/DB/data/secret access or changes",
+  "cli": "v0.6.0",
+  "cwd": "/tmp",
+  "repo_cloud_context_used": false,
+  "sensitive_fields_requested": false,
+  "applications_count": 3,
+  "arevantes_application": {
+    "id": "app-a278002b-6929-4213-a40e-4ab5c197e220",
+    "name": "Arevantes",
+    "region": "eu-central-1",
+    "organizationId": "org-a277fe9c-01e8-4862-838b-884f249f0d62"
+  },
+  "arevantes_environments": [
+    {
+      "id": "env-a278002d-4d7c-4fc2-8920-1034fe592f20",
+      "name": "production",
+      "branch": "main",
+      "phpMajorVersion": "8.5",
+      "nodeVersion": "24",
+      "usesPushToDeploy": true,
+      "usesDeployHook": false,
+      "usesHibernation": false,
+      "buildCommand": "composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction\nnpm ci\nnpm run build\nphp artisan optimize",
+      "deployCommand": "php artisan migrate --force",
+      "databaseSchemaId": null,
+      "cacheId": null,
+      "instances": [
+        {
+          "id": "inst-a278002d-5256-4baa-a564-1f2e601f06ad",
+          "name": "App",
+          "type": "app",
+          "size": "flex-512mb",
+          "minReplicas": 1,
+          "maxReplicas": 1,
+          "usesScheduler": false,
+          "queueStatus": null,
+          "paused": null,
+          "backgroundProcessIds": []
+        }
+      ]
+    },
+    {
+      "id": "env-a2bdb27b-b99c-462d-b420-b1dd4cba6637",
+      "name": "codex-fix-permission",
+      "branch": null,
+      "phpMajorVersion": "8.5",
+      "nodeVersion": "24",
+      "usesPushToDeploy": true,
+      "usesDeployHook": false,
+      "usesHibernation": true,
+      "buildCommand": "composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction\nnpm ci\nnpm run build\nphp artisan optimize",
+      "deployCommand": "php artisan migrate --force",
+      "databaseSchemaId": null,
+      "cacheId": null,
+      "instances": [
+        {
+          "id": "inst-a2bdb27b-bf44-4ba6-b1a1-675268afe2f3",
+          "name": "App",
+          "type": "app",
+          "size": "flex-512mb",
+          "minReplicas": 1,
+          "maxReplicas": 1,
+          "usesScheduler": false,
+          "queueStatus": null,
+          "paused": null,
+          "backgroundProcessIds": []
+        }
+      ]
+    },
+    {
+      "id": "env-a2bdb494-b10a-4af3-ba3e-82e4516dfbc6",
+      "name": "codex-fix-purchase-c",
+      "branch": null,
+      "phpMajorVersion": "8.5",
+      "nodeVersion": "24",
+      "usesPushToDeploy": true,
+      "usesDeployHook": false,
+      "usesHibernation": true,
+      "buildCommand": "composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction\nnpm ci\nnpm run build\nphp artisan optimize",
+      "deployCommand": "php artisan migrate --force",
+      "databaseSchemaId": null,
+      "cacheId": null,
+      "instances": [
+        {
+          "id": "inst-a2bdb494-b689-4d8a-a1c9-21fb114aa09d",
+          "name": "App",
+          "type": "app",
+          "size": "flex-512mb",
+          "minReplicas": 1,
+          "maxReplicas": 1,
+          "usesScheduler": false,
+          "queueStatus": null,
+          "paused": null,
+          "backgroundProcessIds": []
+        }
+      ]
+    }
+  ],
+  "managed_database_clusters": [],
+  "managed_caches": [],
+  "buckets": [
+    {
+      "id": "fls-a2783db1-13f5-410f-ad95-c1a6ccaf92f3",
+      "name": "arevantes-production-private",
+      "type": "cloudflare_r2",
+      "visibility": "private",
+      "jurisdiction": "eu"
+    },
+    {
+      "id": "fls-a2bdb27c-10a3-4613-ab5c-125e89f6e596",
+      "name": "arevantes-production-private-codex-fix-permission",
+      "type": "cloudflare_r2",
+      "visibility": "private",
+      "jurisdiction": "eu"
+    },
+    {
+      "id": "fls-a2bdb495-075f-4462-8670-4458aed0b404",
+      "name": "arevantes-production-private-codex-fix-purchase-c",
+      "type": "cloudflare_r2",
+      "visibility": "private",
+      "jurisdiction": "eu"
+    }
+  ],
+  "separate_authorized_qa_application_found": false,
+  "uncertainties": [
+    "No variable names/values or secret scopes were requested. External DB/cache connections and versions remain unknown.",
+    "No Billing plan/cost/eligibility was queried.",
+    "Hibernation enabled does not prove current asleep state.",
+    "No resource association/key scope or negative isolation probes were performed; previews are not certified QA.",
+    "Patch versions of PHP/Node and PostgreSQL target version are not exposed by these selected fields."
+  ],
+  "operations": [
+    "application:list --fields=id,name,region,organization.id",
+    "environment:list explicit Arevantes application ID; fields selected",
+    "database-cluster:list only id/name/type/status/region/schema IDs/names",
+    "cache:list only identity/region/size/environment IDs",
+    "bucket:list only identity/type/status/visibility/jurisdiction",
+    "instance:list explicit three environment IDs; scheduler/worker identity fields only"
+  ]
+}

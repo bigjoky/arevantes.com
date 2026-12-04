@@ -1,0 +1,309 @@
+{
+  "old_static_references": 994,
+  "static_classification": {
+    "static_reference_or_dispatch_requires_context": 851,
+    "direct_mutation_syntax": 143
+  },
+  "reviewed_process_families": [
+    {
+      "endpoint_or_process": "DocumentDeliveryController@show/respond/pdf/revoke",
+      "source": "app/Http/Controllers/DocumentDeliveryController.php",
+      "affected_models": "DocumentDelivery",
+      "effective_write": "GET también escribe vistas/descargas; respuesta y revocación",
+      "compatibility": "BusinessTime y modelo con auxiliares UTC; no basta bloquear POST",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "DocumentDeliveryTest",
+        "TemporalInstantsTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "CustomerPortalController@show/accept/invite/revoke",
+      "source": "app/Http/Controllers/CustomerPortalController.php",
+      "affected_models": "CustomerPortalAccess,Quote",
+      "effective_write": "GET actualiza accesos; aceptación crea efectos comerciales",
+      "compatibility": "Bloquear portal/token y escritores de aceptación; conservar caducidades",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "CustomerPortalTest",
+        "TemporalInstantsTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "API Mobile ActivityController@changeStatus",
+      "source": "app/Http/Controllers/Api/Mobile/V1/ActivityController.php",
+      "affected_models": "CrmActivity,Opportunity",
+      "effective_write": "Cambiar estado y respuesta comercial",
+      "compatibility": "Servidor escribe pares UTC; clientes antiguos deben revalidarse, no se certifican binarios externos",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "TemporalInstantsTest",
+        "Api/MobileV1Test"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "API Mobile CommercialLeadController",
+      "source": "app/Http/Controllers/Api/Mobile/V1/CommercialLeadController.php",
+      "affected_models": "Opportunity",
+      "effective_write": "Crear y actualizar lead",
+      "compatibility": "Modelos sincronizados; detener tokens/API durante ventana",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "TemporalInstantsTest",
+        "Api/MobileV1Test"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "API Mobile WorkOrderController@startTimer/complete",
+      "source": "app/Http/Controllers/Api/Mobile/V1/WorkOrderController.php",
+      "affected_models": "WorkOrder,TimeEntry",
+      "effective_write": "Iniciar/finalizar ejecución y horas",
+      "compatibility": "Workflow común; no convivir con servidor antiguo ni reintentos sin idempotencia",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "WorkOrderTest",
+        "MobileTaskSubmissionTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "WorkOrderController / WorkOrderFactory",
+      "source": "app/Http/Controllers/WorkOrderController.php",
+      "affected_models": "WorkOrder,TimeEntry,Installation",
+      "effective_write": "Crear, programar, cambiar estado",
+      "compatibility": "Controladores/servicios/modelos/reglas de disponibilidad forman unidad",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "WorkOrderTest",
+        "TemporalIntegrityTest",
+        "TechnicalScheduleAvailabilityTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "PlanningScenarioController",
+      "source": "app/Http/Controllers/PlanningScenarioController.php",
+      "affected_models": "PlanningScenario,WorkOrder,WorkOrderReschedule",
+      "effective_write": "Aprobar, cerrar, planificar",
+      "compatibility": "Bloqueos y columnas UTC; detener planificador y procesos en curso",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "PlanningScenarioTest",
+        "TemporalConcurrencyTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "OpportunityController / CRM",
+      "source": "app/Http/Controllers/OpportunityController.php",
+      "affected_models": "Opportunity,CrmActivity",
+      "effective_write": "Cualificación, primera respuesta, visita",
+      "compatibility": "BusinessTime más escrituras masivas compatibles; no usar SQL legado directo",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "OpportunityTest",
+        "LeadResponseSlaNotificationTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "QuoteController / aceptación",
+      "source": "app/Http/Controllers/QuoteController.php",
+      "affected_models": "Quote,Installation,QuoteStatusHistory",
+      "effective_write": "Firma en papel, transición y conversión",
+      "compatibility": "No emitir por aceptar; idempotencia y permiso; detener formulación/conversión vieja",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "QuotesRedesignTest",
+        "ProjectJourneyWorkflowTest",
+        "ProjectJourneyConcurrencyTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "SalesDocumentController",
+      "source": "app/Http/Controllers/SalesDocumentController.php",
+      "affected_models": "SalesDocument,pagos,JournalEntry",
+      "effective_write": "Crear, emitir por acción, cobrar, corregir",
+      "compatibility": "Bloqueos de serie/capacidad; revisión antigua de corrección exige recarga tras nuevo snapshot",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "SalesDocumentTest",
+        "EconomicConcurrencyTest",
+        "IssuedInvoiceCorrectionTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "IssuedInvoiceCorrection",
+      "source": "app/Services/Accounting/IssuedInvoiceCorrection.php",
+      "affected_models": "SalesDocument,AuditLog,PDF",
+      "effective_write": "Corrección ya existente y conservación de versiones",
+      "compatibility": "Metadatos privados de archivo explícitos en auditorías nuevas; no completa auditorías históricas",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "IssuedInvoiceCorrectionTest",
+        "PostgresRecoveryRehearsalTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "PurchaseController",
+      "source": "app/Http/Controllers/PurchaseController.php",
+      "affected_models": "PurchaseDocument,StockMovement,SupplierPayment",
+      "effective_write": "Pedido, recepción, factura y devolución",
+      "compatibility": "Separar recepción/reserva/consumo; guardas de identidad permanentes",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "PurchaseTest",
+        "GoodsReceiptWarehouseCorrectionTest",
+        "ReceivedInvoiceConcurrencyTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "ExpenseController",
+      "source": "app/Http/Controllers/ExpenseController.php",
+      "affected_models": "Expense,SupplierPayment,JournalEntry",
+      "effective_write": "Registro/corrección/pago de gasto",
+      "compatibility": "Origen/receptor fiscal y revisión; no retirar guardas para clientes viejos",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "ExpenseTest",
+        "ReceivedInvoiceIdentityTest",
+        "EconomicConcurrencyTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "BankingController",
+      "source": "app/Http/Controllers/BankingController.php",
+      "affected_models": "BankTransaction,BankReconciliation,pagos",
+      "effective_write": "Importar, conciliar y registrar cobro",
+      "compatibility": "Importadores y SQL externo deben detenerse; no asumir base solo lectura por pantalla",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "BankingTest",
+        "EconomicIdentityTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "PortfolioProjectAdminController",
+      "source": "app/Http/Controllers/PortfolioProjectAdminController.php",
+      "affected_models": "PortfolioProject",
+      "effective_write": "Publicación/fecha e imágenes",
+      "compatibility": "Web pública comparte modelo UTC; backend de publicación no es independiente de TIME",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "PortfolioProjectTest",
+        "TemporalInstantsTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "WebsiteContactController",
+      "source": "app/Http/Controllers/WebsiteContactController.php",
+      "affected_models": "Opportunity",
+      "effective_write": "Captación pública",
+      "compatibility": "Cerrar entrada pública antes de migrar; datos reales no usados en QA",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "PublicCorporatePagesTest",
+        "WebsiteMetadataTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "Scheduler CRM/SLA/vencimientos",
+      "source": "routes/console.php",
+      "affected_models": "Opportunity,SalesDocument,Expense,PurchaseDocument",
+      "effective_write": "Alertas, vencimientos, mantenimiento, retención",
+      "compatibility": "Detener scheduler/cron; distinguir fechas de calendario; no ejecutar retención en QA",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "LeadResponseSlaNotificationTest",
+        "TemporalIntegrityTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "Scheduler backup/sync/inbox",
+      "source": "routes/console.php",
+      "affected_models": "DatabaseBackup,monitorización,contabilidad,inbox",
+      "effective_write": "Backup, restore, importación y sincronización",
+      "compatibility": "No lanzar integraciones; marcas y permisos de recuperación independientes",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "PostgresRecoverySafetyTest",
+        "AccountingTest",
+        "SecurityAdministrationTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "Jobs persistentes",
+      "source": "app/Jobs/GeocodeInstallation.php",
+      "affected_models": "Installation y modelos referenciados por cinco jobs",
+      "effective_write": "Escrituras derivadas y comunicaciones",
+      "compatibility": "Parar y revisar payloads serializados; cinco jobs enumerados, cobertura dinámica individual no acreditada",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "MobileTaskSubmissionTest",
+        "AccountingTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "SQL directo y escritores anteriores",
+      "source": "database/migrations/2026_10_25_040000_guard_precise_instant_writes.php",
+      "affected_models": "Tablas protegidas UTC/identidad",
+      "effective_write": "Insert/update directo",
+      "compatibility": "Se rechazan pares obsoletos; insert legado sin auxiliar puede admitirse: detener escritores sigue siendo obligatorio",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [
+        "TemporalIntegrityTest",
+        "ReceivedInvoiceIdentityTest"
+      ],
+      "unverified_test_references": [],
+      "old_clients_verified": false
+    },
+    {
+      "endpoint_or_process": "Clientes externos / webhooks no verificables",
+      "source": "routes/api.php",
+      "affected_models": "No determinado fuera del repositorio",
+      "effective_write": "No determinado",
+      "compatibility": "No se certifica inventario ni código externo; exigir responsable y parada antes de publicar",
+      "stop_required": "yes; maintenance including GET-side effects and queued processes",
+      "test_files_present": [],
+      "unverified_test_references": [
+        "NO_ACREDITADO"
+      ],
+      "old_clients_verified": false
+    }
+  ],
+  "caveat": "Families reviewed against current controller/service code and named test files; a static match or test filename is not line-level coverage nor proof of external clients."
+}

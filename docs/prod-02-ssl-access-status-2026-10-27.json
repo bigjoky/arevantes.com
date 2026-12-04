@@ -1,0 +1,41 @@
+{
+  "owner_reader_token_updated": true,
+  "scoped_token_accepted_by_management_api": true,
+  "reader_database_authentication_not_yet_available": true,
+  "jit_config": {
+    "http_status": 200,
+    "state": "unavailable",
+    "unavailableReason": "ssl_enforcement_required"
+  },
+  "owner_selected_ssl_mandatory_and_window_now": true,
+  "ssl_update_attempt": {
+    "project_ref": "jwwuccgmlznebwevnxhi",
+    "operation": "SSL enforcement database=true ONLY",
+    "before_status": 200,
+    "before": {
+      "currentConfig": {
+        "database": false
+      },
+      "appliedSuccessfully": true
+    },
+    "utc_started_epoch": 1793136675.634183,
+    "no_sql_or_migrations": true,
+    "change_needed": true,
+    "update_http_status": 403,
+    "update_response": {
+      "message": "Missing required permission(s): database_ssl_config_write"
+    }
+  },
+  "post_attempt_ssl_enforcement": {
+    "database": false
+  },
+  "restart_started_by_agent": false,
+  "browser_fallback": "Project settings required login; no owner session available; no UI change attempted",
+  "next_action": "Owner uses authenticated dashboard to enable Enforce SSL on incoming connections, then temporary access for own user mapped only to supabase_read_only_user",
+  "production_data_transferred": false,
+  "production_rows_changed": false,
+  "production_configuration_changed_by_agent": false,
+  "protected_volume_mounted": false,
+  "candidate_files": 1687,
+  "candidate_drift": []
+}

@@ -1,0 +1,70 @@
+{
+  "scope": "Evidence companion only, not loaded by Laravel and not a runtime bypass",
+  "classification": "DOCUMENTO HISTÓRICO SIN ORIGINAL ARCHIVADO ACREDITADO — LIMITACIÓN DEL SISTEMA ANTERIOR.",
+  "business_legal_acceptance": true,
+  "original_recovered": false,
+  "document_id": 11,
+  "reference": "FAC-2026-00002",
+  "issued_at_audit_utc": "2026-10-09T13:28:44.000000Z",
+  "historical_release_analysis": {
+    "scope": "Historical Git objects compared with Cloud successful deployment history; interval attribution, not proof of serving replica at event instant",
+    "invoice_issued_at_explicit_utc_from_audit": "2026-10-09T13:28:44.000000Z",
+    "issuance_interval": {
+      "commit": "81a95dadf173a18b1f3d743bf235abf97f870782",
+      "deployment_finished_at": "2026-10-09T13:26:31.000000Z",
+      "next_successful_deployment_finished_at": "2026-10-10T11:34:48.000000Z"
+    },
+    "correction_if_created_at_madrid": {
+      "event_utc": "2026-10-10T13:32:50.000000Z",
+      "commit": "e4aeefbb63d8409e1495a04ccfaaff86d2263c70",
+      "deployment_finished_at": "2026-10-10T11:34:48.000000Z",
+      "next_successful_deployment_finished_at": "2026-10-10T14:08:59.000000Z"
+    },
+    "correction_if_created_at_utc": {
+      "event_utc": "2026-10-10T15:32:50.000000Z",
+      "commit": "22592026ab82d4263681f3a01878965c809c8d11",
+      "deployment_finished_at": "2026-10-10T15:23:32.000000Z"
+    },
+    "findings": [
+      "Issuance controller in81a95dad issues number/issuer snapshot/issued_at/locked_at/accounting but does not render or persist PDF",
+      "DocumentPdf in81a95dad renders only on request with Dompdf; no historical archive check or storage write",
+      "Correction service in both e4aeefbb and22592026 snapshots attributes, lines, payments and records old/new values; no PDF preservation or hash",
+      "Thus snapshot data can reconstruct content evidence but cannot establish original PDF bytes"
+    ],
+    "source_files": [
+      {
+        "commit": "81a95dadf173a18b1f3d743bf235abf97f870782",
+        "path": "app/Http/Controllers/SalesDocumentController.php",
+        "sha256": "7840a502fcddcfb9af218be57a37dd929cef887e57e0c5b064f5c6d24f6519cd"
+      },
+      {
+        "commit": "81a95dadf173a18b1f3d743bf235abf97f870782",
+        "path": "app/Services/Documents/DocumentPdf.php",
+        "sha256": "dcf067958381a7b0f25497b74104ce870316c28db0f99c31f5af9f896e03f529"
+      },
+      {
+        "commit": "e4aeefbb63d8409e1495a04ccfaaff86d2263c70",
+        "path": "app/Services/Accounting/IssuedInvoiceCorrection.php",
+        "sha256": "a053e13d8c92455814a98abc048104148311d22a1730e4f65b9face127a3a288"
+      },
+      {
+        "commit": "22592026ab82d4263681f3a01878965c809c8d11",
+        "path": "app/Services/Accounting/IssuedInvoiceCorrection.php",
+        "sha256": "a053e13d8c92455814a98abc048104148311d22a1730e4f65b9face127a3a288"
+      }
+    ]
+  },
+  "financial_fingerprint": "4435b6848241a5b7209e947b4d1704fac3c7ff1fccfe297119752ad1c52b2f39",
+  "strict_scope": [
+    "Only invoice11 with matching reference, original issue evidence and unchanged economic fingerprint",
+    "No universal date cutoff or automatic exemption for other rows",
+    "No invoice mutation, no reconstruction executed, ordinary PDF download remains blocked",
+    "New invoices require archive/hash; altered originals are never covered"
+  ],
+  "finding_severity": "Historical documentary deficiency requiring explicit business/legal acceptance; not a recovered original or automatic compliance finding",
+  "acceptance_scope": "Owner approved limited historical ERP treatment, not legal certification of conservation",
+  "authorization_file_sha256": "054fe5ab5aa6e77ec42a79eb3cbe52d93dec562cc4fdf46ffe58a209dab0c678",
+  "production_invoice_modified": false,
+  "legal_conservation_certified": false,
+  "approval_is_historical_compatibility_only": true
+}

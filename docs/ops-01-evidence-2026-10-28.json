@@ -1,0 +1,428 @@
+{
+  "intervention": "OPS-01",
+  "recorded_utc": "2026-10-28T13:49:54.164723+00:00",
+  "dictamen": "BLOQUEADO",
+  "production_app_commit": "5473a9045a7be07d6f54df6de382a689071f66d0",
+  "production_deployment": "depl-a315ca58-cbcb-4116-aa10-abc9cdef77c1",
+  "production_security_commit": "45502935a41860531a2c896a29d2d07162471694",
+  "local_prepared_commit": "49c91a780392788057ac97ef5ac286dc61f47f32",
+  "local_branch": "fix/ops-01-controlled-jobs",
+  "local_source_directory": "/Users/joaquinarevalobueno/.codex/worktrees/publish-customer-journey/arevantes.com",
+  "local_source_pushed_or_deployed": false,
+  "production_workers_enabled": false,
+  "production_scheduler_enabled": false,
+  "production_push_to_deploy": false,
+  "production_automatic_migrations": false,
+  "production_audit": {
+    "timezone": "Europe/Madrid",
+    "queue": "database",
+    "database_queue": {
+      "driver": "database",
+      "table": "jobs",
+      "queue": "default",
+      "retry_after": 90,
+      "after_commit": false
+    },
+    "failed_jobs": 0,
+    "migrations": 250,
+    "jobs": [
+      {
+        "job_id": 1,
+        "queue": "default",
+        "created_utc": "2026-09-21T09:17:37+00:00",
+        "available_utc": "2026-09-21T09:17:37+00:00",
+        "reserved_utc": null,
+        "attempts": 0,
+        "class": "App\\Jobs\\GenerateAreviaReply",
+        "payload_sha256": "fde93b37133c465572aac8a0e11d16472bf241354f76067a67acecb87f439057",
+        "payload_max_tries": 2,
+        "payload_timeout": 240,
+        "serialized_class_matches": true,
+        "serialized_property_names": [
+          "__PHP_Incomplete_Class_Name",
+          "messageId"
+        ],
+        "object_id": 2,
+        "object_exists": true,
+        "message_role": "assistant",
+        "object_status": "queued",
+        "conversation_exists": true,
+        "recipient_ref": "DEST-1",
+        "recipient_exists": true,
+        "current_ai_permission": true,
+        "later_user_turn_exists": false,
+        "generation_success_audit_count": 0,
+        "generation_failure_audit_count": 0,
+        "has_existing_content": false,
+        "has_existing_provider": false,
+        "required_scalar_properties_valid": true,
+        "classification": "C",
+        "classification_reason": "Pregunta pendiente desde septiembre: confirmar vigencia con su titular; no generar respuesta tardía automáticamente.",
+        "previous_execution_evidence": "Fila con attempts=0 y reserved_at=null; no acredita por sí sola ausencia de ejecuciones manuales o copias anteriores. Sin response_generated/response_failed para esta respuesta en AiAuditLog."
+      },
+      {
+        "job_id": 2,
+        "queue": "default",
+        "created_utc": "2026-09-23T18:02:19+00:00",
+        "available_utc": "2026-09-23T18:02:19+00:00",
+        "reserved_utc": null,
+        "attempts": 0,
+        "class": "App\\Jobs\\GenerateAreviaReply",
+        "payload_sha256": "f2f030f6920b08a690a573b8587725459032fafb688694a3157277dcfa701d97",
+        "payload_max_tries": 2,
+        "payload_timeout": 240,
+        "serialized_class_matches": true,
+        "serialized_property_names": [
+          "__PHP_Incomplete_Class_Name",
+          "messageId"
+        ],
+        "object_id": 4,
+        "object_exists": true,
+        "message_role": "assistant",
+        "object_status": "queued",
+        "conversation_exists": true,
+        "recipient_ref": "DEST-2",
+        "recipient_exists": true,
+        "current_ai_permission": true,
+        "later_user_turn_exists": false,
+        "generation_success_audit_count": 0,
+        "generation_failure_audit_count": 0,
+        "has_existing_content": false,
+        "has_existing_provider": false,
+        "required_scalar_properties_valid": true,
+        "classification": "C",
+        "classification_reason": "Pregunta pendiente desde septiembre: confirmar o formular una consulta nueva; no ejecutar por el mero estado queued.",
+        "previous_execution_evidence": "Fila con attempts=0 y reserved_at=null; no acredita por sí sola ausencia de ejecuciones manuales o copias anteriores. Sin response_generated/response_failed para esta respuesta en AiAuditLog."
+      },
+      {
+        "job_id": 3,
+        "queue": "default",
+        "created_utc": "2026-10-10T13:43:49+00:00",
+        "available_utc": "2026-10-10T13:43:49+00:00",
+        "reserved_utc": null,
+        "attempts": 0,
+        "class": "App\\Jobs\\GeocodeInstallation",
+        "payload_sha256": "099342482c0e53fb5585e701214dba57d21a79770f8d1676c25d2ddbfbd502bc",
+        "payload_max_tries": 3,
+        "payload_timeout": null,
+        "serialized_class_matches": true,
+        "serialized_property_names": [
+          "__PHP_Incomplete_Class_Name",
+          "installationId",
+          "afterCommit"
+        ],
+        "object_id": 9,
+        "object_exists": true,
+        "object_status": "scheduled",
+        "has_both_coordinates": true,
+        "already_geocoded": true,
+        "address_available": true,
+        "object_updated_after_queued": true,
+        "required_scalar_properties_valid": true,
+        "classification": "B",
+        "classification_reason": "La instalación9 ya tiene ambas coordenadas y geocodificación registrada. Trabajo sin necesidad actual.",
+        "previous_execution_evidence": "Fila con attempts=0 y reserved_at=null; no acredita por sí sola ausencia de ejecuciones manuales o copias anteriores. Geocodificación existente no atribuible inequívocamente a esta fila."
+      },
+      {
+        "job_id": 4,
+        "queue": "default",
+        "created_utc": "2026-10-23T22:41:04+00:00",
+        "available_utc": "2026-10-23T22:41:04+00:00",
+        "reserved_utc": null,
+        "attempts": 0,
+        "class": "App\\Jobs\\SendWorkOrderPush",
+        "payload_sha256": "3779767f41e2b603033669ea45f7b2535118b7a0864e639b0fb1335c7977d3d7",
+        "payload_max_tries": null,
+        "payload_timeout": null,
+        "serialized_class_matches": true,
+        "serialized_property_names": [
+          "__PHP_Incomplete_Class_Name",
+          "userId",
+          "workOrderId",
+          "title",
+          "body",
+          "afterCommit"
+        ],
+        "object_id": 1,
+        "object_exists": true,
+        "object_status": "completed",
+        "same_current_assignee": true,
+        "recipient_ref": "DEST-3",
+        "recipient_exists": true,
+        "recipient_role": "admin",
+        "recipient_operations_permission": true,
+        "enabled_devices": 0,
+        "object_updated_after_queued": true,
+        "order_has_completion": true,
+        "required_scalar_properties_valid": true,
+        "same_object_push_jobs": null,
+        "classification": "B",
+        "classification_reason": "Orden1 completada; aviso histórico con estado posterior cambiado. No reenviar.",
+        "previous_execution_evidence": "Fila con attempts=0 y reserved_at=null; no acredita por sí sola ausencia de ejecuciones manuales o copias anteriores. El código activo carece de recibo duradero por envío/dispositivo; historial externo no acreditado."
+      },
+      {
+        "job_id": 5,
+        "queue": "default",
+        "created_utc": "2026-10-24T06:47:05+00:00",
+        "available_utc": "2026-10-24T06:47:05+00:00",
+        "reserved_utc": null,
+        "attempts": 0,
+        "class": "App\\Jobs\\SendWorkOrderPush",
+        "payload_sha256": "4be4167cc7b0ba14169857ed50ea18a0af3ddad12ab67161ed9270ebba32b499",
+        "payload_max_tries": null,
+        "payload_timeout": null,
+        "serialized_class_matches": true,
+        "serialized_property_names": [
+          "__PHP_Incomplete_Class_Name",
+          "userId",
+          "workOrderId",
+          "title",
+          "body",
+          "afterCommit"
+        ],
+        "object_id": 1,
+        "object_exists": true,
+        "object_status": "completed",
+        "same_current_assignee": true,
+        "recipient_ref": "DEST-3",
+        "recipient_exists": true,
+        "recipient_role": "admin",
+        "recipient_operations_permission": true,
+        "enabled_devices": 0,
+        "object_updated_after_queued": false,
+        "order_has_completion": true,
+        "required_scalar_properties_valid": true,
+        "same_object_push_jobs": null,
+        "classification": "B",
+        "classification_reason": "Orden1 completada; aviso histórico sin destinatario push habilitado. No reenviar.",
+        "previous_execution_evidence": "Fila con attempts=0 y reserved_at=null; no acredita por sí sola ausencia de ejecuciones manuales o copias anteriores. El código activo carece de recibo duradero por envío/dispositivo; historial externo no acreditado."
+      },
+      {
+        "job_id": 6,
+        "queue": "default",
+        "created_utc": "2026-10-25T00:39:28+00:00",
+        "available_utc": "2026-10-25T00:39:28+00:00",
+        "reserved_utc": null,
+        "attempts": 0,
+        "class": "App\\Jobs\\SendWorkOrderPush",
+        "payload_sha256": "fca8ed50d6f8bf9963c384ec2bbc97a73ef6bf37ffc18f2f2d1aa23a11c258e0",
+        "payload_max_tries": null,
+        "payload_timeout": null,
+        "serialized_class_matches": true,
+        "serialized_property_names": [
+          "__PHP_Incomplete_Class_Name",
+          "userId",
+          "workOrderId",
+          "title",
+          "body",
+          "afterCommit"
+        ],
+        "object_id": 2,
+        "object_exists": true,
+        "object_status": "planned",
+        "same_current_assignee": true,
+        "recipient_ref": "DEST-3",
+        "recipient_exists": true,
+        "recipient_role": "admin",
+        "recipient_operations_permission": true,
+        "enabled_devices": 0,
+        "object_updated_after_queued": true,
+        "order_has_completion": false,
+        "required_scalar_properties_valid": true,
+        "same_object_push_jobs": null,
+        "classification": "C",
+        "classification_reason": "Orden2 aún planned, pero actualizada después de encolar; sin dispositivos habilitados ni APNs configurado. Decidir si procede un aviso nuevo, nunca reciclar el texto antiguo.",
+        "previous_execution_evidence": "Fila con attempts=0 y reserved_at=null; no acredita por sí sola ausencia de ejecuciones manuales o copias anteriores. El código activo carece de recibo duradero por envío/dispositivo; historial externo no acreditado."
+      }
+    ],
+    "integration_config": {
+      "mail_transport": "log",
+      "mail_host_present": false,
+      "resend_key_present": false,
+      "apns_credentials_complete": false,
+      "ai_provider": "ollama",
+      "ai_provider_key_present": false,
+      "embedding_provider": "ollama",
+      "ai_include_personal_data": false,
+      "nominatim_host": "nominatim.openstreetmap.org",
+      "deye_credentials_complete": true,
+      "huawei_credentials_complete": true
+    },
+    "active_source_hashes": {
+      "app/Jobs/SendWorkOrderPush.php": "368044d09d79539c8219053103efeb59013dd1beb79b73a0021d6523282d8f2c",
+      "app/Jobs/GenerateAreviaReply.php": "536580fbb2a2eab11ad522775df800ca342d2c58c77b619f7c37d0949c56c9df",
+      "app/Jobs/GeocodeInstallation.php": "1e86040a9e357a35f6fc9c96ec07a4a26a51d1bf99fadaea0f0ef1a15e04502a",
+      "routes/console.php": "c91992b88ee7eb78bb20b328a7c0d74b9f775c2012755abba083fc9e83a377a9"
+    },
+    "read_only": true,
+    "jobs_executed": false
+  },
+  "provider_metadata": {
+    "ai_provider": "ollama",
+    "ai_provider_driver": "ollama",
+    "ai_provider_url_present": true,
+    "ai_provider_url_loopback": true,
+    "ai_models": {
+      "text": {
+        "default": "arevia:0.1",
+        "cheapest": "arevia:0.1",
+        "smartest": "llama3.1:70b"
+      },
+      "embeddings": {
+        "default": "nomic-embed-text",
+        "dimensions": 768
+      }
+    },
+    "integration_requests_sent": false
+  },
+  "persisted_health_checks": [
+    {
+      "component": "integration:deye",
+      "status": "healthy",
+      "checked_at": "2026-08-15 16:41:18"
+    },
+    {
+      "component": "integration:huawei",
+      "status": "healthy",
+      "checked_at": "2026-08-15 16:41:18"
+    },
+    {
+      "component": "integration:purchase_mailbox",
+      "status": "warning",
+      "checked_at": "2026-08-15 16:41:18"
+    },
+    {
+      "component": "mail",
+      "status": "warning",
+      "checked_at": "2026-08-15 16:41:18"
+    },
+    {
+      "component": "queue",
+      "status": "healthy",
+      "checked_at": "2026-08-15 16:41:18"
+    },
+    {
+      "component": "scheduler",
+      "status": "healthy",
+      "checked_at": "2026-08-15 16:41:18"
+    },
+    {
+      "component": "storage",
+      "status": "healthy",
+      "checked_at": "2026-08-15 16:41:18"
+    }
+  ],
+  "final_production_check": {
+    "jobs_after": [
+      {
+        "id": 1,
+        "queue": "default",
+        "attempts": 0,
+        "reserved_at": null,
+        "payload_sha256": "fde93b37133c465572aac8a0e11d16472bf241354f76067a67acecb87f439057"
+      },
+      {
+        "id": 2,
+        "queue": "default",
+        "attempts": 0,
+        "reserved_at": null,
+        "payload_sha256": "f2f030f6920b08a690a573b8587725459032fafb688694a3157277dcfa701d97"
+      },
+      {
+        "id": 3,
+        "queue": "default",
+        "attempts": 0,
+        "reserved_at": null,
+        "payload_sha256": "099342482c0e53fb5585e701214dba57d21a79770f8d1676c25d2ddbfbd502bc"
+      },
+      {
+        "id": 4,
+        "queue": "default",
+        "attempts": 0,
+        "reserved_at": null,
+        "payload_sha256": "3779767f41e2b603033669ea45f7b2535118b7a0864e639b0fb1335c7977d3d7"
+      },
+      {
+        "id": 5,
+        "queue": "default",
+        "attempts": 0,
+        "reserved_at": null,
+        "payload_sha256": "4be4167cc7b0ba14169857ed50ea18a0af3ddad12ab67161ed9270ebba32b499"
+      },
+      {
+        "id": 6,
+        "queue": "default",
+        "attempts": 0,
+        "reserved_at": null,
+        "payload_sha256": "fca8ed50d6f8bf9963c384ec2bbc97a73ef6bf37ffc18f2f2d1aa23a11c258e0"
+      }
+    ],
+    "same_six_payloads_queues_and_attempts": true,
+    "migrations": 250,
+    "failed_jobs": 0
+  },
+  "tests": {
+    "full_suite": {
+      "tool": "phpunit",
+      "result": "passed",
+      "tests": 1089,
+      "passed": 1041,
+      "assertions": 15010,
+      "duration_ms": 67059,
+      "skipped": 48
+    },
+    "postgres17_6_functional": {
+      "tests": 40,
+      "assertions": 163,
+      "passed": true
+    },
+    "postgres17_6_final_guards_and_concurrency": {
+      "tests": 13,
+      "assertions": 57,
+      "passed": true,
+      "includes_repeated_guard_cases": true,
+      "real_processes": 2,
+      "synthetic_effect_count": 1
+    },
+    "postgres_distinct_selected_tests": 41,
+    "pint_passed": true,
+    "diff_check_passed": true,
+    "scheduler_disabled_events": [],
+    "scheduler_heartbeat_only_events": [
+      {
+        "expression": "* * * * *",
+        "command": "php artisan system:heartbeat",
+        "description": null,
+        "next_due_date": "2026-10-28 14:30:00 +01:00",
+        "next_due_date_human": "en 49 segundos",
+        "timezone": "Europe/Madrid",
+        "has_mutex": false,
+        "repeat_seconds": null,
+        "environments": []
+      }
+    ]
+  },
+  "production_actions": {
+    "jobs_executed": false,
+    "queue_rows_relocated_deleted_or_retried": false,
+    "assistant_messages_modified": false,
+    "external_integration_requests_sent": false,
+    "configuration_changed": false,
+    "financial_records_or_documents_modified": false,
+    "commits_pushed_or_code_deployed": false
+  },
+  "pending_approvals": [
+    "Tratamiento individual de jobs1–6 y estado de los dos borradores Arevia",
+    "Publicación de las guardas probadas antes de configurar procesos",
+    "Proveedor/modelos/destino de datos Arevia y disponibilidad acreditada",
+    "Configuración APNs/dispositivos y autorización de avisos nuevos",
+    "Uso de geocodificación para objetos vigentes",
+    "Activación por cola y, separadamente, scheduler heartbeat_only",
+    "Ventanas propuestas de caducidad y plan de revisión de resultados inciertos"
+  ],
+  "evidence_sha256": {
+    "pg-functional.log": "e05f0138c91df81a4a78da6dcd4de2efa430e719b7337deb8799de5d23fba91d",
+    "pg-concurrency.log": "647a42daf3a4e81c1def7e38c220278e7860a9641a69b76f8def5f65043b6bf4",
+    "full-suite-approved.log": "fe980875bbb826aced1b6763eebf478f8f1b32fda452a8c94ab07595f23bc021"
+  }
+}

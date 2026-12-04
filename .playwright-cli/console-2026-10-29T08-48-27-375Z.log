@@ -1,0 +1,12 @@
+[   19114ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[   19197ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo-dark.svg:0
+[   19197ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo.svg:0
+[   19204ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/action-center:0
+[   19329ms] [WARNING] Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}. @ http://localhost:8000/build/assets/app-CV5cB3QX.js:10
+[   19485ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo.svg:0
+[   37994ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[   38046ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo-dark.svg:0
+[   38046ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo.svg:0
+[   38050ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/action-center:0
+[   38199ms] [WARNING] Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}. @ http://localhost:8000/build/assets/app-CV5cB3QX.js:10
+[   38566ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo.svg:0

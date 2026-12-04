@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:8027",
+  "qa_root": "/var/folders/y_/w7xhnmfd4y964vz8m224528c0000gn/T/arevantes-deploy02-qa-0f91cv4t",
+  "credentials_file": "/var/folders/y_/w7xhnmfd4y964vz8m224528c0000gn/T/arevantes-deploy02-qa-0f91cv4t/storage/qa-credentials.json",
+  "mode": "0600",
+  "usual_localhost_8000": "not started, stopped or rebound by DEPLOY02",
+  "no_remote_staging": true
+}

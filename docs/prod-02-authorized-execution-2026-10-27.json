@@ -1,0 +1,144 @@
+{
+  "scope": "Execution of owner authorization; stopped BEFORE extraction",
+  "historical_treatment_accepted": true,
+  "legal_conservation_certified": false,
+  "authorization_sha256": "054fe5ab5aa6e77ec42a79eb3cbe52d93dec562cc4fdf46ffe58a209dab0c678",
+  "approved_procedure_sha256": "80a8a63fef1b59a5adc9fe9694ad5a5de7d86555ff7228cf8e1ecf2d9dad0d60",
+  "protection": {
+    "destination": "/Users/joaquinarevalobueno/.codex/arevantes/prod02-recovery/prod02-recovery.sparsebundle",
+    "mountpoint": "/Volumes/AREVANTES_PROD02_RECOVERY",
+    "keys_stored": [
+      "AREVANTES.PROD02.RECOVERY.image",
+      "AREVANTES.PROD02.RECOVERY.backup"
+    ],
+    "production_data_transferred": false,
+    "time_machine_exclusion": "[Excluded]  /Users/joaquinarevalobueno/.codex/arevantes/prod02-recovery",
+    "independent_keys_verified": true,
+    "image_created": true,
+    "image_info": "encrypted: YES",
+    "mounted": false,
+    "owners_enabled": true,
+    "mounted_exclusion": "[Excluded]  /Volumes/AREVANTES_PROD02_RECOVERY",
+    "permission_mode": "0o700",
+    "image_aes256_confirmed": "Created with explicit AES-256; isencrypted confirms YES",
+    "protection_prepared": true,
+    "mount_realpath": "/Volumes/AREVANTES_PROD02_RECOVERY",
+    "spotlight_disabled_marker": true,
+    "image_path_outside_git": true,
+    "sync_location": "Outside iCloud Drive/Desktop/Documents; no sync agent configured for this new directory by this intervention",
+    "final_state": "Image detached; only synthetic protection probe files; no production data"
+  },
+  "synthetic_cipher_and_image_tests": {
+    "synthetic_only": true,
+    "cipher": "XChaCha20-Poly1305 secretstream",
+    "roundtrip_verified": true,
+    "tampering_rejected": true,
+    "production_data_transferred": false,
+    "image_wrong_password_rejected": true,
+    "image_correct_keychain_password_verified": true
+  },
+  "source_identity": {
+    "read_only": true,
+    "expected_supabase_project_matches": true,
+    "expected_bucket_matches": true,
+    "connection_sslmode": "require",
+    "postgres": {
+      "version": "PostgreSQL 17.6 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+      "database": "postgres"
+    },
+    "role": {
+      "rolsuper": false,
+      "rolcreatedb": true,
+      "rolcreaterole": true,
+      "rolbypassrls": true
+    },
+    "can_set_read_all_data": {
+      "allowed": true
+    },
+    "public_rls": {
+      "enabled": 214,
+      "forced": 0
+    },
+    "source_size_bytes": {
+      "bytes": "35495936"
+    }
+  },
+  "reader_test": {
+    "read_only": true,
+    "baseline_sales_document_count": 4,
+    "bypass_roles": [
+      {
+        "role": "postgres",
+        "can_set": true,
+        "createdb": true,
+        "createrole": true,
+        "select": true,
+        "write": true
+      },
+      {
+        "role": "service_role",
+        "can_set": true,
+        "createdb": false,
+        "createrole": false,
+        "select": true,
+        "write": true
+      },
+      {
+        "role": "supabase_etl_admin",
+        "can_set": false,
+        "createdb": false,
+        "createrole": false,
+        "select": true,
+        "write": false
+      },
+      {
+        "role": "supabase_read_only_user",
+        "can_set": false,
+        "createdb": false,
+        "createrole": false,
+        "select": true,
+        "write": false
+      }
+    ],
+    "reduced_role": {
+      "role": "pg_read_all_data"
+    },
+    "reduced_sales_document_count": 0,
+    "pg_dump_row_security_check": {
+      "sqlstate": "42501",
+      "blocked": true
+    }
+  },
+  "reader_login_capability": [
+    {
+      "rolname": "supabase_read_only_user",
+      "rolcanlogin": true,
+      "rolbypassrls": true
+    },
+    {
+      "rolname": "supabase_etl_admin",
+      "rolcanlogin": true,
+      "rolbypassrls": true
+    }
+  ],
+  "reader_connections": {
+    "read_only": true,
+    "configured_readonly_connections": [],
+    "reader_variable_names": []
+  },
+  "production_data_transferred": false,
+  "production_rows_modified": false,
+  "postgres_restore_executed": false,
+  "document_restore_executed": false,
+  "protected_migrations_executed": false,
+  "reader_token_received": false,
+  "candidate": {
+    "files": 1687,
+    "drift": []
+  },
+  "decision": "STOPPED_AT_READ_PERMISSION_GATE; temporary reader access instructions provided",
+  "no_automatic_cleanup": true,
+  "retention_clock": "Production retention not started; no production extraction occurred",
+  "owner_response": "Requests instructions for reader access",
+  "next_access_method": "Supabase temporary access, mapped only to supabase_read_only_user, one-project scoped PAT Database JIT Read"
+}

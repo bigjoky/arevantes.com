@@ -1,0 +1,61 @@
+{
+  "scope": "Reader token validation only; no production export or changes",
+  "reader_keychain_item_present": true,
+  "token_validated": false,
+  "token_format": {
+    "scoped_pat": false,
+    "classic_pat": false,
+    "connection_uri": false,
+    "project_secret_key": false,
+    "publishable_key": false,
+    "jwt_shaped": false,
+    "contains_internal_whitespace": false
+  },
+  "tls_CA_source": "https://raw.githubusercontent.com/supabase/supabase/master/apps/studio/hooks/custom-content/custom-content.json",
+  "ca_sha256": "700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7",
+  "sslmode": "verify-full",
+  "initial_system_CA_failed": true,
+  "official_CA_resolved_TLS": true,
+  "database_authentication": "rejected by Supabase",
+  "management_API": {
+    "token_kind": "classic_or_other",
+    "checks": [
+      {
+        "endpoint": "database/jit-access",
+        "http_status": 401,
+        "result_keys": [
+          "message"
+        ],
+        "metadata": {
+          "message": "JWT could not be decoded"
+        }
+      },
+      {
+        "endpoint": "database/jit",
+        "http_status": 401,
+        "result_keys": [
+          "message"
+        ],
+        "metadata": {
+          "message": "JWT could not be decoded"
+        }
+      }
+    ]
+  },
+  "data_copied": false,
+  "protected_volume_mounted": false,
+  "next_action": "Owner replaces only the reader Keychain entry with a one-project scoped PAT Database JIT Read; helper validates prefix and requires confirmation",
+  "reader_helper_sha256": "5faaeaf430e50aa906c1cfc772e1ecc14e3d0bfffaa13865fdd280571850161a",
+  "previous_invalid_reader_replaced": true,
+  "current_token_format": "scoped",
+  "current_token_api_accepted": true,
+  "current_tls_verified_with_official_ca": true,
+  "current_jit_config": {
+    "http_status": 200,
+    "state": "unavailable",
+    "unavailableReason": "ssl_enforcement_required"
+  },
+  "owner_resolution_selected": "SSL mandatory with coordinated restart",
+  "ssl_change_not_yet_executed": true,
+  "restart_window_pending": true
+}

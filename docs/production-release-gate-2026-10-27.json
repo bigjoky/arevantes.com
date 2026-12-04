@@ -1,0 +1,87 @@
+{
+  "date": "2026-10-27",
+  "decision": "PUBLICATION_STOPPED_AT_DOCUMENT_CUSTODY_GATE",
+  "authorized_scope": "Conditional production release; stop on integrity finding",
+  "source_integrity": {
+    "files_checked": 1687,
+    "content_drift": []
+  },
+  "production": {
+    "environment_id": "env-a278002d-4d7c-4fc2-8920-1034fe592f20",
+    "active_deployment": {
+      "id": "depl-a313b73b-0ac6-47c3-ba2c-ea0bf0c71386",
+      "status": "deployment.succeeded",
+      "commitHash": "341a76709d0d42c3318917017d8da73ffbd3ef3a",
+      "startedAt": "2026-10-26T21:38:58.000000Z",
+      "finishedAt": "2026-10-26T21:42:17.000000Z",
+      "createdAt": null,
+      "branchName": "main"
+    },
+    "push_to_deploy": true,
+    "deploy_command": "php artisan migrate --force",
+    "postgres_observed": "17.6",
+    "postgres_locally_certified": "18.6",
+    "php_observed": "8.5.12"
+  },
+  "read_only_preflight": {
+    "transaction_read_only_verified": true,
+    "execution_ids": [
+      "cexe-a3150aa7-22fd-4784-8c33-c462adb740ea",
+      "cexe-a3150b18-24ae-41c4-b61c-e42912d7e646",
+      "cexe-a3150b3d-4ca0-4716-ac6f-23ac6714072a"
+    ],
+    "checks": {
+      "duplicate_sales_numbers": [],
+      "invalid_series_ids": [],
+      "contradictory_supplier_payment_ids": [],
+      "issued_document_custody": {
+        "original_archived": [
+          4,
+          13
+        ],
+        "historical_original_missing": [
+          11
+        ],
+        "integrity_failed": [],
+        "unavailable": []
+      }
+    },
+    "backup_config": {
+      "enabled": false,
+      "restore_enabled": false
+    },
+    "auditors_installed": {
+      "time": false,
+      "economic": false
+    },
+    "least_privilege_limit": "Existing application role used with explicit REPEATABLE READ, READ ONLY transactions; no dedicated read-only credential obtained; observed role not superuser but createdb/createrole enabled"
+  },
+  "blocker": {
+    "document_id": 11,
+    "reference": "FAC-2026-00002",
+    "status": "paid",
+    "issued": true,
+    "locked": true,
+    "archive_reference_present": false,
+    "archive_hash_present": false,
+    "interpretation": "No registered verifiable historical original; does not prove that no external original exists. Do not regenerate as historical original."
+  },
+  "remaining_gates_not_passed": [
+    "Full TIME-02/ECO-02 read-only audit using candidate tooling unavailable in current release",
+    "PostgreSQL17.6 runtime recertification",
+    "Authenticated encrypted coherent database+documents backup and isolated restore verification",
+    "All writer/integration checks and coordinated maintenance"
+  ],
+  "actions_not_taken": [
+    "commit",
+    "push",
+    "merge",
+    "deploy",
+    "maintenance",
+    "migration",
+    "historical repairs",
+    "production restore",
+    "resource creation"
+  ],
+  "next_required_resolution": "Locate and verify the authentic existing original of FAC-2026-00002 and define a traceable custody correction; no fabricated PDF or automatic historical change."
+}

@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-27",
+  "scope": "offline synthetic tooling tests and source integrity only",
+  "source_files_checked": 1687,
+  "candidate_digest": "84e5b6d694d27afc06635002830eee578746f6d6506fe9a30aedc20baa526dfe",
+  "source_drift": [],
+  "unexpected_restored_deletions": [],
+  "tests_exit": 0,
+  "test_output": "test_cli_redaction_and_exit_codes (test_staging_guard.GuardTest.test_cli_redaction_and_exit_codes) ... ok\ntest_identity_and_credential_mutations (test_staging_guard.GuardTest.test_identity_and_credential_mutations) ... ok\ntest_missing_proofs_and_automations (test_staging_guard.GuardTest.test_missing_proofs_and_automations) ... ok\ntest_overrides_and_urls (test_staging_guard.GuardTest.test_overrides_and_urls) ... ok\ntest_synthetic_pass (test_staging_guard.GuardTest.test_synthetic_pass) ... ok\ntest_unapproved_denied_and_context (test_staging_guard.GuardTest.test_unapproved_denied_and_context) ... ok\ntest_unresolved_template_blocks (test_staging_guard.GuardTest.test_unresolved_template_blocks) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.148s\n\nOK\n",
+  "remote_tests_executed": false,
+  "remote_resources_created": false,
+  "production_modified": false,
+  "git_commit_push_merge": false,
+  "policy_template_executable": false,
+  "limits": [
+    "No remote effective-configuration collector or isolation certification executed",
+    "Frankfurt quote and runtime patches unverified",
+    "Operator-normalized input requires independent evidence; PASS is not authorization"
+  ],
+  "artifact_files_checked": 748,
+  "artifact_drift": [],
+  "artifact_location": "existing DEPLOY-02 frozen candidate, not current live localhost assets"
+}

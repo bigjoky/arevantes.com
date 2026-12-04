@@ -1,0 +1,56 @@
+{
+  "owner_authorization": "PROD02 protected extraction and local restore",
+  "capture": {
+    "data_reader": "supabase_read_only_user",
+    "read_only": true,
+    "atomic_data_snapshot_single_select": true,
+    "tables": 214,
+    "total_rows": 96405,
+    "data_bytes": 16396904,
+    "data_sha256": "c96de14177ebf089199f9fed32cbe10176211182c9e854efbd40c19c938d0cc3",
+    "schema_dump_sha256": "fd7f3c6254387d71e9bdecd5ea76806e55648f857238a13ed44c2b6c152d9760",
+    "capture_seconds": 5.484,
+    "snapshot_utc": "2026-10-27T21:49:51.575991+00:00",
+    "credentials_exported_as_config": false,
+    "production_writes": false,
+    "format": "native pg_dump public schema plus atomic typed JSON row snapshot; native strings preserve numeric precision"
+  },
+  "baseline_preliminary_restore": {
+    "baseline_database": "arevantes_prod02_protected_restore_verify_test",
+    "marker_verified": true,
+    "native_schema_restored": true,
+    "all_rows_and_types_restored": true,
+    "tables_verified": 214,
+    "rows_verified": 96405,
+    "restore_sql_seconds": 29.81,
+    "source_written": false,
+    "passwords_or_users_enabled_on_target": false,
+    "constraints_and_indexes_restored": true,
+    "new_TIME_ECO_triggers_not_expected_in_old_baseline": true
+  },
+  "document_copy": {
+    "known_historical_invoice_without_archive": [
+      11
+    ],
+    "cut_utc": "2026-10-27T21:49:51.575991+00:00",
+    "same_snapshot_references": true,
+    "all_objects_last_modified_before_cut_with_margin": true,
+    "head_get_head_etag_size_last_modified_verified": true,
+    "signature_mutable_key_checked_by_authoritative_last_modified_before_cut": true,
+    "no_bucket_wide_listing": true,
+    "copy_seconds": 9.265,
+    "private_object_count": 10,
+    "code_asset_count": 3,
+    "private_bytes": 1285892,
+    "hashes_verified_against_existing_records": 3
+  },
+  "production_data_exported": true,
+  "data_destination": "Encrypted APFS sparsebundle only, /Volumes/AREVANTES_PROD02_RECOVERY",
+  "retention_deadline_utc": "2026-11-03T21:49:51.575991+00:00",
+  "retention_deadline_madrid": "2026-11-03T22:49:51.575991+01:00",
+  "automatic_deletion": false,
+  "current_blocking_verification": "Source ICU collation153.121 vs preliminary target153.128/libc; correcting local runtime before final recovery certification",
+  "production_migrations": false,
+  "production_deploy": false,
+  "credentials_written_as_production_config": false
+}

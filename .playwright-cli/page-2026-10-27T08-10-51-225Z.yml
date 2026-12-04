@@ -1,0 +1,36 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - button "Seleccionar idioma" [ref=e5]:
+      - generic [ref=e6]: ES
+    - generic [ref=e8]:
+      - generic [ref=e9]:
+        - link "Arevantes Ingrese a su cuenta" [ref=e10]:
+          - /url: /
+          - img "Arevantes" [ref=e11]
+          - generic [ref=e12]: Ingrese a su cuenta
+        - generic [ref=e13]:
+          - heading "Ingrese a su cuenta" [level=1] [ref=e14]
+          - paragraph [ref=e15]: Introduzca su correo electrónico y contraseña a continuación para iniciar sesión
+      - button "Inicie sesión con un passkey" [ref=e17]
+      - generic [ref=e18]: O continuar con el correo electrónico
+      - group [ref=e23]:
+        - generic "Instalar AREVANTES en el teléfono" [ref=e24] [cursor=pointer]
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - generic [ref=e28]: Dirección de correo electrónico
+          - textbox "Dirección de correo electrónico" [active] [ref=e29]:
+            - /placeholder: email@example.com
+        - generic [ref=e30]:
+          - generic [ref=e31]:
+            - generic [ref=e32]: Contraseña
+            - link "¿Olvidó su contraseña?" [ref=e33]:
+              - /url: /forgot-password
+          - generic [ref=e34]:
+            - textbox "Contraseña" [ref=e35]
+            - button "Show password" [ref=e36]
+        - generic [ref=e40]:
+          - checkbox "Recuérdame" [ref=e41]
+          - checkbox [aria-hidden]
+          - generic [ref=e42]: Recuérdame
+        - button "Iniciar sesión" [ref=e43]
+  - region "Notifications alt+T"

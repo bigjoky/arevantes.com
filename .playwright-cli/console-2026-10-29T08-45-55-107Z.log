@@ -1,0 +1,3 @@
+[    4029ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo-dark.svg:0
+[    4029ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/brand/arevantes-logo.svg:0
+[    4037ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8000/action-center:0

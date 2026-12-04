@@ -1,0 +1,307 @@
+{
+  "migration_ms": 69,
+  "lock_timeout": "2s",
+  "statement_timeout": "60s",
+  "history_tables": [
+    "document_deliveries",
+    "document_series",
+    "fiscal_years",
+    "ledger_accounts",
+    "audit_logs",
+    "purchase_documents",
+    "expenses",
+    "sales_documents",
+    "journal_entries",
+    "journal_lines",
+    "supplier_payments"
+  ],
+  "history_unchanged": true,
+  "ambiguous_legacy_not_backfilled": true,
+  "repeat_migrate_success": true,
+  "temporal_report": {
+    "timezone": "Europe/Madrid",
+    "read_only": true,
+    "fields": {
+      "document_deliveries.expires_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 1,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "document_deliveries.sent_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 1
+      },
+      "document_deliveries.first_viewed_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 1
+      },
+      "document_deliveries.last_downloaded_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 1
+      },
+      "document_deliveries.responded_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 1
+      },
+      "document_deliveries.revoked_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 1
+      },
+      "customer_portal_accesses.expires_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "customer_portal_accesses.sent_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "customer_portal_accesses.first_accessed_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "customer_portal_accesses.last_accessed_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "customer_portal_accesses.revoked_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_order_attachments.published_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_order_attachments.reviewed_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "portfolio_projects.published_at": {
+        "precise": 0,
+        "legacy_unambiguous": 3,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "planning_scenarios.reference_valid_until": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "planning_scenarios.approved_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "planning_scenarios.closed_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "opportunities.created_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "opportunities.first_response_due_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "opportunities.first_responded_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "opportunities.first_response_sla_alerted_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "opportunities.first_response_sla_escalated_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_orders.scheduled_start": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_orders.scheduled_end": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_orders.signed_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_orders.completed_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "time_entries.started_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "time_entries.ended_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "crm_activities.starts_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "crm_activities.due_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "crm_activities.completed_at": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_order_reschedules.old_scheduled_start": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_order_reschedules.old_scheduled_end": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_order_reschedules.new_scheduled_start": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      },
+      "work_order_reschedules.new_scheduled_end": {
+        "precise": 0,
+        "legacy_unambiguous": 0,
+        "ambiguous": 0,
+        "invalid_or_nonexistent": 0,
+        "divergent": 0,
+        "empty": 0
+      }
+    }
+  }
+}

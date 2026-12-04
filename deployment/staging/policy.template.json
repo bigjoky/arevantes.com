@@ -1,0 +1,41 @@
+{
+  "approved": false,
+  "allowed": {
+    "app_id": null,
+    "environment_id": null,
+    "db_cluster": null,
+    "db_host": null,
+    "db_name": null,
+    "db_user": null,
+    "bucket": null,
+    "backup_bucket": null,
+    "storage_endpoint": null,
+    "hostname": null,
+    "cookie": null,
+    "prefix": null
+  },
+  "secret_hashes": {
+    "app_key": null,
+    "db_password": null,
+    "storage_key": null,
+    "storage_secret": null,
+    "backup_key": null,
+    "backup_secret": null
+  },
+  "denied": [
+    "app-a278002b-6929-4213-a40e-4ab5c197e220",
+    "env-a278002d-4d7c-4fc2-8920-1034fe592f20",
+    "env-a2bdb27b-b99c-462d-b420-b1dd4cba6637",
+    "env-a2bdb494-b10a-4af3-ba3e-82e4516dfbc6",
+    "arevantes-production-private",
+    "arevantes-production-private-codex-fix-permission",
+    "arevantes-production-private-codex-fix-purchase-c"
+  ],
+  "denied_secret_hashes": [],
+  "candidate_digest": "84e5b6d694d27afc06635002830eee578746f6d6506fe9a30aedc20baa526dfe",
+  "runtime": {
+    "php": "8.5.12",
+    "node": "24.22.1",
+    "pg": "18.6"
+  }
+}

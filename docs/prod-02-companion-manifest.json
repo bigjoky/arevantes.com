@@ -1,0 +1,41 @@
+{
+  "scope": "Companion evidence, not business candidate",
+  "files": [
+    {
+      "path": "docs/prod-02-archive-atomicity-test.php",
+      "sha256": "f0a16e84b4c1b5089f3d65208725d4d313122a0348c10fd31eef376bff203156"
+    },
+    {
+      "path": "docs/prod-02-authorized-execution-2026-10-27.json",
+      "sha256": "780e1a13f85fac03e592db9cd13461854d703b6c4952459d067ef638ed8e3a9b"
+    },
+    {
+      "path": "docs/prod-02-authorized-execution-result-2026-10-27.md",
+      "sha256": "1583287e8823523f2ee8506d11dcc3479c618018ea3fdb9f524150405fb78b73"
+    },
+    {
+      "path": "docs/prod-02-evidence-2026-10-27.json",
+      "sha256": "86abc10f1b5c1e6015084951374684f58cbc121e1623e1fbe1c4c9652296cb2c"
+    },
+    {
+      "path": "docs/prod-02-historical-document-evidence.json",
+      "sha256": "153dc688b3fda630afadd407f06ae19fb21b87c7cc755c595b06d44550ab461e"
+    },
+    {
+      "path": "docs/prod-02-protected-export-procedure.md",
+      "sha256": "80a8a63fef1b59a5adc9fe9694ad5a5de7d86555ff7228cf8e1ecf2d9dad0d60"
+    },
+    {
+      "path": "docs/prod-02-reader-access-instructions.md",
+      "sha256": "6f1cd611c4ef6cf437bc4fd3b822b9426752325760551944f33043f1a7e7d6ac"
+    },
+    {
+      "path": "docs/prod-02-result-2026-10-27.md",
+      "sha256": "565ef778370bf5f1d212bd50028e8a008f086082503fa97f8d142689e616ca96"
+    },
+    {
+      "path": "docs/prod-02-store-reader-token.py",
+      "sha256": "dc9a3c3f4f82f76735c2fc7039f61686f6f263e5f1c40d303103ecf3b60b4aff"
+    }
+  ]
+}

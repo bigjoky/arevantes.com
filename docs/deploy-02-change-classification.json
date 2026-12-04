@@ -1,0 +1,4388 @@
+{
+  "source_files": 1687,
+  "baseline_files": 1303,
+  "changed_source_files": 384,
+  "categories": {
+    "bug_fix": 76,
+    "functional_change_existing_modules": 26,
+    "outside_stabilization_increments_or_DEPLOY02": 241,
+    "security_or_integrity": 11,
+    "corporate_identity_or_document_layout": 19,
+    "configuration_or_operations": 16,
+    "migration": 13,
+    "documentation": 85,
+    "frontend": 79,
+    "verification": 74
+  },
+  "files": [
+    {
+      "path": "app/Casts/PreciseInstant.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Console/Commands/AuditReceivedInvoices.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "recovery_and_health"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Console/Commands/AuditTemporalInstants.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Console/Commands/CheckSystemHealth.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Database/InstantBuilder.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Exceptions/IssuedDocumentUnavailable.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/Api/Mobile/V1/ActivityController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/Api/Mobile/V1/CommercialLeadController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/Api/Mobile/V1/WorkOrderController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/BankingController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/BillingWorkspaceController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/CustomerPortalController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/DashboardController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/DocumentDeliveryController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/ExpenseController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/FiscalSettingsController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/GoodsReceiptCorrectionController.php",
+      "git_state": "untracked",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/OperationsController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/OperationsWorkspaceController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/OpportunityController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/PlanningScenarioController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/PortfolioProjectAdminController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/PortfolioProjectImageController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/ProjectDossierController.php",
+      "git_state": "untracked",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/PublicPageController.php",
+      "git_state": "untracked",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/PurchaseController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/QuoteController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/QuotePaperAcceptanceController.php",
+      "git_state": "untracked",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/SalesDocumentController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/SitemapController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/SupplyWorkspaceController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/WebsiteContactController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Controllers/WorkOrderController.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Http/Middleware/HandleInertiaRequests.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/Concerns/HasPreciseInstants.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/CrmActivity.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/CustomerPortalAccess.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/DocumentDelivery.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/Installation.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/Opportunity.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/PlanningScenario.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/PortfolioProject.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/QuoteStatusHistory.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/SalesDocument.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/TimeEntry.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/WorkOrder.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/WorkOrderAttachment.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Models/WorkOrderReschedule.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Observers/AuditableObserver.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "security_or_integrity",
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Observers/WorkOrderObserver.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Providers/AppServiceProvider.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Rules/SafeCompanyLogo.php",
+      "git_state": "untracked",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Accounting/AccountingSynchronizer.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Accounting/ExpenseCorrection.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Accounting/IssuedInvoiceCorrection.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/AfterSales/ServiceCycleWorkWorkflow.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Ai/RelevantBusinessContext.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Analytics/AnalyticsService.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Analytics/RecurringServiceHealth.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Backup/PostgresConnection.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "security_or_integrity",
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Backup/PostgresRestoreVerifier.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "security_or_integrity",
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Backup/RecoveryDuration.php",
+      "git_state": "untracked",
+      "classification": [
+        "security_or_integrity",
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Crm/LeadResponseSla.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Crm/LeadResponseSlaNotifier.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Customers/CustomerWorkspace.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Documents/AcceptanceInvoiceNotifier.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Documents/DocumentPdf.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Documents/PurchaseDocumentPdf.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Documents/SalesDocumentConversion.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Documents/SalesDocumentCreation.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Engineering/EngineeringDossierWorkflow.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Engineering/TechnicalScheduleAvailability.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Finance/OutstandingBalanceCalculator.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Finance/ReceivedInvoiceAudit.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "recovery_and_health"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Finance/ReceivedInvoiceIdentity.php",
+      "git_state": "untracked",
+      "classification": [
+        "security_or_integrity",
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Inventory/ProjectProcurement.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Planning/PlanningCalibrationEvaluationService.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Planning/PlanningCalibrationGovernanceService.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Planning/PlanningCalibrationProposalService.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Planning/PlanningScenarioApproval.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Planning/PlanningScenarioLifecycle.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Planning/PlanningScenarioRequestWorkflow.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Projects/ProjectDossierClosure.php",
+      "git_state": "untracked",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Projects/ProjectJourney.php",
+      "git_state": "untracked",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Projects/ProjectWorkspace.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Quotes/QuoteCalculator.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Quotes/QuoteMaterialReadiness.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Quotes/QuoteOperationalPlanner.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Quotes/QuoteStatusWorkflow.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Quotes/QuoteWorkspace.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Work/InstallationWorkOrderSynchronizer.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Work/TechnicalExecutionGuard.php",
+      "git_state": "untracked",
+      "classification": [
+        "security_or_integrity",
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Work/TechnicianSchedule.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Work/WorkOrderEvidenceRequirements.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Work/WorkOrderFactory.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Work/WorkOrderRescheduler.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Work/WorkOrderStateManager.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Services/Work/WorkOrderWorkflow.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Support/CompanyBrand.php",
+      "git_state": "untracked",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "functional_change_existing_modules",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Support/Time/BusinessTime.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "app/Support/Time/InstantSql.php",
+      "git_state": "untracked",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "bootstrap/app.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "configuration_or_operations"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "composer.json",
+      "git_state": "tracked_modified",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "composer.lock",
+      "git_state": "tracked_modified",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "config/backup.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "configuration_or_operations"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "config/public_services.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_24_090528_add_journey_evidence_and_closure_fields.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_24_091829_add_delivery_requirements_to_project_journey.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_24_092106_add_dossier_revision_to_installations.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_25_030000_preserve_critical_instants_with_utc_companions.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_25_031000_preserve_reschedule_instants.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_25_040000_guard_precise_instant_writes.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_25_041000_index_precise_instant_queries.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_26_090000_preserve_sales_creation_idempotency.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_26_091000_enforce_existing_supplier_invoice_identity.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_26_100000_share_received_invoice_identity.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_26_101000_guard_received_invoice_identity.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_26_102000_scope_existing_invoice_identity_to_receiver.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/migrations/2026_10_26_103000_guard_received_invoice_economic_effects.php",
+      "git_state": "untracked",
+      "classification": [
+        "migration"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "database/seeders/ProjectJourneyDemoSeeder.php",
+      "git_state": "untracked",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "docs/commercial-mobile-01-review.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/android-back-keeps-form.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/android-crm.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/android-customers.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/android-quotes.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/desktop-crm.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/desktop-quotes.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/iphone-crm.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/iphone-customer-detail.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/iphone-customers.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/iphone-draft.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/iphone-quote-detail.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/iphone-quote-lines.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01/iphone-quotes.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b-review.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/breakpoint-1023-before.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/breakpoint-1024-after.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/breakpoint-observation.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/delivery-manifest.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/delivery.patch",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/global-task-own-confirmation.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/menu-return-keeps-draft.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/source-inventory.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/two-lines-after-menu.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/viewport-1023.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/viewport-1024.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/viewport-1440.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/viewport-320.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/viewport-390.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/viewport-412.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/viewport-768.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01b/viewport-matrix.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c-review.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/case-a-final-ax.txt",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/case-a.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/case-b.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/case-c.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/case-d.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/case-e.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/case-f-1024-ax.txt",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/case-f.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/customer-1023.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/customer-1024.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/increment-manifest.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/quote-1023.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/quote-1024.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier",
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/r02-increment.patch",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/source-inventory.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/task-1023.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/task-1024.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/task-forward-desktop.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/validation-response-desktop.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/viewport-1023.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/viewport-1024.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/viewport-1440.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/viewport-320.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/viewport-390.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/viewport-412.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/viewport-768.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/commercial-mobile-01c/viewport-matrix.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/company-branding.md",
+      "git_state": "untracked",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/customer-installation-journey-review.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/deploy-02-i18n-review.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/eco-02-architecture.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/eco-02-identity-custody-2026-10-26.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "security_or_integrity",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/eco-02-verification-2026-10-26.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/economic-integrity-audit-2026-10-26.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/economic-integrity-verification-2026-10-26.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/mobile-navigation-review.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/public-website-redesign-2026-10-26.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/pwa-e01-confirmation.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/pwa-e01-correction-and-staging-proposal.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/pwa-native-review.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/pwa-private-staging-execution-plan.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/pwa-qa-source-inventory.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/pwa-stabilization-desktop.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/pwa-stabilization-mobile.png",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/pwa-stabilization-real-device-testing.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/stab-03-i18n-inventory.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/stab-03-recovery-preflight.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/stab-03-stabilization-2026-10-26.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/stab-03-verification-2026-10-26.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/time-stabilization-02-verification.json",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/time-stabilization-2026-10-25.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "docs/time-stabilization-second-increment.md",
+      "git_state": "untracked",
+      "classification": [
+        "documentation",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "patches.lock.json",
+      "git_state": "untracked",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "patches/README.md",
+      "git_state": "untracked",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "patches/php-svg-lib-display-p3.patch",
+      "git_state": "untracked",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "public/brand/arevantes-logo-dark.svg",
+      "git_state": "untracked",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "public/brand/arevantes-logo.svg",
+      "git_state": "tracked_modified",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "public/commercial-field-sw.js",
+      "git_state": "tracked_modified",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "public/commercial-field.webmanifest",
+      "git_state": "tracked_modified",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "public/pwa/offline.html",
+      "git_state": "tracked_modified",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/css/app.css",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/css/commercial-mobile.css",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/css/mobile-app.css",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/css/public-site.css",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/app.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/app-logo-icon.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "corporate_identity_or_document_layout",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/app-logo.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "corporate_identity_or_document_layout",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/app-sidebar-header.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/app-sidebar.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/billing/workspace.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/brand-logo.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "corporate_identity_or_document_layout",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/commercial-field-pwa.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/commercial/mobile-opportunities.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/crm/crm-workspace.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/customers/customer-detail.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/customers/customer-list.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/dashboard/financial-home.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/document-custody.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "security_or_integrity"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/global-search.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/mobile/mobile-agenda.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/mobile/mobile-experience.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/mobile/mobile-financial-home.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/mobile/mobile-task-form.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/mobile/pwa-update.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/nav-main.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/operations/workspace.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/people/person-form.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/project-journey.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/projects/project-detail.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/public/project-card.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/public/site-content.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/public/site-footer.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/public/site-header.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/public/site-layout.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/quick-create.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/quote-paper-acceptance.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/receipt-warehouse-correction.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/components/ui/sidebar.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/hooks/use-commercial-form-protection.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/hooks/use-document-creation.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/hooks/use-mobile-viewport.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/i18n/catalog.json",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/layouts/app/app-sidebar-layout.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/layouts/auth/auth-split-layout.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/lib/business-time.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/lib/company-brand.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "corporate_identity_or_document_layout",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/lib/document-operation.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/lib/mobile/commercial-history.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/lib/mobile/commercial-navigation.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/lib/mobile/navigation.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/lib/mobile/task-draft-guard.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/billing/invoice.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/company/workspace.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/fiscal-settings/index.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/legal/show.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/operations/agenda.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/operations/field-service.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/operations/index.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/opportunities/index.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/opportunities/show.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/people/create.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/people/edit.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/projects/index.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/projects/show.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/public/contact.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/public/page.tsx",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/purchases/show.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/quotes/form.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/quotes/index.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/quotes/show.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/sales/form.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/sales/show.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/services/show.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/supply/order.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/welcome.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/work-orders/create.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/pages/work-orders/index.tsx",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/types/auth.ts",
+      "git_state": "tracked_modified",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/js/types/mobile.ts",
+      "git_state": "untracked",
+      "classification": [
+        "frontend",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/views/app.blade.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/views/pdf/purchase-document.blade.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/views/pdf/quote.blade.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier",
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "resources/views/pdf/sales-document.blade.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "corporate_identity_or_document_layout"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "routes/web.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "bug_fix"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": true
+    },
+    {
+      "path": "scripts/deployment/certify-local.py",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/deployment/freeze-candidate.py",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/deployment/local-checks.py",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/deployment/local-preflight.php",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/deployment/prepare-qa.py",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/deployment/qa-isolation.php",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/deployment/qa-web-check.py",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/deployment/read-only-diagnostics.sql",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/deployment/seed-qa.php",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/deployment/serve-qa.py",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/i18n/check-catalog.mjs",
+      "git_state": "tracked_modified",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/i18n/reviewed-exclusions.json",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "scripts/testing/stab03-recovery.py",
+      "git_state": "untracked",
+      "classification": [
+        "configuration_or_operations"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/AcceptancePaymentWorkflowTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/AccountingTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "recovery_and_health"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ActionCenterTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/BankingTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/BillingRedesignTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/CompanyBrandPdfTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/DeploymentIncrementalTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/DeploymentReadOnlyDiagnosticsTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "qa_certification_tools"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/EconomicConcurrencyTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/EconomicDeploymentPreflightTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/EconomicIdentityTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "security_or_integrity",
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/EconomicIntegrityTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/EngineeringDossierTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ExecutiveAnalyticsTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ExpenseDocumentaryReviewTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ExpenseEvidenceAndCompanyLogoTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ExpenseFiscalReviewTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ExpenseTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/FinanceRedesignTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/FinanceTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/FiscalConcurrencyTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/FiscalEntityTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/FiscalRedesignTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/GoodsReceiptWarehouseCorrectionTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/IssuedInvoiceCorrectionTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/MobileTaskSubmissionTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/OperationsAdminTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/OperationsRedesignTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/OpportunityTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/PostgresRecoveryRehearsalTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/PostgresRecoverySafetyTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ProjectDossierClosureTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ProjectJourneyConcurrencyTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ProjectJourneyWorkflowTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/PublicCorporatePagesTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/PurchaseOrderDateCorrectionTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "recovery_and_health"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/PurchaseTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/QuotePdfTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier",
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/QuotesRedesignTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ReceivedInvoiceConcurrencyTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/ReceivedInvoiceIdentityTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "security_or_integrity",
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/SalesDocumentTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/SecurityAdministrationTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "security_or_integrity",
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody",
+        "recovery_and_health"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/StabilizationHealthTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/SupplyAnalyticsTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/TaxTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/TemporalConcurrencyTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/TemporalInstantsTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/TemporalIntegrityTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/VatDeductibilityReportTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/VatLedgerTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/VatSettlementWorkflowTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/WebsiteMetadataTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "public_corporate_web"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/WorkOrderEvidenceRequirementsTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Feature/WorkOrderTest.php",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "commercial_operational_dossier"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Support/EconomicFixture.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Support/deployment-lock-worker.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Support/economic-concurrency-worker.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Support/journey-concurrency-worker.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Support/received-invoice-worker.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Support/recovery-pg-client.py",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "recovery_and_health"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Support/temporal-concurrency-worker.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Unit/EconomicCalculationTest.php",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/Unit/SvgDisplayP3Test.php",
+      "git_state": "untracked",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/business-time.test.mjs",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "temporal_atomic"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/commercial-field-pwa.test.mjs",
+      "git_state": "tracked_modified",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/commercial-mobile.test.mjs",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/company-brand.test.mjs",
+      "git_state": "untracked",
+      "classification": [
+        "corporate_identity_or_document_layout",
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "brand_pdf_shared"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/deploy02-i18n.test.mjs",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/document-operation.test.mjs",
+      "git_state": "untracked",
+      "classification": [
+        "verification"
+      ],
+      "dependency_units": [
+        "economic_identity_custody"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/mobile-navigation.test.mjs",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/pwa-navigation.test.mjs",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/responsive-shell-continuity.test.mjs",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [
+        "mobile_pwa"
+      ],
+      "potential_production_effect": false
+    },
+    {
+      "path": "tests/task-draft-guard.test.mjs",
+      "git_state": "untracked",
+      "classification": [
+        "verification",
+        "outside_stabilization_increments_or_DEPLOY02"
+      ],
+      "dependency_units": [],
+      "potential_production_effect": false
+    }
+  ],
+  "preexisting_removed_assets": [
+    {
+      "path": "public/brand/arevantes-logo-light.svg",
+      "sha256_in_HEAD": "578d07028f20c0ede2cef6f3232bef368f298d572207c41d483f7e76748d76a6",
+      "already_absent_at_start": true,
+      "approval_needed": "existing corporate asset removal may affect external/cached consumers; no current source references; preserved without restoring or deleting files"
+    }
+  ],
+  "generated_artifacts": "separate manifest; not source changes"
+}

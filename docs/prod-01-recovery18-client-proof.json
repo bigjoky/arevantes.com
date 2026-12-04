@@ -1,0 +1,51 @@
+{
+    "status": "healthy",
+    "metrics": {
+        "tables": 213,
+        "migrations": 248,
+        "constraints": 925,
+        "indexes": 728,
+        "enabled_triggers": [
+            "expense_received_identity",
+            "journal_received_identity",
+            "precise_instants_guard",
+            "precise_instants_guard",
+            "precise_instants_guard",
+            "precise_instants_guard",
+            "precise_instants_guard",
+            "precise_instants_guard",
+            "precise_instants_guard",
+            "precise_instants_guard",
+            "precise_instants_guard",
+            "precise_instants_guard",
+            "purchase_received_identity",
+            "received_identity_preserve",
+            "reconciliation_received_identity",
+            "supplier_payment_received_identity"
+        ],
+        "validation_scope": "database_schema_inventory; domain and file recovery require the dedicated rehearsal",
+        "schema_fingerprints_verified": {
+            "constraints": "bed939479045f82ed17a3c20a60008a4946b55031e843159e0ce126b833fc29a",
+            "indexes": "47d7dddfd8be32753a72c079e529130b53002256a32dd6a62860664519e057dd",
+            "triggers": "6077bc3acedef38f265a89d57a3412225b08ea53dc9308d2de7099f20917592b",
+            "columns": "12450e5ca345d4e11dfe7a007744dd3bbd3d175fcbec763e9272b8fbbaea2157"
+        },
+        "foreign_key_probe_rejected": true,
+        "synthetic_domain_tables_verified": 20,
+        "independent_pdf_rehearsal": {
+            "original_bytes_recovered": true,
+            "previous_version_and_audit_reference_verified": true,
+            "database_file_snapshot_consistent": true,
+            "altered_rejected": true,
+            "missing_detected": true
+        },
+        "manifest_version": 1,
+        "rpo_microseconds": 932253,
+        "rto_microseconds": 2199311,
+        "seconds_policy": "ceiling",
+        "pdf_files_recovered": false
+    },
+    "rpo_seconds": 1,
+    "rto_seconds": 3,
+    "target_wiped": true
+}

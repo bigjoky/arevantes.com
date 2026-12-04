@@ -1,0 +1,10 @@
+[   38056ms] TypeError: Cannot read properties of null (reading 'component')
+    at ma (http://localhost:8000/build/assets/utils-C3M4zvXE.js:97:39909)
+    at http://localhost:8000/build/assets/app-CV5cB3QX.js:11:148012
+[  178098ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/__laravel_vite_plugin__/fonts/5a327da709f49600.woff2:0
+[  178098ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/__laravel_vite_plugin__/fonts/446588a5068408bb.woff2:0
+[  178098ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/__laravel_vite_plugin__/fonts/9017c32eab076295.woff2:0
+[  178099ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/@vite/client:0
+[  178099ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/resources/css/app.css:0
+[  178100ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/resources/js/app.tsx:0
+[  178100ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/@react-refresh:0

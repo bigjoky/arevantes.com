@@ -1,0 +1,463 @@
+{
+  "date": "2026-10-27",
+  "decision": "DESPLIEGUE BLOQUEADO",
+  "candidate": {
+    "count": 1687,
+    "digest": "84e5b6d694d27afc06635002830eee578746f6d6506fe9a30aedc20baa526dfe",
+    "content_mode_drift": [],
+    "worktrees": 36,
+    "initial_status_entries": 347,
+    "source_code_changed": false,
+    "final_content_mode_drift": []
+  },
+  "production": {
+    "active_deployment": {
+      "id": "depl-a313b73b-0ac6-47c3-ba2c-ea0bf0c71386",
+      "status": "deployment.succeeded",
+      "commitHash": "341a76709d0d42c3318917017d8da73ffbd3ef3a",
+      "startedAt": "2026-10-26T21:38:58.000000Z",
+      "finishedAt": "2026-10-26T21:42:17.000000Z",
+      "branchName": "main",
+      "phpMajorVersion": "8.5",
+      "nodeVersion": "24"
+    },
+    "historical_releases": [
+      {
+        "id": "depl-a2f300b8-905d-4fec-a8f8-59561c29d211",
+        "status": "deployment.succeeded",
+        "commitHash": "22592026ab82d4263681f3a01878965c809c8d11",
+        "startedAt": "2026-10-10T15:22:08.000000Z",
+        "finishedAt": "2026-10-10T15:23:32.000000Z",
+        "branchName": "main"
+      },
+      {
+        "id": "depl-a2f2aee5-e6e7-49e0-8359-87f74a433bfc",
+        "status": "deployment.succeeded",
+        "commitHash": "e4aeefbb63d8409e1495a04ccfaaff86d2263c70",
+        "startedAt": "2026-10-10T11:33:21.000000Z",
+        "finishedAt": "2026-10-10T11:34:48.000000Z",
+        "branchName": "main"
+      },
+      {
+        "id": "depl-a2f0d3da-8a05-4b96-b96e-f9e0abf2e357",
+        "status": "deployment.succeeded",
+        "commitHash": "81a95dadf173a18b1f3d743bf235abf97f870782",
+        "startedAt": "2026-10-09T13:25:02.000000Z",
+        "finishedAt": "2026-10-09T13:26:31.000000Z",
+        "branchName": "main"
+      }
+    ],
+    "invoice11_release_analysis": {
+      "scope": "Historical Git objects compared with Cloud successful deployment history; interval attribution, not proof of serving replica at event instant",
+      "invoice_issued_at_explicit_utc_from_audit": "2026-10-09T13:28:44.000000Z",
+      "issuance_interval": {
+        "commit": "81a95dadf173a18b1f3d743bf235abf97f870782",
+        "deployment_finished_at": "2026-10-09T13:26:31.000000Z",
+        "next_successful_deployment_finished_at": "2026-10-10T11:34:48.000000Z"
+      },
+      "correction_if_created_at_madrid": {
+        "event_utc": "2026-10-10T13:32:50.000000Z",
+        "commit": "e4aeefbb63d8409e1495a04ccfaaff86d2263c70",
+        "deployment_finished_at": "2026-10-10T11:34:48.000000Z",
+        "next_successful_deployment_finished_at": "2026-10-10T14:08:59.000000Z"
+      },
+      "correction_if_created_at_utc": {
+        "event_utc": "2026-10-10T15:32:50.000000Z",
+        "commit": "22592026ab82d4263681f3a01878965c809c8d11",
+        "deployment_finished_at": "2026-10-10T15:23:32.000000Z"
+      },
+      "findings": [
+        "Issuance controller in81a95dad issues number/issuer snapshot/issued_at/locked_at/accounting but does not render or persist PDF",
+        "DocumentPdf in81a95dad renders only on request with Dompdf; no historical archive check or storage write",
+        "Correction service in both e4aeefbb and22592026 snapshots attributes, lines, payments and records old/new values; no PDF preservation or hash",
+        "Thus snapshot data can reconstruct content evidence but cannot establish original PDF bytes"
+      ],
+      "source_files": [
+        {
+          "commit": "81a95dadf173a18b1f3d743bf235abf97f870782",
+          "path": "app/Http/Controllers/SalesDocumentController.php",
+          "sha256": "7840a502fcddcfb9af218be57a37dd929cef887e57e0c5b064f5c6d24f6519cd"
+        },
+        {
+          "commit": "81a95dadf173a18b1f3d743bf235abf97f870782",
+          "path": "app/Services/Documents/DocumentPdf.php",
+          "sha256": "dcf067958381a7b0f25497b74104ce870316c28db0f99c31f5af9f896e03f529"
+        },
+        {
+          "commit": "e4aeefbb63d8409e1495a04ccfaaff86d2263c70",
+          "path": "app/Services/Accounting/IssuedInvoiceCorrection.php",
+          "sha256": "a053e13d8c92455814a98abc048104148311d22a1730e4f65b9face127a3a288"
+        },
+        {
+          "commit": "22592026ab82d4263681f3a01878965c809c8d11",
+          "path": "app/Services/Accounting/IssuedInvoiceCorrection.php",
+          "sha256": "a053e13d8c92455814a98abc048104148311d22a1730e4f65b9face127a3a288"
+        }
+      ]
+    },
+    "pending_migrations": [
+      "2026_10_25_030000_preserve_critical_instants_with_utc_companions",
+      "2026_10_25_031000_preserve_reschedule_instants",
+      "2026_10_25_040000_guard_precise_instant_writes",
+      "2026_10_25_041000_index_precise_instant_queries",
+      "2026_10_26_090000_preserve_sales_creation_idempotency",
+      "2026_10_26_091000_enforce_existing_supplier_invoice_identity",
+      "2026_10_26_100000_share_received_invoice_identity",
+      "2026_10_26_101000_guard_received_invoice_identity",
+      "2026_10_26_102000_scope_existing_invoice_identity_to_receiver",
+      "2026_10_26_103000_guard_received_invoice_economic_effects"
+    ]
+  },
+  "invoice": {
+    "classification": "C. ORIGINAL NO LOCALIZADO en recursos revisados",
+    "record": {
+      "id": 11,
+      "type": "invoice",
+      "quote_id": 4,
+      "source_document_id": null,
+      "installation_id": 9,
+      "document_series_id": 4,
+      "number": "FAC-2026-00002",
+      "status": "paid",
+      "issue_date": "2026-10-09",
+      "created_at": "2026-10-09 15:28:44",
+      "updated_at": "2026-10-10 15:43:48",
+      "issued_at": "2026-10-09 15:28:44",
+      "locked_at": "2026-10-09 15:28:44",
+      "archived_pdf_path": null,
+      "archived_pdf_hash": null
+    },
+    "financial_fingerprint": "4435b6848241a5b7209e947b4d1704fac3c7ff1fccfe297119752ad1c52b2f39",
+    "snapshots_present": {
+      "issuer": true,
+      "customer": true
+    },
+    "audit": [
+      {
+        "id": 445,
+        "user_id": 1,
+        "event": "issued_invoice_corrected",
+        "created_at": "2026-10-10 15:32:50",
+        "old_values_keys": [
+          "id",
+          "type",
+          "quote_id",
+          "source_document_id",
+          "person_id",
+          "installation_id",
+          "document_series_id",
+          "created_by",
+          "number",
+          "status",
+          "issue_date",
+          "due_date",
+          "subtotal",
+          "discount_amount",
+          "tax_amount",
+          "amount",
+          "customer_snapshot",
+          "notes",
+          "created_at",
+          "updated_at",
+          "issued_at",
+          "locked_at",
+          "paid_amount",
+          "billing_percentage",
+          "billing_sequence",
+          "billing_label",
+          "fulfillment_status",
+          "billing_status",
+          "is_acceptance_invoice",
+          "lines",
+          "payments"
+        ],
+        "old_values_document_refs": {
+          "number": "FAC-2026-00002",
+          "issued_at": "2026-10-09T13:28:44.000000Z"
+        },
+        "new_values_keys": [
+          "id",
+          "type",
+          "quote_id",
+          "source_document_id",
+          "person_id",
+          "installation_id",
+          "document_series_id",
+          "created_by",
+          "number",
+          "status",
+          "issue_date",
+          "due_date",
+          "subtotal",
+          "discount_amount",
+          "tax_amount",
+          "amount",
+          "customer_snapshot",
+          "notes",
+          "created_at",
+          "updated_at",
+          "issued_at",
+          "locked_at",
+          "paid_amount",
+          "billing_percentage",
+          "billing_sequence",
+          "billing_label",
+          "fulfillment_status",
+          "billing_status",
+          "is_acceptance_invoice",
+          "lines",
+          "payments",
+          "correction_reason",
+          "journal_entry_ids"
+        ],
+        "new_values_document_refs": {
+          "number": "FAC-2026-00002",
+          "issued_at": "2026-10-09T13:28:44.000000Z"
+        }
+      }
+    ],
+    "delivery_count": 0,
+    "payment_record_ids": [
+      1
+    ],
+    "document_journal_ids": [
+      26,
+      24,
+      25
+    ],
+    "payment_journal_ids": [
+      27
+    ],
+    "quote_project": {
+      "id": 4,
+      "number": "PRE-2026-00004",
+      "installation_id": 9,
+      "opportunity_id": 8
+    },
+    "series": {
+      "id": 4,
+      "prefix": "FAC",
+      "fiscal_year": 2026,
+      "fiscal_year_id": 1
+    },
+    "storage_search": {
+      "read_only": true,
+      "scope": "invoice11 only",
+      "prefixes": {
+        "issued-invoices/11": [],
+        "invoices/11": [],
+        "sales-documents/11": []
+      },
+      "corporate_exact_name_matches": [],
+      "object_versioning": {
+        "unavailable": "Aws\\S3\\Exception\\S3Exception",
+        "aws_code": "AccessDenied"
+      },
+      "historical_versions": {
+        "unavailable": "Aws\\S3\\Exception\\S3Exception",
+        "aws_code": "NotImplemented"
+      },
+      "backup_local_paths_configured": {
+        "mirror": false,
+        "postgres_disk": false
+      },
+      "linked_quote": {
+        "id": 4,
+        "number": "PRE-2026-00004",
+        "status": "accepted"
+      },
+      "project_exists": true,
+      "series": {
+        "id": 4,
+        "prefix": "FAC",
+        "fiscal_year": 2026,
+        "fiscal_year_id": 1
+      }
+    },
+    "local_storage_search": {
+      "local:issued-invoices/11": [],
+      "local:invoices/11": [],
+      "local:sales-documents/11": [],
+      "public:issued-invoices/11": [],
+      "public:invoices/11": [],
+      "public:sales-documents/11": []
+    },
+    "corporate_reference_matches": [],
+    "financial_check": {
+      "read_only": true,
+      "invoice_id": 11,
+      "payment_total_matches_paid": true,
+      "paid_matches_amount": true,
+      "journals": [
+        {
+          "id": 24,
+          "balanced": true
+        },
+        {
+          "id": 25,
+          "balanced": true
+        },
+        {
+          "id": 26,
+          "balanced": true
+        },
+        {
+          "id": 27,
+          "balanced": true
+        }
+      ]
+    }
+  },
+  "backup_read_only_diagnostic": {
+    "read_only": true,
+    "database_version": {
+      "version": "PostgreSQL 17.6 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit"
+    },
+    "postgres_timezone": {
+      "TimeZone": "UTC"
+    },
+    "app_timezone": "Europe/Madrid",
+    "db_sslmode": "require",
+    "backup": {
+      "enabled": false,
+      "disk_set": false,
+      "key_set": false,
+      "restore_enabled": false,
+      "restore_connection_defined": true,
+      "retention_days_configured": 30
+    },
+    "restore_records": [],
+    "clients": {
+      "pg_dump": {
+        "exit": 0,
+        "version": "pg_dump (PostgreSQL) 18.6 (Debian 18.6-1.pgdg12+2)"
+      },
+      "pg_restore": {
+        "exit": 0,
+        "version": "pg_restore (PostgreSQL) 18.6 (Debian 18.6-1.pgdg12+2)"
+      },
+      "psql": {
+        "exit": 0,
+        "version": "psql (PostgreSQL) 18.6 (Debian 18.6-1.pgdg12+2)"
+      }
+    },
+    "storage_lifecycle": {
+      "unavailable": "Aws\\S3\\Exception\\S3Exception",
+      "aws_code": "AccessDenied"
+    }
+  },
+  "application_backup_counts": [],
+  "pg17_synthetic_results": [
+    {
+      "check": "volume",
+      "exit": 0,
+      "seconds": 15.9,
+      "summary": [
+        "Tests:    1 passed (12960 assertions)"
+      ],
+      "log_sha256": "01769875bbf28bbd6f152fbc1cff041f28a547cd12d5719e5603c307bdbe316a"
+    },
+    {
+      "check": "diagnostics",
+      "exit": 0,
+      "seconds": 0.96,
+      "summary": [
+        "Tests:    1 passed (8 assertions)"
+      ],
+      "log_sha256": "7efabab3957ac6e64cda2a3b9f4646e70ba7a6073680de3726bba1c87e8853a8"
+    },
+    {
+      "check": "postgres",
+      "exit": 0,
+      "seconds": 64.27,
+      "summary": [
+        "Tests:    1 skipped, 276 passed (3201 assertions)"
+      ],
+      "log_sha256": "be52c4a851a1caa40a6f52fee41075e8de405ffbe9da6ae2ab4d864b53a66bbc"
+    },
+    {
+      "check": "economic-race",
+      "exit": 0,
+      "seconds": 56.38,
+      "summary": [
+        "Tests:    11 passed (69 assertions)"
+      ],
+      "log_sha256": "e4145edc455a2cfbe2363c1e64c650c333e5ffbc837cdbb5458bb069cf3eb9d1"
+    },
+    {
+      "check": "identity-race",
+      "exit": 0,
+      "seconds": 17.0,
+      "summary": [
+        "Tests:    4 passed (25 assertions)"
+      ],
+      "log_sha256": "6eb59a7884dc00640c21c61bc905ca50dc5af6d19b35fc3c1431025eade74d3a"
+    },
+    {
+      "check": "temporal-race",
+      "exit": 0,
+      "seconds": 16.69,
+      "summary": [
+        "Tests:    4 passed (20 assertions)"
+      ],
+      "log_sha256": "d143dbeb7882887b37d8ff16bd1b650f3bc2b7baec2e4ad85c2ad2df1e433c71"
+    },
+    {
+      "check": "security",
+      "exit": 0,
+      "seconds": 4.28,
+      "summary": [
+        "Tests:    1 passed (81 assertions)"
+      ],
+      "log_sha256": "f2757617f248efdc7da3dbb454da634eca2aa78a38853d3f11adaa3a646e6b09"
+    },
+    {
+      "check": "recovery",
+      "exit": 0,
+      "seconds": 37.87,
+      "summary": [
+        "Tests:    7 passed (101 assertions)"
+      ],
+      "log_sha256": "dd6395a9213513dd6755d730fc9d8fd2c4f87763812dc8669c4e9238554935e0"
+    }
+  ],
+  "pg18_clients_pg17_recovery": {
+    "check": "PG17.6 recovery using pg_dump/pg_restore18.6",
+    "exit": 0,
+    "seconds": 41.72
+  },
+  "deadlock": {
+    "synthetic": true,
+    "container": "arevantes-prod01-pg17",
+    "exits": [
+      0,
+      1
+    ],
+    "deadlock_sqlstate_40P01": true,
+    "sum_after_rollback": "2",
+    "passed": true
+  },
+  "limits": [
+    "Local PG17.6 aarch64 Alpine vs production17.6 x86_64; PHP8.5.12 same; native18.6 Homebrew clients vs Debian18.6 production",
+    "Synthetic recovery only; no production export/copy/restore",
+    "Versioning AccessDenied, historical versions NotImplemented, lifecycle AccessDenied; provider snapshots not inspected",
+    "No original bytes found; no current reconstruction treated as historical original",
+    "Existing application role with READ ONLY transactions; dedicated read-only credentials not obtained"
+  ],
+  "no_production_mutations": true,
+  "no_commit_push_merge": true,
+  "no_paid_resources": true,
+  "initial_test_harness_issue": "First PG group had59 HTTP failures from missing Vite manifest in isolated copy,217 passes1skip. Copied748 already certified assets; rerun276passes1skip. No business source change.",
+  "local_pg17_final_state": "stopped; synthetic data retained, not deleted",
+  "test_adapters": {
+    "copy_only": true,
+    "port": 55417,
+    "container": "arevantes-prod01-pg17",
+    "files": [
+      "scripts/deployment/local-checks.py",
+      "scripts/testing/stab03-recovery.py",
+      "tests/Support/recovery-pg-client.py"
+    ],
+    "note": "PG cluster identity/namespace/marker checks retained; fixed container shim; second recovery uses fixed native18.6 clients with original operation/DB guards. No production settings accepted."
+  }
+}

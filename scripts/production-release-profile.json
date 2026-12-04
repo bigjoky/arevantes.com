@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "purpose": "Referencia operativa local; no la consume Laravel Cloud automáticamente",
+  "application_id": "app-a278002b-6929-4213-a40e-4ab5c197e220",
+  "environment_id": "env-a278002d-4d7c-4fc2-8920-1034fe592f20",
+  "branch": "main",
+  "deployment": "manual",
+  "push_to_deploy": false,
+  "automatic_deploy_hook": false,
+  "deploy_command": null,
+  "migrations": "explicit_reviewed_only",
+  "build_commands": [
+    "composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction",
+    "npm ci",
+    "npm run build",
+    "php artisan optimize"
+  ],
+  "workers": "preserve_disabled_until_separate_approval",
+  "scheduler": false,
+  "historical_queue": {
+    "name": "default",
+    "protected_job_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "consume": false
+  },
+  "public_checks": [
+    "https://arevantes.com/up",
+    "https://arevantes.com/login"
+  ],
+  "affected_authenticated_routes": "verify_with_authorized_session_without_business_side_effects"
+}

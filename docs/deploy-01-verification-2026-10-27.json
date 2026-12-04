@@ -1,0 +1,436 @@
+{
+  "date": "2026-10-27",
+  "scope": "local isolated synthetic PostgreSQL staging; no remote staging or production access",
+  "candidate_sha256": "91227200b20f23ff32e1a6b8fa2f6a06dea598d59a49ad2fcd192a3debb33316",
+  "source_files": 1677,
+  "source_vs_snapshot_mismatches": [],
+  "worktrees_inspected": 36,
+  "checks": [
+    {
+      "name": "full",
+      "tests": 1059,
+      "passed": 1020,
+      "skipped": 39,
+      "failed": 0,
+      "assertions": 14902,
+      "omissions": [
+        {
+          "class": "Tests\\Feature\\AuditEventCapacityTest",
+          "test": "test_audit_event_capacity_covers_expense_corrections_on_postgresql",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\BackendTableSecurityTest",
+          "test": "test_new_backend_tables_remain_private_while_laravel_owner_can_use_them",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\DeploymentIncrementalTest",
+          "test": "test_incremental_upgrade_preserves_synthetic_pre_time_history",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_order_and_its_delivery_cannot_invoice_the_same_capacity_concurrently",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_distinct_invoices_receive_distinct_numbers_and_one_journal_each",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_repeated_issue_of_the_same_invoice_has_no_second_economic_effect",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_simultaneous_receipts_cannot_exceed_the_invoice_balance",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_same_receipt_key_is_idempotent_under_concurrency",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_same_receipt_key_on_different_invoices_is_a_validation_error_not_a_duplicate_or_500",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_same_creation_key_cannot_create_two_copies_under_concurrency",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_concurrent_credit_preparation_returns_one_draft",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_supplier_payment_posting_and_deletion_do_not_leave_orphan_accounting",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_supplier_repeated_key_on_different_invoices_rejects_without_500_or_duplicate",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_receipt_posting_and_deletion_do_not_leave_orphan_accounting",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\FiscalConcurrencyTest",
+          "test": "test_concurrent_draft_creation_keeps_one_period_and_no_settlement_entries",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\FiscalConcurrencyTest",
+          "test": "test_concurrent_posting_keeps_one_balanced_entry",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\FiscalConcurrencyTest",
+          "test": "test_concurrent_numbers_are_unique_and_advance_series_twice",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\FiscalConcurrencyTest",
+          "test": "test_concurrent_invoice_issue_uses_one_number_and_one_accounting_entry",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_real_encrypted_backup_restore_preserves_database_guards_and_independently_recovers_original_files",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_an_unmarked_target_is_not_touched_even_when_its_name_looks_disposable",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_corrupted_encrypted_backup_fails_before_destroying_target_data",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_partial_restore_failure_is_recorded_and_cleanup_requires_unchanged_authorization with data set \"authorized cleanup\"",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_partial_restore_failure_is_recorded_and_cleanup_requires_unchanged_authorization with data set \"authorization lost; preserve for review\"",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_a_second_verifier_cannot_reset_a_target_locked_by_another_session",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_restore_is_not_healthy_when_claimed_economic_guards_are_missing",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ProjectJourneyConcurrencyTest",
+          "test": "test_two_project_requests_share_one_project_and_do_not_create_a_survey",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ProjectJourneyConcurrencyTest",
+          "test": "test_two_paper_acceptances_preserve_one_proof_history_and_one_unissued_milestone",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ReceivedInvoiceConcurrencyTest",
+          "test": "test_purchase_and_expense_cannot_commit_two_obligations_or_two_journals",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ReceivedInvoiceConcurrencyTest",
+          "test": "test_two_supplier_records_with_same_tax_id_share_the_identity_under_concurrency",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ReceivedInvoiceConcurrencyTest",
+          "test": "test_simultaneous_posting_retries_keep_one_journal",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ReceivedInvoiceConcurrencyTest",
+          "test": "test_equal_amounts_with_distinct_numbers_can_commit_concurrently",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\StabilizationHealthTest",
+          "test": "test_valid_deye_credentials_do_not_hide_a_failed_postgres_recovery",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalConcurrencyTest",
+          "test": "test_empty_document_series_allocates_distinct_versions_under_concurrent_uploads",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalConcurrencyTest",
+          "test": "test_empty_calibration_series_and_duplicate_evidence_are_serialized",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalConcurrencyTest",
+          "test": "test_duplicate_scenario_evaluations_are_serialized_on_the_proposal",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalConcurrencyTest",
+          "test": "test_duplicate_governance_reviews_are_serialized_on_the_proposal",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalInstantsTest",
+          "test": "test_postgres_companion_type_and_session_timezone_do_not_change_the_instant",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalIntegrityTest",
+          "test": "test_postgres_all_companions_are_nullable_microsecond_timestamptz_and_queries_have_indexes",
+          "reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalIntegrityTest",
+          "test": "test_postgres_rejects_old_or_direct_writers_that_would_leave_a_stale_companion",
+          "reason": null
+        }
+      ],
+      "failures": []
+    },
+    {
+      "name": "postgres",
+      "tests": 277,
+      "passed": 276,
+      "skipped": 1,
+      "failed": 0,
+      "assertions": 3197,
+      "omissions": [
+        {
+          "class": "Tests\\Feature\\BackendTableSecurityTest",
+          "test": "test_new_backend_tables_remain_private_while_laravel_owner_can_use_them",
+          "reason": null
+        }
+      ],
+      "failures": []
+    },
+    {
+      "name": "incremental",
+      "tests": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 943,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "security",
+      "tests": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 81,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "fiscal-race",
+      "tests": 4,
+      "passed": 4,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 34,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "journey-race",
+      "tests": 2,
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 16,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "health",
+      "tests": 2,
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 8,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "economic-race",
+      "tool": "phpunit",
+      "result": "passed",
+      "tests": 11,
+      "passed": 11,
+      "assertions": 69,
+      "duration_ms": 71366
+    },
+    {
+      "name": "identity-race",
+      "tool": "phpunit",
+      "result": "passed",
+      "tests": 4,
+      "passed": 4,
+      "assertions": 25,
+      "duration_ms": 33568
+    },
+    {
+      "name": "temporal-race",
+      "tool": "phpunit",
+      "result": "passed",
+      "tests": 4,
+      "passed": 4,
+      "assertions": 20,
+      "duration_ms": 31996
+    },
+    {
+      "name": "recovery",
+      "tool": "phpunit",
+      "result": "passed",
+      "tests": 7,
+      "passed": 7,
+      "assertions": 94,
+      "duration_ms": 56835
+    }
+  ],
+  "incremental_proof": "deploy-01-incremental-proof.json",
+  "preflight": {
+    "file": "deploy-01-local-preflight.json",
+    "exit_code": 1,
+    "blocking_findings": 0,
+    "manual_findings": [
+      "one synthetic repeated Madrid hour",
+      "synthetic purchase historical identity inferred",
+      "synthetic historical issued invoice without original"
+    ],
+    "warnings": [
+      "three seeded portfolio timestamps without UTC evidence"
+    ],
+    "history_modified": false
+  },
+  "recovery": {
+    "status": "healthy",
+    "metrics": {
+      "tables": 213,
+      "migrations": 248,
+      "constraints": 2279,
+      "indexes": 728,
+      "enabled_triggers": [
+        "expense_received_identity",
+        "journal_received_identity",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "purchase_received_identity",
+        "received_identity_preserve",
+        "reconciliation_received_identity",
+        "supplier_payment_received_identity"
+      ],
+      "validation_scope": "database_schema_inventory; domain and file recovery require the dedicated rehearsal",
+      "schema_fingerprints_verified": {
+        "constraints": "7ef01d2d9b57551556cd84e8b0d0d45911238be033259b3ff5db5a5bc0b563b2",
+        "indexes": "47d7dddfd8be32753a72c079e529130b53002256a32dd6a62860664519e057dd",
+        "triggers": "6077bc3acedef38f265a89d57a3412225b08ea53dc9308d2de7099f20917592b",
+        "columns": "12450e5ca345d4e11dfe7a007744dd3bbd3d175fcbec763e9272b8fbbaea2157"
+      },
+      "foreign_key_probe_rejected": true,
+      "synthetic_domain_tables_verified": 20,
+      "independent_pdf_rehearsal": {
+        "original_bytes_recovered": true,
+        "altered_rejected": true,
+        "missing_detected": true
+      },
+      "manifest_version": 1,
+      "rpo_microseconds": 198151,
+      "rto_microseconds": 3595154,
+      "seconds_policy": "ceiling",
+      "pdf_files_recovered": false
+    },
+    "rpo_seconds": 1,
+    "rto_seconds": 4,
+    "target_wiped": true
+  },
+  "frontend": {
+    "tests": 56,
+    "passed": 56,
+    "failed": 0
+  },
+  "typescript": "passed after generated Wayfinder files exist",
+  "eslint": "passed",
+  "build": "passed; chunk size warning remains",
+  "composer_platform": "passed",
+  "npm_dependency_tree": "passed",
+  "i18n": {
+    "missing": 211,
+    "status": "not approved; pre-existing catalog debt"
+  },
+  "environment": {
+    "php": "8.5.12",
+    "node": "25.4.0",
+    "postgres": "18.6",
+    "php_tzdb": "2026.5",
+    "postgres_os_tzdata": "2026c-r0",
+    "application_timezone": "Europe/Madrid",
+    "postgres_session_timezone": "UTC",
+    "served_url": null,
+    "no_additional_web_ports": true,
+    "node24_probe": "Homebrew node@24 resolves to ../Cellar/node/25.4.0; reports v25.4.0. Additional build/frontend passed on 25.4.0, not proof of Node24."
+  },
+  "previous_manifests_changed": {
+    "time-stabilization-02-verification.json": [],
+    "eco-02-verification-2026-10-26.json": [
+      "app/Console/Commands/AuditReceivedInvoices.php",
+      "app/Services/Finance/ReceivedInvoiceAudit.php",
+      "tests/Feature/PurchaseOrderDateCorrectionTest.php",
+      "tests/Feature/SecurityAdministrationTest.php"
+    ],
+    "stab-03-verification-2026-10-26.json": []
+  },
+  "not_executed": [
+    "production audits",
+    "remote staging",
+    "production deploy",
+    "visual audit",
+    "physical phones",
+    "Node24 parity",
+    "production filesystem recovery"
+  ],
+  "initial_failures_resolved": [
+    "PG work-order fixture assumed sequence id 1",
+    "concurrent fake file storage shared by suites",
+    "Wayfinder TypeScript check started before generation",
+    "old fiscal race fixture missing complete ECO02 identity",
+    "missing synthetic .env caused dotenv warning; created safe non-secret test configuration"
+  ],
+  "assessment": "NO APTO PARA SOLICITAR AUTORIZACIÓN DE DESPLIEGUE; authorized target and historical/preflight/storage/writer gates remain pending",
+  "no_commit_push_merge_reset_deploy": true
+}

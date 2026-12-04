@@ -1,0 +1,702 @@
+{
+  "intervention": "POST-01",
+  "recorded_utc": "2026-10-28T09:36:32.912456+00:00",
+  "scope": "read-only production supervision; local documentation only",
+  "closure": "supervision_completed; unconditional_release_closure_blocked_by_confirmed_anonymous_view_access",
+  "active_deployment": {
+    "id": "depl-a315ca58-cbcb-4116-aa10-abc9cdef77c1",
+    "status": "deployment.succeeded",
+    "commitHash": "5473a9045a7be07d6f54df6de382a689071f66d0",
+    "startedAt": "2026-10-27T22:24:04.000000Z",
+    "finishedAt": "2026-10-27T22:25:43.000000Z",
+    "failureReason": null,
+    "environment": {
+      "id": "env-a278002d-4d7c-4fc2-8920-1034fe592f20"
+    }
+  },
+  "effective_environment": {
+    "id": "env-a278002d-4d7c-4fc2-8920-1034fe592f20",
+    "branch": "main",
+    "status": "running",
+    "buildCommand": "composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction\ncomposer patches-repatch --no-interaction\nnpm ci\nnpm run build\nphp artisan optimize",
+    "deployCommand": null,
+    "usesPushToDeploy": false,
+    "usesDeployHook": false,
+    "currentDeploymentId": "depl-a315ca58-cbcb-4116-aa10-abc9cdef77c1"
+  },
+  "cloud_instances": [
+    {
+      "id": "inst-a278002d-5256-4baa-a564-1f2e601f06ad",
+      "name": "App",
+      "type": "app",
+      "minReplicas": 1,
+      "maxReplicas": 1,
+      "usesScheduler": false,
+      "paused": null,
+      "backgroundProcessIds": []
+    }
+  ],
+  "cloud_background_processes": [],
+  "cloud_log_summary": {
+    "window_from_utc": "2026-10-27T22:25:43Z",
+    "window_to_utc": "2026-10-28T09:23:19.966260+00:00",
+    "pages": 17,
+    "cursor_exhausted": true,
+    "events_deduplicated": 1581,
+    "levels": {
+      "info": 736,
+      "warning": 840,
+      "error": 5
+    },
+    "types": {
+      "system": 93,
+      "access": 1407,
+      "application": 81
+    },
+    "http_statuses": {
+      "403": 83,
+      "404": 646,
+      "401": 28,
+      "200": 555,
+      "405": 1,
+      "419": 1,
+      "304": 78,
+      "302": 10,
+      "503": 5
+    },
+    "coverage_limitations": [
+      "Cloud retained logs only; no assertion about requests not recorded by Cloud",
+      "HTTP redirects to login are not authenticated functional tests",
+      "No IPs, customer data, cookies, raw paths, payloads or raw exception text retained"
+    ]
+  },
+  "cloud_residuals": {
+    "all_current_manifest_files_present": true,
+    "manifest_entries": 278,
+    "manifest_asset_files": 280,
+    "performance_route_summary": {
+      "action-center": {
+        "warnings": 60,
+        "duration_ms_max": 4305.7,
+        "database_ms_max": 4186.1,
+        "response_bytes_max": 3841,
+        "statuses": {
+          "200": 60
+        }
+      },
+      "operations.index": {
+        "warnings": 2,
+        "duration_ms_max": 1854.8,
+        "database_ms_max": 1710.8,
+        "response_bytes_max": 24556,
+        "statuses": {
+          "200": 2
+        }
+      },
+      "opportunities.show": {
+        "warnings": 2,
+        "duration_ms_max": 2435.2,
+        "database_ms_max": 2390.1,
+        "response_bytes_max": 62308,
+        "statuses": {
+          "409": 1,
+          "200": 1
+        }
+      },
+      "sales-documents.show": {
+        "warnings": 4,
+        "duration_ms_max": 1451.3,
+        "database_ms_max": 1211.4,
+        "response_bytes_max": 45034,
+        "statuses": {
+          "200": 4
+        }
+      },
+      "operations.agenda": {
+        "warnings": 1,
+        "duration_ms_max": 793.7,
+        "database_ms_max": 683.2,
+        "response_bytes_max": 22989,
+        "statuses": {
+          "200": 1
+        }
+      },
+      "execution.projects.show": {
+        "warnings": 2,
+        "duration_ms_max": 2027.6,
+        "database_ms_max": 1996,
+        "response_bytes_max": 26379,
+        "statuses": {
+          "409": 1,
+          "200": 1
+        }
+      },
+      "opportunities.index": {
+        "warnings": 1,
+        "duration_ms_max": 2015.4,
+        "database_ms_max": 1937,
+        "response_bytes_max": 62563,
+        "statuses": {
+          "200": 1
+        }
+      },
+      "quotes.show": {
+        "warnings": 2,
+        "duration_ms_max": 1670.1,
+        "database_ms_max": 1621.3,
+        "response_bytes_max": 66043,
+        "statuses": {
+          "409": 1,
+          "200": 1
+        }
+      },
+      "dashboard": {
+        "warnings": 5,
+        "duration_ms_max": 1929.7,
+        "database_ms_max": 1876.1,
+        "response_bytes_max": 26711,
+        "statuses": {
+          "200": 4,
+          "409": 1
+        }
+      },
+      "quotes.index": {
+        "warnings": 2,
+        "duration_ms_max": 1202.6,
+        "database_ms_max": 1165.5,
+        "response_bytes_max": 37951,
+        "statuses": {
+          "409": 1,
+          "200": 1
+        }
+      },
+      "work-orders.index": {
+        "warnings": 1,
+        "duration_ms_max": 923.5,
+        "database_ms_max": 892.8,
+        "response_bytes_max": 25701,
+        "statuses": {
+          "200": 1
+        }
+      }
+    },
+    "asset_404_classification": {
+      "count": 262,
+      "double_assets_prefix_count": 262,
+      "window_from": "2026-10-27T23:18:00Z",
+      "window_to": "2026-10-27T23:20:00Z",
+      "all_names_present_in_current_manifest": true,
+      "all_current_manifest_files_present": true,
+      "provenance": "Unknown; burst resembles manifest crawl, user agent Android. Do not attribute to agent or normal user without evidence.",
+      "current_application_bug_not_demonstrated": true
+    },
+    "malformed_asset_404_count": 262,
+    "malformed_asset_404_unique_names": 262,
+    "malformed_asset_404_first_utc": "2026-10-27T23:18:24Z",
+    "malformed_asset_404_last_utc": "2026-10-27T23:19:22Z"
+  },
+  "postgres_health": [
+    {
+      "reader": "supabase_read_only_user",
+      "read_only": "on",
+      "timezone": "UTC",
+      "migrations": 249,
+      "waiting_locks": 0,
+      "old_idle_transactions": 0,
+      "lock_waiting_sessions": 0,
+      "cumulative_deadlocks": 0,
+      "stats_reset": "2026-07-24 08:28:18.170248+00",
+      "invalid_indexes": 0,
+      "enabled_triggers": 16
+    }
+  ],
+  "supabase_logs_and_advisors": {
+    "window_start_utc": "2026-10-27T22:25:43Z",
+    "window_end_utc": "2026-10-28T09:22:00Z",
+    "logs": {
+      "result": [
+        {
+          "events": 2,
+          "http_status": "200",
+          "pg_severity": "",
+          "proxy_level": "",
+          "source": "edge_logs",
+          "sqlstate": ""
+        },
+        {
+          "events": 217,
+          "http_status": "",
+          "pg_severity": "LOG",
+          "proxy_level": "",
+          "source": "postgres_logs",
+          "sqlstate": "00000"
+        },
+        {
+          "events": 1,
+          "http_status": "",
+          "pg_severity": "LOG",
+          "proxy_level": "",
+          "source": "postgres_logs",
+          "sqlstate": "08006"
+        },
+        {
+          "events": 4101,
+          "http_status": "",
+          "pg_severity": "",
+          "proxy_level": "info",
+          "source": "supavisor_logs",
+          "sqlstate": ""
+        }
+      ]
+    },
+    "security_advisors": [
+      {
+        "name": "rls_enabled_no_policy",
+        "level": "INFO",
+        "count": 215,
+        "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy"
+      },
+      {
+        "name": "security_definer_view",
+        "level": "ERROR",
+        "count": 1,
+        "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view"
+      },
+      {
+        "name": "function_search_path_mutable",
+        "level": "WARN",
+        "count": 5,
+        "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0011_function_search_path_mutable"
+      },
+      {
+        "name": "anon_security_definer_function_executable",
+        "level": "WARN",
+        "count": 1,
+        "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable"
+      },
+      {
+        "name": "authenticated_security_definer_function_executable",
+        "level": "WARN",
+        "count": 1,
+        "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable"
+      }
+    ]
+  },
+  "fiscal_view_access": [
+    {
+      "view": "received_invoice_candidates",
+      "owner": "postgres",
+      "options": null,
+      "anon_select": true,
+      "authenticated_select": true,
+      "current_rows": 10,
+      "tables_without_rls": 0
+    }
+  ],
+  "confirmed_anon_readonly_proof": {
+    "read_only": "on",
+    "role": "anon",
+    "view_rows_visible": 10,
+    "purchase_rows_visible": 0,
+    "expense_rows_visible": 0
+  },
+  "live_auditors": {
+    "time_exit": 0,
+    "economic_command_exit": 0,
+    "time_totals": {
+      "precise": 0,
+      "legacy_unambiguous": 99,
+      "ambiguous": 0,
+      "invalid_or_nonexistent": 0,
+      "divergent": 0,
+      "empty": 81
+    },
+    "economic_review_findings": 3,
+    "migration_constraints_blocked": false,
+    "schema_identity_guards_installed": true,
+    "economic_issue_counts": {
+      "orphan_supplier_payment_ids": 0,
+      "orphan_customer_payment_ids": 0,
+      "orphan_reconciliation_ids": 0,
+      "custody_unavailable": 0,
+      "unverified_identity_references": 0,
+      "payment_inconsistencies": 0,
+      "unbalanced_posted_journal_ids": 0,
+      "identity_collisions": 0,
+      "incomplete_identities": 0,
+      "possible_duplicate_suppliers": 0,
+      "contradictory_payment_ids": 0
+    },
+    "orphan_journal_counts": {
+      "purchase": 0,
+      "expense": 0,
+      "sales": 0,
+      "customer_payment": 0,
+      "supplier_payment": 0
+    },
+    "custody": {
+      "original_archived": [
+        4,
+        13
+      ],
+      "historical_original_missing": [
+        11
+      ],
+      "integrity_failed": []
+    },
+    "archive_inventory_status": "available",
+    "unreferenced_files_count": 2,
+    "historical_original_download_blocked": true,
+    "maintenance": false,
+    "queue_jobs": [
+      {
+        "queue": "default",
+        "job_class": "App\\Jobs\\GeocodeInstallation",
+        "jobs": 1,
+        "min_attempts": 0,
+        "max_attempts": 0,
+        "oldest_epoch": 1791639829,
+        "reserved": 0
+      },
+      {
+        "queue": "default",
+        "job_class": "App\\Jobs\\SendWorkOrderPush",
+        "jobs": 3,
+        "min_attempts": 0,
+        "max_attempts": 0,
+        "oldest_epoch": 1792795264,
+        "reserved": 0
+      },
+      {
+        "queue": "default",
+        "job_class": "App\\Jobs\\GenerateAreviaReply",
+        "jobs": 2,
+        "min_attempts": 0,
+        "max_attempts": 0,
+        "oldest_epoch": 1789982257,
+        "reserved": 0
+      }
+    ],
+    "failed_jobs": 0,
+    "invoice_states": [
+      {
+        "type": "invoice",
+        "status": "overdue",
+        "count": 1
+      },
+      {
+        "type": "invoice",
+        "status": "paid",
+        "count": 2
+      },
+      {
+        "type": "order",
+        "status": "draft",
+        "count": 1
+      }
+    ]
+  },
+  "customer_payment_states": [
+    {
+      "documents": 4,
+      "receipt_total_mismatches": 0,
+      "invoice_status_mismatches": 0,
+      "duplicate_creation_keys": 0
+    }
+  ],
+  "security_event_summary": {
+    "window_start_utc": "2026-10-27T22:25:43Z",
+    "legacy_timestamp_interpretation": "Europe/Madrid, application timezone",
+    "events": [
+      {
+        "type": "login_succeeded",
+        "severity": "info",
+        "events": 2
+      }
+    ]
+  },
+  "private_endpoints": {
+    "mode": "in-process authenticated HTTP, session/cache ephemeral, business database READ ONLY",
+    "responses": [
+      {
+        "path": "/dashboard",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 26700
+      },
+      {
+        "path": "/opportunities",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 62561
+      },
+      {
+        "path": "/opportunities/1",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 62308
+      },
+      {
+        "path": "/quotes",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 37951
+      },
+      {
+        "path": "/quotes/1",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 66043
+      },
+      {
+        "path": "/execution/projects",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 34191
+      },
+      {
+        "path": "/execution/projects/1",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 26379
+      },
+      {
+        "path": "/operations/planning",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 23316
+      },
+      {
+        "path": "/work-orders/manage",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 51156
+      },
+      {
+        "path": "/billing",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 29386
+      },
+      {
+        "path": "/billing/payments",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 25575
+      },
+      {
+        "path": "/sales/11",
+        "status": 200,
+        "inertia": "true",
+        "bytes": 45034
+      }
+    ]
+  },
+  "restricted_role_endpoints": [
+    {
+      "role": "commercial",
+      "path": "/admin/access",
+      "status": 403
+    },
+    {
+      "role": "commercial",
+      "path": "/billing/payments",
+      "status": 403
+    }
+  ],
+  "mobile_endpoints": {
+    "mode": "in-process READ ONLY, transient in-memory identity; no token issued, renewed or persisted; not a mobile login lifecycle test",
+    "responses": [
+      {
+        "path": "/api/mobile/v1/me",
+        "status": 200,
+        "bytes": 101
+      },
+      {
+        "path": "/api/mobile/v1/work-orders",
+        "status": 200,
+        "bytes": 4203
+      },
+      {
+        "path": "/api/mobile/v1/activities",
+        "status": 200,
+        "bytes": 76
+      },
+      {
+        "path": "/api/mobile/v1/commercial/dashboard",
+        "status": 200,
+        "bytes": 2549
+      },
+      {
+        "path": "/api/mobile/v1/commercial/field",
+        "status": 200,
+        "bytes": 3307
+      }
+    ]
+  },
+  "public_and_anonymous_api_endpoints": [
+    {
+      "path": "/",
+      "status": 200,
+      "destination": "/",
+      "bytes": 12520
+    },
+    {
+      "path": "/login",
+      "status": 200,
+      "destination": "/login",
+      "bytes": 6568
+    },
+    {
+      "path": "/up",
+      "status": 200,
+      "destination": "/up",
+      "bytes": 2768
+    },
+    {
+      "path": "/servicios",
+      "status": 200,
+      "destination": "/servicios",
+      "bytes": 7719
+    },
+    {
+      "path": "/proyectos",
+      "status": 200,
+      "destination": "/proyectos",
+      "bytes": 10964
+    },
+    {
+      "path": "/commercial-field.webmanifest",
+      "status": 200,
+      "destination": "/commercial-field.webmanifest",
+      "bytes": 856
+    },
+    {
+      "path": "/commercial-field-sw.js",
+      "status": 200,
+      "destination": "/commercial-field-sw.js",
+      "bytes": 1512
+    },
+    {
+      "path": "/pwa/offline.html",
+      "status": 200,
+      "destination": "/pwa/offline.html",
+      "bytes": 1981
+    },
+    {
+      "path": "/pwa/icon-192.png",
+      "status": 200,
+      "destination": "/pwa/icon-192.png",
+      "bytes": 4884
+    },
+    {
+      "path": "/pwa/icon-maskable-512.png",
+      "status": 200,
+      "destination": "/pwa/icon-maskable-512.png",
+      "bytes": 17556
+    },
+    {
+      "path": "/api/mobile/v1/me",
+      "status": 401
+    },
+    {
+      "path": "/api/mobile/v1/work-orders",
+      "status": 401
+    },
+    {
+      "path": "/api/mobile/v1/activities",
+      "status": 401
+    }
+  ],
+  "document_metadata_review": {
+    "read_only": true,
+    "files_exported": false,
+    "files_modified_or_linked": false,
+    "file_metadata_not_proof_of_original_issuance": true,
+    "results": [
+      {
+        "directory_document_id": 13,
+        "sha256": "bc8ef900eefa5f2acd090c432726b2cdf83743b8a57351f0c5d231447e4f383a",
+        "sha_matches_filename": true,
+        "bytes": 65878,
+        "starts_with_pdf_header": true,
+        "last_modified_utc": "2026-10-25T16:32:25+00:00",
+        "etag": "\"8d584c29a9e1ab00e3602a6a90522ee0\"",
+        "version_id": null,
+        "embedded_creation_date": "D:20261025173224+01'00'",
+        "embedded_modification_date": "D:20261025173224+01'00'",
+        "current_hash_matches": false,
+        "current_document_custody": "original_archived",
+        "auditlog_path_references": 0
+      },
+      {
+        "directory_document_id": 4,
+        "sha256": "06a936a9b4469bc51e21b881f30b82ef36228042e26c4fc006583a220888138d",
+        "sha_matches_filename": true,
+        "bytes": 66570,
+        "starts_with_pdf_header": true,
+        "last_modified_utc": "2026-10-25T16:51:22+00:00",
+        "etag": "\"66d35db70caf1f5a2a1860d57b251665\"",
+        "version_id": null,
+        "embedded_creation_date": "D:20261025175122+01'00'",
+        "embedded_modification_date": "D:20261025175122+01'00'",
+        "current_hash_matches": false,
+        "current_document_custody": "original_archived",
+        "auditlog_path_references": 0
+      }
+    ]
+  },
+  "recovery_integrity": {
+    "signed_manifests_verified": 4,
+    "authenticated_packages_verified": 10,
+    "original_and_restored_file_hash_checks": 52,
+    "plaintext_exported": false,
+    "postgres_started": false,
+    "retention_extended": false,
+    "files_or_keys_deleted": false,
+    "verified_manifest_references": [
+      "backup/signed-document-manifest.json",
+      "backup/signed-manifest.json",
+      "backup/final-cut-20261027/backup/signed-database-manifest.json",
+      "backup/final-cut-20261027/backup/signed-document-manifest.json"
+    ],
+    "volume_read_only": true,
+    "keychain_reference_services_available": true,
+    "retention_deadline_madrid": "2026-11-03T22:49:51+01:00",
+    "read_only_verified_by": "diskutil WritableVolume=false, WritableMedia=false; mount read-only",
+    "dismounted_after_readonly_verification": true
+  },
+  "recovery_references": {
+    "volume_references": [
+      {
+        "volume": "arevantes-prod02-protected-pgdata",
+        "encrypted_image_storage_reference_exists": true
+      },
+      {
+        "volume": "arevantes-prod02-protected-pgdata-icu",
+        "encrypted_image_storage_reference_exists": true
+      }
+    ],
+    "database_images_present": true,
+    "baseline_and_rehearsal_receipts_present": true
+  },
+  "forbidden_operations_performed": {
+    "business_data_mutations": false,
+    "historical_edits": false,
+    "invoice_payment_or_journal_creation": false,
+    "test_messages_or_communications": false,
+    "token_creation_or_renewal": false,
+    "scheduler_or_workers_activated": false,
+    "commits_push_migrations_or_deployments": false,
+    "orphan_file_link_deletion_regeneration": false,
+    "retention_extension_or_backup_key_deletion": false
+  },
+  "harness_note": "Two initial remote diagnostic calls used an unavailable CacheManager::forgetDrivers method and failed before business queries. Temporary harness corrected; all repeated checks passed. These console diagnostics are not customer HTTP 500 incidents. No repository/application code changed.",
+  "evidence_sha256": {
+    "cloud-environment.json": "b1bdc740fa386902207c2698d2df05f88ab68b67073b80155671ca912e142e30",
+    "cloud-deployment.json": "4589fb8b446aff0ab63d603886cf42cfb12275e962583a6d1c25c30cebc008b5",
+    "postgres-health.json": "dbba7be968923fc4024cb0e52f19705b838112a350ee779a95a3dd84720e9256",
+    "live-audit-redacted.json": "0705ae8e9e72daddf3f2ae96e7d3964f46c20a6fb6d174f1f4a202a9e2a2b254",
+    "recovery-integrity-redacted.json": "9e9946090bddde82c814f2b00f5ebb52ef3fa45ff69a5f70b6f9bad31296b36a"
+  }
+}

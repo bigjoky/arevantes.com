@@ -1,0 +1,9 @@
+BEGIN
+SET
+SET
+reconciliation_id,bank_transaction_id,bank_status,bank_amount,linked_payment_amount,classification
+1,1,pending,-20.10,20.10,manual_review_no_automatic_repair
+series_id,next_number,maximum_issued_sequence,classification
+document_id,classification
+1,manual_review_unmapped_issued_number
+ROLLBACK

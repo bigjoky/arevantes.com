@@ -1,0 +1,797 @@
+{
+  "date": "2026-10-27",
+  "scope": "synthetic local QA only; no production or remote staging access",
+  "candidate_digest": "84e5b6d694d27afc06635002830eee578746f6d6506fe9a30aedc20baa526dfe",
+  "source_files": 1687,
+  "source_mismatches": [],
+  "checks": [
+    {
+      "name": "full",
+      "tests": 1060,
+      "passed": 1020,
+      "skipped": 40,
+      "failed": 0,
+      "assertions": 14906,
+      "omissions": [
+        {
+          "class": "Tests\\Feature\\AuditEventCapacityTest",
+          "test": "test_audit_event_capacity_covers_expense_corrections_on_postgresql",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\BackendTableSecurityTest",
+          "test": "test_new_backend_tables_remain_private_while_laravel_owner_can_use_them",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\DeploymentIncrementalTest",
+          "test": "test_incremental_upgrade_preserves_synthetic_pre_time_history",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\DeploymentReadOnlyDiagnosticsTest",
+          "test": "test_read_only_queries_detect_reconciliation_and_counter_errors_without_repairing_history",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_order_and_its_delivery_cannot_invoice_the_same_capacity_concurrently",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_distinct_invoices_receive_distinct_numbers_and_one_journal_each",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_repeated_issue_of_the_same_invoice_has_no_second_economic_effect",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_simultaneous_receipts_cannot_exceed_the_invoice_balance",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_same_receipt_key_is_idempotent_under_concurrency",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_same_receipt_key_on_different_invoices_is_a_validation_error_not_a_duplicate_or_500",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_same_creation_key_cannot_create_two_copies_under_concurrency",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_concurrent_credit_preparation_returns_one_draft",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_supplier_payment_posting_and_deletion_do_not_leave_orphan_accounting",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_supplier_repeated_key_on_different_invoices_rejects_without_500_or_duplicate",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\EconomicConcurrencyTest",
+          "test": "test_receipt_posting_and_deletion_do_not_leave_orphan_accounting",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\FiscalConcurrencyTest",
+          "test": "test_concurrent_draft_creation_keeps_one_period_and_no_settlement_entries",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\FiscalConcurrencyTest",
+          "test": "test_concurrent_posting_keeps_one_balanced_entry",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\FiscalConcurrencyTest",
+          "test": "test_concurrent_numbers_are_unique_and_advance_series_twice",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\FiscalConcurrencyTest",
+          "test": "test_concurrent_invoice_issue_uses_one_number_and_one_accounting_entry",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_real_encrypted_backup_restore_preserves_database_guards_and_independently_recovers_original_files",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_an_unmarked_target_is_not_touched_even_when_its_name_looks_disposable",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_corrupted_encrypted_backup_fails_before_destroying_target_data",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_partial_restore_failure_is_recorded_and_cleanup_requires_unchanged_authorization with data set \"authorized cleanup\"",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_partial_restore_failure_is_recorded_and_cleanup_requires_unchanged_authorization with data set \"authorization lost; preserve for review\"",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_a_second_verifier_cannot_reset_a_target_locked_by_another_session",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\PostgresRecoveryRehearsalTest",
+          "test": "test_restore_is_not_healthy_when_claimed_economic_guards_are_missing",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ProjectJourneyConcurrencyTest",
+          "test": "test_two_project_requests_share_one_project_and_do_not_create_a_survey",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ProjectJourneyConcurrencyTest",
+          "test": "test_two_paper_acceptances_preserve_one_proof_history_and_one_unissued_milestone",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ReceivedInvoiceConcurrencyTest",
+          "test": "test_purchase_and_expense_cannot_commit_two_obligations_or_two_journals",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ReceivedInvoiceConcurrencyTest",
+          "test": "test_two_supplier_records_with_same_tax_id_share_the_identity_under_concurrency",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ReceivedInvoiceConcurrencyTest",
+          "test": "test_simultaneous_posting_retries_keep_one_journal",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\ReceivedInvoiceConcurrencyTest",
+          "test": "test_equal_amounts_with_distinct_numbers_can_commit_concurrently",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\StabilizationHealthTest",
+          "test": "test_valid_deye_credentials_do_not_hide_a_failed_postgres_recovery",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalConcurrencyTest",
+          "test": "test_empty_document_series_allocates_distinct_versions_under_concurrent_uploads",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalConcurrencyTest",
+          "test": "test_empty_calibration_series_and_duplicate_evidence_are_serialized",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalConcurrencyTest",
+          "test": "test_duplicate_scenario_evaluations_are_serialized_on_the_proposal",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalConcurrencyTest",
+          "test": "test_duplicate_governance_reviews_are_serialized_on_the_proposal",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalInstantsTest",
+          "test": "test_postgres_companion_type_and_session_timezone_do_not_change_the_instant",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalIntegrityTest",
+          "test": "test_postgres_all_companions_are_nullable_microsecond_timestamptz_and_queries_have_indexes",
+          "reporter_reason": null
+        },
+        {
+          "class": "Tests\\Feature\\TemporalIntegrityTest",
+          "test": "test_postgres_rejects_old_or_direct_writers_that_would_leave_a_stale_companion",
+          "reporter_reason": null
+        }
+      ],
+      "failures": []
+    },
+    {
+      "name": "postgres",
+      "tests": 277,
+      "passed": 276,
+      "skipped": 1,
+      "failed": 0,
+      "assertions": 3201,
+      "omissions": [
+        {
+          "class": "Tests\\Feature\\BackendTableSecurityTest",
+          "test": "test_new_backend_tables_remain_private_while_laravel_owner_can_use_them",
+          "reporter_reason": null
+        }
+      ],
+      "failures": []
+    },
+    {
+      "name": "volume",
+      "tests": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 12960,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "diagnostics",
+      "tests": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 8,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "economic-race",
+      "tests": 11,
+      "passed": 11,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 69,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "identity-race",
+      "tests": 4,
+      "passed": 4,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 25,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "temporal-race",
+      "tests": 4,
+      "passed": 4,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 20,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "fiscal-race",
+      "tests": 4,
+      "passed": 4,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 34,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "journey-race",
+      "tests": 2,
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 16,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "security",
+      "tests": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 81,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "health",
+      "tests": 2,
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 8,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "api",
+      "tests": 39,
+      "passed": 39,
+      "skipped": 0,
+      "failed": 0,
+      "assertions": 258,
+      "omissions": [],
+      "failures": []
+    },
+    {
+      "name": "recovery",
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "assertions": 101,
+      "scope": "encrypted PG dump/restore plus independent current/previous PDF bytes and audit references; negative cases"
+    }
+  ],
+  "frontend": {
+    "tests": 59,
+    "passed": 59,
+    "failed": 0,
+    "environments": [
+      "Node25.4.0",
+      "Node24.22.1"
+    ],
+    "not_additional_unique_cases": true
+  },
+  "node24_checks": [
+    {
+      "check": "build",
+      "exit": 0
+    },
+    {
+      "check": "types:check",
+      "exit": 0
+    },
+    {
+      "check": "lint:check",
+      "exit": 0
+    },
+    {
+      "check": "i18n:check",
+      "exit": 0
+    },
+    {
+      "check": "test:frontend",
+      "exit": 0
+    }
+  ],
+  "i18n": {
+    "visible_translated_new": 182,
+    "visible_translated_legacy": 13,
+    "invariant_names": 6,
+    "technical_exclusions": 10,
+    "original_candidates": 211,
+    "test_strings": 0,
+    "remaining_missing": 0,
+    "global_check": "passed; 5440 visible strings, 10 reviewed technical exclusions, 6191 bilingual entries"
+  },
+  "qa_isolation": {
+    "url": "http://127.0.0.1:8027",
+    "environment": "local",
+    "connection": {
+      "database": "arevantes_deploy02_qa_test",
+      "role": "deploy02_qa",
+      "timezone": "UTC"
+    },
+    "role_privileges": {
+      "rolsuper": false,
+      "rolcreatedb": false,
+      "rolcreaterole": false
+    },
+    "document_disk": "local",
+    "storage_root": "/private/var/folders/y_/w7xhnmfd4y964vz8m224528c0000gn/T/arevantes-deploy02-qa-0f91cv4t/storage",
+    "session_driver": "database",
+    "session_cookie": "arevantes_deploy02_qa",
+    "cache_store": "database",
+    "cache_prefix": "deploy02_qa_",
+    "queue": "database",
+    "queue_name": "deploy02_qa",
+    "mail": "log",
+    "backup_enabled": false,
+    "restore_enabled": false,
+    "integrations_configured": {
+      "services.deye.app_id": false,
+      "services.deye.app_secret": false,
+      "services.deye.email": false,
+      "services.deye.password": false,
+      "services.huawei.username": false,
+      "services.huawei.system_code": false,
+      "services.apns.private_key": false,
+      "services.postmark.key": false,
+      "services.resend.key": false,
+      "services.ses.key": false,
+      "services.ses.secret": false
+    },
+    "app_key_sha256": "355fd58ed7652de56c068813a61e4cef9877116ea999a1a6747035288172ba19"
+  },
+  "qa_http": {
+    "url": "http://127.0.0.1:8027",
+    "checks": [
+      {
+        "path": "/dashboard",
+        "status": 200,
+        "authenticated": true,
+        "pdf_valid": null
+      },
+      {
+        "path": "/quotes",
+        "status": 200,
+        "authenticated": true,
+        "pdf_valid": null
+      },
+      {
+        "path": "/quotes/1",
+        "status": 200,
+        "authenticated": true,
+        "pdf_valid": null
+      },
+      {
+        "path": "/sales/1",
+        "status": 200,
+        "authenticated": true,
+        "pdf_valid": null
+      },
+      {
+        "path": "/sales/1/pdf",
+        "status": 200,
+        "authenticated": true,
+        "pdf_valid": true
+      },
+      {
+        "path": "/purchases",
+        "status": 200,
+        "authenticated": true,
+        "pdf_valid": null
+      },
+      {
+        "path": "/expenses",
+        "status": 200,
+        "authenticated": true,
+        "pdf_valid": null
+      },
+      {
+        "path": "/operations/planning",
+        "status": 200,
+        "authenticated": true,
+        "pdf_valid": null
+      },
+      {
+        "path": "/expenses",
+        "actor": "technician",
+        "status": 403
+      },
+      {
+        "path": "/quotes",
+        "actor": "technician",
+        "status": 403
+      },
+      {
+        "path": "/company-fiscal",
+        "actor": "technician",
+        "status": 403
+      },
+      {
+        "path": "/sales/1/pdf",
+        "actor": "technician",
+        "status": 403
+      },
+      {
+        "actor": "retired_factory_user",
+        "known_password_rejected": true,
+        "status": 422
+      },
+      {
+        "path": "/expenses",
+        "actor": "anonymous",
+        "redirected_to_login": true
+      }
+    ],
+    "communications_sent": false,
+    "fiscal_documents_issued": false
+  },
+  "qa_browser": {
+    "result": [
+      {
+        "width": 1440,
+        "path": "/dashboard",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "path": "/quotes/1",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "path": "/sales/1",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "path": "/purchases",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "path": "/expenses",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "path": "/operations/planning",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "path": "/dashboard",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "path": "/quotes/1",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "path": "/sales/1",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "path": "/purchases",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "path": "/expenses",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "path": "/operations/planning",
+        "status": 200,
+        "lang": "en",
+        "overflow": false
+      }
+    ],
+    "errors": []
+  },
+  "qa_language": {
+    "localeResponse": 302,
+    "lang": "en",
+    "proposalTranslated": true,
+    "publicTranslated": true,
+    "brandUnchanged": true
+  },
+  "recovery": {
+    "status": "healthy",
+    "metrics": {
+      "tables": 213,
+      "migrations": 248,
+      "constraints": 2279,
+      "indexes": 728,
+      "enabled_triggers": [
+        "expense_received_identity",
+        "journal_received_identity",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "precise_instants_guard",
+        "purchase_received_identity",
+        "received_identity_preserve",
+        "reconciliation_received_identity",
+        "supplier_payment_received_identity"
+      ],
+      "validation_scope": "database_schema_inventory; domain and file recovery require the dedicated rehearsal",
+      "schema_fingerprints_verified": {
+        "constraints": "7ef01d2d9b57551556cd84e8b0d0d45911238be033259b3ff5db5a5bc0b563b2",
+        "indexes": "47d7dddfd8be32753a72c079e529130b53002256a32dd6a62860664519e057dd",
+        "triggers": "6077bc3acedef38f265a89d57a3412225b08ea53dc9308d2de7099f20917592b",
+        "columns": "12450e5ca345d4e11dfe7a007744dd3bbd3d175fcbec763e9272b8fbbaea2157"
+      },
+      "foreign_key_probe_rejected": true,
+      "synthetic_domain_tables_verified": 20,
+      "independent_pdf_rehearsal": {
+        "original_bytes_recovered": true,
+        "previous_version_and_audit_reference_verified": true,
+        "database_file_snapshot_consistent": true,
+        "altered_rejected": true,
+        "missing_detected": true
+      },
+      "manifest_version": 1,
+      "rpo_microseconds": 954009,
+      "rto_microseconds": 1620665,
+      "seconds_policy": "ceiling",
+      "pdf_files_recovered": false
+    },
+    "rpo_seconds": 1,
+    "rto_seconds": 2,
+    "target_wiped": true
+  },
+  "incremental_proof": "deploy-02-incremental-proof.json",
+  "preflight": {
+    "read_only": true,
+    "wrapper_exit": 1,
+    "economic_review_findings": 2001,
+    "automatic_repairs": false,
+    "additional_queries": "deploy-02-additional-diagnostics.csv; native sales counters and payment reconciliation; test probes rolled back"
+  },
+  "old_manifest_changes": {
+    "time-stabilization-02-verification.json": [],
+    "stab-03-verification-2026-10-26.json": [
+      "tests/Feature/PostgresRecoveryRehearsalTest.php"
+    ]
+  },
+  "versions": {
+    "node_declared_root": null,
+    "php_required": "^8.4.1",
+    "node_effectively_tested": "25.4.0",
+    "node24_alias_target": "/opt/homebrew/Cellar/node/25.4.0",
+    "node24_validated": true,
+    "production_runtime_reference": "23/10 Cloud inventory in docs/pwa-private-staging-execution-plan.md: PHP8.5/Node24; current remote configuration not accessed",
+    "package_engines": {
+      "node_modules/@tailwindcss/vite": null,
+      "node_modules/@vitejs/plugin-react": {
+        "node": "^20.19.0 || >=22.12.0"
+      },
+      "node_modules/typescript": {
+        "node": ">=14.17"
+      },
+      "node_modules/vite": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "postgres_tested": "18.6",
+    "php_tested": "8.5.12",
+    "php_tzdb": "2026.5",
+    "postgres_tzdata": "2026c-r0",
+    "backup_clients": "18.6 from the existing local container; same-major restore tested; target version unknown",
+    "tz_acceptance": "Madrid gap/fold and explicit instants must pass on every runtime; no historical offset guessing",
+    "node24_actual": {
+      "node": "v24.22.1",
+      "icu": "78.3",
+      "tz": "2026e"
+    },
+    "node24_binary_sha256": "6f32069480ec14d52b6d7b1f3c7124cfbbc46203abf5ddf5c65b127435f3f329",
+    "node24_checks": [
+      {
+        "check": "build",
+        "exit": 0
+      },
+      {
+        "check": "types:check",
+        "exit": 0
+      },
+      {
+        "check": "lint:check",
+        "exit": 0
+      },
+      {
+        "check": "i18n:check",
+        "exit": 0
+      },
+      {
+        "check": "test:frontend",
+        "exit": 0
+      }
+    ],
+    "system_alias_unchanged": true,
+    "production_versions_changed": false
+  },
+  "initial_test_failures_resolved": [
+    "stale invoice fixture after posting payment needed refresh",
+    "old audit snapshots excluded hidden archive metadata: explicit future audit fields added, real historical evidence left intact",
+    "parallel PG rebuilds exceeded shared locks: final sequence serial; max_locks_per_transaction64/max_connections100 unchanged",
+    "legacy PDF fixture generation attempted protected native emission helper; replaced with separately generated clearly synthetic PDF, protection unchanged",
+    "QA harness assumed technicians cannot view purchases; actual intended permission retained",
+    "Chrome absent: WebKit used; PATCH redirect handled without repeating PATCH to redirected page"
+  ],
+  "closing_extensions": {
+    "changed_after_first_complete_run": [
+      "incremental fixture adds bank/file associations",
+      "read-only diagnostics and tests",
+      "matching synthetic storage receipt",
+      "QA default-account retirement and guarded re-entry"
+    ],
+    "rerun": [
+      "incremental16tables",
+      "diagnostic positive/negative queries",
+      "full1060tests",
+      "QA access/isolation",
+      "Node24 build"
+    ],
+    "runtime_backend_unchanged_after_custody_regression_pass": true
+  },
+  "quality_checks": {
+    "php_format": "passed",
+    "python_syntax": "passed",
+    "typescript": "passed",
+    "eslint": "passed",
+    "build": "passed; large-chunk warning remains",
+    "composer_platform": "passed",
+    "npm_dependencies": "passed",
+    "diff": "passed"
+  },
+  "not_executed": [
+    "production audit",
+    "production deployment",
+    "remote staging provisioning/certification",
+    "physical phones or standalone PWA installation",
+    "load or recovery proof at real production volume"
+  ],
+  "assessment": {
+    "isolated_local_staging": "certified for the recorded synthetic scope",
+    "remote_staging": "technically eligible with the validated runtime; isolation/resources/TLS and authorization required before use",
+    "production_authorization": "NOT READY: actual baseline/preflight/historical decisions/storage/writers/RPO-RTO and full-cut approval pending"
+  },
+  "git_mutations": false,
+  "artifact_matches_current_QA": true,
+  "artifact_final_sync_files": [],
+  "qa_access_credentials": "private QA storage/qa-credentials.json, mode0600; no credentials in repository",
+  "capture_scope": "WebKit desktop and narrow viewport only; no physical devices or Chrome certification",
+  "companion_sha256": {
+    "docs/deploy-02-certification-2026-10-27.md": "c82dd93eb59e9ea1235eeafdf7fa5d2dcbab227979499fe64a3f887c3cab38ce",
+    "docs/deploy-02-i18n-review.json": "489d66a7a4d3b8d3794a065f1436e395080109f55d024c124c2d291d69c81fb5",
+    "docs/deploy-02-artifact-manifest.json": "b80e7c3aa1223c107352d90408772aa0b0dc137397420697ef3319776cc56f89",
+    "docs/deploy-02-writer-matrix.json": "33aa633600fb34957f81506314bace8dfa3e42976f97c53d90f7c8cf45a6febb",
+    "docs/deploy-02-additional-diagnostics.csv": "076e5ebf69b24ee9017c34b7893ea05f0c85a8f0971e3dcc4c8266e9da6d2902",
+    "docs/deploy-02-dependencies.md": "45580fad14629c82051a8d2e701e90a18c8e38deae6ee26177622adc72b6f5ee",
+    "docs/deploy-02-runbook.md": "56a6c38371dd9e8130a69cdb00190e23eb4072c391800783ac1b2df05b33a5fa",
+    "docs/deploy-02-candidate-manifest.json": "1c5f8abdae1d0625668b143ffadf41d2598c003dd1e35ddd7f490d347e6d712c",
+    "docs/deploy-02-drift-review.json": "d493667160ce0e050daec7d1537409d2cb0214f6e55fe9c8ea4bfd10331c5daa",
+    "docs/deploy-02-local-preflight.json": "081b79358e35bf9b23f926e99d07235c33049004437c729fb8bef9933ee2bd48",
+    "docs/deploy-02-local-access.json": "15619a89a81945ccfb26dd57ab17a352243f627948291f804e8446fdad95a39c",
+    "docs/deploy-02-runtime-compatibility.json": "5e1c5ee56978a967ceff7ea847108b53d8386f0131606108d22bd4488726e6a9",
+    "docs/deploy-02-git-review.json": "e959bb90b39dd948c4110c3d3c744fbffd8c4658c84cf3d7b4b533fc2a3c502c",
+    "docs/deploy-02-change-classification.json": "2fd1d9c5e9674d2d912eae89530b807cde72d3b644530e72340824dfc8eea7b1",
+    "docs/deploy-02-incremental-proof.json": "a6491eceb7831cad1a22780aefbe22481711fd621206bb294f7e8b1b55b0cb8d",
+    "docs/roadmap.md": "c80eaf588a310ba05819cbe169c8347833ec440db6a2cf92af7d2e36c254d109"
+  },
+  "recovery_metric_limits": "rpo_seconds is age since backup completed_at, not independently certified transactional snapshot/data-loss RPO; RTO does not certify the full production storage/application recovery."
+}

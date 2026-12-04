@@ -1,0 +1,203 @@
+{
+  "commit": "8974e9b21f0a11cc7fa02e31f687b588538d9f97",
+  "approved_source_commit": "49c91a780392788057ac97ef5ac286dc61f47f32",
+  "preserved_production_baseline": "f2421c627f47c41ccd7305f43cd9fe0dde0d1454",
+  "deployment": "depl-a31739ee-3d1c-43fe-b1a6-adc2b835e7f0",
+  "status": "succeeded",
+  "tests": {
+    "postgres_version": "17.6",
+    "functional_tests": 101,
+    "functional_assertions": 887,
+    "separate_concurrency_tests": 1,
+    "concurrency_assertions": 8,
+    "build": "passed",
+    "pint": "passed",
+    "note": "Concurrency fixture run separately; combining it before RefreshDatabase cases leaves synthetic fixture data."
+  },
+  "quarantine": {
+    "quarantined": [
+      {
+        "job_id": 3,
+        "audit_id": 576,
+        "payload_sha256": "099342482c0e53fb5585e701214dba57d21a79770f8d1676c25d2ddbfbd502bc",
+        "queue": "ops01-quarantine"
+      },
+      {
+        "job_id": 4,
+        "audit_id": 577,
+        "payload_sha256": "3779767f41e2b603033669ea45f7b2535118b7a0864e639b0fb1335c7977d3d7",
+        "queue": "ops01-quarantine"
+      },
+      {
+        "job_id": 5,
+        "audit_id": 578,
+        "payload_sha256": "4be4167cc7b0ba14169857ed50ea18a0af3ddad12ab67161ed9270ebba32b499",
+        "queue": "ops01-quarantine"
+      }
+    ],
+    "jobs_executed": false,
+    "deleted": false,
+    "transaction_committed": true
+  },
+  "runtime": {
+    "automation": {
+      "approved": {
+        "push": false,
+        "arevia": false,
+        "geocode": false
+      },
+      "max_age_seconds": {
+        "push": 600,
+        "arevia": 900,
+        "geocode": 3600
+      },
+      "scheduler_profile": "disabled"
+    },
+    "queue": "database",
+    "database_queue": {
+      "driver": "database",
+      "queue": "default",
+      "retry_after": 600,
+      "after_commit": true
+    },
+    "scheduled_events": 0,
+    "jobs": [
+      {
+        "id": 1,
+        "queue": "default",
+        "attempts": 0,
+        "reserved_at": null,
+        "created_at": 1789982257,
+        "available_at": 1789982257,
+        "payload_sha256": "fde93b37133c465572aac8a0e11d16472bf241354f76067a67acecb87f439057"
+      },
+      {
+        "id": 2,
+        "queue": "default",
+        "attempts": 0,
+        "reserved_at": null,
+        "created_at": 1790186539,
+        "available_at": 1790186539,
+        "payload_sha256": "f2f030f6920b08a690a573b8587725459032fafb688694a3157277dcfa701d97"
+      },
+      {
+        "id": 3,
+        "queue": "ops01-quarantine",
+        "attempts": 0,
+        "reserved_at": null,
+        "created_at": 1791639829,
+        "available_at": 1791639829,
+        "payload_sha256": "099342482c0e53fb5585e701214dba57d21a79770f8d1676c25d2ddbfbd502bc"
+      },
+      {
+        "id": 4,
+        "queue": "ops01-quarantine",
+        "attempts": 0,
+        "reserved_at": null,
+        "created_at": 1792795264,
+        "available_at": 1792795264,
+        "payload_sha256": "3779767f41e2b603033669ea45f7b2535118b7a0864e639b0fb1335c7977d3d7"
+      },
+      {
+        "id": 5,
+        "queue": "ops01-quarantine",
+        "attempts": 0,
+        "reserved_at": null,
+        "created_at": 1792824425,
+        "available_at": 1792824425,
+        "payload_sha256": "4be4167cc7b0ba14169857ed50ea18a0af3ddad12ab67161ed9270ebba32b499"
+      },
+      {
+        "id": 6,
+        "queue": "default",
+        "attempts": 0,
+        "reserved_at": null,
+        "created_at": 1792888768,
+        "available_at": 1792888768,
+        "payload_sha256": "fca8ed50d6f8bf9963c384ec2bbc97a73ef6bf37ffc18f2f2d1aa23a11c258e0"
+      }
+    ],
+    "failed_jobs": 0,
+    "migrations": 250,
+    "quarantine_audits": [
+      {
+        "id": 576,
+        "event": "queue_quarantined",
+        "auditable_id": 3,
+        "old_values": "{\"queue\":\"default\",\"attempts\":0,\"reserved_at\":null,\"payload_sha256\":\"099342482c0e53fb5585e701214dba57d21a79770f8d1676c25d2ddbfbd502bc\",\"created_at\":1791639829,\"available_at\":1791639829}",
+        "new_values": "{\"queue\":\"ops01-quarantine\",\"attempts\":0,\"reserved_at\":null,\"payload_sha256\":\"099342482c0e53fb5585e701214dba57d21a79770f8d1676c25d2ddbfbd502bc\",\"created_at\":1791639829,\"available_at\":1791639829,\"reason\":\"OPS-01 B: obsolete operation; owner explicitly authorized quarantine without execution or deletion.\",\"authorization\":\"Owner instruction in OPS-01 publication request, 2026-10-28\",\"performed_via\":\"controlled_cloud_operation\",\"recorded_at_utc\":\"2026-10-28T15:33:54.110250Z\",\"recorded_at_epoch\":1793201634}"
+      },
+      {
+        "id": 577,
+        "event": "queue_quarantined",
+        "auditable_id": 4,
+        "old_values": "{\"queue\":\"default\",\"attempts\":0,\"reserved_at\":null,\"payload_sha256\":\"3779767f41e2b603033669ea45f7b2535118b7a0864e639b0fb1335c7977d3d7\",\"created_at\":1792795264,\"available_at\":1792795264}",
+        "new_values": "{\"queue\":\"ops01-quarantine\",\"attempts\":0,\"reserved_at\":null,\"payload_sha256\":\"3779767f41e2b603033669ea45f7b2535118b7a0864e639b0fb1335c7977d3d7\",\"created_at\":1792795264,\"available_at\":1792795264,\"reason\":\"OPS-01 B: obsolete operation; owner explicitly authorized quarantine without execution or deletion.\",\"authorization\":\"Owner instruction in OPS-01 publication request, 2026-10-28\",\"performed_via\":\"controlled_cloud_operation\",\"recorded_at_utc\":\"2026-10-28T15:33:54.267302Z\",\"recorded_at_epoch\":1793201634}"
+      },
+      {
+        "id": 578,
+        "event": "queue_quarantined",
+        "auditable_id": 5,
+        "old_values": "{\"queue\":\"default\",\"attempts\":0,\"reserved_at\":null,\"payload_sha256\":\"4be4167cc7b0ba14169857ed50ea18a0af3ddad12ab67161ed9270ebba32b499\",\"created_at\":1792824425,\"available_at\":1792824425}",
+        "new_values": "{\"queue\":\"ops01-quarantine\",\"attempts\":0,\"reserved_at\":null,\"payload_sha256\":\"4be4167cc7b0ba14169857ed50ea18a0af3ddad12ab67161ed9270ebba32b499\",\"created_at\":1792824425,\"available_at\":1792824425,\"reason\":\"OPS-01 B: obsolete operation; owner explicitly authorized quarantine without execution or deletion.\",\"authorization\":\"Owner instruction in OPS-01 publication request, 2026-10-28\",\"performed_via\":\"controlled_cloud_operation\",\"recorded_at_utc\":\"2026-10-28T15:33:54.394743Z\",\"recorded_at_epoch\":1793201634}"
+      }
+    ],
+    "source_hashes": {
+      "app/Services/Automation/ControlledJob.php": "a265e32107ccecbe335c0de6580a015487a6cccc4fa092215771eb92b6606915",
+      "app/Services/Automation/JobSnapshot.php": "18e37727f6182376eadd7e76c4e2c7d7f6db2dc29eec472b9d50bad914aeb293",
+      "app/Jobs/SendWorkOrderPush.php": "0e64104ce51d2f9d549556d7553964d236cf5d590f468384224f5c390ac6441f",
+      "app/Jobs/GenerateAreviaReply.php": "3c9bf9f3e3df5685c4c4e5f00dc42afd2210727c12c8d745ef0b553ceb859aa9",
+      "app/Jobs/GeocodeInstallation.php": "35a5410ad2af3ebad276098cfcfbce49285d1b0801455a697885aeb0a8330943",
+      "routes/console.php": "083f9bcb65c77f858de5953fd457804b7a5aa2e35d2f912a0f8791fd0de91e3f",
+      "config/automation.php": "38be489b2f35baa8a3218e44ed6026d7cde1a2c596d82c698a8e636f7356ba24",
+      "config/queue.php": "fcfc967b4cc4d1786b6986d4e6aee90145eb350ac726d6bf602e0d1e58ff5528"
+    }
+  },
+  "authenticated_readonly_gets": [
+    {
+      "path": "/dashboard",
+      "status": 200,
+      "bytes": 26700
+    },
+    {
+      "path": "/quotes",
+      "status": 200,
+      "bytes": 37954
+    },
+    {
+      "path": "/quotes/1",
+      "status": 200,
+      "bytes": 66043
+    },
+    {
+      "path": "/execution/projects/1",
+      "status": 200,
+      "bytes": 26379
+    },
+    {
+      "path": "/work-orders",
+      "status": 200,
+      "bytes": 25701
+    },
+    {
+      "path": "/work-orders/1",
+      "status": 200,
+      "bytes": 24041
+    },
+    {
+      "path": "/arevia/conversation",
+      "status": 200,
+      "bytes": 544
+    }
+  ],
+  "public_gets": {
+    "/up": 200,
+    "/login": 200
+  },
+  "workers": [],
+  "scheduler": false,
+  "push_to_deploy": false,
+  "deploy_hook": false,
+  "deploy_command": null,
+  "migrations_executed": false
+}

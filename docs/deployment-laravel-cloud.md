@@ -1,99 +1,45 @@
-# Publicación de Arevantes en Laravel Cloud
+# Publicación habitual de Arevantes en Laravel Cloud
 
-## Destino de producción
+Procedimiento vigente desde el 28/10/2026. Sustituye las instrucciones antiguas de push-to-deploy y migraciones automáticas. Configurarlo no publica código ni cambia producción.
 
-- Organización: `Joaquin`
-- Aplicación: `Arevantes`
-- Entorno: `production`
-- Rama desplegada: `main`
-- Región: `eu-central-1`
-- URL técnica: `https://arevantes-production-qb0eq7.laravel.cloud`
+## Destino y configuración
 
-Los identificadores públicos del destino están versionados en `.cloud/config.json`. Las claves API,
-variables de entorno y credenciales nunca se guardan en el repositorio.
+Aplicación `Arevantes`, entorno `production`, rama `main`, región `eu-central-1`. Identificadores públicos en `.cloud/config.json`; perfil operativo en [`scripts/production-release-profile.json`](../scripts/production-release-profile.json). El perfil es una referencia versionada, no una configuración que Cloud importe automáticamente. No contiene secretos.
 
-## Flujo de publicación
+Mantener en Cloud: push-to-deploy desactivado, hook automático desactivado y deploy command vacío. Sin `php artisan migrate --force` en build, hook ni arranque. Workers y scheduler permanecen desactivados hasta autorización operativa específica. No cambiar integraciones ni consumir la cola histórica `default` (jobs 1–6) al publicar. Las guardas OPS-01 son un candidato local, no se presuponen activas en producción.
 
-Publicación selectiva 05/10/2026: PR131, español predeterminado e inglés opcional,
-sin fiscalidad pendiente de develop ni nuevas migraciones. Versión efectiva
-`v2026.10.05.2`, commit `f5890858f81fbabc0429aac95b1f8eecd4e2f843`, deployment
-`depl-a2e82a80-ddc1-460a-81fc-b038e2266f30` confirmado correcto. `/up` y `/login`
-HTTP 200; HTML del login sin cookies en español. La etiqueta `v2026.10.05.1`
-se creó antes del merge y referencia el baseline previo: no identifica este cambio.
+Build habitual, conservando las opciones efectivas necesarias del entorno:
 
-1. Integrar mediante pull request los cambios verificados de `develop` en `main`.
-2. Crear la etiqueta de versión correspondiente.
-3. Laravel Cloud inicia automáticamente el despliegue de `main` en `production` mediante Push to
-   Deploy.
-4. Monitorizar el despliegue desde Laravel Cloud o con el CLI:
-
-   ```bash
-   cloud deploy:monitor Arevantes production -n
-   ```
-
-5. Confirmar que la versión publicada coincide con el commit de `main` y comprobar:
-
-   ```bash
-   curl --fail --show-error --silent https://arevantes-production-qb0eq7.laravel.cloud/up
-   curl --fail --show-error --silent https://arevantes-production-qb0eq7.laravel.cloud/login >/dev/null
-   ```
-
-## Despliegue manual controlado
-
-Si Push to Deploy no inicia el despliegue, se puede lanzar manualmente desde una copia limpia de
-`main`:
-
-```bash
-cloud deploy Arevantes production -n
-cloud deploy:monitor Arevantes production -n
-```
-
-Nunca se considera terminada una publicación hasta que el monitor indique éxito y las comprobaciones
-HTTP respondan correctamente.
-
-## Configuración actual
-
-Laravel Cloud ejecuta estas fases:
-
-```bash
+```sh
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 npm ci
 npm run build
 php artisan optimize
 ```
 
-Después del build ejecuta las migraciones con `php artisan migrate --force`. Cualquier cambio en estos
-comandos, variables, dominio, base de datos o caché debe revisarse primero en el entorno y documentarse
-en la misma pull request.
+No usar `composer setup`: incluye migraciones. Las credenciales, APP_KEY y almacenamiento privado existentes se conservan; no ejecutar migraciones de archivos como parte de una publicación ordinaria.
 
-## Persistencia y almacenamiento privado
+## Flujo de cada cambio
 
-- La base de datos de producción usa PostgreSQL.
-- Los documentos privados se almacenan mediante `PRIVATE_FILESYSTEM_DISK=s3` en el bucket privado
-  `arevantes-production-private`, ubicado en `eu-central-1`.
-- Facturas, justificantes fiscales, documentos laborales, partes, firmas y fuentes de conocimiento
-  se sirven siempre mediante controladores autenticados.
+1. Implementar el alcance solicitado, preservando el trabajo concurrente y usando únicamente localhost:8000 para la comprobación local.
+2. Ejecutar pruebas relevantes, estilo de los archivos afectados y `npm run build`. Añadir comprobación de tipos cuando cambien contratos TypeScript. Usar PostgreSQL para consultas, locks o migraciones que dependan de PostgreSQL. Los cambios exclusivamente documentales requieren revisión de enlaces, configuración y diff, sin reconstruir la aplicación.
+3. Preparar commit selectivo. Revisar `git diff --cached`, archivos nuevos y **todo el rango desde el main remoto**, no solo el último commit. Si hay cambios ajenos en la ascendencia, construir el candidato en una copia limpia del main remoto con los commits propios necesarios. No resetear ni sobrescribir trabajo ajeno, ni hacer force-push. Actualizar las referencias remotas y comprobar de nuevo el diff antes de integrar. Push a main solo con la publicación solicitada y comprobando que el despliegue automático sigue apagado.
+4. Comprobar brevemente destino, versión activa, estado y configuración efectiva de Cloud. Revisar si hay migraciones pendientes no relacionadas: no ejecutarlas incidentalmente. Desplegar manualmente el candidato exacto mediante CLI y monitorizar hasta estado final.
+5. Verificar SHA activo, deployment correcto, `/up`, `/login` y las rutas afectadas. Las rutas privadas se verifican autenticadas: una redirección al login no prueba que funcionen. Revisar errores recientes del alcance modificado sin crear comunicaciones ni movimientos económicos de prueba.
+6. Informar brevemente: cambio, pruebas, commit/deployment y resultado; mencionar solo limitaciones reales. Registrar estado local/publicado en el roadmap cuando corresponda, sin abrir una nueva fase de despliegue.
 
-Antes de activar el bucket en un entorno que todavía conserve archivos locales, ejecutar:
+Antes de usar el CLI, consultar la ayuda de la versión instalada para `deploy`, `deploy:monitor` y las operaciones necesarias. Usar `-n`, destino explícito y monitorización tras cada despliegue. No reutilizar comandos históricos sin comprobar su firma. Si main cambia antes de iniciar el deploy, revisar el nuevo candidato: no publicar un SHA distinto inadvertidamente.
 
-```bash
-php artisan storage:migrate-private local s3
-```
+## Migraciones y riesgos concretos
 
-El comando copia sin borrar el origen, omite objetos idénticos y verifica SHA-256 después de cada
-escritura. Solo después de una migración correcta se configura `PRIVATE_FILESYSTEM_DISK=s3`.
+Sin migraciones: no ejecutar comandos de migración. Con migraciones aditivas: revisar pendientes y compatibilidad entre código antiguo/nuevo; aplicar únicamente las aprobadas en el orden necesario y comprobar su registro. SEC-01 ya aplicada debe seguir registrada: no retirarla ni revertirla.
 
-## Controles de producción
+Si se necesita coordinación, activar mantenimiento y controlar únicamente los escritores afectados. No depender de un hook que ejecute todas las pendientes. Las migraciones destructivas, cambios de seguridad/contabilidad, reescrituras históricas o incompatibilidades requieren comprobaciones específicas y autorización para cualquier acción destructiva; explicar el riesgo concreto. No ocultarlo bajo un despliegue ordinario.
 
-- Mantener `APP_DEBUG=false` y un `APP_KEY` exclusivo para el entorno.
-- Verificar periódicamente las copias de PostgreSQL y realizar pruebas de restauración.
-- Ejecutar las colas como procesos persistentes y el scheduler mediante Laravel Cloud.
-- Validar autenticación, CRM, finanzas, documentos privados, correo y `/up` después de cambios de
-  infraestructura.
+Conservar backups y custodia existentes. Para cambios ordinarios no repetir restauraciones o certificaciones completas. Comprobar la recuperación pertinente cuando el cambio pueda alterar datos o documentos. Un rollback de código exige compatibilidad con el esquema; nunca restaurar destructivamente producción ni revertir seguridad para recuperar una versión.
 
-## Recuperación
+## Parada y fallos
 
-El workflow SSH heredado no forma parte del flujo de publicación. La recuperación debe priorizar el
-historial de despliegues de Laravel Cloud. Mientras siga existiendo el alojamiento anterior, su
-procedimiento queda documentado en [`deployment-github.md`](deployment-github.md) únicamente como
-referencia temporal.
+Si falla el build no publicar. Si falla el deployment, revisar la causa y la versión realmente activa antes de reintentar. No activar colas/scheduler ni desactivar protecciones como solución automática. Verificar rutas y errores tras la corrección. La supervisión OPS-01 y sus decisiones de integración continúan separadas de este flujo.
+
+Los antiguos informes DEPLOY/PROD quedan como evidencia histórica, no como requisitos repetitivos para cada cambio. El workflow SSH legado no es un mecanismo de publicación habitual.
