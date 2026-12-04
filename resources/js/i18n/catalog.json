@@ -27186,5 +27186,373 @@
     "VAT amount": {
         "en": "VAT amount",
         "es": "Cuota IVA"
+    },
+    "written_off": {
+        "en": "written off",
+        "es": "written_off"
+    },
+    "Registrar merma": {
+        "en": "Record write-off",
+        "es": "Registrar merma"
+    },
+    "Aparta el material dañado en cuarentena y documenta qué ha pasado. La baja definitiva se decide después.": {
+        "en": "Set damaged material aside in quarantine and document what happened. The final write-off is decided later.",
+        "es": "Aparta el material dañado en cuarentena y documenta qué ha pasado. La baja definitiva se decide después."
+    },
+    "Volver a mermas": {
+        "en": "Back to write-offs",
+        "es": "Volver a mermas"
+    },
+    "No hay ningún almacén de cuarentena (no utilizable). Crea uno en": {
+        "en": "There is no quarantine (non-usable) warehouse. Create one in",
+        "es": "No hay ningún almacén de cuarentena (no utilizable). Crea uno en"
+    },
+    "antes de registrar la merma.": {
+        "en": "before recording the write-off.",
+        "es": "antes de registrar la merma."
+    },
+    "Qué se ha dañado": {
+        "en": "What was damaged",
+        "es": "Qué se ha dañado"
+    },
+    "Almacén donde está": {
+        "en": "Current warehouse",
+        "es": "Almacén donde está"
+    },
+    "Almacén de cuarentena": {
+        "en": "Quarantine warehouse",
+        "es": "Almacén de cuarentena"
+    },
+    "Uno por unidad, separados por comas": {
+        "en": "One per unit, comma separated",
+        "es": "Uno por unidad, separados por comas"
+    },
+    "Fecha del suceso": {
+        "en": "Incident date",
+        "es": "Fecha del suceso"
+    },
+    "Instalación (opcional)": {
+        "en": "Installation (optional)",
+        "es": "Instalación (opcional)"
+    },
+    "Ninguna": {
+        "en": "None",
+        "es": "Ninguna"
+    },
+    "Qué ha pasado": {
+        "en": "What happened",
+        "es": "Qué ha pasado"
+    },
+    "Ej.: placa caída al descargar la furgoneta; cristal roto.": {
+        "en": "E.g. panel dropped while unloading the van; broken glass.",
+        "es": "Ej.: placa caída al descargar la furgoneta; cristal roto."
+    },
+    "Fotos o parte del incidente": {
+        "en": "Photos or incident report",
+        "es": "Fotos o parte del incidente"
+    },
+    "El producto no tiene coste registrado; la merma quedará sin valorar.": {
+        "en": "The product has no recorded cost; the write-off will not be valued.",
+        "es": "El producto no tiene coste registrado; la merma quedará sin valorar."
+    },
+    "Para dar de baja hará falta al menos una evidencia.": {
+        "en": "At least one piece of evidence is required to write it off.",
+        "es": "Para dar de baja hará falta al menos una evidencia."
+    },
+    "Registrar y enviar a cuarentena": {
+        "en": "Record and move to quarantine",
+        "es": "Registrar y enviar a cuarentena"
+    },
+    "Mermas": {
+        "en": "Write-offs",
+        "es": "Mermas"
+    },
+    "Material roto, defectuoso o perdido: cuarentena, baja justificada y reclamaciones.": {
+        "en": "Broken, defective or lost material: quarantine, documented write-off and claims.",
+        "es": "Material roto, defectuoso o perdido: cuarentena, baja justificada y reclamaciones."
+    },
+    "Exportar registro": {
+        "en": "Export register",
+        "es": "Exportar registro"
+    },
+    "registros ·": {
+        "en": "records ·",
+        "es": "registros ·"
+    },
+    "uds.": {
+        "en": "units",
+        "es": "uds."
+    },
+    "Recuperado por reclamaciones": {
+        "en": "Recovered through claims",
+        "es": "Recuperado por reclamaciones"
+    },
+    "Seguros, proveedores y transportistas": {
+        "en": "Insurers, suppliers and carriers",
+        "es": "Seguros, proveedores y transportistas"
+    },
+    "Buscar número o producto...": {
+        "en": "Search number or product...",
+        "es": "Buscar número o producto..."
+    },
+    "Cuarentena": {
+        "en": "Quarantine",
+        "es": "Cuarentena"
+    },
+    "Evidencias": {
+        "en": "Evidence",
+        "es": "Evidencias"
+    },
+    "Sin coste": {
+        "en": "No cost",
+        "es": "Sin coste"
+    },
+    "No hay mermas registradas con estos filtros.": {
+        "en": "No write-offs match these filters.",
+        "es": "No hay mermas registradas con estos filtros."
+    },
+    "Las bajas de más de": {
+        "en": "Write-offs above",
+        "es": "Las bajas de más de"
+    },
+    "requieren aprobación. El registro no genera asientos: las compras ya se cargan a la cuenta 600 y la pérdida se reflejará en la variación de existencias del cierre. Exporta el registro del periodo como justificante para la asesoría.": {
+        "en": "require approval. The register does not post journal entries: purchases are already charged to account 600 and the loss will be reflected in the year-end inventory variation. Export the period register as supporting evidence for your accountant.",
+        "es": "requieren aprobación. El registro no genera asientos: las compras ya se cargan a la cuenta 600 y la pérdida se reflejará en la variación de existencias del cierre. Exporta el registro del periodo como justificante para la asesoría."
+    },
+    "Documentación": {
+        "en": "Documentation",
+        "es": "Documentación"
+    },
+    "Sin documentación. Adjunta fotos del daño o el parte del incidente.": {
+        "en": "No documentation. Attach photos of the damage or the incident report.",
+        "es": "Sin documentación. Adjunta fotos del daño o el parte del incidente."
+    },
+    "Archivos": {
+        "en": "Files",
+        "es": "Archivos"
+    },
+    "Adjuntar": {
+        "en": "Attach",
+        "es": "Adjuntar"
+    },
+    "Decisión": {
+        "en": "Decision",
+        "es": "Decisión"
+    },
+    "Qué hacer con el material": {
+        "en": "What to do with the material",
+        "es": "Qué hacer con el material"
+    },
+    "En cuarentena": {
+        "en": "In quarantine",
+        "es": "En cuarentena"
+    },
+    "Dada de baja": {
+        "en": "Written off",
+        "es": "Dada de baja"
+    },
+    "Recuperada": {
+        "en": "Recovered",
+        "es": "Recuperada"
+    },
+    "Dadas de baja": {
+        "en": "Written off",
+        "es": "Dadas de baja"
+    },
+    "Recuperadas": {
+        "en": "Recovered",
+        "es": "Recuperadas"
+    },
+    "Rotura": {
+        "en": "Breakage",
+        "es": "Rotura"
+    },
+    "Defecto": {
+        "en": "Defect",
+        "es": "Defecto"
+    },
+    "Pérdida": {
+        "en": "Loss",
+        "es": "Pérdida"
+    },
+    "Robo": {
+        "en": "Theft",
+        "es": "Robo"
+    },
+    "Obsolescencia": {
+        "en": "Obsolescence",
+        "es": "Obsolescencia"
+    },
+    "Otro motivo": {
+        "en": "Other reason",
+        "es": "Otro motivo"
+    },
+    "Transportista": {
+        "en": "Carrier",
+        "es": "Transportista"
+    },
+    "Aseguradora": {
+        "en": "Insurer",
+        "es": "Aseguradora"
+    },
+    "Aceptada": {
+        "en": "Accepted",
+        "es": "Aceptada"
+    },
+    "Evidencia": {
+        "en": "Evidence",
+        "es": "Evidencia"
+    },
+    "Certificado de gestión de residuo": {
+        "en": "Waste management certificate",
+        "es": "Certificado de gestión de residuo"
+    },
+    "Documentación de reclamación": {
+        "en": "Claim documentation",
+        "es": "Documentación de reclamación"
+    },
+    "Envío a cuarentena": {
+        "en": "Moved to quarantine",
+        "es": "Envío a cuarentena"
+    },
+    "Salida de cuarentena": {
+        "en": "Released from quarantine",
+        "es": "Salida de cuarentena"
+    },
+    "Baja por merma": {
+        "en": "Stock write-off",
+        "es": "Baja por merma"
+    },
+    "Dar de baja definitiva": {
+        "en": "Write off permanently",
+        "es": "Dar de baja definitiva"
+    },
+    "Reparado o registrado por error: devolver al stock": {
+        "en": "Repaired or recorded by mistake: return to stock",
+        "es": "Reparado o registrado por error: devolver al stock"
+    },
+    "Gestor de residuos / certificado RAEE": {
+        "en": "Waste manager / WEEE certificate",
+        "es": "Gestor de residuos / certificado RAEE"
+    },
+    "Gestor y nº de certificado": {
+        "en": "Manager and certificate no.",
+        "es": "Gestor y nº de certificado"
+    },
+    "Almacén de destino": {
+        "en": "Destination warehouse",
+        "es": "Almacén de destino"
+    },
+    "Aprobar y dar de baja": {
+        "en": "Approve and write off",
+        "es": "Aprobar y dar de baja"
+    },
+    "Dar de baja": {
+        "en": "Write off",
+        "es": "Dar de baja"
+    },
+    "Devolver al stock": {
+        "en": "Return to stock",
+        "es": "Devolver al stock"
+    },
+    "Resolución": {
+        "en": "Resolution",
+        "es": "Resolución"
+    },
+    "Resuelta": {
+        "en": "Resolved",
+        "es": "Resuelta"
+    },
+    "No requería aprobación": {
+        "en": "No approval required",
+        "es": "No requería aprobación"
+    },
+    "Gestión del residuo": {
+        "en": "Waste disposal",
+        "es": "Gestión del residuo"
+    },
+    "Reclamación": {
+        "en": "Claim",
+        "es": "Reclamación"
+    },
+    "Reclamar a": {
+        "en": "Claim against",
+        "es": "Reclamar a"
+    },
+    "Sin reclamación": {
+        "en": "No claim",
+        "es": "Sin reclamación"
+    },
+    "Nº de siniestro, RMA...": {
+        "en": "Claim no., RMA...",
+        "es": "Nº de siniestro, RMA..."
+    },
+    "Importe reclamado": {
+        "en": "Amount claimed",
+        "es": "Importe reclamado"
+    },
+    "Importe recuperado": {
+        "en": "Amount recovered",
+        "es": "Importe recuperado"
+    },
+    "Guardar reclamación": {
+        "en": "Save claim",
+        "es": "Guardar reclamación"
+    },
+    "El importe recuperado todavía no genera asiento: comunícalo a la asesoría (indemnización como ingreso excepcional o abono del proveedor).": {
+        "en": "The recovered amount does not post a journal entry yet: report it to your accountant (compensation as exceptional income or a supplier credit).",
+        "es": "El importe recuperado todavía no genera asiento: comunícalo a la asesoría (indemnización como ingreso excepcional o abono del proveedor)."
+    },
+    "Coste unitario": {
+        "en": "Unit cost",
+        "es": "Coste unitario"
+    },
+    "Registrada por": {
+        "en": "Recorded by",
+        "es": "Registrada por"
+    },
+    "Movimiento a cuarentena": {
+        "en": "Move to quarantine",
+        "es": "Movimiento a cuarentena"
+    },
+    "Ya estaba en cuarentena": {
+        "en": "Already in quarantine",
+        "es": "Ya estaba en cuarentena"
+    },
+    "Movimiento": {
+        "en": "Movement",
+        "es": "Movimiento"
+    },
+    "write_off": {
+        "en": "write_off",
+        "es": "write_off"
+    },
+    "released": {
+        "en": "released",
+        "es": "released"
+    },
+    "Adjunta al menos una evidencia antes de dar de baja.": {
+        "en": "Attach at least one piece of evidence before writing it off.",
+        "es": "Adjunta al menos una evidencia antes de dar de baja."
+    },
+    "La baja descuenta el stock de la cuarentena y no genera asiento contable.": {
+        "en": "The write-off removes the stock from quarantine and does not post a journal entry.",
+        "es": "La baja descuenta el stock de la cuarentena y no genera asiento contable."
+    },
+    "Supera": {
+        "en": "Exceeds",
+        "es": "Supera"
+    },
+    ": al confirmar quedará registrada tu aprobación.": {
+        "en": ": confirming records your approval.",
+        "es": ": al confirmar quedará registrada tu aprobación."
+    },
+    ": necesita la aprobación de un usuario autorizado.": {
+        "en": ": requires approval from an authorized user.",
+        "es": ": necesita la aprobación de un usuario autorizado."
+    },
+    "Valor estimado al coste del producto:": {
+        "en": "Estimated value at product cost:",
+        "es": "Valor estimado al coste del producto:"
     }
 }

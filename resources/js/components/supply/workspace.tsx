@@ -91,6 +91,9 @@ export const movementLabels: Record<string, string> = {
     purchase_return: 'Devolución a proveedor',
     delivery: 'Entrega',
     internal_return: 'Devolución interna',
+    quarantine: 'Envío a cuarentena',
+    quarantine_release: 'Salida de cuarentena',
+    write_off: 'Baja por merma',
 };
 export const qty = (value: number | string) =>
     new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 }).format(

@@ -168,6 +168,7 @@ export default function SerialTraceability({
                                 'issued',
                                 'returned',
                                 'missing',
+                                'written_off',
                             ].map((item) => (
                                 <SelectItem
                                     key={item}
