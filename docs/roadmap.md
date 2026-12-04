@@ -19,14 +19,14 @@ Siete migraciones aditivas (`2026_11_27_200000` a `2026_12_07_100000`).
 
 Verificación en la rama: suite completa con 1.398 pruebas, 81 omitidas (concurrencia
 en PostgreSQL desechable) y ninguna fallida. En la base local ya se ejecutaron las
-migraciones hasta `2026_12_04_100000`; quedan pendientes `2026_12_05`, `2026_12_06`
-y `2026_12_07`.
+migraciones hasta `2026_12_04_100000`; quedan pendientes `2026_12_05`, `2026_12_06`,
+`2026_12_07` y `2026_12_08` (registros de declarado del 347).
 
 Pendiente, con dependencias:
 
 | Código | Carencia | Depende de | Criterio de aceptación |
 |---|---|---|---|
-| FIN-347 | Modelo 347, aprobado por el usuario | Esta rama | Lo desarrolla la sesión fiscal en esta misma rama |
+| FIN-347 | Modelo 347 implantado (ver FIN-05.347). Faltan anticipos, metálico de otros ejercicios e interfaz | Diseño de interfaz y criterio de anticipos | El «Pendiente» de FIN-05.347 queda resuelto |
 | FIN-PG | Concurrencia fiscal en PostgreSQL | Base desechable marcada | `FiscalConcurrencyTest` pasa sin omitirse |
 | UI-AUDIT | Estilos oscuros de `fiscal.css` y `finance.css` | Rama UI-AUDIT | Se integran con el resto de UI-AUDIT, no en esta rama |
 
@@ -6830,3 +6830,60 @@ Pendiente:
   - Corregir `docs/deployment-laravel-cloud.md`: dice que el despliegue ejecuta `migrate --force`, pero las migraciones se aplican a mano con `cloud command:run`. Otra opción es configurar `php artisan migrate --force` como comando de despliegue.
   - Incorporar `main` a `develop`, que no contiene esta rama.
 
+### FIN-05.347 — histórico, cálculo por tercero, obligación y conciliación del 347 (2024, 2025 y 2026), incremento local 04/12/2026
+
+- **Estado:** implantado en local, sin commit ni publicación. Diseño y migración aprobados por el usuario el 04/12/2026. `ready=false` en todo momento. Sin interfaz hasta que haya un diseño proporcionado.
+- **Criterios confirmados por el usuario (04/12/2026):**
+  - las facturas recibidas se asignan al trimestre de su periodo de deducción revisado, no a la fecha de la factura;
+  - el código de provincia se toma de los dos primeros dígitos del código postal (01–52), porque la ficha del cliente no tiene ese código.
+- **Fuente:** diseño lógico AEAT «Modelo 347 – Ejercicio 2025 y siguientes» (`DR_300_399/archivos/347.pdf`, SHA-256 `14583ea5ee04441356c4572d30630d46bfe0818366e575ac186370dd3fe38361`, consultado el 04/12/2026). No hay diseño propio de 2024: se usa el mismo y 2024 queda como provisional, solo para el histórico. Umbrales del RGAT: 3.005,06 € por tercero y clave; metálico por encima de 6.000 €.
+
+**Implantado:**
+- **Migración `2026_12_08_100000_create_filed_declared_party_records`:**
+  - tabla `filed_declared_party_records`, de solo anexión y con RLS;
+  - guarda los registros de declarado de cada 347 presentado: NIF, representante, nombre, provincia o país, clave, marcas (local de negocio, criterio de caja, inversión del sujeto pasivo, depósito no aduanero), importe anual y trimestral, metálico con su ejercicio, transmisiones de inmuebles e importe por criterio de caja;
+  - los trimestres vacíos quedan en blanco, no a cero;
+  - es única por presentación, NIF, clave, marcas y ejercicio del metálico.
+  - El nombre de la tabla no lleva cifras porque `BackendTableSecurity` solo acepta letras y guiones bajos.
+- **`Model347Design`:**
+  - tipos de presentación original, complementaria y sustitutiva;
+  - claves A–G;
+  - normalización del NIF español (DNI, NIE, K/L/M y entidades);
+  - provincia a partir del código postal;
+  - validación de los registros según el diseño.
+- **`FiledDeclarationRegistry`:**
+  - admite el 347 con periodo `0A` y periodicidad anual;
+  - pide el número de declarados y el importe total anual de la cabecera;
+  - guarda los registros en la misma transacción que la presentación, con el bloqueo de empresa.
+- **`Model347Projection`:** un registro por NIF, clave y marca, IVA incluido, solo si el total del tercero en la clave supera el umbral.
+  - Ventas (clave B) por fecha de expedición; las rectificativas restan.
+  - Compras (clave A) por su revisión fiscal vigente: gastos y facturas de proveedor revisados, e inversión del sujeto pasivo interior con su marca.
+  - **Excluidos por norma:** clientes o proveedores extranjeros, adquisiciones intracomunitarias (349), importaciones y gastos con retención (190/180).
+  - **Pendientes de revisión:** sin país del cliente, NIF ausente o inválido, anticipos, regímenes exento o no sujeto, y documentos sin revisión vigente.
+  - Metálico: solo cobros de clientes superiores a 6.000 € en el ejercicio, en el registro B del tercero; nunca pagos propios. El metálico de facturas de otros ejercicios queda pendiente.
+  - No se calculan arrendamiento de locales, transmisiones de inmuebles, criterio de caja ni claves C–G (`NOT_CALCULATED`).
+- **`Model347Obligation`:**
+  - «No disponible» sin censo revisado, con territorio foral, régimen distinto del general o criterio de caja (como sujeto pasivo o como destinatario);
+  - exonerada con SII;
+  - obligada si hay algún tercero por encima del umbral;
+  - «no obligada» solo con el ejercicio cerrado y sin pendientes; si no, «no disponible» (`erp_incomplete`).
+- **`Model347Reconciliation`:**
+  - registros en vigor: la última original o sustitutiva más las complementarias posteriores;
+  - compara tercero a tercero el importe anual, los trimestres y el metálico;
+  - estados: coincide, difiere, falta en el ERP (indicando si está por debajo del umbral), falta en la declaración, o no calculado por el ERP;
+  - comprueba en cada presentación que el número de declarados y el total anual cuadran con sus registros;
+  - el resumen de inmuebles no se comprueba porque esos registros no se teclean.
+
+**Verificación (04/12/2026):**
+- `Model347Test`: 5 pruebas y 57 aserciones.
+- `FiscalConcurrencyTest` con complementarias concurrentes del 347 (cadena lineal y sin registros huérfanos), `BackendTableSecurityTest` y `Model347Test`: 24/24 en PostgreSQL aislado (`arevantes_deploy01_fiscal_concurrency_test`).
+- Regresión fiscal (`ExpenseFiscalReviewTest`, `PurchaseFiscalReviewTest`, `Model303PreviewTest` Unit y Feature, `TaxTest`, `VatSettlementWorkflowTest`, 390, registro, importaciones y autorrepercusión): 92 pruebas y 1.516 aserciones.
+- Pint y `types:check` en verde.
+- 10 traducciones nuevas en ES y EN. Prettier ya marcaba `lang/*.json` antes de este cambio.
+
+**Pendiente (criterio de aceptación):**
+- Anticipos: imputarlos al ejercicio en que se cobran y separarlos de la factura posterior.
+- Metálico de otros ejercicios: un registro propio con el ejercicio de origen.
+- Revisión de NIF y país de los clientes que hoy quedan pendientes.
+- Interfaz, cuando haya diseño.
+- Integración en la rama fiscal `feature/fin-fiscal-303-calendar`.

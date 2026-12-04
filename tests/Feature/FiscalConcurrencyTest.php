@@ -6,6 +6,7 @@ use App\Models\CompanyProfile;
 use App\Models\DocumentSeries;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\Filed347Record;
 use App\Models\FiledTaxDeclaration;
 use App\Models\FiscalObligation;
 use App\Models\FiscalObligationEvent;
@@ -440,6 +441,26 @@ class FiscalConcurrencyTest extends TestCase
         $this->assertEqualsCanonicalizing(['ok', 'rejected'], array_column($results, 'status'));
         $this->assertSame(['filing_kind'], collect($results)->firstWhere('status', 'rejected')['errors']);
         $this->assertSame(1, FiledTaxDeclaration::where(['model' => '390', 'fiscal_year' => 2025, 'period' => '0A'])->count());
+    }
+
+    public function test_concurrent_filed_347_complementaries_keep_one_chain_with_its_records(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $party = ['declared_tax_id' => 'B12345674', 'name' => 'CLIENTE CARRERA SL', 'province_code' => '28', 'operation_key' => 'B',
+            'annual_amount' => '4000.00', 'q1_amount' => '4000.00', 'q2_amount' => '0', 'q3_amount' => '0', 'q4_amount' => '0'];
+        $base = ['model' => '347', 'period' => '0A', 'filed_on' => '2026-02-20', 'boxes' => ['declared_count' => '1', 'annual_total' => '4000.00'],
+            'records' => [$party]];
+        $this->race('filed-declaration', $user->id, payload: $this->filedPayload([...$base, 'receipt_number' => '347RACE']));
+        $original = FiledTaxDeclaration::where('model', '347')->sole();
+        $results = $this->race('filed-declaration', $user->id, payload: $this->filedPayload([...$base, 'filing_kind' => 'complementary',
+            'receipt_number' => '347RACEC', 'filed_on' => '2026-03-02', 'corrected_receipt_number' => $original->receipt_number,
+            'records' => [[...$party, 'declared_tax_id' => 'A58818501']]]));
+
+        $this->assertEqualsCanonicalizing(['ok', 'rejected'], array_column($results, 'status'));
+        $this->assertSame(['corrected_receipt_number'], collect($results)->firstWhere('status', 'rejected')['errors']);
+        $this->assertSame(1, FiledTaxDeclaration::where('corrects_filing_id', $original->id)->count());
+        // The rejected filing left no orphan records behind.
+        $this->assertSame(2, Filed347Record::count());
     }
 
     public function test_concurrent_corrections_of_the_same_filing_keep_the_chain_linear(): void

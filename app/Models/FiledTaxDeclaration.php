@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** A declaration as filed with the AEAT. Append-only: corrections are new filings that point to the one they correct. */
@@ -34,5 +35,11 @@ class FiledTaxDeclaration extends Model
     public function correctedBy(): HasOne
     {
         return $this->hasOne(self::class, 'corrects_filing_id');
+    }
+
+    /** Declared-party records of a filed 347; other models have none. */
+    public function records(): HasMany
+    {
+        return $this->hasMany(Filed347Record::class);
     }
 }

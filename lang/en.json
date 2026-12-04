@@ -746,5 +746,15 @@
     "The customs declaration must show a positive base and import VAT.": "The customs declaration must show a positive base and import VAT.",
     "The deductible VAT must be between zero and the import VAT.": "The deductible VAT must be between zero and the import VAT.",
     "The deduction period cannot precede the customs declaration.": "The deduction period cannot precede the customs declaration.",
-    "This customs declaration is already reviewed on another expense.": "This customs declaration is already reviewed on another expense."
+    "This customs declaration is already reviewed on another expense.": "This customs declaration is already reviewed on another expense.",
+    "There is no official 347 design for this fiscal year.": "There is no official 347 design for this fiscal year.",
+    "Type the number of declared parties and the annual total from the receipt.": "Type the number of declared parties and the annual total from the receipt.",
+    "Type at least one declared-party record from the receipt.": "Type at least one declared-party record from the receipt.",
+    "Each record must be a declared-party record.": "Each record must be a declared-party record.",
+    "Only Spanish tax IDs are recorded in a declared-party record.": "Only Spanish tax IDs are recorded in a declared-party record.",
+    "Enter the name exactly as declared (40 characters maximum).": "Enter the name exactly as declared (40 characters maximum).",
+    "Enter a province code from the official list, or 99 with the country code.": "Enter a province code from the official list, or 99 with the country code.",
+    "The operation key does not exist in the official design.": "The operation key does not exist in the official design.",
+    "The year of the cash operations cannot be later than the fiscal year.": "The year of the cash operations cannot be later than the fiscal year.",
+    "The receipt shows this party only once per key, flags and year.": "The receipt shows this party only once per key, flags and year."
 }

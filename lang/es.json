@@ -2035,5 +2035,15 @@
     "The customs declaration must show a positive base and import VAT.": "El DUA debe mostrar una base y una cuota de IVA positivas.",
     "The deductible VAT must be between zero and the import VAT.": "El IVA deducible debe estar entre cero y el IVA a la importación.",
     "The deduction period cannot precede the customs declaration.": "El periodo de deducción no puede ser anterior al DUA.",
-    "This customs declaration is already reviewed on another expense.": "Este DUA ya está revisado en otro gasto."
+    "This customs declaration is already reviewed on another expense.": "Este DUA ya está revisado en otro gasto.",
+    "There is no official 347 design for this fiscal year.": "No hay diseño oficial del 347 para este ejercicio.",
+    "Type the number of declared parties and the annual total from the receipt.": "Indica el número de declarados y el importe total anual que figuran en el justificante.",
+    "Type at least one declared-party record from the receipt.": "Indica al menos un registro de declarado del justificante.",
+    "Each record must be a declared-party record.": "Cada registro debe ser un registro de declarado.",
+    "Only Spanish tax IDs are recorded in a declared-party record.": "En el registro de declarado solo se anotan NIF españoles.",
+    "Enter the name exactly as declared (40 characters maximum).": "Indica el nombre tal como se declaró (máximo 40 caracteres).",
+    "Enter a province code from the official list, or 99 with the country code.": "Indica un código de provincia de la relación oficial, o 99 con el código de país.",
+    "The operation key does not exist in the official design.": "La clave de operación no existe en el diseño oficial.",
+    "The year of the cash operations cannot be later than the fiscal year.": "El ejercicio de las operaciones cobradas en metálico no puede ser posterior al de la declaración.",
+    "The receipt shows this party only once per key, flags and year.": "El justificante muestra a este declarado una sola vez por clave, marcas y ejercicio."
 }

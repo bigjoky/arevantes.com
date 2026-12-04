@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Records a 303 or a 390 already filed with the AEAT exactly as its receipt shows it. Reference only: never touches
+ * Records a 303, 390 or 347 already filed with the AEAT exactly as its receipt shows it. Reference only: never touches
  * books, settlements, closings or treasury, and never derives a box the receipt does not show.
  */
 final class FiledDeclarationRegistry
@@ -26,6 +26,7 @@ final class FiledDeclarationRegistry
         $period = (string) ($data['period'] ?? '');
         $model = (string) ($data['model'] ?? '');
         $kind = (string) ($data['filing_kind'] ?? '');
+        $records = [];
         if ($model === '390') {
             // The annual summary has one period, "0A", and its own design per fiscal year.
             $design = $period === '0A' ? Model390Design::for($year) : null;
@@ -36,6 +37,22 @@ final class FiledDeclarationRegistry
             $kinds = $design['filing_kinds'];
             $allowed = Model390Design::declaredBoxes($year);
             $periodEnd = CarbonImmutable::create($year, 12, 31);
+        } elseif ($model === '347') {
+            // Annual informative return: period "0A", summary boxes of the declarant record and declared-party records.
+            $design = $period === '0A' ? Model347Design::for($year) : null;
+            if (! $design) {
+                $this->fail('period', 'There is no official 347 design for this fiscal year.');
+            }
+            $periodicity = 'annual';
+            $kinds = $design['filing_kinds'];
+            $allowed = Model347Design::SUMMARY_BOXES;
+            $periodEnd = CarbonImmutable::create($year, 12, 31);
+            $records = Model347Design::records($data['records'] ?? null, $year);
+            foreach (['declared_count', 'annual_total'] as $summary) {
+                if (! filled($data['boxes'][$summary] ?? null)) {
+                    $this->fail('boxes', 'Type the number of declared parties and the annual total from the receipt.');
+                }
+            }
         } else {
             $monthly = (bool) preg_match('/^(0[1-9]|1[0-2])$/D', $period);
             $periodicity = $monthly ? 'monthly' : 'quarterly';
@@ -81,7 +98,7 @@ final class FiledDeclarationRegistry
         $path = $receipt->storeAs("filed-tax-declarations/{$year}", Str::uuid().'.pdf', config('filesystems.private'));
 
         try {
-            return DB::transaction(function () use ($data, $user, $model, $year, $period, $periodicity, $kind, $design, $filedOn, $boxes, $receipt, $path, $disk) {
+            return DB::transaction(function () use ($data, $user, $model, $year, $period, $periodicity, $kind, $design, $filedOn, $boxes, $receipt, $path, $disk, $records) {
                 // One company row lock serializes every filing of the company, so a chain never forks.
                 $company = CompanyProfile::lockForUpdate()->firstOrFail();
                 if ($model === '303' && FiledTaxDeclaration::where(['company_profile_id' => $company->id, 'model' => '303', 'fiscal_year' => $year])
@@ -117,13 +134,18 @@ final class FiledDeclarationRegistry
                     }
                 }
 
-                return FiledTaxDeclaration::create(['company_profile_id' => $company->id, 'model' => $model,
+                $filing = FiledTaxDeclaration::create(['company_profile_id' => $company->id, 'model' => $model,
                     'fiscal_year' => $year, 'period' => $period, 'periodicity' => $periodicity, 'filing_kind' => $kind,
                     'corrects_filing_id' => $corrects?->id, 'receipt_number' => $data['receipt_number'], 'csv' => $data['csv'],
                     'filed_on' => $filedOn->toDateString(), 'design_version' => $design['version'], 'design_source' => $design['source'],
                     'boxes' => $boxes, 'receipt_path' => $path, 'receipt_original_name' => $receipt->getClientOriginalName(),
                     'receipt_sha256' => hash('sha256', $disk->get($path)),
                     'created_by' => $user->id, 'author_name' => $user->name, 'reason' => $data['reason']]);
+                foreach ($model === '347' ? $records : [] as $record) {
+                    $filing->records()->create($record);
+                }
+
+                return $filing;
             });
         } catch (\Throwable $exception) {
             $disk->delete($path);
