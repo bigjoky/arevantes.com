@@ -21,7 +21,7 @@ class DocumentDeliveryTest extends TestCase
     {
         Mail::fake();
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.com']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.com']);
         $installation = Installation::create(['person_id' => $customer->id, 'service_type' => 'solar', 'status' => 'quoted', 'site_address_line_1' => 'Calle Sol 1']);
         $opportunity = Opportunity::create(['person_id' => $customer->id, 'installation_id' => $installation->id, 'code' => 'OPP-2026-00100', 'title' => 'Solar installation', 'stage' => 'proposal', 'probability' => 60, 'estimated_value' => 1000]);
         $quote = Quote::create(['opportunity_id' => $opportunity->id, 'person_id' => $customer->id, 'installation_id' => $installation->id, 'created_by' => $user->id, 'number' => 'PRE-2026-00001', 'status' => 'draft', 'issue_date' => '2026-07-13', 'subtotal' => 1000, 'discount_amount' => 0, 'tax_amount' => 210, 'amount' => 1210, 'customer_snapshot' => ['first_name' => 'Ana', 'email' => 'ana@example.com']]);
@@ -90,7 +90,7 @@ class DocumentDeliveryTest extends TestCase
     {
         Mail::fake();
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.com']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.com']);
         $quote = Quote::create(['person_id' => $customer->id, 'number' => 'PRE-2026-00004', 'status' => 'draft', 'issue_date' => '2026-08-06', 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121]);
         $quote->lines()->create(['position' => 1, 'description' => 'Initial scope', 'quantity' => 1, 'unit_price' => 100, 'discount_percent' => 0, 'tax_percent' => 21, 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'total' => 121]);
         $this->actingAs($user)->post(route('quotes.send', $quote), ['recipient_email' => 'ana@example.com'])->assertRedirect();

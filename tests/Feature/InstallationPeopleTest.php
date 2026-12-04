@@ -16,8 +16,8 @@ class InstallationPeopleTest extends TestCase
     public function test_installation_can_have_multiple_people_and_is_visible_from_each_crm_profile(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $primary = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'last_name' => 'Principal']);
-        $coOwner = Person::create(['category' => 'customer', 'first_name' => 'Luis', 'last_name' => 'Copropietario']);
+        $primary = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana', 'last_name' => 'Principal']);
+        $coOwner = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Luis', 'last_name' => 'Copropietario']);
         $installation = Installation::create([
             'person_id' => $primary->id,
             'service_type' => 'solar',

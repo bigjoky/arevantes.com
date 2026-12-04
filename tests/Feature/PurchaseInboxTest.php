@@ -30,7 +30,9 @@ class PurchaseInboxTest extends TestCase
         $this->post(route('purchase-inbox.store'), ['documents' => [$file]])->assertRedirect();
         $inbox = PurchaseInboxDocument::firstOrFail();
         Storage::disk('local')->assertExists($inbox->path);
-        $this->get(route('purchase-inbox.download', $inbox))->assertOk();
+        $this->get(route('purchase-inbox.download', $inbox))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('purchase-inbox.download', $inbox))->assertOk();
+        $this->actingAs($user);
 
         $duplicate = UploadedFile::fake()->createWithContent('duplicate.png', Storage::disk('local')->get($inbox->path));
         $this->post(route('purchase-inbox.store'), ['documents' => [$duplicate]])->assertSessionHasErrors('documents');

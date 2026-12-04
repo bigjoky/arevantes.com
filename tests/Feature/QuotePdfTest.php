@@ -143,6 +143,7 @@ class QuotePdfTest extends TestCase
         $quote = $this->representativeQuote();
         $commercial = User::factory()->create(['role' => 'commercial']);
         $admin = User::factory()->create(['role' => 'admin']);
+        $quote->forceFill(['created_by' => $commercial->id])->save();
 
         $this->actingAs($commercial)
             ->get(route('quotes.show', $quote))

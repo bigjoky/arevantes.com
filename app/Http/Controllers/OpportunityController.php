@@ -17,6 +17,7 @@ use App\Services\Crm\OpportunitySalesCycle;
 use App\Services\Customers\OpportunityCustomerResolver;
 use App\Services\Documents\OpportunityNumber;
 use App\Services\Projects\ProjectJourney;
+use App\Services\Security\AssignedRecordAccess;
 use App\Support\Crm\OpportunityCatalog;
 use App\Support\PhoneNormalizer;
 use App\Support\Time\BusinessTime;
@@ -39,7 +40,9 @@ class OpportunityController extends Controller
         $section = $request->input('section') === 'analysis' ? 'analysis' : 'pipeline';
         $view = in_array($request->input('view'), ['table', 'calendar'], true) ? $request->input('view') : 'kanban';
         $settings = CrmSetting::current();
+        $ownOnly = ! $request->user()->hasRole('admin');
         $query = Opportunity::query()
+            ->when($ownOnly, fn ($query) => $query->where('owner_user_id', $request->user()->id))
             ->when($request->boolean('archived'), fn ($query) => $query->onlyTrashed())
             ->with([
                 'customer:id,first_name,last_name,company_name,phone,email,do_not_contact',
@@ -162,14 +165,18 @@ class OpportunityController extends Controller
                     'response_sla_status' => $responseSla->status($item),
                 ];
             }),
-            'customers' => Person::where('category', 'customer')->orderBy('company_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name', 'phone', 'email', 'preferred_contact_channel', 'do_not_contact']),
-            'installations' => Installation::orderBy('project_reference')->get(['id', 'person_id', 'project_reference', 'site_name']),
-            'users' => User::whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']),
+            'customers' => app(AssignedRecordAccess::class)->customers(Person::where('category', 'customer'), $request->user())->orderBy('company_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name', 'phone', 'email', 'preferred_contact_channel', 'do_not_contact']),
+            'installations' => Installation::query()
+                ->when($ownOnly, fn ($query) => $query->where(fn ($own) => $own->where('commercial_user_id', $request->user()->id)
+                    ->orWhereIn('person_id', app(AssignedRecordAccess::class)->customers(Person::query(), $request->user())->select('people.id'))))
+                ->orderBy('project_reference')->get(['id', 'person_id', 'project_reference', 'site_name']),
+            'users' => User::whereIn('role', ['admin', 'commercial'])->when($ownOnly, fn ($query) => $query->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name']),
             'sourceOptions' => OpportunityCatalog::SOURCES,
             'commercialKindOptions' => OpportunityCatalog::COMMERCIAL_KINDS,
             'recurrenceOptions' => OpportunityCatalog::RECURRENCE_INTERVALS,
             'lostReasonOptions' => OpportunityCatalog::LOST_REASONS,
             'wonOpportunities' => Opportunity::query()
+                ->when($ownOnly, fn ($query) => $query->where('owner_user_id', $request->user()->id))
                 ->where('stage', 'won')
                 ->orderByDesc('updated_at')
                 ->get(['id', 'person_id', 'code', 'title']),
@@ -266,7 +273,7 @@ class OpportunityController extends Controller
             'journey' => app(ProjectJourney::class)->for(request()->user(), opportunity: $opportunity),
             'sourceOptions' => OpportunityCatalog::SOURCES,
             'commercialKindOptions' => OpportunityCatalog::COMMERCIAL_KINDS,
-            'users' => User::whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']),
+            'users' => User::whereIn('role', ['admin', 'commercial'])->when(! request()->user()->hasRole('admin'), fn ($query) => $query->whereKey(request()->user()->id))->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -298,6 +305,18 @@ class OpportunityController extends Controller
                     ->where('category', 'customer')
                     ->findOrFail($opportunityInput['person_id']);
             $createdCustomer = $customer->wasRecentlyCreated;
+            $access = app(AssignedRecordAccess::class);
+            $claimed = ! $createdCustomer && ! $request->user()->hasRole('admin') && $access->isUnassignedCustomer($customer);
+            if (! $createdCustomer && ! $claimed && ! $access->ownsCustomer($request->user(), $customer)) {
+                // The phone belongs to another commercial's customer: never link it implicitly.
+                throw ValidationException::withMessages([
+                    'customer_phone' => __('This mobile belongs to a customer managed by another commercial. Ask an administrator to reassign it.'),
+                ]);
+            }
+            if ($createdCustomer || $claimed) {
+                // A customer registered or first claimed from an opportunity belongs to the opportunity owner.
+                $customer->forceFill(['owner_user_id' => $opportunityInput['owner_user_id'] ?? $request->user()->id])->save();
+            }
             $this->recordCustomerConsent($customer, $customerInput['consent'], $request);
             $data = $salesCycle->prepareActiveData([
                 ...$opportunityInput,
@@ -549,8 +568,27 @@ class OpportunityController extends Controller
         if (! in_array($data['commercial_kind'], ['renewal', 'recurring'], true)) {
             $data['renewal_due_on'] = null;
         }
+        $this->ensureOwnRelatedRecords($request, $data);
 
         return $data;
+    }
+
+    /** Non-administrators keep their own opportunities and may only link their own records. */
+    private function ensureOwnRelatedRecords(Request $request, array &$data): void
+    {
+        $user = $request->user();
+        if ($user->hasRole('admin')) {
+            return;
+        }
+        $access = app(AssignedRecordAccess::class);
+        $data['owner_user_id'] = $user->id;
+        abort_if(filled($data['person_id'] ?? null) && ! $access->ownsCustomer($user, $data['person_id']), 403);
+        abort_if(filled($data['parent_opportunity_id'] ?? null) && ! $access->ownsOpportunity($user, $data['parent_opportunity_id']), 403);
+        if (filled($data['installation_id'] ?? null)) {
+            $installation = Installation::find($data['installation_id']);
+            abort_unless($installation && ((int) $installation->commercial_user_id === (int) $user->id
+                || ($installation->person_id && $access->ownsCustomer($user, $installation->person_id))), 403);
+        }
     }
 
     /** @return array{phone: ?string, attributes: array{first_name: ?string, last_name: ?string, company_name: ?string, email: ?string, preferred_contact_channel: string}, consent: array{status: string, channel: string, notes: ?string}} */

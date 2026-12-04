@@ -28,11 +28,13 @@ class WorkOrderStateManager
         ?string $blockedReason = null,
         ?string $expectedUpdatedAt = null,
         ?int $actorId = null,
+        ?\Closure $authorizeLocked = null,
     ): WorkOrder {
-        return DB::transaction(function () use ($order, $status, $completionNotes, $blockedReason, $expectedUpdatedAt, $actorId): WorkOrder {
+        return DB::transaction(function () use ($order, $status, $completionNotes, $blockedReason, $expectedUpdatedAt, $actorId, $authorizeLocked): WorkOrder {
             $serviceCycle = $status === 'completed' ? $this->serviceCycles->lockContext($order->id) : null;
             Installation::whereKey($order->installation_id)->lockForUpdate()->firstOrFail();
             $locked = WorkOrder::query()->with(['template', 'installation'])->lockForUpdate()->findOrFail($order->id);
+            $authorizeLocked?->__invoke($locked);
             if ($expectedUpdatedAt !== null && ! $locked->updated_at->equalTo(Carbon::parse($expectedUpdatedAt))) {
                 $locked->loadMissing(['assignedUser:id,name', 'activities:id,work_order_id,priority']);
                 $planning = $this->readiness->for($locked);

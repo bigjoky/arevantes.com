@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Models\Quote;
 use App\Models\QuoteStatusHistory;
 use App\Models\User;
+use App\Services\Security\AssignedRecordAccess;
 use App\Support\BusinessLineCatalog;
 use App\Support\Time\InstantSql;
 use Carbon\Carbon;
@@ -38,7 +39,7 @@ class QuoteWorkspace
         abort_if($validator->fails(), 422, $validator->errors()->first());
         $filters = $validator->validated();
         $effective = "CASE WHEN status = 'sent' AND valid_until < ? THEN 'expired' ELSE status END";
-        $query = Quote::query()->with(['customer:id,first_name,last_name,company_name,tax_id', 'creator:id,name', 'opportunity:id,code,title,stage']);
+        $query = app(AssignedRecordAccess::class)->quotes(Quote::query(), $request->user() ?? auth()->user())->with(['customer:id,first_name,last_name,company_name,tax_id', 'creator:id,name', 'opportunity:id,code,title,stage']);
         if ($search = $filters['search'] ?? null) {
             $like = '%'.mb_strtolower($search).'%';
             $query->where(fn ($q) => $q->whereRaw('LOWER(number) LIKE ?', [$like])->orWhereRaw('LOWER(notes) LIKE ?', [$like])
@@ -67,7 +68,7 @@ class QuoteWorkspace
         $quotes = $query->orderBy($filters['sort'] ?? 'issue_date', $filters['direction'] ?? 'desc')->orderByDesc('id')->paginate((int) ($filters['per_page'] ?? 15))->withQueryString();
         $quotes->getCollection()->each(fn ($q) => $q->setAttribute('effective_status', $q->status === 'sent' && $q->valid_until?->lt(today()) ? 'expired' : $q->status));
 
-        return ['quotes' => $quotes, 'filters' => $filters, 'canApproveQuotes' => Gate::allows('approve-quotes'),
+        return ['quotes' => $quotes, 'filters' => (object) $filters, 'canApproveQuotes' => Gate::allows('approve-quotes'),
             'summary' => ['total' => array_sum(array_column($statuses, 'count')), 'statuses' => $statuses, 'pending_approval' => $pendingApproval, 'open_value' => (float) $statuses['draft']['amount'] + (float) $statuses['sent']['amount'], 'accepted_value' => (float) $statuses['accepted']['amount']],
             'owners' => User::whereIn('id', Quote::select('created_by'))->orderBy('name')->get(['id', 'name']),
             'customers' => Person::withTrashed()->whereIn('id', Quote::select('person_id'))->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),

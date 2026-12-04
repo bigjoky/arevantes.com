@@ -39,7 +39,7 @@ class ProjectsRedesignTest extends TestCase
     public function test_dashboard_aggregates_the_same_creation_cohort_and_real_power_without_quote_duplicates(): void
     {
         $this->travelTo(now()->setDate(2026, 10, 7)->startOfDay());
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $this->project();
         $solar = $this->project(['status' => 'in_progress', 'system_power_kw' => 40, 'scheduled_date' => '2026-10-06', 'survey_date' => '2026-10-09']);
         $this->project(['status' => 'in_progress', 'system_power_kw' => 15]);
@@ -126,7 +126,7 @@ class ProjectsRedesignTest extends TestCase
 
     public function test_creation_only_lists_unconverted_accepted_quotes_and_summary_is_bounded(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $project = $this->project();
         foreach (['draft', 'accepted', 'sent'] as $status) {
             Quote::create(['number' => 'PRE-'.$status, 'status' => $status, 'service_type' => 'solar', 'amount' => 100]);
@@ -162,7 +162,7 @@ class ProjectsRedesignTest extends TestCase
 
     public function test_lazy_details_load_paginated_operational_data_and_existing_cost_service(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $project = $this->project();
         InstallationAsset::create(['installation_id' => $project->id, 'asset_tag' => 'EQ-REAL', 'name' => 'Inversor real', 'category' => 'inverter', 'status' => 'active', 'serial_number' => 'SERIAL-REAL', 'warranty_ends_on' => '2027-10-07']);
         for ($i = 0; $i < 16; $i++) {

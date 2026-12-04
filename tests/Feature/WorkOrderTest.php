@@ -36,7 +36,7 @@ class WorkOrderTest extends TestCase
 
     public function test_a_technician_can_track_only_their_assigned_work_order(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
         $other = User::factory()->create(['role' => 'technician']);
@@ -65,7 +65,7 @@ class WorkOrderTest extends TestCase
     public function test_required_checklist_signature_and_private_evidence_control_completion(): void
     {
         Storage::fake('local');
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Solar 3']);
@@ -193,7 +193,7 @@ class WorkOrderTest extends TestCase
 
     public function test_schedule_prevents_technician_overlaps_and_updates_the_agenda(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'approved', 'site_address_line_1' => 'Calle Solar 4']);
@@ -243,7 +243,7 @@ class WorkOrderTest extends TestCase
     public function test_completed_survey_moves_the_installation_to_approved(): void
     {
         Storage::fake('local');
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'survey_booked', 'site_address_line_1' => 'Calle Solar 6']);
         $this->actingAs($commercial)->post(route('work-orders.store'), [
             'installation_id' => $installation->id,

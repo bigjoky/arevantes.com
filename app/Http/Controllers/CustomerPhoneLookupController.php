@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Customers\OpportunityCustomerResolver;
+use App\Services\Security\AssignedRecordAccess;
 use App\Support\PhoneNormalizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,14 @@ class CustomerPhoneLookupController extends Controller
         }
 
         $customer = $resolver->findByPhone($data['phone']);
+        // Another commercial's customer is not disclosed, and saving the opportunity
+        // with that phone is rejected until an administrator reassigns the customer.
+        // An unassigned customer is shown: the opportunity claims it for its owner.
+        $access = app(AssignedRecordAccess::class);
+        $existsElsewhere = $customer !== null && ! $access->ownsCustomer($request->user(), $customer) && ! $access->isUnassignedCustomer($customer);
+        if ($existsElsewhere) {
+            $customer = null;
+        }
 
         return response()->json([
             'normalized_phone' => PhoneNormalizer::normalize($data['phone']),
@@ -34,6 +43,7 @@ class CustomerPhoneLookupController extends Controller
                 'preferred_contact_channel' => $customer->preferred_contact_channel,
                 'do_not_contact' => $customer->do_not_contact,
             ] : null,
+            'existing_customer_hidden' => $existsElsewhere,
         ]);
     }
 }

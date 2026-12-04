@@ -144,7 +144,7 @@ class FieldServiceOperationsTest extends TestCase
 
     public function test_bulk_rescheduling_requires_a_reason_and_keeps_an_audit_trail(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $installation = $this->installation();
         $installation->update(['status' => 'approved']);
         $order = app(WorkOrderFactory::class)->create([
@@ -173,7 +173,7 @@ class FieldServiceOperationsTest extends TestCase
 
     public function test_bulk_rescheduling_is_atomic_when_a_later_assignment_conflicts(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]),
             'user_id' => $technician->id,

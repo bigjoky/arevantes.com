@@ -67,7 +67,7 @@ class CatalogTest extends TestCase
 
     public function test_a_composite_product_reuses_catalog_items_and_exposes_a_resolved_quote_template(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $unit = Unit::where('code', 'unit')->firstOrFail();
         $tax = TaxRate::where('is_default', true)->firstOrFail();
         $panel = Product::create([
@@ -119,9 +119,18 @@ class CatalogTest extends TestCase
         $this->actingAs($user)->get(route('suppliers.index'))->assertForbidden();
     }
 
-    public function test_a_quote_calculates_lines_and_uses_the_document_series(): void
+    public function test_commercial_user_can_prepare_quotes_for_their_own_customers(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
+        $this->actingAs($user)->get(route('quotes.create'))->assertOk();
+        $this->post(route('quotes.store'), [])->assertSessionHasErrors();
+        $foreign = Person::create(['category' => 'customer', 'first_name' => 'Unassigned']);
+        $this->post(route('quotes.store'), ['person_id' => $foreign->id])->assertForbidden();
+    }
+
+    public function test_a_quote_calculates_lines_and_uses_the_document_series(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
 
         $this->actingAs($user)->post(route('quotes.store'), [
@@ -149,7 +158,7 @@ class CatalogTest extends TestCase
     public function test_quote_profitability_compares_net_expected_margin_with_live_project_actuals(): void
     {
         config(['work.default_hourly_cost' => 50]);
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Lucía']);
         $installation = Installation::create([
             'person_id' => $customer->id,
@@ -226,7 +235,7 @@ class CatalogTest extends TestCase
 
     public function test_an_accepted_quote_converts_once_and_renders_a_pdf(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Lucia', 'tax_id' => '12345678Z']);
         $quote = Quote::create([
             'person_id' => $customer->id, 'created_by' => $user->id, 'number' => 'PRE-2026-00999', 'status' => 'accepted',
@@ -275,7 +284,7 @@ class CatalogTest extends TestCase
 
     public function test_an_accepted_quote_can_be_invoiced_by_controlled_milestones(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Marta', 'tax_id' => '87654321X']);
         $quote = Quote::create([
             'person_id' => $customer->id, 'created_by' => $user->id, 'number' => 'PRE-2026-00100', 'status' => 'accepted',
@@ -319,7 +328,7 @@ class CatalogTest extends TestCase
 
     public function test_a_billing_milestone_can_use_an_exact_agreed_amount(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'María', 'tax_id' => '12345678Z']);
         $quote = Quote::create([
             'person_id' => $customer->id, 'created_by' => $user->id, 'number' => 'PRE-2026-00101', 'status' => 'accepted',

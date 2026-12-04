@@ -1953,5 +1953,11 @@
     "The registration date cannot be in the future.": "La fecha de registro no puede ser futura.",
     "The registration date cannot precede the invoice date.": "La fecha de registro no puede ser anterior a la fecha de factura.",
     "This supplier invoice is already registered in purchases or expenses.": "Esta factura del proveedor ya está registrada en compras o gastos.",
-    "The invoice date cannot be later than its accounting or registration date.": "La fecha de factura no puede ser posterior a su fecha de contabilización o de registro."
+    "The invoice date cannot be later than its accounting or registration date.": "La fecha de factura no puede ser posterior a su fecha de contabilización o de registro.",
+    "At least one administrator must retain essential permissions.": "At least one administrator must retain essential permissions.",
+    "This operation is being processed or requires review before retrying.": "This operation is being processed or requires review before retrying.",
+    "This user cannot be deleted while mobile operations are retained.": "This user cannot be deleted while mobile operations are retained.",
+    "Another access change is in progress. Please retry.": "Another access change is in progress. Please retry.",
+    "Another operation is using this account. Please retry.": "Another operation is using this account. Please retry.",
+    "This mobile belongs to a customer managed by another commercial. Ask an administrator to reassign it.": "Este móvil pertenece a un cliente que gestiona otro comercial. Pide a administración que te lo reasigne."
 }

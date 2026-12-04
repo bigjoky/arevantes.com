@@ -34,7 +34,7 @@ class OperationsAdminTest extends TestCase
     public function test_commercial_users_can_manage_activities_and_quotes(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
         $installation = Installation::create([
             'person_id' => $customer->id,
             'service_type' => 'solar',
@@ -228,8 +228,8 @@ class OperationsAdminTest extends TestCase
     public function test_operations_supports_filters_metrics_and_blocked_work(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        CrmActivity::create(['title' => 'Urgent inverter review', 'type' => 'task', 'priority' => 'high', 'status' => 'blocked', 'blocked_reason' => 'Waiting for access', 'due_at' => now()->subHour()]);
-        CrmActivity::create(['title' => 'Routine call', 'type' => 'call', 'priority' => 'normal', 'status' => 'pending']);
+        CrmActivity::create(['assigned_user_id' => $commercial->id, 'title' => 'Urgent inverter review', 'type' => 'task', 'priority' => 'high', 'status' => 'blocked', 'blocked_reason' => 'Waiting for access', 'due_at' => now()->subHour()]);
+        CrmActivity::create(['assigned_user_id' => $commercial->id, 'title' => 'Routine call', 'type' => 'call', 'priority' => 'normal', 'status' => 'pending']);
 
         $this->actingAs($commercial)->get(route('operations.activities', ['q' => 'inverter', 'status' => 'blocked', 'view' => 'board']))
             ->assertOk()
@@ -244,7 +244,8 @@ class OperationsAdminTest extends TestCase
 
     public function test_planning_reports_when_the_unscheduled_queue_is_truncated(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        // Unassigned work is only visible to administrators, who see the whole team.
+        $commercial = User::factory()->create(['role' => 'admin']);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Solar 8']);
         foreach (range(1, 51) as $index) {
             WorkOrder::create([
@@ -271,7 +272,7 @@ class OperationsAdminTest extends TestCase
         $commercial = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical'], 'is_available' => true]);
-        $installation = Installation::create(['service_type' => 'solar', 'status' => 'approved', 'site_address_line_1' => 'Calle Solar 8']);
+        $installation = Installation::create(['commercial_user_id' => $commercial->id, 'service_type' => 'solar', 'status' => 'approved', 'site_address_line_1' => 'Calle Solar 8']);
         $activity = CrmActivity::create([
             'installation_id' => $installation->id,
             'assigned_user_id' => $technician->id,
@@ -301,7 +302,7 @@ class OperationsAdminTest extends TestCase
     public function test_operations_surfaces_after_sales_and_maintenance_exceptions(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $installation = Installation::create(['service_type' => 'solar', 'status' => 'completed', 'site_address_line_1' => 'Calle Solar 10']);
+        $installation = Installation::create(['commercial_user_id' => $commercial->id, 'service_type' => 'solar', 'status' => 'completed', 'site_address_line_1' => 'Calle Solar 10']);
         ServiceTicket::create(['installation_id' => $installation->id, 'created_by' => $commercial->id, 'number' => 'SAT-2026-00999', 'kind' => 'incident', 'priority' => 'high', 'status' => 'open', 'title' => 'Inverter offline']);
         MaintenancePlan::create(['installation_id' => $installation->id, 'name' => 'Annual inspection', 'interval_months' => 12, 'starts_on' => today(), 'next_due_on' => today()->addDays(10), 'is_active' => true]);
 

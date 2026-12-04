@@ -24,6 +24,66 @@ Se borra a los 180 días (`PLATFORM_USAGE_RETENTION_DAYS`) con
 Verificado con `PlatformUsageTest`. Antes de publicar, informar a la plantilla
 de que se registra el uso de pantallas por usuario.
 
+## SEC-ASSIGN — «cada uno lo suyo» en el CRM, 04/12/2026
+
+**Estado: IMPLANTADO EN RAMA, sin publicar. Rama `feature/sec-assignment-boundaries` sobre `main`; suite completa en verde. Quedan SEC-ASSIGN-05 a 07.**
+Origen: cambios sin confirmar de la copia `develop` (copia de seguridad
+`backup/develop-wip-2026-12-04`), que cerraban clientes, oportunidades y
+presupuestos a quien no fuese administrador.
+
+Política decidida por el usuario el 04/12/2026: cada comercial gestiona lo suyo.
+El administrador lo ve y gestiona todo.
+
+| Registro | Es de un no administrador cuando… |
+|---|---|
+| Oportunidad | es su propietario (`owner_user_id`). Al crearla o editarla, el propietario queda fijado a él y el cliente, la oportunidad de origen y la instalación vinculados deben ser también suyos (403 si no). |
+| Cliente | lo registró (`people.owner_user_id`, columna nueva) o trabaja en él: oportunidad propia, instalación de la que es comercial o técnico, orden de trabajo asignada o presupuesto que creó. |
+| Presupuesto | es de su oportunidad o de su instalación, o lo creó él o es de un cliente suyo, siempre que no pertenezca a la oportunidad de otro comercial. |
+| Plantilla de presupuesto | se lee compartida; solo la modifica su autor. |
+| Actividad | está asignada a él o a su oportunidad; sus vínculos (cliente, oportunidad, instalación) deben ser suyos. Un no administrador solo se asigna actividades a sí mismo. |
+| Instalación (para órdenes y actividades) | es su comercial o su técnico, o pertenece a un cliente suyo. |
+| Orden de trabajo | está asignada a él o es de una instalación de la que es comercial o técnico. |
+| Paneles de operaciones (actividades, planificación, agenda, panel, calendario, riesgo de material, capacidad) | abiertos a quien tenga el permiso del panel, pero cada no administrador ve solo sus actividades, sus órdenes, sus instalaciones, sus incidencias y mantenimientos, y su propio calendario. Puede convertir en orden de trabajo una actividad suya o de su instalación. La disponibilidad del equipo sigue reservada a administración. |
+
+Alta por móvil: la búsqueda no revela el cliente de otro comercial
+(`existing_customer_hidden: true`) y guardar una oportunidad con ese móvil devuelve
+un error en `customer_phone` en vez de vincularlo. Un cliente sin asignar (sin
+propietario ni registros vinculados) sí se muestra y la oportunidad lo reclama para
+su propietario. Los clientes heredados no necesitan relleno: se ven por sus
+registros vinculados; los que no tienen ninguno quedan para administración o para
+quien los reclame.
+
+Operaciones (decidido el 04/12/2026: «cada usuario ve sus necesidades en caso que
+le corresponda»): se reabren los paneles que `develop` había cerrado a
+administración, con alcance propio. Antes de `develop`, `main` mostraba todo el
+equipo a quien tuviera `manage-installations`; ahora solo el administrador ve el
+equipo completo y el trabajo sin asignar.
+
+Se mantiene de `develop`: `AdministratorGuard`, borrado de usuarios con operaciones
+móviles retenidas (migración `2026_11_17_190000`), escritor de firmas, idempotencia
+móvil, auditorías `AuditPendingMobileOperations` y `AuditWorkOrderFiles`, y la
+disponibilidad del equipo (`operations.planning.availability`) solo para
+administración.
+
+Verificación local (SQLite) del 04/12/2026: 1.373 pruebas, 1.276 correctas y 97
+omitidas (necesitan PostgreSQL desechable); sin fallos. Las pruebas de límites
+(`CustomerAssignmentBoundaryTest`, `OpportunityAssignmentBoundaryTest`,
+`QuoteAssignmentBoundaryTest`, `OperationsActivityAssignmentBoundaryTest`) se
+reescribieron para la política nueva. Las pruebas de `main` que daban a un comercial
+registros ajenos ahora le asignan el cliente, la instalación o la actividad; la de
+cola de planificación truncada usa un administrador, único que ve trabajo sin
+asignar. Pendiente: Pint señala `routes/web.php` por reglas que ya fallan en `main`.
+
+| Código | Carencia | Depende de | Estado | Criterio de aceptación |
+|---|---|---|---|---|
+| SEC-ASSIGN-01 | Decidir la política de acceso | Decisión del usuario | HECHO 04/12/2026 | Tabla anterior |
+| SEC-ASSIGN-02 | Aplicar la política a clientes, oportunidades, presupuestos y actividades | SEC-ASSIGN-01 | HECHO en la rama | Pruebas de límites y de CRM en verde |
+| SEC-ASSIGN-03 | Compatibilidad con la revisión de presupuestos (`claude/crm-flujo-completo-9278db`) | SEC-ASSIGN-02 | COMPROBADO 04/12/2026 en una fusión de prueba | `QuoteRevisionTest` y las pruebas de límites en verde (22 pruebas). Al integrar, `routes/web.php` choca: la ruta `quotes.revision.store` debe ir dentro del grupo `RequireVerifiableQuoteAssignment` |
+| SEC-ASSIGN-04 | Alcance de los paneles de operaciones para comerciales y técnicos | Decisión del usuario (04/12/2026: lo propio) | HECHO en la rama | Cada proyección limitada a lo propio; `OperationsActivityAssignmentBoundaryTest` y suite completa en verde |
+| SEC-ASSIGN-05 | Pantalla de administración para reasignar el propietario de un cliente | SEC-ASSIGN-02 | PENDIENTE | Un administrador cambia `owner_user_id` con auditoría; el comercial que recibe un error de móvil ajeno tiene a quién pedirlo |
+| SEC-ASSIGN-06 | Aviso en el formulario de oportunidad cuando el móvil es de un cliente ajeno | SEC-ASSIGN-02 | PENDIENTE | La interfaz usa `existing_customer_hidden` y explica que debe pedir la reasignación |
+| SEC-ASSIGN-07 | App móvil con el mismo alcance que la web para clientes y presupuestos | SEC-ASSIGN-02 | PENDIENTE de revisar | Pruebas que demuestren que un comercial no obtiene registros ajenos por la API móvil. La búsqueda global ya devuelve solo clientes y oportunidades propios (`GlobalSearchTest`) |
+
 ## REG-2026 — corrección de fecha redundante y significado de campos, 28/11/2026
 
 La confirmación normaliza una fecha de recepción idéntica a la fecha de emisión: es un dato duplicado que no aporta un hecho fiscal adicional y bloqueaba espuriamente facturas sencillas importadas. Una fecha de recepción diferente sigue bloqueando el registro y explica de forma expresa que necesita revisión documental y fiscal; los campos desconocidos se enumeran en vez de ocultarse tras un aviso genérico. La interfaz aclara que el número solicitado es el de la factura del proveedor, nunca la orden o el número interno de contabilización; el ERP asigna los identificadores internos al registrar. «Notas» son observaciones internas. «Referencia documental» es el identificador complementario del justificante (albarán, contrato o expediente), distinto de ambos números; aún no existe un campo estructurado para ella y se conserva temporalmente en notas con el prefijo `Ref. documental:`. Dependencia abierta: contrato aditivo con campo tipado y trazable de referencia documental, mapeo CSV y persistencia separada en el gasto, sin reescribir filas históricas. Aceptación: confirmar una factura simple con fecha de recepción igual a emisión, rechazar una recepción distinta sin crear gasto/asiento y mostrar la razón accionable; verificar manualmente la fila de producción antes de confirmarla. No se modifican datos de producción ni se activa confirmación automática.

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\PermissionProfile;
 use App\Models\Person;
 use App\Models\User;
+use App\Services\Security\AdministratorGuard;
+use App\Services\Security\DeleteUserWithMobileReservations;
 use App\Services\Security\SecurityEventRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class StaffAccessController extends Controller
 {
@@ -47,20 +50,26 @@ class StaffAccessController extends Controller
             'role' => ['required', Rule::in(['admin', 'commercial', 'technician'])],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ]);
-        $administrator = PermissionProfile::where('slug', 'administrator')->firstOrFail();
-        if ($user->permission_profile_id === $administrator->id && $data['role'] !== 'admin' && User::where('permission_profile_id', $administrator->id)->count() === 1) {
-            return back()->withErrors(['role' => __('The last administrator cannot be demoted.')]);
-        }
-        $profile = $this->profileForRole($data['role']);
-        $user->update([
-            'name' => trim($staff->first_name.' '.($staff->last_name ?? '')),
-            'email' => $data['email'],
-            'role' => $data['role'],
-            'permission_profile_id' => $profile->id,
-            'access_reviewed_at' => now(),
-            'access_review_due_at' => now()->addMonths((int) config('security.access_review_months', 3)),
-            ...(filled($data['password'] ?? null) ? ['password' => Hash::make($data['password'])] : []),
-        ]);
+        app(AdministratorGuard::class)->run(function ($administrator) use ($user, $data, $staff): void {
+            $user->refresh();
+            if (($user->permission_profile_id === $administrator->id || $user->role === 'admin') && $data['role'] !== 'admin') {
+                try {
+                    app(AdministratorGuard::class)->ensureCanRemove($user, $administrator);
+                } catch (HttpExceptionInterface $exception) {
+                    throw ValidationException::withMessages(['role' => __('The last administrator cannot be demoted.')]);
+                }
+            }
+            $profile = $this->profileForRole($data['role']);
+            $user->update([
+                'name' => trim($staff->first_name.' '.($staff->last_name ?? '')),
+                'email' => $data['email'],
+                'role' => $data['role'],
+                'permission_profile_id' => $profile->id,
+                'access_reviewed_at' => now(),
+                'access_review_due_at' => now()->addMonths((int) config('security.access_review_months', 3)),
+                ...(filled($data['password'] ?? null) ? ['password' => Hash::make($data['password'])] : []),
+            ]);
+        });
 
         return back()->with('toast', ['type' => 'success', 'message' => __('CRM access updated.')]);
     }
@@ -111,7 +120,7 @@ class StaffAccessController extends Controller
         abort_if($user->id === $request->user()->id, 422, __('You cannot remove your own access.'));
         $administrator = PermissionProfile::where('slug', 'administrator')->firstOrFail();
         abort_if($user->permission_profile_id === $administrator->id && User::where('permission_profile_id', $administrator->id)->count() === 1, 422, __('The last administrator cannot be removed.'));
-        $user->delete();
+        app(DeleteUserWithMobileReservations::class)->delete($user);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('CRM access removed. The staff profile was kept.')]);
     }

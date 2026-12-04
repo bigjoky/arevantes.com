@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Services\Security;
+
+use App\Models\Installation;
+use App\Models\Opportunity;
+use App\Models\Person;
+use App\Models\Quote;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+
+/**
+ * Record ownership for non-administrators: each commercial works on their own
+ * opportunities, the quotes of those opportunities and the customers linked to them.
+ */
+class AssignedRecordAccess
+{
+    public function scope(Builder $query, User $user, string $assignmentColumn): Builder
+    {
+        return $query->when(! $user->hasRole('admin'), fn (Builder $query) => $query->where($assignmentColumn, $user->getKey()));
+    }
+
+    public function authorize(User $user, Model $record, string $assignmentColumn): void
+    {
+        abort_unless($user->hasRole('admin') || ($record->getAttribute($assignmentColumn) !== null && (string) $record->getAttribute($assignmentColumn) === (string) $user->getKey()), 403);
+    }
+
+    /** Customers the user registered or works on through opportunities, installations, work orders or quotes. */
+    public function customers(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+        $id = $user->getKey();
+        $table = $query->getModel()->getTable();
+
+        return $query->where(fn (Builder $q) => $q->where("$table.owner_user_id", $id)
+            ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('opportunities')->whereColumn('opportunities.person_id', "$table.id")->where('opportunities.owner_user_id', $id))
+            ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('installations')->whereColumn('installations.person_id', "$table.id")
+                ->where(fn (QueryBuilder $mine) => $mine->where('installations.commercial_user_id', $id)->orWhere('installations.technician_user_id', $id)))
+            ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('work_orders')->join('installations', 'installations.id', '=', 'work_orders.installation_id')
+                ->whereColumn('installations.person_id', "$table.id")->where('work_orders.assigned_user_id', $id))
+            ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('installation_person')->join('installations', 'installations.id', '=', 'installation_person.installation_id')
+                ->whereColumn('installation_person.person_id', "$table.id")->where('installations.commercial_user_id', $id))
+            ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('quotes')->whereColumn('quotes.person_id', "$table.id")->where('quotes.created_by', $id)));
+    }
+
+    /** Quotes of the user's opportunities or installations, or created by them or for their customers outside another commercial's opportunity. */
+    public function quotes(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+        $id = $user->getKey();
+
+        return $query->where(fn (Builder $q) => $q
+            ->whereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('opportunities')->whereColumn('opportunities.id', 'quotes.opportunity_id')->where('opportunities.owner_user_id', $id))
+            ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('installations')->whereColumn('installations.id', 'quotes.installation_id')->where('installations.commercial_user_id', $id))
+            ->orWhere(fn (Builder $own) => $own->where(fn (Builder $mine) => $mine->where('quotes.created_by', $id)
+                ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('people')->whereColumn('people.id', 'quotes.person_id')->where('people.owner_user_id', $id)))->where(fn (Builder $free) => $free->whereNull('quotes.opportunity_id')
+                ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('opportunities')->whereColumn('opportunities.id', 'quotes.opportunity_id')->whereNull('opportunities.owner_user_id')))));
+    }
+
+    public function ownsCustomer(User $user, Person|int|string $person): bool
+    {
+        if ($user->hasRole('admin')) {
+            return true;
+        }
+        $id = $person instanceof Person ? $person->getKey() : $person;
+
+        return is_numeric($id) && $this->customers(Person::withTrashed()->whereKey((int) $id), $user)->exists();
+    }
+
+    public function ownsQuote(User $user, Quote|int|string $quote): bool
+    {
+        if ($user->hasRole('admin')) {
+            return true;
+        }
+        $id = $quote instanceof Quote ? $quote->getKey() : $quote;
+
+        return is_numeric($id) && $this->quotes(Quote::query()->whereKey((int) $id), $user)->exists();
+    }
+
+    public function ownsOpportunity(User $user, Opportunity|int|string $opportunity): bool
+    {
+        if ($user->hasRole('admin')) {
+            return true;
+        }
+        $id = $opportunity instanceof Opportunity ? $opportunity->getKey() : $opportunity;
+
+        return is_numeric($id) && Opportunity::withTrashed()->whereKey((int) $id)->where('owner_user_id', $user->getKey())->exists();
+    }
+
+    /** Installations the user sells or executes, or that belong to one of their customers. */
+    public function ownsInstallation(User $user, Installation|int|string|null $installation): bool
+    {
+        if ($user->hasRole('admin')) {
+            return true;
+        }
+        if (! $installation instanceof Installation) {
+            $installation = is_numeric($installation) ? Installation::query()->whereKey((int) $installation)->first(['id', 'person_id', 'commercial_user_id', 'technician_user_id']) : null;
+        }
+
+        return $installation !== null && ((string) $installation->commercial_user_id === (string) $user->getKey()
+            || (string) $installation->technician_user_id === (string) $user->getKey()
+            || ($installation->person_id !== null && $this->ownsCustomer($user, $installation->person_id)));
+    }
+
+    /** A customer nobody works on yet: no owner and no commercial, technical or authored record linked to it. */
+    public function isUnassignedCustomer(Person $person): bool
+    {
+        if ($person->owner_user_id !== null) {
+            return false;
+        }
+        $id = $person->getKey();
+
+        return ! Opportunity::withTrashed()->where('person_id', $id)->whereNotNull('owner_user_id')->exists()
+            && ! Installation::query()->where('person_id', $id)->where(fn (Builder $q) => $q->whereNotNull('commercial_user_id')->orWhereNotNull('technician_user_id'))->exists()
+            && ! Quote::query()->where('person_id', $id)->whereNotNull('created_by')->exists();
+    }
+
+    /** Work orders assigned to the user or belonging to an installation they sell or execute. */
+    public function workOrders(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+        $id = $user->getKey();
+        $table = $query->getModel()->getTable();
+
+        return $query->where(fn (Builder $q) => $q->where("$table.assigned_user_id", $id)
+            ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('installations')->whereColumn('installations.id', "$table.installation_id")
+                ->where(fn (QueryBuilder $mine) => $mine->where('installations.commercial_user_id', $id)->orWhere('installations.technician_user_id', $id))));
+    }
+}

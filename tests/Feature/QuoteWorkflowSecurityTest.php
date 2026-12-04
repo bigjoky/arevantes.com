@@ -28,7 +28,7 @@ class QuoteWorkflowSecurityTest extends TestCase
 
     public function test_a_new_proposal_is_always_saved_as_an_editable_private_draft(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $customer = Person::create([
             'category' => 'customer',
             'first_name' => 'Cliente borrador',
@@ -82,7 +82,8 @@ class QuoteWorkflowSecurityTest extends TestCase
             ['allowed' => false],
         );
 
-        $this->actingAs($commercial)->get(route('quotes.index'))->assertOk();
+        $this->actingAs($commercial)->get(route('quotes.index'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('quotes.data', 1)->where('canApproveQuotes', false));
         $this->actingAs($technician)->get(route('quotes.index'))->assertForbidden();
         $this->actingAs($administrator)->get(route('quotes.index'))
             ->assertOk()
@@ -117,7 +118,7 @@ class QuoteWorkflowSecurityTest extends TestCase
         $commercial = User::factory()->create(['role' => 'commercial']);
         $quote = $this->quote($commercial, ['approval_status' => 'pending']);
 
-        $this->actingAs($commercial)
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->post(route('quotes.send', $quote), ['recipient_email' => 'client@example.test'])
             ->assertSessionHasErrors('status');
 
@@ -142,7 +143,7 @@ class QuoteWorkflowSecurityTest extends TestCase
         ]);
         $quote = $this->quote($commercial, ['person_id' => $customer->id, 'opportunity_id' => $opportunity->id]);
 
-        $this->actingAs($commercial)->patch(route('quotes.status.update', $quote), ['status' => 'sent'])->assertSessionHasErrors('status');
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->patch(route('quotes.status.update', $quote), ['status' => 'sent'])->assertSessionHasErrors('status');
         $this->patch(route('quotes.status.update', $quote), ['status' => 'accepted'])->assertRedirect();
         $this->patch(route('quotes.status.update', $quote), ['status' => 'draft'])->assertSessionHasErrors('status');
 
@@ -178,7 +179,7 @@ class QuoteWorkflowSecurityTest extends TestCase
         $commercial = User::factory()->create(['role' => 'commercial']);
         $accepted = $this->quote($commercial, ['status' => 'accepted']);
 
-        $this->actingAs($commercial)->delete(route('quotes.destroy', $accepted))->assertUnprocessable();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->delete(route('quotes.destroy', $accepted))->assertUnprocessable();
 
         $draft = $this->quote($commercial, ['number' => 'PRE-2026-90003']);
         SalesDocument::create([
@@ -212,7 +213,7 @@ class QuoteWorkflowSecurityTest extends TestCase
         ]);
         $quote = $this->quote($commercial, ['person_id' => $customer->id]);
 
-        $this->actingAs($commercial)
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->post(route('quotes.send', $quote), ['recipient_email' => $customer->email])
             ->assertUnprocessable();
 

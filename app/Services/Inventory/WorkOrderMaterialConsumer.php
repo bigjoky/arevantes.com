@@ -21,6 +21,7 @@ class WorkOrderMaterialConsumer
         return DB::transaction(function () use ($order, $reservation, $quantity, $serials, $userId, $operationKey): StockReservation {
             Warehouse::whereKey($reservation->warehouse_id)->lockForUpdate()->firstOrFail();
             $locked = StockReservation::query()->with('product:id,cost_price')->lockForUpdate()->findOrFail($reservation->id);
+            abort_unless($locked->work_order_id === $order->id && $locked->warehouse_id === $reservation->warehouse_id, 422);
             if ($operationKey && ($existing = StockMovement::where('operation_key', $operationKey)->first())) {
                 abort_unless($existing->created_by === $userId && $existing->work_order_id === $order->id && $existing->reference === $order->number.' / '.$reservation->id && (float) $existing->lines()->sum('quantity') === -$quantity, 409);
                 $originalSerials = SerialNumber::whereHas('events', fn ($q) => $q->where('stock_movement_id', $existing->id))->pluck('serial_number')->sort()->values()->all();
