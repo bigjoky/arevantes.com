@@ -120,4 +120,18 @@ class AssignedRecordAccess
             && ! Installation::query()->where('person_id', $id)->where(fn (Builder $q) => $q->whereNotNull('commercial_user_id')->orWhereNotNull('technician_user_id'))->exists()
             && ! Quote::query()->where('person_id', $id)->whereNotNull('created_by')->exists();
     }
+
+    /** Work orders assigned to the user or belonging to an installation they sell or execute. */
+    public function workOrders(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+        $id = $user->getKey();
+        $table = $query->getModel()->getTable();
+
+        return $query->where(fn (Builder $q) => $q->where("$table.assigned_user_id", $id)
+            ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('installations')->whereColumn('installations.id', "$table.installation_id")
+                ->where(fn (QueryBuilder $mine) => $mine->where('installations.commercial_user_id', $id)->orWhere('installations.technician_user_id', $id))));
+    }
 }

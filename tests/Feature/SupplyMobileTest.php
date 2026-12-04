@@ -28,7 +28,7 @@ class SupplyMobileTest extends TestCase
         $product = Product::create(['name' => 'Material sintético 04', 'sku' => 'QA-04', 'type' => 'product', 'unit_id' => Unit::firstOrFail()->id, 'tax_rate_id' => TaxRate::firstOrFail()->id, 'track_stock' => true, 'track_serials' => false, 'is_active' => true, 'cost_price' => 10, 'sale_price' => 15]);
         $warehouse = Warehouse::create(['code' => 'QA-04', 'name' => 'Principal sintético', 'is_active' => true, 'is_usable' => true]);
         $quarantine = Warehouse::create(['code' => 'QA-Q', 'name' => 'Cuarentena sintética', 'is_active' => true, 'is_usable' => false]);
-        $installation = Installation::create(['project_reference' => 'QA-PRO-04', 'service_type' => 'electrical', 'status' => 'approved', 'site_address_line_1' => 'Calle Sintética 1']);
+        $installation = Installation::create(['commercial_user_id' => $user->id, 'project_reference' => 'QA-PRO-04', 'service_type' => 'electrical', 'status' => 'approved', 'site_address_line_1' => 'Calle Sintética 1']);
         app(StockLedger::class)->post(['type' => 'receipt', 'warehouse_id' => $warehouse->id, 'lines' => [['product_id' => $product->id, 'quantity' => 10]]], $user->id);
         app(StockLedger::class)->post(['type' => 'receipt', 'warehouse_id' => $quarantine->id, 'lines' => [['product_id' => $product->id, 'quantity' => 5]]], $user->id);
 

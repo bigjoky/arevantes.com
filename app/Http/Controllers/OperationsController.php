@@ -35,9 +35,8 @@ class OperationsController extends Controller
 {
     public function index(Request $request, TechnicianSchedule $schedule, WorkforceCapacityForecast $capacityForecast, CriticalMaterialRisk $criticalMaterialRisk): Response
     {
-        // The planning panel combines records without a verifiable assignment.
-        // Keep it closed until each related query has an independent scope.
-        abort_unless($request->user()->hasRole('admin'), 403);
+        // Administrators see the whole team; everyone else sees only their own work.
+        $team = $request->user()->hasRole('admin');
 
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
@@ -103,9 +102,7 @@ class OperationsController extends Controller
         $workOrdersQuery = WorkOrder::query()
             ->with(['installation:id,project_reference,site_name,status,site_postal_code,site_latitude,site_longitude', 'installation.materialRequirements:id,installation_id', 'assignedUser:id,name,role', 'assignedUser.fieldServiceProfile', 'stockReservations:id,work_order_id,status'])
             ->whereIn('status', ['planned', 'in_progress', 'blocked']);
-        if (! $request->user()->can('manage-installations')) {
-            $workOrdersQuery->where('assigned_user_id', $request->user()->id);
-        }
+        app(AssignedRecordAccess::class)->workOrders($workOrdersQuery, $request->user());
         $planningOrdersQuery = (clone $workOrdersQuery)
             ->when($filters['owner'] ?? null, fn (Builder $query, int $owner) => $query->where('assigned_user_id', $owner))
             ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->whereSearch('title', $search)->orWhereSearch('number', $search)));
@@ -168,9 +165,9 @@ class OperationsController extends Controller
                 : collect(),
             'metrics' => $this->metrics($request, $workOrdersQuery),
             'exceptions' => $this->operationalExceptions($request, $materialRisk),
-            'installations' => Installation::where('status', '!=', 'cancelled')->when(! $request->user()->can('manage-installations'), fn ($q) => $q->where(fn ($q) => $q->whereHas('workOrders', fn ($w) => $w->where('assigned_user_id', $request->user()->id))->orWhereHas('activities', fn ($a) => $a->where('assigned_user_id', $request->user()->id))))->orderBy('project_reference')->get(['id', 'project_reference', 'site_name', 'status']),
+            'installations' => Installation::where('status', '!=', 'cancelled')->when(! $team, fn ($q) => $q->where(fn ($q) => $q->where('commercial_user_id', $request->user()->id)->orWhere('technician_user_id', $request->user()->id)->orWhereHas('workOrders', fn ($w) => $w->where('assigned_user_id', $request->user()->id))->orWhereHas('activities', fn ($a) => $a->where('assigned_user_id', $request->user()->id))))->orderBy('project_reference')->get(['id', 'project_reference', 'site_name', 'status']),
             'vehicles' => OperationalVehicle::orderBy('name')->get(['id', 'registration', 'name', 'status']),
-            'users' => User::with('fieldServiceProfile')->whereIn('role', ['commercial', 'technician', 'admin'])->when(! $request->user()->can('manage-installations'), fn ($q) => $q->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name', 'role']),
+            'users' => User::with('fieldServiceProfile')->whereIn('role', ['commercial', 'technician', 'admin'])->when(! $team, fn ($q) => $q->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name', 'role']),
             'templates' => WorkOrderTemplate::where('is_active', true)->orderBy('name')->get(),
             'filters' => [...$filters, 'week' => $anchor->toDateString()],
             'canManage' => $request->user()->can('manage-installations'),
@@ -388,7 +385,9 @@ class OperationsController extends Controller
     public function convertToWorkOrder(Request $request, CrmActivity $activity, WorkOrderFactory $factory, TechnicianSchedule $schedule): RedirectResponse
     {
         Gate::authorize('convert', $activity);
-        abort_unless($request->user()->hasRole('admin'), 403);
+        if (! $request->user()->hasRole('admin')) {
+            $this->ensureOwnActivity($activity, $request->user());
+        }
         abort_if($activity->work_order_id !== null || $activity->installation_id === null || in_array($activity->status, ['completed', 'cancelled'], true), 422);
         $data = $request->validate([
             'kind' => ['required', Rule::in(['survey', 'installation', 'commissioning', 'maintenance', 'repair'])],
@@ -458,12 +457,13 @@ class OperationsController extends Controller
         }
     }
 
-    /** A non-administrator works on activities assigned to them whose linked records are also theirs. */
+    /** A non-administrator works on activities assigned to them or on their own opportunity or installation, whose linked records are also theirs. */
     private function ensureOwnActivity(CrmActivity $activity, User $user): void
     {
         $access = app(AssignedRecordAccess::class);
         abort_unless((string) $activity->assigned_user_id === (string) $user->id
-            || ($activity->opportunity_id && $access->ownsOpportunity($user, $activity->opportunity_id)), 403);
+            || ($activity->opportunity_id && $access->ownsOpportunity($user, $activity->opportunity_id))
+            || ($activity->installation_id && $access->ownsInstallation($user, $activity->installation_id)), 403);
         abort_if($activity->opportunity_id && ! $access->ownsOpportunity($user, $activity->opportunity_id), 403);
         abort_if($activity->person_id && ! $access->ownsCustomer($user, $activity->person_id), 403);
         abort_if($activity->installation_id && ! $access->ownsInstallation($user, $activity->installation_id), 403);
@@ -517,7 +517,7 @@ class OperationsController extends Controller
             'unassigned' => $request->user()->hasRole('technician') ? 0 : (clone $activities)->whereNull('assigned_user_id')->count() + (clone $orders)->whereNull('assigned_user_id')->count(),
             'unscheduled' => (clone $orders)->whereNull('scheduled_start')->count(),
             'ready_to_plan' => $request->user()->can('manage-installations')
-                ? Installation::query()->where('status', 'approved')->whereDoesntHave('workOrders', fn (Builder $query) => $query->whereNotIn('status', ['completed', 'cancelled']))->count()
+                ? Installation::query()->where('status', 'approved')->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->where('commercial_user_id', $request->user()->id))->whereDoesntHave('workOrders', fn (Builder $query) => $query->whereNotIn('status', ['completed', 'cancelled']))->count()
                 : 0,
         ];
     }
@@ -528,7 +528,8 @@ class OperationsController extends Controller
         $tickets = ServiceTicket::query()
             ->with('installation:id,project_reference,site_name')
             ->whereIn('status', ['open', 'in_progress'])
-            ->when($request->user()->hasRole('technician'), fn (Builder $query) => $query->where('assigned_user_id', $request->user()->id))
+            ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->where(fn (Builder $query) => $query->where('assigned_user_id', $request->user()->id)
+                ->orWhereHas('installation', fn (Builder $query) => $query->where('commercial_user_id', $request->user()->id)->orWhere('technician_user_id', $request->user()->id))))
             ->orderByRaw("case when priority = 'high' then 0 else 1 end")
             ->oldest()
             ->limit(6)
@@ -547,7 +548,7 @@ class OperationsController extends Controller
             ->with('installation:id,project_reference,site_name,technician_user_id')
             ->where('is_active', true)
             ->whereDate('next_due_on', '<=', today()->addDays(30))
-            ->when($request->user()->hasRole('technician'), fn (Builder $query) => $query->whereHas('installation', fn (Builder $query) => $query->where('technician_user_id', $request->user()->id)))
+            ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->whereHas('installation', fn (Builder $query) => $query->where('technician_user_id', $request->user()->id)->orWhere('commercial_user_id', $request->user()->id)))
             ->orderBy('next_due_on')
             ->limit(6)
             ->get()

@@ -16,7 +16,7 @@ class OperationsActivityAssignmentBoundaryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_calendar_and_availability_do_not_expose_unscoped_relations_or_identifiers(): void
+    public function test_own_calendar_is_open_but_other_calendars_and_availability_are_not(): void
     {
         $first = User::factory()->create(['role' => 'technician']);
         $second = User::factory()->create(['role' => 'technician']);
@@ -26,9 +26,9 @@ class OperationsActivityAssignmentBoundaryTest extends TestCase
         $orders = collect([$first->id, $second->id, null])->map(fn ($id, $n) => WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $id, 'number' => 'SYN-AVAIL-'.$n, 'title' => 'Synthetic', 'kind' => 'installation', 'status' => 'planned']));
         $dates = ['scheduled_start' => '2026-11-26 09:00', 'scheduled_end' => '2026-11-26 10:00'];
 
-        foreach ([$first->id, $second->id, 99999999] as $id) {
-            $this->actingAs($first)->get('/operations/calendar/'.$id)->assertForbidden();
-        }
+        $this->actingAs($first)->get('/operations/calendar/'.$first->id)->assertOk();
+        $this->get('/operations/calendar/'.$second->id)->assertForbidden();
+        $this->get('/operations/calendar/99999999')->assertNotFound();
         foreach ([$orders[0]->id, $orders[1]->id, $orders[2]->id, 99999999] as $id) {
             $this->get('/operations/planning/'.$id.'/availability?'.http_build_query($dates))->assertForbidden();
         }
@@ -40,34 +40,46 @@ class OperationsActivityAssignmentBoundaryTest extends TestCase
         $this->get(route('operations.planning.availability', [$orders[0], ...$dates]))->assertForbidden();
     }
 
-    public function test_planning_panel_is_closed_to_non_administrators_and_preserves_permission_denials(): void
+    public function test_planning_panel_shows_each_non_administrator_only_their_own_work(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
         $admin = User::factory()->create(['role' => 'admin']);
-
-        foreach ([$commercial, $technician] as $user) {
-            foreach (['today', 'board', 'week', 'month'] as $view) {
-                $this->actingAs($user)->get(route('operations.activities', ['view' => $view]))->assertForbidden();
-            }
+        foreach (['COMMERCIAL' => $commercial->id, 'TECHNICIAN' => $technician->id, 'NOBODY' => null] as $name => $assignee) {
+            CrmActivity::create(['assigned_user_id' => $assignee, 'title' => 'SYN-ACTIVITY-'.$name, 'type' => 'task', 'status' => 'pending']);
         }
 
-        $this->actingAs($admin)->get(route('operations.activities'))->assertOk();
+        foreach (['COMMERCIAL' => $commercial, 'TECHNICIAN' => $technician] as $own => $user) {
+            foreach (['today', 'board', 'week', 'month'] as $view) {
+                $response = $this->actingAs($user)->get(route('operations.activities', ['view' => $view]))->assertOk();
+                foreach (['COMMERCIAL', 'TECHNICIAN', 'NOBODY'] as $other) {
+                    if ($other !== $own) {
+                        $response->assertDontSee('SYN-ACTIVITY-'.$other);
+                    }
+                }
+            }
+            $this->get(route('operations.activities'))->assertSee('SYN-ACTIVITY-'.$own);
+        }
+
+        $this->actingAs($admin)->get(route('operations.activities'))->assertOk()->assertSee('SYN-ACTIVITY-NOBODY');
         $admin->permissionOverrides()->attach(Permission::where('key', 'manage-operations')->firstOrFail(), ['allowed' => false]);
         $this->actingAs($admin->fresh())->get(route('operations.activities'))->assertForbidden();
     }
 
-    public function test_operations_dashboard_planning_and_agenda_are_closed_without_global_assignment(): void
+    public function test_operations_dashboard_planning_and_agenda_only_show_own_work_orders(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
         $admin = User::factory()->create(['role' => 'admin']);
         $commercial->permissionOverrides()->attach(Permission::where('key', 'manage-installations')->firstOrFail(), ['allowed' => true]);
+        $installation = Installation::create(['project_reference' => 'SYN-PANEL', 'service_type' => 'solar', 'status' => 'active', 'site_address_line_1' => 'Synthetic street']);
+        foreach (['TECHNICIAN' => $technician->id, 'NOBODY' => null] as $name => $assignee) {
+            WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $assignee, 'number' => 'SYN-WO-'.$name, 'title' => 'Synthetic', 'kind' => 'installation', 'status' => 'planned', 'scheduled_start' => now(), 'scheduled_end' => now()->addHour()]);
+        }
 
         foreach (['operations.index', 'operations.planning', 'operations.agenda'] as $route) {
-            foreach ([$commercial, $technician] as $user) {
-                $this->actingAs($user)->get(route($route))->assertForbidden();
-            }
+            $this->actingAs($commercial)->get(route($route))->assertOk()->assertDontSee('SYN-WO-TECHNICIAN')->assertDontSee('SYN-WO-NOBODY');
+            $this->actingAs($technician)->get(route($route))->assertOk()->assertDontSee('SYN-WO-NOBODY');
             $this->actingAs($admin)->get(route($route))->assertOk();
         }
         $admin->permissionOverrides()->attach(Permission::where('key', 'manage-operations')->firstOrFail(), ['allowed' => false]);

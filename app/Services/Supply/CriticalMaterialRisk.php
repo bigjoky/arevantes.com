@@ -7,6 +7,7 @@ use App\Models\StockMovementLine;
 use App\Models\StockReservation;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Security\AssignedRecordAccess;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ class CriticalMaterialRisk
             ->whereIn('status', ['planned', 'in_progress', 'blocked'])
             ->whereNotNull('scheduled_start')
             ->whereBetween('scheduled_start', [$start, $end])
-            ->when($viewer && ! $viewer->can('manage-installations'), fn ($query) => $query->where('assigned_user_id', $viewer->id))
+            ->when($viewer, fn ($query) => app(AssignedRecordAccess::class)->workOrders($query, $viewer))
             ->orderBy('scheduled_start')
             ->get(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'scheduled_start'])
             ->unique('installation_id')
