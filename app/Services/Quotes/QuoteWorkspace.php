@@ -67,7 +67,7 @@ class QuoteWorkspace
         $quotes = $query->orderBy($filters['sort'] ?? 'issue_date', $filters['direction'] ?? 'desc')->orderByDesc('id')->paginate((int) ($filters['per_page'] ?? 15))->withQueryString();
         $quotes->getCollection()->each(fn ($q) => $q->setAttribute('effective_status', $q->status === 'sent' && $q->valid_until?->lt(today()) ? 'expired' : $q->status));
 
-        return ['quotes' => $quotes, 'filters' => $filters, 'canApproveQuotes' => Gate::allows('approve-quotes'),
+        return ['quotes' => $quotes, 'filters' => (object) $filters, 'canApproveQuotes' => Gate::allows('approve-quotes'),
             'summary' => ['total' => array_sum(array_column($statuses, 'count')), 'statuses' => $statuses, 'pending_approval' => $pendingApproval, 'open_value' => (float) $statuses['draft']['amount'] + (float) $statuses['sent']['amount'], 'accepted_value' => (float) $statuses['accepted']['amount']],
             'owners' => User::whereIn('id', Quote::select('created_by'))->orderBy('name')->get(['id', 'name']),
             'customers' => Person::withTrashed()->whereIn('id', Quote::select('person_id'))->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),

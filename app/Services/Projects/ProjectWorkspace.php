@@ -127,9 +127,9 @@ class ProjectWorkspace
 
     private function permissions(): array
     {
-        return ['catalog' => Gate::allows('manage-catalog'), 'manage' => Gate::allows('manage-installations'), 'quotes' => Gate::allows('manage-quotes'),
+        return ['catalog' => Gate::allows('manage-catalog'), 'manage' => Gate::allows('manage-installations'), 'quotes' => request()->user()->hasRole('admin') && Gate::allows('manage-quotes'),
             'customer' => Gate::allows('manage-customers'), 'planning' => Gate::allows('manage-operations'),
-            'finance' => Gate::allows('view-finance')];
+            'finance' => request()->user()->hasRole('admin') && Gate::allows('manage-quotes') && Gate::allows('view-finance')];
     }
 
     private function row(Installation $record): array
@@ -160,7 +160,8 @@ class ProjectWorkspace
             $end = $start->copy()->endOfYear();
         }
         $query = $this->base()->whereBetween('installations.created_at', [$start, $end]);
-        $value = Gate::allows('view-finance') ? ", SUM(COALESCE((SELECT amount FROM quotes WHERE quotes.installation_id = installations.id AND status = 'accepted' ORDER BY id DESC LIMIT 1), estimated_budget, 0)) as value" : '';
+        $canSeeQuoteValues = $request->user()->hasRole('admin') && Gate::allows('manage-quotes') && Gate::allows('view-finance');
+        $value = $canSeeQuoteValues ? ", SUM(COALESCE((SELECT amount FROM quotes WHERE quotes.installation_id = installations.id AND status = 'accepted' ORDER BY id DESC LIMIT 1), estimated_budget, 0)) as value" : '';
         $groups = (clone $query)->selectRaw($this->phaseSql()." as phase, COUNT(*) as total, SUM(CASE WHEN service_type IN ('solar','solar_pv') AND status = 'in_progress' THEN COALESCE(system_power_kw,0) ELSE 0 END) as power$value")->groupBy('phase')->get()->keyBy('phase');
         $types = (clone $query)->selectRaw('service_type as type, COUNT(*) as total')->groupBy('service_type')->get();
         $month = DB::getDriverName() === 'pgsql' ? "to_char(scheduled_date, 'YYYY-MM')" : "strftime('%Y-%m', scheduled_date)";
@@ -187,8 +188,8 @@ class ProjectWorkspace
 
         return ['filters' => $filters, 'period' => ['from' => $start->toDateString(), 'to' => $end->toDateString()],
             'total' => (int) $groups->sum('total'), 'groups' => $groups->map(fn ($g) => ['total' => (int) $g->total])->all(),
-            'value' => Gate::allows('view-finance') ? (string) $groups->sum('value') : null,
-            'valueMissingCount' => Gate::allows('view-finance') ? (clone $query)->whereNull('estimated_budget')->whereDoesntHave('quotes', fn ($q) => $q->where('status', 'accepted')->whereNotNull('amount'))->count() : null,
+            'value' => $canSeeQuoteValues ? (string) $groups->sum('value') : null,
+            'valueMissingCount' => $canSeeQuoteValues ? (clone $query)->whereNull('estimated_budget')->whereDoesntHave('quotes', fn ($q) => $q->where('status', 'accepted')->whereNotNull('amount'))->count() : null,
             'power' => (float) $groups->sum('power'), 'powerSeries' => $months, 'powerDatedCount' => (clone $query)->whereIn('service_type', ['solar', 'solar_pv'])->where('status', 'in_progress')->whereNotNull('system_power_kw')->whereBetween('scheduled_date', [$start->toDateString(), $end->toDateString()])->count(),
             'types' => $types, 'upcoming' => $dates->sortBy('date')->take(6)->values(), 'permissions' => $this->permissions()];
     }
@@ -197,15 +198,16 @@ class ProjectWorkspace
     {
         abort_if($project && ! filled($installation->project_reference), 404);
         $tab = $request->query('tab', 'summary');
+        $canSeeQuotes = $request->user()->hasRole('admin') && Gate::allows('manage-quotes');
         abort_unless(in_array($tab, ['summary', 'quote', 'installations', 'planning', 'documents', 'equipment', 'costs', 'activity'], true), 422);
         if ($tab === 'quote') {
-            abort_unless(Gate::allows('manage-quotes'), 403);
+            abort_unless($canSeeQuotes, 403);
         }
         if (in_array($tab, ['planning', 'equipment'], true)) {
             abort_unless(Gate::allows('manage-operations'), 403);
         }
         if ($tab === 'costs') {
-            abort_unless(Gate::allows('view-finance'), 403);
+            abort_unless($canSeeQuotes && Gate::allows('view-finance'), 403);
         }
         $installation->load(['customer:id,first_name,last_name,company_name', 'technician:id,name', 'commercial:id,name', 'people:id,first_name,last_name,company_name']);
         $record = $this->row($installation);
@@ -217,7 +219,7 @@ class ProjectWorkspace
         if (Gate::allows('view-finance') && Gate::allows('manage-quotes')) {
             $quoteFields[] = 'amount';
         }
-        $quote = $installation->quotes()->where('status', 'accepted')->latest('id')->first($quoteFields);
+        $quote = $canSeeQuotes ? $installation->quotes()->where('status', 'accepted')->latest('id')->first($quoteFields) : null;
         $opportunity = Gate::allows('manage-customers') ? ($quote?->opportunity_id ? $quote->opportunity()->first(['id', 'code', 'title']) : $installation->opportunities()->latest('id')->first(['id', 'code', 'title'])) : null;
         $records = null;
         if ($tab === 'planning') {
@@ -247,7 +249,7 @@ class ProjectWorkspace
         };
         $technical = collect($technicalFields)->map(fn ($label, $field) => ['label' => $label, 'value' => $installation->$field])->values()->all();
 
-        return ['technical' => $technical, 'journey' => app(ProjectJourney::class)->for($request->user(), $installation), 'installation' => $record, 'quote' => Gate::allows('manage-quotes') ? $quote : null, 'opportunity' => $opportunity, 'tab' => $tab, 'mode' => $project ? 'projects' : 'installations',
+        return ['technical' => $technical, 'journey' => app(ProjectJourney::class)->for($request->user(), $installation), 'installation' => $record, 'quote' => $quote, 'opportunity' => $opportunity, 'tab' => $tab, 'mode' => $project ? 'projects' : 'installations',
             'records' => $records, 'dossiers' => $dossiers, 'permissions' => $this->permissions(),
             'costs' => $tab === 'costs' ? app(ProjectProfitability::class)->for($installation) : null,
             'milestones' => ['created' => $installation->created_at?->toISOString(), 'accepted' => $quote?->accepted_at?->toISOString(), 'materials' => $materialRequested, 'scheduled' => $installation->scheduled_date?->toDateString(), 'completed' => $installation->status === 'completed' ? $installation->completed_date?->toDateString() : null]];

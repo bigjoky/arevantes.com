@@ -21,7 +21,7 @@ class PruneRetainedData extends Command
             'audit logs' => [AuditLog::where('created_at', '<', now()->subYears((int) config('security.retention.audit_years', 7))), null],
             'security events' => [SecurityEvent::where('created_at', '<', now()->subYears((int) config('security.retention.security_event_years', 2))), null],
             'health checks' => [SystemHealthCheck::where('checked_at', '<', now()->subDays((int) config('security.retention.health_days', 90))), null],
-            'mobile operations' => [MobileOperation::where('created_at', '<', now()->subDays((int) config('security.retention.mobile_operation_days', 30))), null],
+            'mobile operations' => [MobileOperation::where('response_status', '!=', 102)->where('created_at', '<', now()->subDays((int) config('security.retention.mobile_operation_days', 30))), null],
         ];
         foreach ($targets as $label => [$query]) {
             $count = (clone $query)->count();

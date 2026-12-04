@@ -27,7 +27,7 @@ class CustomerWorkspace
     {
         return [
             'opportunities' => $user->can('manage-customers'),
-            'quotes' => $user->can('manage-quotes'),
+            'quotes' => $user->hasRole('admin') && $user->can('manage-quotes'),
             'projects' => $user->can('view-installations'),
             'installations' => $user->can('view-installations'),
             'invoices' => $user->can('manage-installations'),
@@ -174,7 +174,7 @@ class CustomerWorkspace
             ->whereHas('opportunity', fn ($o) => $o->where('person_id', $person->id));
 
         $activities->unionAll($events);
-        if (auth()->user()?->can('manage-quotes')) {
+        if (auth()->user()?->hasRole('admin') && auth()->user()?->can('manage-quotes')) {
             $activities->unionAll(Quote::query()->where('person_id', $person->id)->selectRaw("id, 'Presupuesto ' || number AS title, status, NULL AS note, COALESCE($quoteSent, $activityCreated) AS happened_at, NULL AS opportunity_id, 'quote' AS source"));
         }
         if (auth()->user()?->can('manage-installations')) {

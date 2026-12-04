@@ -14,6 +14,7 @@ use App\Models\WorkOrderTemplate;
 use App\Services\Crm\LeadResponseSla;
 use App\Services\Crm\OpportunitySalesCycle;
 use App\Services\Planning\WorkforceCapacityForecast;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Supply\CriticalMaterialRisk;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
@@ -34,6 +35,10 @@ class OperationsController extends Controller
 {
     public function index(Request $request, TechnicianSchedule $schedule, WorkforceCapacityForecast $capacityForecast, CriticalMaterialRisk $criticalMaterialRisk): Response
     {
+        // The planning panel combines records without a verifiable assignment.
+        // Keep it closed until each related query has an independent scope.
+        abort_unless($request->user()->hasRole('admin'), 403);
+
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(['active', 'pending', 'in_progress', 'blocked', 'completed', 'cancelled', 'all'])],
@@ -179,6 +184,12 @@ class OperationsController extends Controller
     public function store(Request $request, OpportunitySalesCycle $salesCycle, LeadResponseSla $responseSla): RedirectResponse
     {
         $this->normaliseEmptySelects($request);
+        if (! $request->user()->hasRole('admin')) {
+            abort_if($request->filled('opportunity_id') || $request->filled('person_id') || $request->filled('installation_id') || $request->filled('vehicle_id') || $request->boolean('vehicle_required'), 403);
+            if (! $request->user()->hasRole('technician')) {
+                abort_unless((string) $request->input('assigned_user_id') === (string) $request->user()->id, 403);
+            }
+        }
         $data = $this->validateActivity($request);
         if ($request->user()->hasRole('technician')) {
             $data['assigned_user_id'] = $request->user()->id;
@@ -236,6 +247,11 @@ class OperationsController extends Controller
     public function update(Request $request, CrmActivity $activity, OpportunitySalesCycle $salesCycle, LeadResponseSla $responseSla): RedirectResponse
     {
         Gate::authorize('update', $activity);
+        if (! $request->user()->hasRole('admin')) {
+            app(AssignedRecordAccess::class)->authorize($request->user(), $activity, 'assigned_user_id');
+            abort_if($activity->opportunity_id || $activity->person_id || $activity->installation_id || $activity->vehicle_id || $activity->vehicle_required || $request->filled('opportunity_id') || $request->filled('person_id') || $request->filled('installation_id') || $request->filled('vehicle_id') || $request->boolean('vehicle_required'), 403);
+            abort_if($request->has('assigned_user_id') && (string) $request->input('assigned_user_id') !== (string) $request->user()->id, 403);
+        }
         abort_if($activity->work_order_id !== null, 422, __('Update linked work through its work order.'));
         $this->normaliseEmptySelects($request);
 
@@ -266,6 +282,10 @@ class OperationsController extends Controller
         unset($data['vehicle_change_reason'], $data['expected_updated_at']);
         DB::transaction(function () use ($activity, $data, $reason, $expected, $previousOpportunity, $targetOpportunity, $request, $salesCycle, $responseSla): void {
             $lockedActivity = CrmActivity::whereKey($activity->id)->lockForUpdate()->firstOrFail();
+            if (! $request->user()->hasRole('admin')) {
+                app(AssignedRecordAccess::class)->authorize($request->user(), $lockedActivity, 'assigned_user_id');
+                abort_if($lockedActivity->opportunity_id || $lockedActivity->person_id || $lockedActivity->installation_id || $lockedActivity->vehicle_id || $lockedActivity->vehicle_required, 403);
+            }
             abort_if($lockedActivity->work_order_id !== null, 422, __('Update linked work through its work order.'));
             if ($expected && ! $lockedActivity->updated_at->equalTo(Carbon::parse($expected))) {
                 throw ValidationException::withMessages(['expected_updated_at' => __('This activity changed on the server. Refresh before retrying.')]);
@@ -343,10 +363,20 @@ class OperationsController extends Controller
     public function destroy(Request $request, CrmActivity $activity, OpportunitySalesCycle $salesCycle): RedirectResponse
     {
         Gate::authorize('delete', $activity);
+        if (! $request->user()->hasRole('admin')) {
+            app(AssignedRecordAccess::class)->authorize($request->user(), $activity, 'assigned_user_id');
+            abort_if($activity->opportunity_id || $activity->person_id || $activity->installation_id || $activity->vehicle_id || $activity->vehicle_required, 403);
+        }
         abort_if($activity->work_order_id !== null, 422, __('Work-order activities cannot be deleted directly.'));
         $opportunity = $activity->opportunity;
         DB::transaction(function () use ($activity, $opportunity, $request, $salesCycle): void {
-            $activity->delete();
+            $locked = CrmActivity::whereKey($activity->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('delete', $locked);
+            if (! $request->user()->hasRole('admin')) {
+                app(AssignedRecordAccess::class)->authorize($request->user(), $locked, 'assigned_user_id');
+                abort_if($locked->opportunity_id || $locked->person_id || $locked->installation_id || $locked->vehicle_id || $locked->vehicle_required, 403);
+            }
+            $locked->delete();
             if ($opportunity) {
                 $salesCycle->synchronizeStage($opportunity, $request->user());
                 $salesCycle->refreshScore($opportunity);
@@ -359,6 +389,7 @@ class OperationsController extends Controller
     public function convertToWorkOrder(Request $request, CrmActivity $activity, WorkOrderFactory $factory, TechnicianSchedule $schedule): RedirectResponse
     {
         Gate::authorize('convert', $activity);
+        abort_unless($request->user()->hasRole('admin'), 403);
         abort_if($activity->work_order_id !== null || $activity->installation_id === null || in_array($activity->status, ['completed', 'cancelled'], true), 422);
         $data = $request->validate([
             'kind' => ['required', Rule::in(['survey', 'installation', 'commissioning', 'maintenance', 'repair'])],
@@ -431,7 +462,7 @@ class OperationsController extends Controller
     /** @param Builder<CrmActivity> $query */
     private function scopeForUser(Builder $query, Request $request): void
     {
-        if (! $request->user()->can('manage-installations')) {
+        if (! $request->user()->hasRole('admin')) {
             $query->where('assigned_user_id', $request->user()->id);
         }
     }

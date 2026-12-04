@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Services\Security\DeleteUserWithMobileReservations;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,9 +51,15 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        Auth::logout();
-
-        $user->delete();
+        $user->ensureMobileOperationsAreRetained();
+        try {
+            app(DeleteUserWithMobileReservations::class)->delete($user, fn () => Auth::logout());
+        } catch (\Throwable $exception) {
+            if (Auth::guest()) {
+                Auth::login($user);
+            }
+            throw $exception;
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

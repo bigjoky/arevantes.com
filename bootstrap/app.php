@@ -2,17 +2,22 @@
 
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\CorrelateRequests;
+use App\Http\Middleware\EnsureOwnedOpportunity;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\MeasureRequestPerformance;
-use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\RequireAdministratorForUnscopedOperations;
+use App\Http\Middleware\RequireVerifiableCustomerAssignment;
+use App\Http\Middleware\RequireVerifiableQuoteAssignment;
 use App\Http\Middleware\SelectedFiscalYear;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -24,6 +29,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        foreach ([
+            RequireVerifiableCustomerAssignment::class,
+            RequireVerifiableQuoteAssignment::class,
+            EnsureOwnedOpportunity::class,
+            RequireAdministratorForUnscopedOperations::class,
+        ] as $authorizationMiddleware) {
+            $middleware->prependToPriorityList(SubstituteBindings::class, $authorizationMiddleware);
+        }
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [

@@ -16,11 +16,12 @@ class WorkOrderRescheduler
     public function __construct(private TechnicianSchedule $schedule, private ServiceCycleScheduleWorkflow $serviceCycles, private VehicleAvailability $vehicles) {}
 
     /** @param array<string, mixed> $changes */
-    public function reschedule(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid = null): void
+    public function reschedule(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid = null, ?\Closure $authorizeLocked = null): void
     {
-        DB::transaction(function () use ($order, $changes, $reason, $userId, $batchUuid): void {
+        DB::transaction(function () use ($order, $changes, $reason, $userId, $batchUuid, $authorizeLocked): void {
             Installation::whereKey($order->installation_id)->lockForUpdate()->firstOrFail();
             $lockedOrder = WorkOrder::query()->lockForUpdate()->findOrFail($order->id);
+            $authorizeLocked?->__invoke($lockedOrder);
             if (isset($changes['expected_updated_at']) && ! $lockedOrder->updated_at->equalTo(Carbon::parse($changes['expected_updated_at']))) {
                 throw ValidationException::withMessages(['expected_updated_at' => __('This work order changed on the server. Refresh it before retrying.')]);
             }
@@ -34,16 +35,19 @@ class WorkOrderRescheduler
     }
 
     /** @param array<int, array{work_order_id:int, scheduled_start:string, scheduled_end:string, assigned_user_id?:int|null}> $items */
-    public function bulk(array $items, string $reason, ?int $userId): string
+    public function bulk(array $items, string $reason, ?int $userId, ?\Closure $authorizeLocked = null): string
     {
         $batch = (string) Str::uuid();
-        DB::transaction(function () use ($items, $reason, $userId, $batch): void {
+        DB::transaction(function () use ($items, $reason, $userId, $batch, $authorizeLocked): void {
             $orderIds = collect($items)->pluck('work_order_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
             abort_unless($orderIds->count() === count($items), 422, __('A work order can only appear once in a rescheduling batch.'));
             $installationIds = WorkOrder::whereKey($orderIds)->pluck('installation_id')->unique()->sort()->values();
             Installation::whereKey($installationIds)->orderBy('id')->lockForUpdate()->get(['id']);
             $orders = WorkOrder::query()->whereKey($orderIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             abort_unless($orders->count() === $orderIds->count(), 404);
+            foreach ($orders as $order) {
+                $authorizeLocked?->__invoke($order);
+            }
             $owners = collect($items)->pluck('assigned_user_id')->merge($orders->pluck('assigned_user_id'))->all();
             $this->schedule->lockTechnicians($owners);
             $this->vehicles->lockVehicles(collect($items)->pluck('vehicle_id')->merge($orders->pluck('vehicle_id'))->all());

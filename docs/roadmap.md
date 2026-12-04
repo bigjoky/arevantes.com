@@ -1,5 +1,39 @@
 # Roadmap unificado de Arevantes
 
+## SEC-ASSIGN — límites de asignación y concurrencia trasladados a rama, 04/12/2026
+
+**Estado: EN CURSO, no aceptable. Rama `feature/sec-assignment-boundaries` sobre `main`, sin publicar; 52 pruebas existentes fallan, igual que en `develop`.**
+Origen: cambios sin confirmar de la copia `develop` (copia de seguridad
+`backup/develop-wip-2026-12-04`); no había entrada propia en el roadmap.
+
+Incluido:
+- Cierre temporal: `RequireVerifiableCustomerAssignment` y
+  `RequireVerifiableQuoteAssignment` deniegan clientes, portal, búsqueda de
+  clientes, presupuestos y plantillas a todo usuario que no sea administrador,
+  porque no existe todavía una asignación verificable de esos registros.
+- `EnsureOwnedOpportunity`: los no administradores solo leen sus oportunidades y
+  solo pueden actualizar o restaurar las propias; no pueden crear oportunidades ni
+  registrar actividades o notas.
+- `RequireAdministratorForUnscopedOperations` en calendario individual y
+  disponibilidad.
+- `AssignedRecordAccess`, `AdministratorGuard`, borrado de usuarios con
+  operaciones móviles retenidas (migración `2026_11_17_190000`), escritor de firmas
+  de órdenes, idempotencia móvil, auditorías `AuditPendingMobileOperations` y
+  `AuditWorkOrderFiles`, y unas 30 pruebas nuevas de límites y concurrencia.
+
+Verificación: suite con 1.374 pruebas, 1.224 correctas, 97 omitidas (PostgreSQL)
+y 53 fallos. La suite completa de la copia de seguridad de `develop` falla en las
+mismas clases (55 fallos), así que la extracción es fiel y la carencia viene de
+origen. Las pruebas que fallan esperan que un comercial gestione oportunidades,
+clientes y presupuestos (por ejemplo `OpportunityTest`, `CustomerProfileTest`,
+`OperationsAdminTest`, `QuoteCompositionTest`).
+
+| Código | Carencia | Depende de | Criterio de aceptación |
+|---|---|---|---|
+| SEC-ASSIGN-01 | Decidir la política: cierre a solo administradores o asignación verificable por comercial | Decisión del usuario | Política escrita con lo que cada rol puede ver y modificar |
+| SEC-ASSIGN-02 | Ajustar código o pruebas a esa política | SEC-ASSIGN-01 | Suite completa sin fallos |
+| SEC-ASSIGN-03 | Compatibilidad con la revisión de presupuestos del CRM (`claude/crm-flujo-completo-9278db`), que prueba con un comercial | SEC-ASSIGN-01 | `QuoteRevisionTest` alineada con la política |
+
 ## REG-2026 — corrección de fecha redundante y significado de campos, 28/11/2026
 
 La confirmación normaliza una fecha de recepción idéntica a la fecha de emisión: es un dato duplicado que no aporta un hecho fiscal adicional y bloqueaba espuriamente facturas sencillas importadas. Una fecha de recepción diferente sigue bloqueando el registro y explica de forma expresa que necesita revisión documental y fiscal; los campos desconocidos se enumeran en vez de ocultarse tras un aviso genérico. La interfaz aclara que el número solicitado es el de la factura del proveedor, nunca la orden o el número interno de contabilización; el ERP asigna los identificadores internos al registrar. «Notas» son observaciones internas. «Referencia documental» es el identificador complementario del justificante (albarán, contrato o expediente), distinto de ambos números; aún no existe un campo estructurado para ella y se conserva temporalmente en notas con el prefijo `Ref. documental:`. Dependencia abierta: contrato aditivo con campo tipado y trazable de referencia documental, mapeo CSV y persistencia separada en el gasto, sin reescribir filas históricas. Aceptación: confirmar una factura simple con fecha de recepción igual a emisión, rechazar una recepción distinta sin crear gasto/asiento y mostrar la razón accionable; verificar manualmente la fila de producción antes de confirmarla. No se modifican datos de producción ni se activa confirmación automática.

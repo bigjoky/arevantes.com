@@ -30,6 +30,7 @@ class ProjectAreaController extends Controller
     {
         return Inertia::render('execution/create', [
             'quotes' => Quote::with('customer:id,first_name,last_name,company_name')->where('status', 'accepted')->whereNull('installation_id')->latest('id')
+                ->when(! $request->user()->hasRole('admin') || ! $request->user()->can('manage-quotes'), fn ($query) => $query->whereRaw('1 = 0'))
                 ->paginate(15, ['id', 'person_id', 'number', 'status', 'service_type'])->withQueryString(),
         ]);
     }

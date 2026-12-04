@@ -63,7 +63,7 @@ class ProfileUpdateTest extends TestCase
 
     public function test_user_can_delete_their_account()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'commercial']);
 
         $response = $this
             ->actingAs($user)
@@ -77,6 +77,14 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull($user->fresh());
+    }
+
+    public function test_last_administrator_cannot_delete_their_account()
+    {
+        $user = User::factory()->create(['role' => 'admin', 'remember_token' => 'original-token']);
+        $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password'])->assertStatus(422);
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('original-token', $user->fresh()->remember_token);
     }
 
     public function test_correct_password_must_be_provided_to_delete_account()

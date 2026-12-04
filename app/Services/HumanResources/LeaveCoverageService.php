@@ -5,6 +5,7 @@ namespace App\Services\HumanResources;
 use App\Models\HrLeaveRequest;
 use App\Models\Person;
 use App\Models\WorkOrder;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\WorkOrderRescheduler;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -61,11 +62,23 @@ class LeaveCoverageService
         if ($orders->isEmpty()) {
             return;
         }
+        $actor = auth()->user();
+        abort_unless($actor && $actor->can('manage-installations'), 403);
+        $snapshot = $orders->keyBy('id');
         app(WorkOrderRescheduler::class)->bulk($orders->map(fn (WorkOrder $order) => [
             'work_order_id' => $order->id,
             'assigned_user_id' => $substitute->user->id,
             'scheduled_start' => $order->scheduled_start?->toIso8601String(),
             'scheduled_end' => $order->scheduled_end?->toIso8601String(),
-        ])->all(), __('Reassignment for an approved absence.'), auth()->id());
+        ])->all(), __('Reassignment for an approved absence.'), $actor->id, function (WorkOrder $locked) use ($actor, $snapshot): void {
+            app(AssignedRecordAccess::class)->authorize($actor, $locked, 'assigned_user_id');
+            $original = $snapshot->get($locked->id);
+            if (! $original || ! $locked->updated_at->equalTo($original->updated_at)
+                || $locked->assigned_user_id !== $original->assigned_user_id
+                || $locked->scheduled_start?->toISOString() !== $original->scheduled_start?->toISOString()
+                || $locked->scheduled_end?->toISOString() !== $original->scheduled_end?->toISOString()) {
+                throw ValidationException::withMessages(['status' => __('Scheduled work changed while this absence was being reviewed. Refresh and review its coverage.')]);
+            }
+        });
     }
 }

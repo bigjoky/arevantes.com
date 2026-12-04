@@ -5,10 +5,20 @@ namespace App\Observers;
 use App\Models\Opportunity;
 use App\Models\OpportunityEvent;
 use App\Models\OpportunityStageHistory;
+use App\Models\User;
+use App\Services\Security\PermissionResolver;
 use Illuminate\Support\Facades\Schema;
 
 class OpportunityHistoryObserver
 {
+    public function updating(Opportunity $opportunity): void
+    {
+        if (app()->bound('request') && request()->routeIs('opportunities.update') && auth()->user()?->hasRole('commercial', 'technician')) {
+            $freshUser = User::findOrFail(auth()->id());
+            abort_unless((new PermissionResolver)->allows($freshUser, 'manage-customers'), 403);
+        }
+    }
+
     private const IGNORED_FIELDS = [
         'updated_at',
         'updated_by',
