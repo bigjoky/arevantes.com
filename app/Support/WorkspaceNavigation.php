@@ -255,6 +255,7 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-admin', fn () => $this->item('Backups', route('admin.backups.index', absolute: false))),
                 $this->when($user, 'export-audit', fn () => $this->item('Audit log', route('admin.audit.index', absolute: false))),
                 $this->when($user, 'view-system-health', fn () => $this->item('System health', route('admin.health.index', absolute: false))),
+                $this->when($user, 'manage-admin', fn () => $this->item('Uso de la plataforma', route('admin.usage.index', absolute: false))),
             ]),
         ]));
     }

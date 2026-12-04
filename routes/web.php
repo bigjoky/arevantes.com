@@ -76,6 +76,7 @@ use App\Http\Controllers\OperationsWorkspaceController;
 use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\PlanningScenarioController;
+use App\Http\Controllers\PlatformUsageController;
 use App\Http\Controllers\PlanningScenarioRequestController;
 use App\Http\Controllers\PortfolioProjectAdminController;
 use App\Http\Controllers\PortfolioProjectImageController;
@@ -729,6 +730,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('admin/backups/{backup}', [AdminController::class, 'downloadBackup'])->middleware('can:manage-admin')->name('admin.backups.download');
     Route::get('admin/audit', [AdminController::class, 'audit'])->middleware('can:export-audit')->name('admin.audit.index');
     Route::get('admin/audit/export', [AdminController::class, 'exportAudit'])->middleware('can:export-audit')->name('admin.audit.export');
+    Route::get('admin/usage', [PlatformUsageController::class, 'index'])->middleware('can:manage-admin')->name('admin.usage.index');
     Route::get('admin/health', [AdminController::class, 'health'])->middleware('can:view-system-health')->name('admin.health.index');
     Route::get('execution', [ProjectAreaController::class, 'dashboard'])->middleware('can:view-installations')->name('execution.dashboard');
     Route::get('execution/projects', [ProjectAreaController::class, 'index'])->middleware('can:view-installations')->name('execution.projects.index');
