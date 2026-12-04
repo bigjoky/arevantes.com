@@ -1,11 +1,18 @@
 import { Link } from '@inertiajs/react';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ThemeSwitch } from '@/components/appearance-tabs';
 import { useCompanyBrand } from '@/components/brand-logo';
+import { useAppearance } from '@/hooks/use-appearance';
 import { areas } from './site-content';
 
 export function PublicSiteHeader({ active }: { active?: string }) {
     const brand = useCompanyBrand();
+    const { resolvedAppearance } = useAppearance();
+    const logo =
+        resolvedAppearance === 'dark'
+            ? brand.canonicalDarkLogoUrl
+            : brand.canonicalLogoUrl;
     const [open, setOpen] = useState(false);
     const button = useRef<HTMLButtonElement>(null);
     const header = useRef<HTMLElement>(null);
@@ -29,7 +36,7 @@ export function PublicSiteHeader({ active }: { active?: string }) {
             <Link href="/" aria-label="Arevantes, inicio">
                 <img
                     className="av-logo"
-                    src={brand.canonicalLogoUrl}
+                    src={logo}
                     alt="Arevantes"
                     width="182"
                     height="42"
@@ -96,6 +103,7 @@ export function PublicSiteHeader({ active }: { active?: string }) {
                 >
                     Cuéntanos tu proyecto <span aria-hidden="true">→</span>
                 </Link>
+                <ThemeSwitch />
             </nav>
         </header>
     );

@@ -235,7 +235,7 @@
     background: #e8f8ef;
     padding: 3px 7px;
     color: #008c65;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
 }
 @media (max-width: 1199px) {
     .finance-six {
@@ -352,5 +352,70 @@
 @media (max-width: 767px) {
     .finance-five {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Dark palette: finance surfaces previously kept the light canvas and cards. */
+.dark .finance-workspace {
+    color: var(--foreground);
+    background: var(--shell-canvas, var(--background));
+}
+.dark .finance-workspace [data-slot='card'],
+.dark
+    .finance-workspace
+    :is(select, .finance-bank-card, .finance-movement-card) {
+    color: var(--card-foreground);
+    background: var(--card);
+    border-color: var(--border);
+    box-shadow: none;
+}
+.dark .finance-workspace :is([data-slot='card-header'], .finance-tabs, th, td) {
+    border-color: var(--border);
+}
+.dark .finance-workspace th {
+    color: var(--muted-foreground);
+    background: var(--muted);
+}
+.dark
+    .finance-workspace
+    :is(
+        .finance-kpi span,
+        .finance-kpi small,
+        .finance-controls label,
+        .finance-bank-card small,
+        td small,
+        p,
+        .finance-footnote,
+        .finance-movement-card small,
+        .billing-empty
+    ) {
+    color: var(--muted-foreground);
+}
+.dark .finance-workspace :is(.finance-kpi > svg, .billing-status) {
+    color: var(--dk-accent);
+    background: var(--dk-success-surface);
+}
+.dark
+    .finance-workspace
+    :is(
+        .finance-tabs a[aria-current='page'],
+        .finance-bank-card > svg,
+        .finance-movement-card b,
+        .finance-positive
+    ) {
+    color: var(--dk-accent);
+    border-color: var(--dk-accent);
+}
+.dark .finance-workspace .finance-negative {
+    color: var(--dk-danger);
+}
+@media (max-width: 767px) {
+    .dark
+        .finance-workspace
+        :is(.billing-mobile-cards > a, .finance-bank-table tr) {
+        border-color: var(--border);
+    }
+    .dark .finance-workspace .finance-bank-table td::before {
+        color: var(--muted-foreground);
     }
 }

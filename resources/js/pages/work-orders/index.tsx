@@ -800,7 +800,7 @@ function ExecutionEvidence({
                                     <div
                                         className={
                                             complete
-                                                ? 'text-green-700'
+                                                ? 'text-green-700 dark:text-emerald-300'
                                                 : 'text-muted-foreground'
                                         }
                                     >
@@ -851,7 +851,7 @@ function ExecutionEvidence({
                                         </div>
                                         {current?.publication_status ===
                                             'published' && (
-                                            <PackageCheck className="size-4 text-green-700" />
+                                            <PackageCheck className="size-4 text-green-700 dark:text-emerald-300" />
                                         )}
                                     </div>
                                 );
@@ -2093,7 +2093,7 @@ function SignaturePad({ orderId }: { orderId: number }) {
             <Field label="Customer name" name="signed_by_name" />
             <canvas
                 ref={canvas}
-                className="h-40 w-full touch-none border bg-white"
+                className="h-40 w-full touch-none border bg-white dark:bg-card"
                 onPointerDown={start}
                 onPointerMove={move}
                 onPointerUp={end}

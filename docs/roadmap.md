@@ -293,6 +293,325 @@ Pendiente:
 
 No se modifican datos locales ni de producción.
 
+## UI-AUDIT — revisión visual de modo claro y oscuro, 03–04/12/2026
+
+**Estado: IMPLANTADO EN RAMA, sin publicar. Rama `feature/ui-audit-dark-mode` sobre `main`.**
+Origen: cambios sin confirmar de la copia `develop` (copia de seguridad
+`backup/develop-wip-2026-12-04`). Los CSS se fusionaron a tres bandas sobre la
+versión actual de `main`, sin conflictos.
+
+Fuera de esta rama:
+- Ajustes de interfaz del cierre a administradores de `develop` en
+  `crm-workspace.tsx`, `opportunities/index.tsx`, `opportunities/show.tsx` y
+  `mobile-opportunities.tsx`: los sustituye la política SEC-ASSIGN.
+- `accounting/fixed-assets.tsx` y `billing/historical-invoices.tsx`: van con sus
+  bloques (inmovilizado y facturas históricas).
+- `app-sidebar-layout.tsx`: solo deshacía el formato que ya tiene `main`.
+- Las clases oscuras de `commercial-people/agreements.tsx` van en la rama COM-01A.2.
+
+Verificación del 04/12/2026 en la rama: `npm run build` correcto,
+`test:frontend` 107/107, `types:check` sin errores nuevos (solo los TS2307 de rutas
+Wayfinder no generadas en la copia de trabajo), ESLint correcto en los 27 TSX y
+suite PHP con 1.291 pruebas (1.221 correctas, 70 omitidas, sin fallos). Prettier ya
+marcaba en `main` cuatro de los TSX tocados (`billing/dashboard`,
+`operations/index`, `quotes/show`, `work-orders/index`); no se reformatean aquí.
+Las comprobaciones visuales en navegador descritas abajo se hicieron en `develop`;
+falta repetirlas sobre esta rama en http://localhost:8000 tras integrarla.
+
+### Registro del trabajo
+
+**Revisado:** web pública (`/`, `/servicios`, `/contacto`, `/proyectos`) y las diez portadas del ERP (inicio, comercial, proyectos, operaciones, almacén y compras, facturación, contabilidad, finanzas, fiscal, empresa). Cada una en claro y en oscuro, a 1024 px y a 375 px. Contraste WCAG medido elemento a elemento con un script en el navegador, más capturas. También se inventariaron las clases de color fijas de `resources/js`: 137 apariciones en 42 ficheros sin variante `dark:`. Muchas son puntos o fondos sólidos que valen en los dos modos, y `app.css` ya convierte `bg-white` y `text-slate-900` dentro del shell.
+
+**Corregido, solo CSS y clases, verificado en ambos modos:**
+- Contador de avisos de la barra superior: en claro, el texto y el fondo eran del mismo rojo (contraste 1:1). Ahora el texto es blanco (`action-center.tsx`).
+- Finanzas en oscuro se quedaba entera en claro, con lienzo y tarjetas blancos y «Más herramientas» invisible. Se añade su paleta oscura en `finance.css`.
+- Proyectos en oscuro: título, cifras y enlaces en azul marino sobre fondo oscuro (1.07:1). Se añade la paleta oscura en `app.css`, incluidas las etiquetas de estado.
+- Parrilla de planificación de Operaciones en oscuro: cabecera clara con texto blanco (1.02:1) y bordes blancos. Se corrigen también las tablas, los filtros y las etiquetas.
+- Etiquetas de estado de facturación (`billing-state`):
+  - en claro, «Pendiente», «Borrador», «Vencida», «Emitida» y «Pagada» subían de entre 2.4 y 4.3:1 a 4.5:1 o más;
+  - en oscuro tenían fondo claro, y en las tarjetas móviles el texto quedaba gris sobre ese fondo. Ahora usan una paleta oscura común.
+- Tablas, tarjetas móviles y panel «Información clave» de facturación, que también usan Finanzas y Fiscal: tenían fondos y enlaces claros en oscuro.
+- Paginación de Fiscal: el número de la página activa salía azul sobre verde (1.17:1) en claro. La regla de enlaces de `fiscal.css` ya no afecta a los botones.
+- Gráficos de Inicio y Comercial: en oscuro, las series «Presupuestos», «Gastos» y «Resultado» casi no se veían (1.3 a 2.8:1). Ahora usan variables con valor para cada modo, y el texto de las leyendas de los gráficos del shell usa el color del texto principal.
+
+**Comprobaciones:** `npm run types:check`, `npm run test:frontend` (107/107) y ESLint en los TSX tocados pasan. Prettier queda limpio en todo lo añadido; los CSS ya tenían diferencias de formato antes de este cambio.
+
+**Pendiente, para que decida el usuario:**
+- ~~**Tokens incoherentes**~~: resuelto con la escala oscura única. Ver «UI-AUDIT.2» más abajo.
+- **Contraste justo en textos secundarios:** quedan entre 3.3 y 4.4:1 en claro. Son los textos de estado vacío, las cabeceras de tabla con `#62778b` sobre `#f5f5f5` y los `small` de facturación (`#8c9eb0`, 2.75:1). Requieren decidir un gris secundario común más oscuro.
+- **Leyenda propia de Facturación** (`.billing-legend`): «Cobros» en `#71d3ab` sobre blanco (1.8:1). Como el texto toma el color de la serie, la corrección cambia la identidad del gráfico.
+- **Tamaño de letra:** etiquetas de estado y tablas de facturación en 9–10 px, por debajo de lo legible en móvil.
+- **Desbordamiento (resuelto en UI-AUDIT.3):** en Operaciones a 1024 px, la tarjeta de planificación (`ops-planning-layout`) mide 1128 px y queda recortada. En Contabilidad a 1024 px, `shell-actions` sobresale 28 px.
+- **Web pública:** es solo en claro por diseño y no sigue la preferencia oscura del sistema. Sin incidencias de contraste ni desbordamiento a 375 px.
+- **Sin revisar:** pantallas de detalle y formularios de cada área. Las 137 clases fijas inventariadas en TSX quedan sin tocar: sobre todo `legal/show.tsx`, `commercial-people/agreements.tsx`, `billing/historical-invoices.tsx`, `planning-scenarios/index.tsx` y los `text-*-700` sin `dark:` de `work-orders`, `installation-form` y `accounting/index`.
+
+### UI-AUDIT.2 — escala oscura única, incremento local 03/12/2026
+
+Lo aprobó el usuario: «unifica los colores del modo oscuro en una sola escala».
+
+**Tono base: 165 (verde) con croma bajo.** Es el tono que ya usaban el fondo oscuro raíz, facturación y almacén, y el verde de marca del sidebar (`#003c32`) y del primario (`#007e59`). Con croma de 0,012–0,018 los neutros se leen como grises cálidos y armonizan con el sidebar verde sin teñir el contenido. Los neutros grises (`oklch(0.205/0.269 0 0)`) chocaban con ese fondo verdoso.
+
+**Escala (`resources/css/app.css`, bloque `.dark`):**
+
+| Variable | Valor | Uso |
+| --- | --- | --- |
+| `--dk-canvas` | `oklch(0.18 0.012 165)` | fondo de página (`--background`, `--shell-canvas`) |
+| `--dk-surface-1` | `oklch(0.22 0.014 165)` | tarjetas y paneles (`--card`) |
+| `--dk-surface-2` | `oklch(0.26 0.014 165)` | cabeceras de tabla, campos, popovers (`--muted`, `--secondary`, `--popover`) |
+| `--dk-surface-3` | `oklch(0.31 0.018 165)` | hover y elementos activos (`--accent`) |
+| `--dk-border` / `--dk-border-strong` | `oklch(0.35 / 0.42 …)` | bordes y bordes de campos (`--border`, `--input`) |
+| `--dk-text` / `--dk-text-muted` | `oklch(0.97 0.006 165)` / `oklch(0.77 0.016 165)` | texto principal y secundario |
+| `--dk-accent`, `-strong`, `-muted`, `-surface`, `-fill`, `--dk-on-accent` | 0,84 / 0,72 / 0,47 / 0,30 / 0,53 en tono 165; blanco | texto verde, series, bordes, fondos tintados, botón primario |
+| `--dk-sidebar`, `-accent`, `-border`, `-text` | `oklch(0.23 0.04 165)`… | barra lateral; sustituye el `#003c32` fijo en oscuro |
+| `--dk-link` | `oklch(0.81 0.08 240)` | enlaces de tablas |
+| `--dk-success/info/warning/danger/neutral` (+ `-surface`) | tono semántico y superficie translúcida | etiquetas de estado |
+
+**Qué se ha cambiado:**
+- Los tokens estándar (`--background`, `--card`, `--muted`, `--border`, `--sidebar-*`…) apuntan a la escala.
+- `.arevantes-shell` en oscuro ya no fija `--border` en gris neutro ni el `--muted-foreground` neutro. Su `--sidebar` y el fondo fijo de `[data-sidebar='sidebar']`, incluido el degradado del menú móvil, usan la escala.
+- Todos los literales de color dentro de reglas `.dark` de sección usan ahora variables (148 sustituciones, además del bloque `.dark` raíz reescrito a mano): `#101b1a`, `#172522`, `#1d2d29`, `#14211e`, `#223832`, el oklch 165 de facturación y almacén, los verdes `#7ddcaf`/`#76d5ad`/`#79d8b2`/`#8bdabb`… Están en `accounting.css`, `company.css`, `billing.css`, `supply.css`, `fiscal.css`, `finance.css`, `mobile-app.css` y en los bloques de proyectos, operaciones, clientes, presupuestos e inicio de `app.css`. Solo quedan dos sombras negras.
+- Restos claros encontrados al verificar y llevados a la escala: iconos de KPI de Comercial, tooltips de Recharts, bordes de cabecera y paginación de paneles de facturación (también en Empresa, Contabilidad y Fiscal), chips y estados de Inicio, pestañas de Contabilidad, leyenda e importes de Facturación, «Más filtros» de Operaciones y nota de capacidad de Inicio en móvil.
+- Todas las reglas nuevas empiezan por `.dark`: el modo claro no cambia por construcción.
+
+**Verificación (navegador, `http://localhost:8000`):**
+- Antes de tocar nada se guardó una referencia por página y ancho: contraste de cada texto en oscuro y una huella de color, fondo y bordes de cada elemento en claro.
+- Diez portadas más la portada pública, a 1024 y a 375 px. A 375 px, la referencia de la pública se tomó después del cambio porque la página se recargaba sola durante la medición.
+- En claro, 0 elementos cambiados en todas. En oscuro, 0 textos que bajen de su contraste anterior por debajo de 4,5:1.
+- Textos que estaban por debajo de 4,5:1 y ahora no: 7 en Contabilidad, 5 en Facturación, 1 en Operaciones móvil, 1 en Inicio móvil y 2 en Finanzas móvil.
+- Solo quedan, en Facturación, dos «●» decorativos de la leyenda a 4,49:1. Como indicador gráfico basta con 3:1.
+- Ningún borde claro (luminosidad media > 200) en oscuro en las diez portadas.
+- Comprobado también el menú lateral móvil en oscuro.
+- `npm run types:check` y `npm run test:frontend` (107/107) pasan. Prettier queda limpio en todas las líneas tocadas.
+
+**Pendiente:**
+- Los colores de modo claro de las secciones siguen en hex propios. Una escala clara equivalente sería el paso siguiente si se quiere el mismo criterio en los dos modos.
+- Los chips de colores pastel de los módulos del menú móvil siguen siendo claros en oscuro. Son legibles, pero no usan la escala.
+- Las clases Tailwind fijas en TSX (`text-*-700`, `bg-white`…) quedan fuera de esta escala. Siguen pendientes, como indica la sección anterior.
+- Las pantallas de detalle y los formularios no se han revisado en oscuro.
+- ~~Contabilidad a 1024 px: la cabecera comprime el título y los botones desbordan.~~ Resuelto en UI-AUDIT.3.
+
+### UI-AUDIT.3 — desbordamientos de Operaciones y Contabilidad, incremento local 03/12/2026
+
+**Implantado (solo CSS, `resources/css/app.css`):**
+- Operaciones: dentro de `@media (max-width: 1100px)`, `.ops-dashboard-main` pasa de `1fr` a `minmax(0, 1fr)`. La columna ya no se ensancha hasta el ancho mínimo de la parrilla de planificación. La parrilla conserva su propio desplazamiento horizontal; la página no lo tiene.
+- Cabecera común (`.shell-page-heading` y `.shell-actions`): entre 640 y 1279 px, la cabecera admite salto de línea, el título reserva al menos 240 px y las acciones pueden encogerse y saltar de línea, alineadas a la derecha. En Contabilidad a 1024 px, el selector de año y los cuatro botones pasan debajo del título y no se pierde ninguno. Por encima de 1279 px y por debajo de 640 px (donde la cabecera ya era una columna) las reglas no aplican.
+
+**Verificación (navegador, `localhost:8000`, claro y oscuro):**
+- `scrollWidth == clientWidth` a 1024, 768 y 375 px en las diez portadas (Inicio, Comercial, Proyectos, Operaciones, Almacén y compras, Facturación, Contabilidad, Finanzas, Fiscal, Empresa). El título de la cabecera mide entre 268 y 728 px según la página; ninguno queda a 0.
+- A 1280 px, posiciones y tamaños de la cabecera idénticos a los previos en las diez portadas. Se compararon reaplicando las reglas anteriores sobre la misma página. Una primera versión sin límite de ancho sí cambiaba Facturación, Contabilidad y Finanzas a 1280 px y se descartó.
+
+**Pendiente:**
+- A 1280 px, Contabilidad sigue comprimiendo el título a unos 200 px en dos líneas, sin desbordar. Se mantiene así por el requisito de no cambiar nada a partir de 1280 px.
+- Las pantallas de detalle no se han revisado a estos anchos. Corresponde al punto de acciones en móvil.
+
+### UI-AUDIT.4 — gris secundario común, incremento local 03/12/2026
+
+**Implantado (CSS):**
+- Nuevo token `--text-secondary` en `app.css`: `#566a7d` en claro (5,6:1 sobre blanco; 5,1:1 sobre `#f5f5f5`; 4,8:1 sobre el verde claro más oscuro de las superficies) y `var(--dk-text-muted)` en oscuro. Se declara en `:root`, `.dark` y `.arevantes-shell`, de modo que también sirve fuera del shell.
+- `--muted-foreground` del shell (antes `#62778b`, 4,25:1 sobre `#f5f5f5`) y los `--muted-foreground` propios de Contabilidad, Empresa y Facturación pasan a `var(--text-secondary)`.
+- Se sustituyen por el token los grises secundarios fijos que no llegaban a 4,5:1: estados vacíos (`.billing-empty`, `.projects-empty`, `.ops-empty`…), cabeceras de tabla, `small` de Facturación (`#8c9eb0`, 2,5:1), notas, etiquetas de filtros, paginación y textos de tarjetas móviles. Archivos: `app.css` (Proyectos y Operaciones), `accounting.css`, `billing.css`, `company.css`, `fiscal.css` y `mobile-app.css`.
+- Ajustes de color de acento en texto pequeño que tampoco llegaban: pestaña activa de Contabilidad y Empresa (`#00865e` → `#007e59`, el verde primario del shell; el borde no cambia), enlaces de Proyectos (`#008b68` → `#007e59`) e importes negativos de Facturación (`#f23541` → `#c0202b`, el mismo rojo de «Vencida»).
+
+**Verificación (navegador, claro y oscuro, 1024 y 375 px, diez portadas):** 0 textos por debajo de 4,5:1 (3:1 en texto grande), salvo los indicadores «●» de Facturación, que se tratan en UI-AUDIT.5. En oscuro no aparece ninguno nuevo.
+
+**Pendiente:** quedan unos 80 grises fijos de modo claro en CSS de sección que ya pasan 4,5:1 y no se han tocado. Pueden migrarse al token cuando se revise cada sección.
+
+### UI-AUDIT.5 — leyenda de Cobros y textos pequeños de Facturación, incremento local 03/12/2026
+
+**Implantado:**
+- `resources/js/pages/billing/dashboard.tsx`: la leyenda pasa de «● Facturación / ● Cobros» (texto coloreado; «Cobros» en `#71d3ab`, 1,8:1) a una muestra circular de 10 px con `aria-hidden` seguida del texto. Los textos usan las claves «Facturación» y «Cobros», que ya existían en el catálogo. Las claves «● Facturación» y «● Cobros» quedan sin uso en `catalog.json`.
+- `billing.css`: las series se definen como `--billing-series-invoiced` y `--billing-series-received` en `.billing-workspace` y las usan el gráfico y la leyenda. El texto de la leyenda va en `var(--foreground)` a 12 px, con salto de línea si no cabe.
+- **Tono de series ajustado:** «Cobros» pasa de `#7bdeb0` (1,6:1 sobre blanco) a `#2ba57a` (3,1:1), y «Facturación» de `#009565` a `#00694f` (6,5:1) para que las dos líneas sigan distinguiéndose. En oscuro se usan `var(--dk-accent)` y `#2ba57a` (5,5:1 sobre la superficie).
+- Todos los tamaños de 9, 10 y 11 px de `billing.css` pasan a 12 px: estados, tablas y sus cabeceras, `small`, leyenda, paginación, filtros, tarjetas móviles y vencimientos. Ninguno era mayúscula espaciada, así que no aplica la excepción de 11 px. Como `billing.css` también se usa en Finanzas, el cambio la alcanza.
+
+**Verificación:** la página no tiene desplazamiento horizontal a 1024 ni a 375 px, en claro ni en oscuro. A 375 px, sin saltos raros en tarjetas ni estados. A 1024 px, las tablas ya se desplazaban dentro de su propio contenedor (`.billing-table-wrap`, `overflow-x: auto`) y ahora lo hacen algo más (de 30–128 px a 79–193 px de exceso). La página no se desplaza. `tests/deploy02-i18n.test.mjs` pasa (6/6). `npm run i18n:check` ya fallaba antes por 658 textos de otros archivos; no incluye los de la leyenda.
+
+**Pendiente:**
+- Los «●» de color de «Vencimientos próximos» y del resumen por estado son indicadores gráficos. El ámbar (`#ffb743`) queda a 1,7:1 sobre blanco, por debajo del 3:1 de elementos gráficos.
+- Revisar el ancho de columnas de las tablas de Facturación a 1024 px para reducir el desplazamiento interno.
+
+### UI-AUDIT.6 — acciones de cabecera en móvil, incremento local 03/12/2026
+
+**Solución común:** no hace falta un patrón nuevo. Por debajo de 640 px, `.shell-page-heading` ya es una columna y `.shell-actions` ocupa el 100 % con `flex-wrap: wrap`. Entre 640 y 1279 px se aplica la regla de UI-AUDIT.3. Las pantallas con muchas acciones ya usan el patrón existente «Más acciones» (por ejemplo, el detalle de factura). La acción principal queda siempre en la primera fila.
+
+**Corregido:**
+- En oscuro, los botones `outline` de la cabecera de las fichas de Facturación (por ejemplo, `/sales/3`: «Corregir factura», «Cobrar», «PDF»…) tenían fondo blanco y texto claro, porque `.billing-workspace .bg-background` fija `#fff` y su variante oscura solo cubría `.billing-panel`. Se amplía la regla oscura a `.billing-workspace .shell-actions .bg-background` (`billing.css`).
+
+**Verificación (claro y oscuro):** `scrollWidth == clientWidth` a 375, 768 y 1024 px en las diez portadas y en `/sales/3`, `/billing/suppliers/expense/18`, `/opportunities`, `/quotes`, `/people`, `/accounting/accounts`, `/accounting/fixed-assets` y `/workspace/modules/accounting/books`. Ningún botón de cabecera queda fuera de la pantalla. Lo único que pasa del borde son pestañas dentro de barras con desplazamiento propio («Actividad», «Pagos», «Cuentas financieras»), y es lo esperado. A partir de 1280 px no cambia nada (UI-AUDIT.3).
+
+**Pendiente:**
+- A 375 px, el detalle de factura reparte siete acciones en cuatro filas. Se podrían pasar más acciones secundarias a «Más acciones», pero es una decisión de diseño.
+- El título de la pestaña de `/accounting/fixed-assets` está en inglés («Fixed assets»).
+
+### UI-AUDIT.7 — leyendas de gráficos en móvil, incremento local 03/12/2026
+
+**Solución común (`app.css`, `@media (max-width: 1023px)`):** todas las leyendas Recharts del shell (`.recharts-default-legend`) pasan a flex con salto de línea y separación de 6 × 14 px. Cada elemento queda como `inline-flex`, con una muestra de 12 px y texto de 12 px. El color del texto es el común (`--foreground`, regla ya existente `.recharts-legend-item-text`). La muestra de la leyenda de Facturación (UI-AUDIT.5) sube también a 12 px en ese tramo. No hay reglas por gráfico. A partir de 1024 px no cambia nada.
+
+**Antes:** Comercial tenía texto de 11 px y muestras de 10 px. Finanzas y Fiscal, texto de 16 px heredado y muestras de 14 px. Las leyendas largas de Fiscal se apilaban sin separación.
+
+**Verificación (claro y oscuro, 375 y 768 px):** Comercial, Finanzas, Fiscal y Facturación sin desplazamiento horizontal. Todas las leyendas quedan dentro del ancho, con texto de 12 px, muestras de 12 px y color de texto `oklch(0.145 0 0)` en claro y `--dk-text` en oscuro (≥ 4,5:1). En Inicio y Contabilidad, los gráficos con leyenda no se muestran por debajo de 1024 px, así que no aplica.
+
+### UI-AUDIT.8 — tamaños de letra mínimos en móvil, incremento local 03/12/2026
+
+**Regla común (`app.css`):** un único punto de corte, `max-width: 767px`.
+- Tokens en `:root`: `--fs-min-8/9/10/11` (lectura), `--fs-caps-10/11` (mayúscula espaciada) y `--fs-micro-9/10` (micro-etiquetas). En escritorio valen el tamaño original. Por debajo de 768 px, lectura → 12 px, mayúscula espaciada → 11 px, micro-etiquetas de 10 px → 11 px.
+- Las 130 declaraciones `font-size` de 8, 9, 10 y 11 px de `app.css`, `accounting.css`, `company.css`, `fiscal.css`, `finance.css`, `mobile-app.css`, `supply.css` y `public-site.css` pasan a usar estos tokens. `billing.css` ya estaba a 12 px por UI-AUDIT.5.
+- En el mismo bloque móvil: las utilidades `text-[9px]`, `text-[10px]` y `text-[11px]` (20 usos en 13 TSX) pasan a 12 px; `<small>` por defecto (80 %) queda en `max(12px, 80%)`; y los campos de formulario (`input` de texto, `select`, `textarea`) a 16 px con `!important` para evitar el zoom de iOS. El `!important` es necesario porque las reglas de sección tienen más especificidad.
+- Desde 768 px los tokens valen lo mismo que antes, así que 768 px y ≥1280 px no cambian.
+
+**Excepciones (11 px o menos en móvil, a propósito):**
+- Mayúscula espaciada a 11 px: `.av-eyebrow` (web pública) y las etiquetas de grupo del menú lateral.
+- Micro-etiquetas a 11 px: textos de la barra inferior (`.mobile-tabbar`: «Inicio», «Menú»…), `.ops-badge` y `.supply-badge`.
+- `.mobile-count` (9 px): es el punto «•» de aviso, decorativo.
+- Los ejes de los gráficos Recharts (`fontSize` 10–11 en TSX, SVG) no cambian; no son texto de lectura corrida. Se deja anotado.
+- El `<span>` oculto que Recharts usa para medir texto aparece en el barrido, pero no es visible.
+
+**Verificación:** a 375 px, ningún texto visible por debajo de 12 px fuera de las excepciones, en las diez portadas, `/people`, `/sales/3` y la portada pública. No hay campos por debajo de 16 px y la página no tiene desplazamiento horizontal, en claro ni en oscuro.
+
+### UI-AUDIT.9 — espaciados en móvil, incremento local 03/12/2026
+
+**Escala común (`app.css`, `:root`):** `--space-gutter-mobile: 16px`, `--space-section-mobile: 16px`, `--space-card-mobile: 16px`, `--space-stack-mobile: 8px`, `--touch-target: 44px` y `--mobile-fab-clearance: 64px`. Las secciones deben usarlas en lugar de literales cuando se revisen. Por ahora, las reglas comunes de abajo las consumen.
+
+**Medido a 375 px (diez portadas, `/people`, `/sales/3`):**
+- Márgenes laterales: 16 px en todas. Correcto, sin cambios.
+- Bottom nav: `.mobile-app` ya reservaba 66 + 16 px, así que no había contenido oculto bajo la barra. El «+» flotante (52 px, a 136 px del borde) sí tapaba la última línea del contenido en todas las páginas (por ejemplo «Evolución mensual» en Inicio y el importe de la última tarjeta en Facturación).
+- Controles de 36–40 px de alto: campos y botones de filtros de Contabilidad, selects de Clientes y botones de cabecera.
+- En Clientes, el select «Tipo» se salía de su tarjeta. El elemento de la rejilla no podía estrecharse (`min-width: auto`). Fallo previo, independiente del tamaño de letra.
+
+**Implantado:**
+- `@media (max-width: 1023px)`: `.mobile-app .mobile-page-content` añade `padding-bottom: var(--mobile-fab-clearance)`. Al final del scroll, el contenido termina entre 10 y 98 px por encima del «+» en todas las páginas medidas (Inicio, 61 px).
+- `@media (max-width: 767px)`: dentro de `main`, botones, selects y campos de texto tienen `min-height: var(--touch-target)`. Quedan fuera las tablas, las casillas y los interruptores.
+- Clientes: `.customers-filter` y su `select` con `min-width: 0` y `width: 100%`.
+
+**Verificación:** sin desplazamiento horizontal a 375 y 768 px en claro y en oscuro. A partir de 1024 px no aplica ninguna de estas reglas.
+
+**Excepciones y pendiente:**
+- Los enlaces de texto («Ver todos», migas de pan, «Ver CRM») siguen por debajo de 44 px de alto (17–32 px). Cumplen el mínimo AA de 24 × 24 px salvo las migas (17 px). Agrandar su zona táctil cambiaría la composición; queda como propuesta.
+- Las secciones aún no consumen `--space-*` en sus CSS. La migración de literales es el paso siguiente.
+
+### UI-AUDIT.10 — colores fijos de TSX sin variante oscura, incremento local 03/12/2026
+
+**Criterio:** para que el modo claro no cambie, no se sustituyen clases. A cada clase fija se le añade su variante `dark:` con un token del tema. Mapeo: grises de texto 800–950 → `dark:text-foreground`; grises 400–700 → `dark:text-muted-foreground`; `bg-white` → `dark:bg-card`; fondos grises 50–100 → `dark:bg-muted`; bordes grises 100–300 → `dark:border-border`; rojo, verde, ámbar, azul y violeta 600–900 de texto → su tono 300; fondos de color 50–100 → `dark:bg-<color>-500/15`; bordes de color 100–300 → `dark:border-<color>-500/40`. Solo se aplica si la línea no tenía ya una variante oscura de esa propiedad.
+
+**Implantado:** 83 líneas en 26 TSX. Los de más cambios son `commercial-people/agreements.tsx` (15), `planning-scenarios/index.tsx` (11), `installations/installation-form.tsx` y `accounting/index.tsx` (5 cada uno). Además:
+- `commercial-people/agreements.tsx`: la página tenía `dark:[&_input]:bg-white dark:[&_input]:text-slate-900`, que forzaba campos blancos en oscuro. Pasa a `dark:[&_input]:bg-card dark:[&_input]:text-foreground`, coherente con el fondo oscuro de la página.
+- `billing/dashboard.tsx`: leyenda (UI-AUDIT.5).
+- De 186 apariciones sin variante oscura quedan 68, todas a propósito.
+
+**Se dejan sin variante, y por qué:**
+- Rellenos sólidos con texto blanco (`bg-emerald-600 text-white`, insignias `bg-emerald-700`, puntos `bg-green-600` y `bg-amber-500`, marcadores de `installation-map.tsx`): funcionan igual en los dos modos.
+- Tintes con transparencia (`bg-emerald-500/5`, `border-emerald-500/30`) y superposiciones `bg-black/80` de `ui/dialog` y `ui/sheet`: válidos en ambos modos.
+- `layouts/auth/auth-split-layout.tsx` (`bg-zinc-900` con texto blanco): panel de imagen, oscuro en los dos modos.
+- Los componentes `ui/*` de shadcn no se tocan.
+- ~~`pages/legal/show.tsx` (19)~~: usa fondos claros fijos (`bg-[#f7f8f4]`), así que añadir texto claro en oscuro lo dejaría ilegible. Se revierte aquí. Resuelto en UI-AUDIT.11, con fondos y textos oscuros a la vez.
+- `pages/billing/historical-invoices.tsx` (28): **sin uso**; lo sustituye `components/received-invoices/csv-panel.tsx`. No se toca ni se borra.
+- Las clases que ya aplica `app.css` dentro del shell (`.dark .arevantes-shell :is(.bg-white, .bg-slate-50…)`) quedan además cubiertas por esa regla.
+
+**i18n:** no se ha cambiado ningún texto visible. Como hallazgo, `after-sales/improvement-decision-inbox.tsx` tiene insignias en inglés sin traducir («Effective in use», «Applied», «Approved for application»).
+
+**Verificación:** en claro, sin cambios por construcción (solo se añaden variantes `dark:`). En oscuro, contraste ≥ 4,5:1 sin incidencias en `/accounting`, `/work-orders/manage` y `/commercial/people/2/agreements` (se abrieron navegando, sin enviar nada). `npm run types:check` pasa y `npm run test:frontend` da 107/107. Prettier: los 12 archivos que estaban formateados se reformatean (orden de clases) y quedan limpios; los 7 que ya no lo estaban (`accounting/index`, `operations/index`, `quotes/show`, `tax/issued-classification`, `tax/issued-event-evidence`, `work-orders/index`, `billing/dashboard`) no se reformatean para no tocar líneas ajenas. ESLint: 5 errores previos de imports y líneas en blanco en `economic-review/show.tsx` y `tax/issued-classification.tsx`, ajenos a este cambio.
+
+### UI-AUDIT.11 — web pública en modo oscuro y selector de tema, incremento local 04/12/2026
+
+**Mecanismo:** el mismo que el ERP. `initializeTheme()` pone la clase `dark` en `html` a partir de `appearance` (localStorage y cookie), y por defecto sigue al sistema. La web pública no tiene preferencia propia: el tema que se elige en la web vale también en el ERP, y al revés.
+
+**Implantado:**
+- `public-site.css`: al final del archivo hay un bloque `.dark .av-site` que usa la escala oscura única (`--dk-*`):
+  - `--av-paper` → `--dk-canvas` y `--av-ink` → `--dk-text`, con `color-scheme: dark`;
+  - superficies: héroe, `av-tinted`, `av-benefits` y `av-brands` → `surface-1`; tarjetas de proyecto y foto ausente → `surface-2`;
+  - el degradado del héroe usa `--dk-canvas` (horizontal en escritorio, vertical a ≤760 px), así que el titular sigue sobre fondo oscuro;
+  - textos secundarios → `--dk-text-muted`; bordes → `--dk-border` y `--dk-border-strong`;
+  - botón principal y filtro activo → `--dk-accent-fill`, y el botón claro de la banda de llamada a la acción → fondo `--dk-text` con verde de marca;
+  - campos del formulario de contacto → `surface-2`, borde fuerte y texto claro; error → `--dk-danger`; aviso de estado → `--dk-success-surface`.
+- **Marca:** se conservan sin cambios `--av-green` (banda de llamada a la acción), las fotos, `av-network-art`, los pies de foto y las viñetas. El logotipo usa la variante oscura que ya existía (`canonicalDarkLogoUrl`, `arevantes-logo-dark.svg`); no se ha creado ninguna.
+- `pages/legal/show.tsx` (aviso legal, privacidad y cookies): se añaden variantes `dark:` con los tokens `--dk-*` para fondo, cabecera, textos, tarjetas, tabla, enlaces y pie. El logotipo cambia a `brand.darkLogoUrl` en oscuro.
+- **Selector de tema (cabecera pública):** el componente `ThemeSwitch` está en `components/appearance-tabs.tsx` y reutiliza `useAppearance`.
+  - Es un grupo `role="group"` («Tema de color») con tres botones de icono: claro, oscuro y sistema.
+  - Cada botón lleva `aria-label`, `title` y `aria-pressed`, y se maneja con teclado (Tab, Intro y Espacio).
+  - El estado visible es un relleno verde de marca en claro y `--dk-accent-fill` en oscuro.
+  - En escritorio va al final de la navegación. A ≤760 px va dentro del menú móvil con botones de 44 px, porque junto al logo y la hamburguesa no cabe a 375.
+  - En `site-header.tsx` no se añade ningún literal; los textos están en `appearance-tabs.tsx`.
+  - Clave nueva en `catalog.json`: «Tema de color» (en/es). Las etiquetas de los botones se unifican en UI-AUDIT.12.
+
+**Verificación:**
+- Páginas: `/`, `/servicios`, `/servicios/energia`, `/proyectos`, `/proyectos/autoconsumo-vivienda-rural-axarquia`, `/empresa`, `/proceso`, `/contacto` (el formulario no se envía), `/privacidad`, `/cookies` y `/aviso-legal`.
+- Resultado a 1280, 1024 y 375 px, en claro y oscuro: 0 textos por debajo de 4,5:1 (3:1 en texto grande) y `scrollWidth == clientWidth`.
+- Hubo un fallo y se corrigió: «Cuéntanos tu proyecto» de la banda final daba 2,53:1 en oscuro por especificidad (`:is()`).
+- El selector cambia la clase, el logotipo y `aria-pressed`. Al terminar se dejó `appearance=system`.
+- En claro no hay cambios por construcción: todas las reglas nuevas van bajo `.dark`, salvo el propio selector.
+- `npm run types:check` pasa; `test:frontend` da 107/107; `tests/deploy02-i18n.test.mjs` da 6/6; ESLint y Prettier no dan errores en los archivos tocados.
+- `npm run i18n:check` sigue en 658 textos ausentes, todos previos; ninguno es de este cambio.
+
+**Pendiente:**
+- ~~El borde de los campos en oscuro (`--dk-border-strong` sobre `surface-2`) queda por debajo de 3:1.~~ Resuelto en UI-AUDIT.12 en la escala común (`--dk-input-border`).
+- ~~`appearance-tabs.tsx` (`AppearanceToggleTab`, ajustes del ERP) sigue con las etiquetas «Light», «Dark» y «System».~~ El catálogo traducía «Light» como «Luz». Resuelto en UI-AUDIT.12.
+
+### UI-AUDIT.12 — etiquetas de tema y borde de campos en oscuro, incremento local 04/12/2026
+
+**Etiquetas del selector de tema (web y ERP):**
+- `components/appearance-tabs.tsx` tiene una sola lista `themeOptions` con «Claro», «Oscuro» y «Sistema», compartida por `AppearanceToggleTab` (ajustes del ERP) y `ThemeSwitch` (cabecera pública).
+- En inglés se muestran Light, Dark y System en los dos sitios.
+- Los botones del ERP también llevan ya `type="button"` y `aria-pressed`.
+- Catálogo:
+  - claves nuevas «Claro» (en Light) y «Oscuro» (en Dark);
+  - en «Sistema», en pasa de «Sistema» a «System»; también es correcto para los usos «Sistema» como autor por defecto (presupuestos, oportunidades, contabilidad y expediente de RR. HH.);
+  - en «Light», es pasa de «Luz» a «Claro»;
+  - se retiran las claves «Tema claro», «Tema oscuro» y «Tema del sistema» de UI-AUDIT.11.
+- «Light» no tiene otros usos en el código (`resources/js`, `app`, `resources/views`), así que no hace falta separar significados. «System» sí aparece como autor por defecto en varias pantallas en inglés; no se toca.
+
+**Borde de campos en oscuro (escala común):**
+- Token nuevo `--dk-input-border: oklch(0.58 0.014 165)`. En `.dark`, `--input` apunta a él (antes `--dk-border-strong`, 0.42).
+- Contraste frente a la superficie donde se apoya el campo: lienzo 4,41:1, `surface-1` 4,05:1, `surface-2` 3,63:1 y `surface-3` 3,07:1. Antes era de 1,55 a 2,23:1.
+- Afecta también a los otros controles que usan `border-input`: botón `outline`, `toggle`, casilla y OTP. También ganan los 3:1 de componente no textual.
+- El fondo `dark:bg-input/30` de los campos shadcn se aclara un poco. El texto y el marcador de posición siguen por encima de 4,5:1.
+- Secciones que redefinían `--input` en oscuro y pasan al token: `accounting.css` y `company.css` (antes `--dk-border-strong`) y `supply.css` (antes `--dk-border`).
+- Reglas oscuras de campo con `border-color: var(--border)` que pasan a `var(--input)`: `billing.css`, `fiscal.css`, `supply.css` y `accounting-mobile07.css` (libro diario).
+- `app.css` tiene una regla nueva, solo en oscuro y dentro del shell:
+  - aplica `border-color: var(--input)` a `input`, `select` y `textarea` que no tienen clase Tailwind `border-*`;
+  - quedan fuera las casillas, los radios, los rangos, los archivos, el color, `:focus` y `[aria-invalid='true']`;
+  - cubre los muchos campos con CSS de sección que usan `var(--border)` en los dos modos, como los filtros del CRM y de Clientes.
+- Web pública: los campos del formulario de contacto usan `--dk-input-border`.
+- El modo claro no cambia: todo va bajo `.dark`.
+
+**Verificación (navegador, oscuro, sin enviar ningún formulario):**
+- Campos con borde por debajo de 3:1 frente a su superficie:
+
+  | Página | Campos | Por debajo de 3:1 |
+  |---|---|---|
+  | `/contacto` | 6 | 0 |
+  | `/billing` | 3 | 0 |
+  | `/opportunities` | 14 | 0 (antes 11) |
+  | `/people` | 6 | 0 (antes 5) |
+  | `/quotes` | 9 | 0 (antes 8) |
+  | `/accounting/accounts` | 7 | 0 (antes 6) |
+  | `/workspace/modules/accounting/books` | 2 | 0 (antes 1) |
+  | `/sales/3` | 1 | 0 |
+  | `/billing/suppliers/expense/18` | 1 | 0 |
+  | `/commercial/people/2/agreements` | 49 | 0 |
+  | `/work-orders/manage` | 1 | 0 |
+  | `/settings/appearance` | 1 | 0 |
+
+- En `/settings/appearance` el selector muestra «Claro», «Oscuro» y «Sistema» con `aria-pressed` correcto.
+- `npm run types:check` pasa; `test:frontend` da 107/107; `tests/deploy02-i18n.test.mjs` da 6/6; ESLint y Prettier sin errores en `appearance-tabs.tsx` y `public-site.css`.
+- `npm run i18n:check` sigue en 658, todos previos; ninguno de los nuevos textos falta.
+- Las CSS de sección tocadas (`app`, `accounting`, `company`, `supply`, `billing`, `fiscal`, `accounting-mobile07`) ya no pasaban Prettier antes de este cambio. No se reformatean para no tocar líneas ajenas.
+
+**Pendiente:** la página de ajustes de apariencia del ERP (`settings/appearance.tsx`) sigue con título y descripción en inglés en el código («Appearance settings»). Depende del catálogo y queda fuera de este alcance.
+
+### UI-AUDIT.13 — verificación independiente y avisos contables, incremento local 04/12/2026
+
+- **Estado:** implantado en local, sin commit ni publicación.
+- **Verificación:**
+  - `types:check` correcto, `test:frontend` 107/107, `build` correcto; los errores de ESLint son todos anteriores.
+  - Auditoría automática en el navegador (desbordamiento, letra < 11,5 px, contraste WCAG AA) de `/`, `/dashboard`, `/commercial`, `/operations`, `/supply`, `/billing`, `/accounting`, `/finance`, `/fiscal`, `/company` y `/billing/supplier-invoices/new`, en oscuro a 375 px y en claro a 1280 px.
+  - Resultado: sin desbordamiento horizontal y sin contraste insuficiente, salvo un falso positivo (el rótulo sobre la imagen de la portada).
+- **Correcciones en `resources/css/accounting.css`:**
+  - `.accounting-notice` mantenía fondo claro en modo oscuro (contraste 1,96:1). Ahora usa `--dk-surface-1` y `--dk-border`.
+  - Variantes oscuras para `.accounting-state` (y `.draft`) y `.accounting-alert`, con la escala `--dk-*` de estado.
+  - `.accounting-muted` en claro pasa de `#728394` (3,7:1) a `#5b6b7a` (≈5,5:1).
+- **Pendiente, a decidir:** en escritorio quedan textos de 10–11 px (etiquetas de KPI y gráficos de `/dashboard`, `/fiscal` y `/supply`). Es una decisión de densidad de diseño; los ajustes de UI-AUDIT solo cubrían móvil.
+- **Criterio de aceptación:** la misma auditoría sin desbordamiento ni contraste < 4,5:1 (3:1 en texto grande) en ambos modos.
+
 ## REG-2026 — corrección de fecha redundante y significado de campos, 28/11/2026
 
 La confirmación normaliza una fecha de recepción idéntica a la fecha de emisión: es un dato duplicado que no aporta un hecho fiscal adicional y bloqueaba espuriamente facturas sencillas importadas. Una fecha de recepción diferente sigue bloqueando el registro y explica de forma expresa que necesita revisión documental y fiscal; los campos desconocidos se enumeran en vez de ocultarse tras un aviso genérico. La interfaz aclara que el número solicitado es el de la factura del proveedor, nunca la orden o el número interno de contabilización; el ERP asigna los identificadores internos al registrar. «Notas» son observaciones internas. «Referencia documental» es el identificador complementario del justificante (albarán, contrato o expediente), distinto de ambos números; aún no existe un campo estructurado para ella y se conserva temporalmente en notas con el prefijo `Ref. documental:`. Dependencia abierta: contrato aditivo con campo tipado y trazable de referencia documental, mapeo CSV y persistencia separada en el gasto, sin reescribir filas históricas. Aceptación: confirmar una factura simple con fecha de recepción igual a emisión, rechazar una recepción distinta sin crear gasto/asiento y mostrar la razón accionable; verificar manualmente la fila de producción antes de confirmarla. No se modifican datos de producción ni se activa confirmación automática.

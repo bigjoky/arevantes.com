@@ -10,7 +10,7 @@
     --input: #dfe7e5;
     --accent: #eef7f2;
     --accent-foreground: #003f2d;
-    --muted-foreground: #647b92;
+    --muted-foreground: var(--text-secondary);
     color: #102b3e;
     background: #fafaf7;
 }
@@ -52,8 +52,8 @@
 }
 .accounting-kpi small {
     display: block;
-    color: #688078;
-    font-size: 11px;
+    color: var(--text-secondary);
+    font-size: var(--fs-min-11);
     margin-top: 6px;
 }
 .accounting-grid {
@@ -67,7 +67,7 @@
 .accounting-chart {
     height: 255px;
     width: 100%;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
 }
 .accounting-workspace table {
     width: 100%;
@@ -76,11 +76,11 @@
 }
 .accounting-workspace th {
     text-align: left;
-    font-size: 10px;
+    font-size: var(--fs-min-10);
     text-transform: uppercase;
     font-weight: 500;
     background: #f6f7f7;
-    color: #63798d;
+    color: var(--text-secondary);
 }
 .accounting-workspace td,
 .accounting-workspace th {
@@ -116,8 +116,8 @@
 .accounting-filters label {
     display: grid;
     gap: 5px;
-    font-size: 10px;
-    color: #6b8095;
+    font-size: var(--fs-min-10);
+    color: var(--text-secondary);
     min-width: 95px;
     flex: 1;
 }
@@ -135,8 +135,8 @@
     max-width: 100%;
 }
 .accounting-year {
-    font-size: 11px;
-    color: #688078;
+    font-size: var(--fs-min-11);
+    color: var(--text-secondary);
     max-width: 110px;
     display: grid;
     gap: 4px;
@@ -147,7 +147,7 @@
     border-radius: 4px;
     padding: 3px 7px;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
 }
 .accounting-state.draft {
     background: #e7effb;
@@ -172,24 +172,24 @@
     border-radius: 6px;
 }
 .accounting-muted {
-    color: #728394;
+    color: #5b6b7a;
     font-size: 12px;
 }
 .accounting-line {
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
     padding-top: 7px;
     white-space: normal;
 }
 .accounting-workspace nav a {
     font-size: 12px;
     padding: 10px 14px;
-    color: #647b92;
+    color: var(--text-secondary);
 }
 .accounting-workspace nav a.active {
-    color: #00865e;
+    color: #007e59;
     border-bottom: 2px solid #00865e;
 }
 .accounting-report-actions {
@@ -198,7 +198,7 @@
     gap: 12px;
     align-items: center;
     font-size: 12px;
-    color: #647b92;
+    color: var(--text-secondary);
 }
 .accounting-books {
     display: grid;
@@ -246,8 +246,8 @@
     font-size: 13px;
 }
 .accounting-details dt {
-    color: #6b8095;
-    font-size: 11px;
+    color: var(--text-secondary);
+    font-size: var(--fs-min-11);
     margin-bottom: 5px;
 }
 .accounting-workspace :focus-visible {
@@ -328,10 +328,10 @@
 .accounting-workspace .shell-page-description,
 .accounting-workspace .shell-page-header [data-slot='breadcrumb-page'],
 .accounting-workspace .shell-page-header [data-slot='breadcrumb-link'] {
-    color: #647b92;
+    color: var(--text-secondary);
 }
 .accounting-workspace .shell-page-header .text-muted-foreground {
-    color: #647b92;
+    color: var(--text-secondary);
 }
 .accounting-workspace [data-slot='button'] {
     background: #ffffff !important;
@@ -389,4 +389,109 @@
     .accounting-workspace select {
         min-height: 44px;
     }
+}
+
+.dark .accounting-workspace {
+    --background: var(--dk-canvas);
+    --foreground: var(--dk-text);
+    --card: var(--dk-surface-1);
+    --card-foreground: var(--dk-text);
+    --border: var(--dk-border);
+    --input: var(--dk-input-border);
+    --accent: var(--dk-accent-surface);
+    --accent-foreground: var(--dk-accent);
+    --muted-foreground: var(--dk-text-muted);
+    color: var(--foreground);
+    background: var(--background);
+}
+.dark
+    .accounting-workspace
+    :is(
+        .billing-panel,
+        .accounting-filters,
+        .accounting-mobile-row,
+        .accounting-book,
+        .accounting-details
+    ) {
+    color: var(--foreground);
+    background-color: var(--card);
+    border-color: var(--border);
+}
+.dark
+    .accounting-workspace
+    :is(
+        .shell-page-description,
+        .shell-page-header [data-slot='breadcrumb-page'],
+        .shell-page-header [data-slot='breadcrumb-link'],
+        .shell-page-header .text-muted-foreground,
+        .accounting-filters label,
+        .accounting-workspace small
+    ) {
+    color: var(--muted-foreground);
+}
+.dark .accounting-workspace :is(th, .accounting-table th) {
+    color: var(--muted-foreground);
+    background: var(--dk-surface-2);
+}
+.dark .accounting-workspace :is(td, th, .accounting-mobile-row) {
+    border-color: var(--border);
+}
+.dark .accounting-workspace :is(input, select, textarea) {
+    color: var(--foreground) !important;
+    background: var(--dk-surface-2) !important;
+    border-color: var(--input) !important;
+    color-scheme: dark;
+}
+.dark .accounting-workspace :is(input, textarea)::placeholder {
+    color: var(--muted-foreground);
+}
+.dark
+    .accounting-workspace
+    [data-slot='button']:not(.bg-primary):not(.bg-destructive) {
+    color: var(--foreground) !important;
+    background: var(--card) !important;
+    border-color: var(--border) !important;
+}
+.dark
+    .accounting-workspace
+    [data-slot='button']:not(.bg-primary):not(.bg-destructive):hover {
+    background: var(--dk-surface-3) !important;
+}
+.dark .accounting-workspace [data-slot='button'].bg-primary {
+    color: var(--dk-on-accent) !important;
+    background: var(--dk-accent-fill) !important;
+    border-color: var(--dk-accent-fill) !important;
+}
+.dark .accounting-workspace .accounting-table a {
+    color: var(--dk-link);
+}
+.dark .accounting-workspace tfoot {
+    color: var(--dk-accent);
+    background: var(--dk-accent-surface);
+}
+.dark
+    .accounting-workspace
+    :is(.accounting-year, .accounting-notice, .accounting-muted, nav a) {
+    color: var(--dk-text-muted);
+}
+.dark .accounting-workspace .accounting-notice {
+    background: var(--dk-surface-1);
+    border-color: var(--dk-border);
+}
+.dark .accounting-workspace nav a.active {
+    color: var(--dk-accent);
+    border-color: var(--dk-accent);
+}
+.dark .accounting-workspace .accounting-state {
+    color: var(--dk-success);
+    background: var(--dk-success-surface);
+}
+.dark .accounting-workspace .accounting-state.draft {
+    color: var(--dk-info);
+    background: var(--dk-info-surface);
+}
+.dark .accounting-workspace .accounting-alert {
+    color: var(--dk-danger);
+    background: var(--dk-danger-surface);
+    border-color: var(--dk-danger);
 }

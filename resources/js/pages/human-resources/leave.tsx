@@ -465,7 +465,7 @@ export default function Leave({
                                         </Button>
                                     ))}
                                     {request.coverageConflicts.length ? (
-                                        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+                                        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-100">
                                             <div className="flex items-center gap-2 font-medium">
                                                 <AlertTriangle className="size-4" />
                                                 Falta de cobertura

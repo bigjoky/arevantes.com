@@ -56,7 +56,7 @@
         position: absolute;
         top: 1px;
         right: 1px;
-        font-size: 9px;
+        font-size: var(--fs-micro-9);
         background: #bd283b;
         color: white;
         border-radius: 20px;
@@ -86,7 +86,7 @@
         min-width: 0;
         min-height: 48px;
         gap: 3px;
-        font-size: 10px;
+        font-size: var(--fs-micro-10);
         color: #536979;
         border-radius: 12px;
     }
@@ -181,7 +181,7 @@
         border: 1px solid #e5ece7;
         border-radius: 10px;
         padding: 12px 3px;
-        font-size: 10px;
+        font-size: var(--fs-min-10);
         text-align: center;
         overflow-wrap: anywhere;
     }
@@ -407,6 +407,35 @@
         color: #536979;
         font-size: 14px;
     }
+
+    /* Dark surfaces for the mobile dashboard and account overlays. */
+    .dark .mobile-app .mobile-home-section {
+        color: var(--foreground);
+        background: var(--card);
+        border-color: var(--border);
+    }
+    .dark .mobile-app .mobile-home-section li a {
+        border-color: var(--border);
+    }
+    .dark .mobile-app .mobile-home-section li a b {
+        color: var(--foreground);
+    }
+    .dark .mobile-app .mobile-home-section li a small,
+    .dark .mobile-app .mobile-home-section time {
+        color: var(--muted-foreground);
+    }
+    .dark .mobile-app .mobile-home-event {
+        color: var(--dk-accent);
+        background: var(--dk-accent-surface);
+    }
+    .dark .mobile-app .mobile-screen .mobile-notifications li a {
+        color: var(--foreground);
+        background: var(--card);
+        border-color: var(--border);
+    }
+    .dark .mobile-app .mobile-screen:has(input[aria-label='Búsqueda global']) .mobile-capability-note {
+        color: var(--muted-foreground);
+    }
     .mobile-offline {
         padding: 10px 16px;
         background: #fff1d8;
@@ -512,9 +541,26 @@
         letter-spacing: -0.04em;
     }
     .mobile-home-kpi p {
-        font-size: 11px;
-        color: #687c8a;
+        font-size: var(--fs-min-11);
+        color: var(--text-secondary);
         margin-top: 4px;
+    }
+    .dark .mobile-app .mobile-home-kpi {
+        background: var(--dk-surface-1);
+        border-color: var(--dk-border);
+        color: var(--dk-text);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+    }
+    .dark .mobile-app .mobile-home-kpi h2,
+    .dark .mobile-app .mobile-home-kpi p {
+        color: var(--dk-text-muted);
+    }
+    .dark .mobile-app .mobile-home-kpi strong {
+        color: var(--dk-text);
+    }
+    .dark .mobile-app .mobile-home-kpi-icon {
+        background: var(--dk-accent-surface);
+        color: var(--dk-accent);
     }
     [data-platform='android'] .mobile-home-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -559,8 +605,8 @@
     .mobile-home-section li a small,
     .mobile-home-section time {
         display: block;
-        font-size: 10px;
-        color: #627b8e;
+        font-size: var(--fs-min-10);
+        color: var(--text-secondary);
     }
     .mobile-home-section li a > svg {
         width: 14px;
@@ -597,7 +643,7 @@
     }
     .mobile-data-scroll table {
         width: 100%;
-        font-size: 11px;
+        font-size: var(--fs-min-11);
     }
     .mobile-data-scroll td,
     .mobile-data-scroll th {
@@ -633,7 +679,7 @@
         gap: 8px;
         justify-content: space-between;
         align-items: center;
-        font-size: 11px;
+        font-size: var(--fs-min-11);
         margin: 16px 0 8px;
     }
     .mobile-agenda-range a {
@@ -685,7 +731,7 @@
     .mobile-timeline small,
     .mobile-timeline a div > span {
         display: block;
-        font-size: 11px;
+        font-size: var(--fs-min-11);
         color: #5e7386;
         margin-top: 4px;
     }

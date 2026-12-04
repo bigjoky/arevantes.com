@@ -78,7 +78,7 @@
     color: #08143b;
 }
 .supply-kpi small {
-    font-size: 10px;
+    font-size: var(--fs-min-10);
     color: #59759d;
     display: block;
 }
@@ -124,7 +124,7 @@
     padding: 16px;
 }
 .supply-filters label {
-    font-size: 11px;
+    font-size: var(--fs-min-11);
     color: #59759d;
     display: flex;
     flex-direction: column;
@@ -184,7 +184,7 @@
     border-collapse: collapse;
 }
 .supply-table th {
-    font-size: 10px;
+    font-size: var(--fs-min-10);
     text-transform: uppercase;
     font-weight: 500;
     color: #59759d;
@@ -207,7 +207,7 @@
     display: inline-flex;
     background: #e4f7ee;
     color: #007854;
-    font-size: 10px;
+    font-size: var(--fs-micro-10);
     border-radius: 5px;
     padding: 3px 7px;
     margin-left: 7px;
@@ -218,7 +218,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
     color: #59759d;
 }
 .supply-pagination nav {
@@ -355,7 +355,7 @@
     .supply-table td::before {
         content: attr(data-label);
         display: block;
-        font-size: 9px;
+        font-size: var(--fs-min-9);
         text-transform: uppercase;
         color: #59759d;
         font-weight: 400;
@@ -401,4 +401,91 @@
     padding: 12px 16px;
     font-size: 12px;
     color: #59759d;
+}
+
+/* The warehouse workspace owns its palette so the dashboard also follows dark mode on mobile. */
+.dark .supply-workspace {
+    --background: var(--dk-canvas);
+    --foreground: var(--dk-text);
+    --card: var(--dk-surface-1);
+    --card-foreground: var(--dk-text);
+    --secondary: var(--dk-surface-2);
+    --secondary-foreground: var(--dk-text);
+    --muted: var(--dk-surface-2);
+    --muted-foreground: var(--dk-text-muted);
+    --accent: var(--dk-surface-3);
+    --accent-foreground: var(--dk-text);
+    --border: var(--dk-border);
+    --input: var(--dk-input-border);
+    color: var(--foreground);
+    background: var(--background);
+}
+.dark .supply-workspace .shell-page-heading h1,
+.dark .supply-workspace .supply-kpi strong {
+    color: var(--foreground);
+}
+.dark .supply-workspace :is(
+    .supply-panel,
+    .supply-filters,
+    .supply-kpi,
+    .supply-pagination nav > *,
+    .supply-movements article
+) {
+    background: var(--card);
+    border-color: var(--border);
+}
+.dark .supply-workspace :is(
+    .supply-kpi span,
+    .supply-kpi small,
+    .supply-panel > header a,
+    .supply-detail-grid dt,
+    .supply-filters label,
+    .supply-table th,
+    .supply-table small,
+    .supply-pagination,
+    .supply-empty,
+    .supply-movements small,
+    .supply-movements a,
+    .supply-note,
+    .supply-footnote
+) {
+    color: var(--muted-foreground);
+}
+.dark .supply-workspace :is(.supply-kpi > svg, .supply-book > svg) {
+    color: var(--dk-accent);
+    background: var(--dk-accent-surface);
+}
+.dark .supply-workspace :is(select, input:not([type='checkbox']), textarea) {
+    color: var(--foreground);
+    background: var(--card);
+    border-color: var(--input);
+}
+.dark .supply-workspace .supply-search input {
+    background: var(--muted);
+}
+.dark .supply-workspace .supply-table th {
+    background: var(--muted);
+}
+.dark .supply-workspace .supply-table td {
+    border-color: var(--border);
+}
+.dark .supply-workspace .supply-table a,
+.dark .supply-workspace .supply-movements a {
+    color: var(--dk-link);
+}
+.dark .supply-workspace .supply-filters [data-slot='button'],
+.dark .supply-workspace [data-slot='button'].bg-background {
+    color: var(--foreground);
+    background: var(--card);
+    border-color: var(--border);
+}
+.dark .supply-workspace [data-slot='button'].bg-primary {
+    color: var(--dk-on-accent);
+    background: var(--dk-accent-fill);
+    border-color: var(--dk-accent-fill);
+}
+.dark .supply-workspace .supply-pagination [aria-current='page'] {
+    color: var(--dk-accent);
+    background: var(--dk-accent-surface);
+    border-color: var(--dk-accent-muted);
 }

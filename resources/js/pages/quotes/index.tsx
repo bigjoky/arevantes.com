@@ -89,13 +89,15 @@ const directionOptions: [string, string][] = [
 export default function QuotesIndex(props: Props) {
     const {
         quotes,
-        filters,
+        filters: rawFilters,
         statuses,
         summary,
         owners,
         customers,
         recentActivity,
     } = props;
+    // Older Inertia responses may encode an empty PHP filter array as [].
+    const filters = Array.isArray(rawFilters) ? {} : rawFilters;
     const { locale } = useLocale();
     const translatedServices = Object.fromEntries(
         Object.entries(serviceLabels).map(([key, label]) => [
