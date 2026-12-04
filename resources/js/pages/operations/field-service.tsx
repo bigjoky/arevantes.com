@@ -19,9 +19,9 @@ import { translate } from '@/i18n';
 import { serviceLabels } from '@/lib/business-lines';
 import type { ServiceType } from '@/lib/business-lines';
 
-type SkillOption = { value: string; label: string };
+export type SkillOption = { value: string; label: string };
 
-type Profile = {
+export type Profile = {
     weekly_schedule: Record<string, { start: string; end: string }[]> | null;
     daily_capacity_minutes: number;
     max_travel_km: number;
@@ -176,7 +176,7 @@ export default function FieldServiceSettings({
     );
 }
 
-function ProfileForm({
+export function ProfileForm({
     user,
     skillOptions,
 }: {

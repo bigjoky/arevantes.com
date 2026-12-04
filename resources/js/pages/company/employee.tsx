@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Empty, Panel, Pagination, date } from '@/components/billing/workspace';
 import type { Page } from '@/components/billing/workspace';
@@ -13,6 +13,8 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { ProfileForm } from '@/pages/operations/field-service';
+import type { Profile, SkillOption } from '@/pages/operations/field-service';
 import { label, State, size } from './common';
 import type { Employee } from './common';
 import '@/../css/company.css';
@@ -36,9 +38,27 @@ type Props = {
         fields: string[];
     }>;
     leave: Page<{ id: number; start: string; end: string; status: string }>;
+    planning: Planning;
     departments: { id: number; name: string }[];
     fingerprint: string;
     returnFilters: Record<string, string | number>;
+};
+type Planning = {
+    user: { id: number; name: string; role: string } | null;
+    profile: Profile | null;
+    checks: {
+        key: string;
+        ok: boolean;
+        optional?: boolean;
+        title: string;
+        detail: string;
+    }[];
+    leave: { id: number; start: string; end: string; status: string }[];
+    holidays: string[];
+    linkableUsers: { id: number; name: string; role: string }[];
+    skillOptions: SkillOption[];
+    canEditProfile: boolean;
+    canManageAccess: boolean;
 };
 export default function CompanyEmployee(p: Props) {
     const [editing, setEditing] = useState(false);
@@ -80,6 +100,7 @@ export default function CompanyEmployee(p: Props) {
                 <PageTabs>
                     {[
                         ['summary', 'Resumen'],
+                        ['planning', 'Planificación'],
                         ['contracts', 'Contratación'],
                         ['training', 'Formación'],
                         ['absences', 'Ausencias'],
@@ -103,8 +124,20 @@ export default function CompanyEmployee(p: Props) {
                             fingerprint={p.fingerprint}
                         />
                     </Panel>
+                ) : p.tab === 'planning' ? (
+                    <PlanningTab
+                        planning={p.planning}
+                        employeeId={e.id}
+                        onEditEmployment={() => setEditing(true)}
+                    />
                 ) : ['summary', 'contracts'].includes(p.tab) ? (
                     <div className="company-grid">
+                        {p.tab === 'summary' && (
+                            <PlanningSummary
+                                planning={p.planning}
+                                href={`${e.href}?${query}&tab=planning`}
+                            />
+                        )}
                         <Panel title="Información profesional">
                             <dl className="company-description">
                                 {[
@@ -219,6 +252,220 @@ export default function CompanyEmployee(p: Props) {
                 )}
             </PageShell>
         </>
+    );
+}
+function blocking(planning: Planning) {
+    return planning.checks.filter((c) => !c.ok && !c.optional);
+}
+function PlanningSummary({
+    planning,
+    href,
+}: {
+    planning: Planning;
+    href: string;
+}) {
+    const missing = blocking(planning);
+
+    return (
+        <Panel title="Planificación de instalaciones">
+            {missing.length ? (
+                <p className="flex items-start gap-2">
+                    <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
+                    <span>
+                        No se le puede planificar todavía. Falta:{' '}
+                        {missing.map((c) => c.title.toLowerCase()).join(', ')}.
+                    </span>
+                </p>
+            ) : (
+                <p className="flex items-start gap-2">
+                    <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                    <span>Listo para recibir instalaciones.</span>
+                </p>
+            )}
+            <Button variant="outline" asChild>
+                <Link href={href}>Ver horario y disponibilidad</Link>
+            </Button>
+        </Panel>
+    );
+}
+function PlanningTab({
+    planning,
+    employeeId,
+    onEditEmployment,
+}: {
+    planning: Planning;
+    employeeId: number;
+    onEditEmployment: () => void;
+}) {
+    const missing = blocking(planning);
+
+    return (
+        <div className="grid gap-4">
+            <Panel
+                title={
+                    missing.length
+                        ? `Faltan ${missing.length} dato(s) para poder planificarle`
+                        : 'Listo para planificar instalaciones'
+                }
+            >
+                <p className="company-note">
+                    Estos son todos los requisitos que comprueba la
+                    planificación de órdenes de trabajo. Corrígelos aquí mismo.
+                </p>
+                {planning.checks.map((c) => (
+                    <div className="company-record" key={c.key}>
+                        <span className="flex items-center gap-2 font-medium">
+                            {c.ok ? (
+                                <CircleCheck className="size-4 shrink-0 text-emerald-600" />
+                            ) : (
+                                <CircleAlert
+                                    className={`size-4 shrink-0 ${c.optional ? 'text-amber-600' : 'text-destructive'}`}
+                                />
+                            )}
+                            {c.title}
+                        </span>
+                        <span>{c.detail}</span>
+                        <span>
+                            {c.key === 'employment' && !c.ok && (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={onEditEmployment}
+                                >
+                                    Editar ficha laboral
+                                </Button>
+                            )}
+                            {(c.key === 'schedule' ||
+                                c.key === 'available' ||
+                                c.key === 'skills') &&
+                                !c.ok &&
+                                planning.user &&
+                                planning.canEditProfile && (
+                                    <a
+                                        className="text-sm underline"
+                                        href="#horario"
+                                    >
+                                        Configurar abajo
+                                    </a>
+                                )}
+                        </span>
+                    </div>
+                ))}
+            </Panel>
+
+            {!planning.user && (
+                <Panel title="Vincular usuario del ERP">
+                    {planning.canManageAccess ? (
+                        <>
+                            {planning.linkableUsers.length > 0 && (
+                                <Form
+                                    action={`/staff/${employeeId}/access/link`}
+                                    method="post"
+                                    className="company-edit-form"
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <label>
+                                                Usuario existente sin vincular
+                                                <select name="user_id" required>
+                                                    <option value="">
+                                                        Seleccionar
+                                                    </option>
+                                                    {planning.linkableUsers.map(
+                                                        (u) => (
+                                                            <option
+                                                                key={u.id}
+                                                                value={u.id}
+                                                            >
+                                                                {u.name} (
+                                                                {u.role})
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                            </label>
+                                            {errors.user_id && (
+                                                <p
+                                                    role="alert"
+                                                    className="text-destructive"
+                                                >
+                                                    {errors.user_id}
+                                                </p>
+                                            )}
+                                            <Button disabled={processing}>
+                                                Vincular usuario
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            )}
+                            <p className="company-note">
+                                ¿No tiene usuario?{' '}
+                                <Link
+                                    className="underline"
+                                    href={`/staff/${employeeId}`}
+                                >
+                                    Crear acceso al ERP
+                                </Link>
+                                .
+                            </p>
+                        </>
+                    ) : (
+                        <p>
+                            Pide a un administrador de accesos que vincule su
+                            usuario del ERP. Hasta entonces no se le puede
+                            configurar el horario.
+                        </p>
+                    )}
+                </Panel>
+            )}
+
+            {planning.user && (
+                <div id="horario">
+                    {planning.canEditProfile ? (
+                        <ProfileForm
+                            user={{
+                                ...planning.user,
+                                field_service_profile: planning.profile,
+                            }}
+                            skillOptions={planning.skillOptions}
+                        />
+                    ) : (
+                        <Panel title="Horario y disponibilidad">
+                            <p>
+                                Necesitas permiso de gestión de instalaciones
+                                para modificar el horario.
+                            </p>
+                        </Panel>
+                    )}
+                </div>
+            )}
+
+            <Panel title="Ausencias y festivos que bloquean fechas">
+                {planning.leave.map((l) => (
+                    <div className="company-record" key={l.id}>
+                        <span>
+                            {date(l.start)} — {date(l.end)}
+                        </span>
+                        <State value={l.status} />
+                    </div>
+                ))}
+                {!planning.leave.length && (
+                    <Empty>No hay ausencias próximas.</Empty>
+                )}
+                {planning.holidays.length > 0 && (
+                    <p className="company-note">
+                        Festivos en los próximos 60 días:{' '}
+                        {planning.holidays.map((h) => date(h)).join(', ')}.
+                    </p>
+                )}
+                <Button variant="outline" asChild>
+                    <Link href="/human-resources/leave">
+                        Registrar o resolver ausencias
+                    </Link>
+                </Button>
+            </Panel>
+        </div>
     );
 }
 export function NewEmployee({
