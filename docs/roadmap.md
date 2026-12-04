@@ -1,5 +1,8 @@
 # Roadmap unificado de Arevantes
 
+Historial de COM-01A.2, CTRL-01, SYNC-LOCAL, REG-2026 y FIN-03.303 recuperado de
+la copia local de develop: [roadmap-historial-develop-20261204.md](roadmap-historial-develop-20261204.md).
+
 ## RED-00 — Rediseño funcional, fase 0: medición de uso, 04/12/2026
 
 Auditoría funcional completa de producción (`main` tras PR #168): conviven dos
