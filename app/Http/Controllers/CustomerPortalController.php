@@ -93,7 +93,7 @@ class CustomerPortalController extends Controller
             'quotes' => $quotes->map(function (Quote $quote) use ($fingerprints, $acceptances) {
                 $fingerprint = $fingerprints->for($quote);
 
-                return [...$quote->only(['id', 'number', 'version', 'status', 'issue_date', 'valid_until', 'amount']), 'document_version' => $fingerprint['version'], 'document_hash' => $fingerprint['hash'], 'accepted_at' => $acceptances->get('quote-'.$quote->id.'-'.$fingerprint['version'])?->accepted_at?->toIso8601String(), 'can_accept' => $quote->status === 'sent' && ! $quote->valid_until?->isPast()];
+                return [...$quote->only(['id', 'number', 'version', 'status', 'issue_date', 'valid_until', 'amount']), 'document_version' => $fingerprint['version'], 'document_hash' => $fingerprint['hash'], 'accepted_at' => $acceptances->get('quote-'.$quote->id.'-'.$fingerprint['version'])?->accepted_at?->toIso8601String(), 'can_accept' => $quote->status === 'sent' && ! $quote->valid_until?->lt(today())];
             }),
             'documents' => $documents->map(function (SalesDocument $document) use ($fingerprints, $acceptances) {
                 $fingerprint = $fingerprints->for($document);
@@ -227,7 +227,7 @@ class CustomerPortalController extends Controller
                 ? Quote::with('lines')->where('person_id', $access->person_id)->lockForUpdate()->findOrFail($document)
                 : SalesDocument::with('lines')->where('person_id', $access->person_id)->lockForUpdate()->findOrFail($document);
             abort_if($kind === 'quote' ? ! in_array($item->status, ['sent', 'accepted'], true) : in_array($item->status, ['draft', 'cancelled'], true), 422, __('This document cannot be accepted.'));
-            abort_if($item instanceof Quote && $item->valid_until?->isPast(), 422, __('This quote has expired.'));
+            abort_if($item instanceof Quote && $item->valid_until?->lt(today()), 422, __('This quote has expired.'));
             $fingerprint = $fingerprints->for($item);
             abort_unless(hash_equals($fingerprint['version'], $data['expected_version']) && hash_equals($fingerprint['hash'], $data['expected_hash']), 409, __('This document changed before it was accepted. Review the updated version and try again.'));
             $acceptance = CustomerDocumentAcceptance::firstOrCreate([

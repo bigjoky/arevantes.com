@@ -697,6 +697,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('quotes/{quote}/approval', [QuoteController::class, 'approve'])->middleware('can:approve-quotes')->name('quotes.approval.store');
         Route::post('quotes/{quote}/project', [QuoteController::class, 'startProject'])->middleware('can:manage-installations')->name('quotes.project.store');
         Route::delete('quotes/{quote}', [QuoteController::class, 'destroy'])->middleware('can:manage-quotes')->name('quotes.destroy');
+        Route::post('quotes/{quote}/revision', [QuoteController::class, 'revise'])->middleware('can:manage-quotes')->name('quotes.revision.store');
         Route::post('quotes/{quote}/duplicate', [QuoteController::class, 'duplicate'])->middleware('can:manage-quotes')->name('quotes.duplicate');
         Route::get('quotes/{quote}/deliveries/{delivery}/pdf', [QuoteController::class, 'deliveryPdf'])->middleware('can:manage-quotes')->name('quotes.deliveries.pdf');
         Route::post('quotes/{quote}/send', [DocumentDeliveryController::class, 'sendQuote'])->middleware('can:manage-quotes')->name('quotes.send');

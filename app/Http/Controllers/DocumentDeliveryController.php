@@ -69,7 +69,7 @@ class DocumentDeliveryController extends Controller
             }
         }
 
-        return Inertia::render('shared/document', ['company' => CompanyProfile::first()?->only(['legal_name', 'trade_name', 'email', 'phone']), 'document' => $document, 'kind' => $delivery->quote_id ? 'quote' : $delivery->salesDocument->type, 'token' => $token, 'canRespond' => (bool) $delivery->quote_id && in_array($delivery->quote->status, ['draft', 'sent'], true) && ! $delivery->quote->valid_until?->isPast() && ! $delivery->responded_at, 'deliveryStatus' => $delivery->status, 'documentVersion' => $currentFingerprint['version'], 'documentHash' => $currentFingerprint['hash']]);
+        return Inertia::render('shared/document', ['company' => CompanyProfile::first()?->only(['legal_name', 'trade_name', 'email', 'phone']), 'document' => $document, 'kind' => $delivery->quote_id ? 'quote' : $delivery->salesDocument->type, 'token' => $token, 'canRespond' => (bool) $delivery->quote_id && in_array($delivery->quote->status, ['draft', 'sent'], true) && ! $delivery->quote->valid_until?->lt(today()) && ! $delivery->responded_at, 'deliveryStatus' => $delivery->status, 'documentVersion' => $currentFingerprint['version'], 'documentHash' => $currentFingerprint['hash']]);
     }
 
     public function respond(Request $request, string $token, QuoteStatusWorkflow $workflow, QuoteSelection $selection): RedirectResponse
@@ -81,7 +81,7 @@ class DocumentDeliveryController extends Controller
             abort_unless($delivery->quote_id && ! $delivery->responded_at, 422);
             $quote = Quote::with('lines.components')->lockForUpdate()->findOrFail($delivery->quote_id);
             abort_unless(in_array($quote->status, ['draft', 'sent'], true), 422);
-            abort_if($quote->valid_until?->isPast(), 422, __('This quote has expired.'));
+            abort_if($quote->valid_until?->lt(today()), 422, __('This quote has expired.'));
             $sentFingerprint = app(DocumentFingerprint::class)->for($quote);
             abort_unless(
                 hash_equals((string) $delivery->document_version, $data['expected_version'])

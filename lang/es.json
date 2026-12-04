@@ -1753,7 +1753,7 @@
     "Configure a real email transport before sending quotes.": "Configura un transporte de correo real antes de enviar presupuestos.",
     "This quote changed. Reload before sending it.": "Este presupuesto cambió. Recarga antes de enviarlo.",
     "Credit notes cannot exceed the original invoice amount.": "Las rectificativas no pueden superar el importe de la factura original.",
-    "This quote has expired. Duplicate it with a new validity date before continuing.": "Este presupuesto ha caducado. Duplícalo con una nueva fecha de validez antes de continuar.",
+    "This quote has expired. Reopen it for revision with a new validity date before continuing.": "Este presupuesto ha caducado. Reábrelo para revisarlo con una nueva fecha de validez antes de continuar.",
     "The original PDF was not archived for this delivery.": "El PDF original no se archivó para este envío.",
     "Tax rate created.": "Tipo impositivo creado.",
     "Fiscal company separation is not configured.": "La segregación fiscal por empresa no está configurada.",
@@ -1959,5 +1959,8 @@
     "This user cannot be deleted while mobile operations are retained.": "This user cannot be deleted while mobile operations are retained.",
     "Another access change is in progress. Please retry.": "Another access change is in progress. Please retry.",
     "Another operation is using this account. Please retry.": "Another operation is using this account. Please retry.",
-    "This mobile belongs to a customer managed by another commercial. Ask an administrator to reassign it.": "Este móvil pertenece a un cliente que gestiona otro comercial. Pide a administración que te lo reasigne."
+    "This mobile belongs to a customer managed by another commercial. Ask an administrator to reassign it.": "Este móvil pertenece a un cliente que gestiona otro comercial. Pide a administración que te lo reasigne.",
+    "Only sent, expired or rejected quotes can be reopened for revision.": "Solo se pueden reabrir para revisión los presupuestos enviados, caducados o rechazados.",
+    "Reopened to revise quote :number: :reason": "Reabierta para revisar el presupuesto :number: :reason",
+    "Quote reopened as a draft. Previous links were revoked; save the changes and send the new version.": "Presupuesto reabierto como borrador. Los enlaces anteriores se han revocado; guarda los cambios y envía la nueva versión."
 }

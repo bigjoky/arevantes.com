@@ -139,6 +139,7 @@ class QuoteController extends Controller
             'profitability' => $projectProfitability,
             'capabilities' => [
                 'edit' => $quote->status === 'draft',
+                'revise' => in_array($quote->status, QuoteStatusWorkflow::REVISABLE_STATUSES, true),
                 'changeStatus' => $availableStatuses !== [],
                 'send' => (app()->runningUnitTests() || ! in_array(config('mail.default'), ['log', 'array'], true)) && ! $quote->valid_until?->lt(today()) && in_array($quote->status, ['draft', 'sent'], true)
                     && in_array($quote->approval_status, ['not_required', 'approved'], true)
@@ -214,6 +215,14 @@ class QuoteController extends Controller
         $workflow->apply($quote, $data['status'], $request->user(), 'internal', $data['reason'] ?? null);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Quote updated.')]);
+    }
+
+    public function revise(Request $request, Quote $quote, QuoteStatusWorkflow $workflow): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:2000']]);
+        $workflow->reopenForRevision($quote, $request->user(), $data['reason']);
+
+        return to_route('quotes.edit', $quote)->with('toast', ['type' => 'success', 'message' => __('Quote reopened as a draft. Previous links were revoked; save the changes and send the new version.')]);
     }
 
     public function duplicate(Request $request, Quote $quote, QuoteCalculator $calculator, DocumentNumber $numbers, QuoteStatusWorkflow $workflow): RedirectResponse
