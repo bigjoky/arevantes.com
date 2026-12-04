@@ -3,6 +3,7 @@
 namespace App\Services\Crm;
 
 use App\Models\Opportunity;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class OpportunityDossier
@@ -54,7 +55,9 @@ class OpportunityDossier
             'title' => $activity->title,
             'description' => collect([$activity->type, $activity->status, $activity->due_at?->format('d/m/Y H:i')])->filter()->join(' · '),
             'note' => $activity->notes,
-            'occurred_at' => $activity->created_at->toIso8601String(),
+            'occurred_at' => ($activity->performed_at ?? $activity->created_at)->toISOString(),
+            'date_basis' => $activity->performed_at ? 'performed' : 'registered',
+            'registered_at' => $activity->created_at->toISOString(),
             'actor' => $activity->creator?->only(['id', 'name']),
             'href' => null,
             'changes' => null,
@@ -85,6 +88,6 @@ class OpportunityDossier
             ]));
         }
 
-        return $items->filter(fn (array $item): bool => filled($item['occurred_at']))->sortByDesc('occurred_at')->values();
+        return $items->filter(fn (array $item): bool => filled($item['occurred_at']))->sortByDesc(fn (array $item): int => Carbon::parse($item['occurred_at'])->getTimestamp())->values();
     }
 }

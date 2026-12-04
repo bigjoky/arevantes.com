@@ -16,11 +16,11 @@ class CrmActivity extends Model
 
     protected $touches = ['workOrder'];
 
-    protected $fillable = ['vehicle_id', 'vehicle_required', 'required_for_closure', 'planning_scenario_request_id', 'installation_id', 'work_order_id', 'person_id', 'opportunity_id', 'assigned_user_id', 'created_by', 'type', 'title', 'notes', 'priority', 'status', 'blocked_reason', 'starts_at', 'due_at', 'completed_at', 'completed_by', 'completion_notes'];
+    protected $fillable = ['vehicle_id', 'vehicle_required', 'required_for_closure', 'planning_scenario_request_id', 'installation_id', 'work_order_id', 'person_id', 'opportunity_id', 'assigned_user_id', 'created_by', 'type', 'title', 'notes', 'priority', 'status', 'blocked_reason', 'starts_at', 'due_at', 'performed_at', 'completed_at', 'completed_by', 'completion_notes'];
 
     protected function casts(): array
     {
-        return ['vehicle_required' => 'boolean', 'required_for_closure' => 'boolean', 'starts_at' => PreciseInstant::class, 'due_at' => PreciseInstant::class.':latest', 'completed_at' => PreciseInstant::class];
+        return ['vehicle_required' => 'boolean', 'required_for_closure' => 'boolean', 'starts_at' => PreciseInstant::class, 'due_at' => PreciseInstant::class.':latest', 'performed_at' => PreciseInstant::class, 'completed_at' => PreciseInstant::class];
     }
 
     public function vehicle(): BelongsTo

@@ -6575,3 +6575,20 @@ exportación se ejecutan con datos sintéticos en SQLite y PostgreSQL. La descar
 por el navegador integrado quedó pendiente de confirmación por falta de evento
 de descarga. La verificación local no implica despliegue ni modifica datos
 productivos.
+
+## Fechas efectivas — CRM y auditoría transversal — 08/11/2026
+
+- En desarrollo local: la finalización de una actividad de oportunidad admite
+  `performed_at` independiente de `completed_at` y `created_at`. La cronología
+  identifica como fecha de registro los casos sin fecha real acreditada; no se
+  rellenan fechas históricas. `completed_at` sigue alimentando el SLA existente.
+- Migración aditiva nullable con acompañante UTC; no ejecutada en producción.
+  Su reversión se bloquea si borraría evidencia capturada.
+- Inventario inicial y límites en `docs/auditoria-fechas-preliminar.md`.
+  Pendiente: completar auditoría de datos locales, formularios, informes y
+  todos los módulos; revisar fecha de origen comercial, tesorería, inventario,
+  fiscalidad, proyectos, APIs y móvil. No considerar habilitado el registro
+  retrospectivo universal ni cambiar cierres o conciliaciones existentes.
+- Criterio de aceptación: hechos retrospectivos consultables por fecha real,
+  registro técnico conservado, fechas desconocidas identificadas, pruebas en
+  PostgreSQL y revisión visual y de permisos antes de cualquier publicación.

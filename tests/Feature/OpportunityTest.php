@@ -16,8 +16,10 @@ use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Crm\OpportunityDossier;
 use App\Services\Geocoding\NominatimGeocoder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -25,6 +27,54 @@ use Tests\TestCase;
 class OpportunityTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_retrospective_activity_keeps_real_and_registration_instants_distinct(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-08 10:00:00', 'Europe/Madrid'));
+        $user = User::factory()->create(['role' => 'commercial']);
+        $opportunity = Opportunity::create([
+            'owner_user_id' => $user->id, 'created_by' => $user->id,
+            'code' => 'OPP-RETRO-1', 'title' => 'Retrospectiva',
+            'stage' => 'qualified', 'probability' => 25, 'estimated_value' => 0,
+        ]);
+        $activity = CrmActivity::create([
+            'opportunity_id' => $opportunity->id, 'created_by' => $user->id,
+            'assigned_user_id' => $user->id, 'type' => 'call', 'title' => 'Llamada',
+            'priority' => 'normal', 'status' => 'pending',
+        ]);
+        $this->actingAs($user)->patch(route('opportunities.activities.complete', [$opportunity, $activity]), [
+            'completion_notes' => 'Llamada realizada', 'schedule_next' => false,
+            'performed_at' => '2026-11-02T00:30',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $activity->refresh();
+        $this->assertSame('2026-11-02 00:30', $activity->performed_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-08 10:00', $activity->created_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-08 10:00', $activity->completed_at->format('Y-m-d H:i'));
+        $this->get(route('opportunities.show', $opportunity))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('timeline', fn ($items) => collect($items)->contains(fn ($item) => $item['id'] === 'activity-'.$activity->id
+                && $item['date_basis'] === 'performed' && $item['occurred_at'] === '2026-11-01T23:30:00.000000Z')));
+    }
+
+    public function test_timeline_orders_by_performed_instant_and_labels_unknown_history(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-08 10:00:00', 'Europe/Madrid'));
+        $user = User::factory()->create(['role' => 'commercial']);
+        $opportunity = Opportunity::create([
+            'owner_user_id' => $user->id, 'created_by' => $user->id,
+            'code' => 'OPP-ORDER-1', 'title' => 'Orden', 'stage' => 'qualified',
+            'probability' => 25, 'estimated_value' => 0,
+        ]);
+        $base = ['opportunity_id' => $opportunity->id, 'created_by' => $user->id,
+            'type' => 'call', 'priority' => 'normal', 'status' => 'completed'];
+        $early = CrmActivity::create([...$base, 'title' => 'A', 'performed_at' => '2026-11-03 10:00']);
+        $late = CrmActivity::create([...$base, 'title' => 'B', 'performed_at' => '2026-11-05 09:00']);
+        $unknown = CrmActivity::create([...$base, 'title' => 'Sin fecha']);
+        $opportunity->load(['creator', 'events', 'stageHistory', 'activities.creator', 'quote']);
+        $timeline = app(OpportunityDossier::class)->timeline($opportunity)->keyBy('id');
+        $this->assertGreaterThan($timeline->keys()->search('activity-'.$late->id), $timeline->keys()->search('activity-'.$early->id));
+        $this->assertSame('registered', $timeline['activity-'.$unknown->id]['date_basis']);
+        $this->assertSame('performed', $timeline['activity-'.$late->id]['date_basis']);
+    }
 
     public function test_commercial_user_can_manage_the_opportunity_pipeline(): void
     {

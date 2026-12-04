@@ -52,6 +52,8 @@ type TimelineItem = {
     description: string | null;
     note: string | null;
     occurred_at: string;
+    date_basis?: 'performed' | 'registered';
+    registered_at?: string;
     actor: User | null;
     href: string | null;
     changes: Record<string, { from: unknown; to: unknown }> | null;
@@ -321,11 +323,28 @@ export default function OpportunityShow({
                                                         ) : null}
                                                     </div>
                                                     <time className="text-xs text-muted-foreground">
+                                                        {item.date_basis ===
+                                                        'performed'
+                                                            ? 'Realizada: '
+                                                            : item.date_basis ===
+                                                                'registered'
+                                                              ? 'Registrada: '
+                                                              : ''}
                                                         {dateTime(
                                                             item.occurred_at,
                                                         )}
                                                     </time>
                                                 </div>
+                                                {item.date_basis ===
+                                                    'performed' &&
+                                                item.registered_at ? (
+                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                        Registrada:{' '}
+                                                        {dateTime(
+                                                            item.registered_at,
+                                                        )}
+                                                    </p>
+                                                ) : null}
                                                 {item.note ? (
                                                     <p className="mt-2 rounded-md bg-muted/50 p-2 text-sm whitespace-pre-wrap">
                                                         {item.note}
@@ -640,6 +659,20 @@ function CompleteActivityDialog({
     const [open, setOpen] = useState(false);
     const [scheduleNext, setScheduleNext] = useState(false);
     const [completionNotes, setCompletionNotes] = useState('');
+    const madridNow = () => {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Europe/Madrid',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+        }).formatToParts(new Date());
+        const part = (type: string) =>
+            parts.find((item) => item.type === type)?.value ?? '';
+        return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
+    };
     const [nextDueAt, setNextDueAt] = useState(() => followUpDateTime(1));
     const isAdmin =
         usePage<{ auth: { user: { role: string } } }>().props.auth.user.role ===
@@ -681,6 +714,19 @@ function CompleteActivityDialog({
                                 name="schedule_next"
                                 value={scheduleNext ? '1' : '0'}
                             />
+                            <div className="grid gap-2">
+                                <Label htmlFor={`performed-at-${activity.id}`}>
+                                    Fecha y hora de realización
+                                </Label>
+                                <Input
+                                    id={`performed-at-${activity.id}`}
+                                    name="performed_at"
+                                    type="datetime-local"
+                                    defaultValue={madridNow()}
+                                    required
+                                />
+                                <InputError message={errors.performed_at} />
+                            </div>
                             <div className="grid gap-2">
                                 <Label
                                     htmlFor={`completion-notes-${activity.id}`}
@@ -1073,6 +1119,7 @@ function dateTime(value: string | null) {
         ? new Intl.DateTimeFormat('es-ES', {
               dateStyle: 'medium',
               timeStyle: 'short',
+              timeZone: 'Europe/Madrid',
           }).format(new Date(value))
         : 'Sin fecha';
 }

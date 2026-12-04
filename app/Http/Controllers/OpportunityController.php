@@ -429,6 +429,7 @@ class OpportunityController extends Controller
         abort_if(in_array($activity->status, ['completed', 'cancelled'], true), 422, __('This activity is already closed.'));
         $data = $request->validate([
             'completion_notes' => ['required', 'string', 'min:2', 'max:5000'],
+            'performed_at' => ['nullable', 'date'],
             'schedule_next' => ['required', 'boolean'],
             'next_action_type' => ['nullable', Rule::requiredIf($request->boolean('schedule_next')), Rule::in(['task', 'visit', 'reminder', 'call', 'email', 'meeting'])],
             'next_action_title' => ['nullable', Rule::requiredIf($request->boolean('schedule_next')), 'string', 'max:255'],
@@ -446,6 +447,7 @@ class OpportunityController extends Controller
 
             $lockedActivity->update([
                 'status' => 'completed',
+                'performed_at' => isset($data['performed_at']) ? BusinessTime::parse($data['performed_at'], 'performed_at') : null,
                 'completed_at' => now(),
                 'completed_by' => $request->user()->id,
                 'completion_notes' => trim($data['completion_notes']),
