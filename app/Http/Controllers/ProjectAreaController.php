@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Installation;
 use App\Models\Quote;
 use App\Services\Projects\ProjectWorkspace;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,8 +30,8 @@ class ProjectAreaController extends Controller
     public function create(Request $request): Response
     {
         return Inertia::render('execution/create', [
-            'quotes' => Quote::with('customer:id,first_name,last_name,company_name')->where('status', 'accepted')->whereNull('installation_id')->latest('id')
-                ->when(! $request->user()->hasRole('admin') || ! $request->user()->can('manage-quotes'), fn ($query) => $query->whereRaw('1 = 0'))
+            'quotes' => app(AssignedRecordAccess::class)->quotes(Quote::query(), $request->user())->with('customer:id,first_name,last_name,company_name')->where('status', 'accepted')->whereNull('installation_id')->latest('id')
+                ->when(! $request->user()->can('manage-quotes'), fn ($query) => $query->whereRaw('1 = 0'))
                 ->paginate(15, ['id', 'person_id', 'number', 'status', 'service_type'])->withQueryString(),
         ]);
     }

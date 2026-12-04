@@ -84,7 +84,7 @@ class InstallationController extends Controller
             ]),
             'monitoringAlerts' => $installation->monitoringAlerts()->latest('started_at')->limit(20)->get(),
             'activities' => $installation->activities()->with('assignedUser:id,name')->latest()->limit(20)->get(),
-            'quotes' => $request->user()->hasRole('admin') && $request->user()->can('manage-quotes') ? $installation->quotes()->latest()->limit(15)->get() : [],
+            'quotes' => $request->user()->can('manage-quotes') ? $installation->quotes()->latest()->limit(15)->get() : [],
             'assets' => $installation->assets,
             'assetOptions' => [
                 'serials' => SerialNumber::with('product:id,name,sku')->where('installation_id', $installation->id)->whereDoesntHave('installationAsset')->get(),
@@ -92,7 +92,7 @@ class InstallationController extends Controller
                 'tickets' => $installation->serviceTickets()->latest()->get(['id', 'number', 'title']),
                 'purchases' => $installation->purchaseDocuments()->latest()->get(['id', 'number']),
             ],
-            'profitability' => $request->user()->hasRole('admin') && $request->user()->can('manage-quotes') && $request->user()->can('view-finance') ? $profitability->for($installation) : null,
+            'profitability' => $request->user()->can('view-finance') ? $profitability->for($installation) : null,
             'canManageAssets' => $request->user()->can('manage-installations'),
             'latestAiGeneration' => InstallationAiController::payload($installation->aiGenerations()->latest()->first()),
             'customers' => $this->customerOptions(),

@@ -1,38 +1,56 @@
 # Roadmap unificado de Arevantes
 
-## SEC-ASSIGN — límites de asignación y concurrencia trasladados a rama, 04/12/2026
+## SEC-ASSIGN — «cada uno lo suyo» en el CRM, 04/12/2026
 
-**Estado: EN CURSO, no aceptable. Rama `feature/sec-assignment-boundaries` sobre `main`, sin publicar; 52 pruebas existentes fallan, igual que en `develop`.**
+**Estado: EN CURSO, no aceptable. Rama `feature/sec-assignment-boundaries` sobre `main`, sin publicar; 9 pruebas de operaciones fallan a la espera de SEC-ASSIGN-04.**
 Origen: cambios sin confirmar de la copia `develop` (copia de seguridad
-`backup/develop-wip-2026-12-04`); no había entrada propia en el roadmap.
+`backup/develop-wip-2026-12-04`), que cerraban clientes, oportunidades y
+presupuestos a quien no fuese administrador.
 
-Incluido:
-- Cierre temporal: `RequireVerifiableCustomerAssignment` y
-  `RequireVerifiableQuoteAssignment` deniegan clientes, portal, búsqueda de
-  clientes, presupuestos y plantillas a todo usuario que no sea administrador,
-  porque no existe todavía una asignación verificable de esos registros.
-- `EnsureOwnedOpportunity`: los no administradores solo leen sus oportunidades y
-  solo pueden actualizar o restaurar las propias; no pueden crear oportunidades ni
-  registrar actividades o notas.
-- `RequireAdministratorForUnscopedOperations` en calendario individual y
-  disponibilidad.
-- `AssignedRecordAccess`, `AdministratorGuard`, borrado de usuarios con
-  operaciones móviles retenidas (migración `2026_11_17_190000`), escritor de firmas
-  de órdenes, idempotencia móvil, auditorías `AuditPendingMobileOperations` y
-  `AuditWorkOrderFiles`, y unas 30 pruebas nuevas de límites y concurrencia.
+Política decidida por el usuario el 04/12/2026: cada comercial gestiona lo suyo.
+El administrador lo ve y gestiona todo.
 
-Verificación: suite con 1.374 pruebas, 1.224 correctas, 97 omitidas (PostgreSQL)
-y 53 fallos. La suite completa de la copia de seguridad de `develop` falla en las
-mismas clases (55 fallos), así que la extracción es fiel y la carencia viene de
-origen. Las pruebas que fallan esperan que un comercial gestione oportunidades,
-clientes y presupuestos (por ejemplo `OpportunityTest`, `CustomerProfileTest`,
-`OperationsAdminTest`, `QuoteCompositionTest`).
+| Registro | Es de un no administrador cuando… |
+|---|---|
+| Oportunidad | es su propietario (`owner_user_id`). Al crearla o editarla, el propietario queda fijado a él y el cliente, la oportunidad de origen y la instalación vinculados deben ser también suyos (403 si no). |
+| Cliente | lo registró (`people.owner_user_id`, columna nueva) o trabaja en él: oportunidad propia, instalación de la que es comercial o técnico, orden de trabajo asignada o presupuesto que creó. |
+| Presupuesto | es de su oportunidad o de su instalación, o lo creó él o es de un cliente suyo, siempre que no pertenezca a la oportunidad de otro comercial. |
+| Plantilla de presupuesto | se lee compartida; solo la modifica su autor. |
+| Actividad | está asignada a él o a su oportunidad; sus vínculos (cliente, oportunidad, instalación) deben ser suyos. Un no administrador solo se asigna actividades a sí mismo. |
+| Instalación (para órdenes y actividades) | es su comercial o su técnico, o pertenece a un cliente suyo. |
 
-| Código | Carencia | Depende de | Criterio de aceptación |
-|---|---|---|---|
-| SEC-ASSIGN-01 | Decidir la política: cierre a solo administradores o asignación verificable por comercial | Decisión del usuario | Política escrita con lo que cada rol puede ver y modificar |
-| SEC-ASSIGN-02 | Ajustar código o pruebas a esa política | SEC-ASSIGN-01 | Suite completa sin fallos |
-| SEC-ASSIGN-03 | Compatibilidad con la revisión de presupuestos del CRM (`claude/crm-flujo-completo-9278db`), que prueba con un comercial | SEC-ASSIGN-01 | `QuoteRevisionTest` alineada con la política |
+Alta por móvil: la búsqueda no revela el cliente de otro comercial
+(`existing_customer_hidden: true`) y guardar una oportunidad con ese móvil devuelve
+un error en `customer_phone` en vez de vincularlo. Un cliente sin asignar (sin
+propietario ni registros vinculados) sí se muestra y la oportunidad lo reclama para
+su propietario. Los clientes heredados no necesitan relleno: se ven por sus
+registros vinculados; los que no tienen ninguno quedan para administración o para
+quien los reclame.
+
+Se mantiene de `develop`: `AdministratorGuard`, borrado de usuarios con operaciones
+móviles retenidas (migración `2026_11_17_190000`), escritor de firmas, idempotencia
+móvil, auditorías `AuditPendingMobileOperations` y `AuditWorkOrderFiles`, y el cierre
+a administradores de los paneles de operaciones (planificación, agenda, calendario
+individual y conversión de actividad en orden de trabajo).
+
+Verificación local (SQLite): 1.373 pruebas, 1.267 correctas, 97 omitidas
+(PostgreSQL desechable) y 9 fallos, todos en paneles de operaciones
+(`OperationsAdminTest`, `OperationsRedesignTest`, `OperationalResourcesTest`,
+`CriticalMaterialRiskTest` y la página de operaciones del técnico en
+`CustomerProfileTest`). Las pruebas de límites (`CustomerAssignmentBoundaryTest`,
+`OpportunityAssignmentBoundaryTest`, `QuoteAssignmentBoundaryTest`) se reescribieron
+para la política nueva; las pruebas de `main` que usaban un comercial sobre clientes
+ajenos ahora le asignan el cliente.
+
+| Código | Carencia | Depende de | Estado | Criterio de aceptación |
+|---|---|---|---|---|
+| SEC-ASSIGN-01 | Decidir la política de acceso | Decisión del usuario | HECHO 04/12/2026 | Tabla anterior |
+| SEC-ASSIGN-02 | Aplicar la política a clientes, oportunidades, presupuestos y actividades | SEC-ASSIGN-01 | HECHO en la rama | Pruebas de límites y de CRM en verde |
+| SEC-ASSIGN-03 | Compatibilidad con la revisión de presupuestos (`claude/crm-flujo-completo-9278db`) | SEC-ASSIGN-02 | PENDIENTE | `QuoteRevisionTest` en verde con ambas ramas integradas |
+| SEC-ASSIGN-04 | Alcance de los paneles de operaciones para comerciales y técnicos: cierre a administración o vista limitada a lo propio en cada proyección | Decisión del usuario | PENDIENTE | Las 9 pruebas de operaciones alineadas con la decisión; suite sin fallos |
+| SEC-ASSIGN-05 | Pantalla de administración para reasignar el propietario de un cliente | SEC-ASSIGN-02 | PENDIENTE | Un administrador cambia `owner_user_id` con auditoría; el comercial que recibe un error de móvil ajeno tiene a quién pedirlo |
+| SEC-ASSIGN-06 | Aviso en el formulario de oportunidad cuando el móvil es de un cliente ajeno | SEC-ASSIGN-02 | PENDIENTE | La interfaz usa `existing_customer_hidden` y explica que debe pedir la reasignación |
+| SEC-ASSIGN-07 | App móvil con el mismo alcance que la web para clientes y presupuestos | SEC-ASSIGN-02 | PENDIENTE de revisar | Pruebas que demuestren que un comercial no obtiene registros ajenos por la API móvil. La búsqueda global ya devuelve solo clientes y oportunidades propios (`GlobalSearchTest`) |
 
 ## REG-2026 — corrección de fecha redundante y significado de campos, 28/11/2026
 

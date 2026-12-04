@@ -185,14 +185,16 @@ class OperationsController extends Controller
     {
         $this->normaliseEmptySelects($request);
         if (! $request->user()->hasRole('admin')) {
-            abort_if($request->filled('opportunity_id') || $request->filled('person_id') || $request->filled('installation_id') || $request->filled('vehicle_id') || $request->boolean('vehicle_required'), 403);
-            if (! $request->user()->hasRole('technician')) {
+            $this->ensureOwnLinks($request, $request->user());
+            if (! $request->user()->hasRole('technician') && $request->filled('assigned_user_id')) {
                 abort_unless((string) $request->input('assigned_user_id') === (string) $request->user()->id, 403);
             }
         }
         $data = $this->validateActivity($request);
-        if ($request->user()->hasRole('technician')) {
+        if (! $request->user()->hasRole('admin')) {
             $data['assigned_user_id'] = $request->user()->id;
+        }
+        if ($request->user()->hasRole('technician')) {
             $data['status'] = 'pending';
         }
         $installation = filled($data['installation_id'] ?? null) ? Installation::find($data['installation_id']) : null;
@@ -248,9 +250,9 @@ class OperationsController extends Controller
     {
         Gate::authorize('update', $activity);
         if (! $request->user()->hasRole('admin')) {
-            app(AssignedRecordAccess::class)->authorize($request->user(), $activity, 'assigned_user_id');
-            abort_if($activity->opportunity_id || $activity->person_id || $activity->installation_id || $activity->vehicle_id || $activity->vehicle_required || $request->filled('opportunity_id') || $request->filled('person_id') || $request->filled('installation_id') || $request->filled('vehicle_id') || $request->boolean('vehicle_required'), 403);
-            abort_if($request->has('assigned_user_id') && (string) $request->input('assigned_user_id') !== (string) $request->user()->id, 403);
+            $this->ensureOwnActivity($activity, $request->user());
+            $this->ensureOwnLinks($request, $request->user());
+            abort_if($request->filled('assigned_user_id') && (string) $request->input('assigned_user_id') !== (string) $request->user()->id, 403);
         }
         abort_if($activity->work_order_id !== null, 422, __('Update linked work through its work order.'));
         $this->normaliseEmptySelects($request);
@@ -283,8 +285,7 @@ class OperationsController extends Controller
         DB::transaction(function () use ($activity, $data, $reason, $expected, $previousOpportunity, $targetOpportunity, $request, $salesCycle, $responseSla): void {
             $lockedActivity = CrmActivity::whereKey($activity->id)->lockForUpdate()->firstOrFail();
             if (! $request->user()->hasRole('admin')) {
-                app(AssignedRecordAccess::class)->authorize($request->user(), $lockedActivity, 'assigned_user_id');
-                abort_if($lockedActivity->opportunity_id || $lockedActivity->person_id || $lockedActivity->installation_id || $lockedActivity->vehicle_id || $lockedActivity->vehicle_required, 403);
+                $this->ensureOwnActivity($lockedActivity, $request->user());
             }
             abort_if($lockedActivity->work_order_id !== null, 422, __('Update linked work through its work order.'));
             if ($expected && ! $lockedActivity->updated_at->equalTo(Carbon::parse($expected))) {
@@ -364,8 +365,7 @@ class OperationsController extends Controller
     {
         Gate::authorize('delete', $activity);
         if (! $request->user()->hasRole('admin')) {
-            app(AssignedRecordAccess::class)->authorize($request->user(), $activity, 'assigned_user_id');
-            abort_if($activity->opportunity_id || $activity->person_id || $activity->installation_id || $activity->vehicle_id || $activity->vehicle_required, 403);
+            $this->ensureOwnActivity($activity, $request->user());
         }
         abort_if($activity->work_order_id !== null, 422, __('Work-order activities cannot be deleted directly.'));
         $opportunity = $activity->opportunity;
@@ -373,8 +373,7 @@ class OperationsController extends Controller
             $locked = CrmActivity::whereKey($activity->id)->lockForUpdate()->firstOrFail();
             Gate::authorize('delete', $locked);
             if (! $request->user()->hasRole('admin')) {
-                app(AssignedRecordAccess::class)->authorize($request->user(), $locked, 'assigned_user_id');
-                abort_if($locked->opportunity_id || $locked->person_id || $locked->installation_id || $locked->vehicle_id || $locked->vehicle_required, 403);
+                $this->ensureOwnActivity($locked, $request->user());
             }
             $locked->delete();
             if ($opportunity) {
@@ -457,6 +456,26 @@ class OperationsController extends Controller
                 $request->merge([$field => null]);
             }
         }
+    }
+
+    /** A non-administrator works on activities assigned to them whose linked records are also theirs. */
+    private function ensureOwnActivity(CrmActivity $activity, User $user): void
+    {
+        $access = app(AssignedRecordAccess::class);
+        abort_unless((string) $activity->assigned_user_id === (string) $user->id
+            || ($activity->opportunity_id && $access->ownsOpportunity($user, $activity->opportunity_id)), 403);
+        abort_if($activity->opportunity_id && ! $access->ownsOpportunity($user, $activity->opportunity_id), 403);
+        abort_if($activity->person_id && ! $access->ownsCustomer($user, $activity->person_id), 403);
+        abort_if($activity->installation_id && ! $access->ownsInstallation($user, $activity->installation_id), 403);
+    }
+
+    /** Links requested by a non-administrator must point at their own opportunity, customer and installation. */
+    private function ensureOwnLinks(Request $request, User $user): void
+    {
+        $access = app(AssignedRecordAccess::class);
+        abort_if($request->filled('opportunity_id') && ! $access->ownsOpportunity($user, $request->input('opportunity_id')), 403);
+        abort_if($request->filled('person_id') && ! $access->ownsCustomer($user, $request->input('person_id')), 403);
+        abort_if($request->filled('installation_id') && ! $access->ownsInstallation($user, $request->input('installation_id')), 403);
     }
 
     /** @param Builder<CrmActivity> $query */

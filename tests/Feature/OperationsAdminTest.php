@@ -34,7 +34,7 @@ class OperationsAdminTest extends TestCase
     public function test_commercial_users_can_manage_activities_and_quotes(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
         $installation = Installation::create([
             'person_id' => $customer->id,
             'service_type' => 'solar',

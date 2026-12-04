@@ -22,7 +22,7 @@ class QuoteCompositionTest extends TestCase
     public function test_three_decimal_prices_and_vat_inclusive_line_totals_survive_saving_and_revising(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Cliente precisión']);
+        $customer = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Cliente precisión']);
         $payload = [
             'person_id' => $customer->id,
             'issue_date' => today()->toDateString(),
@@ -50,7 +50,7 @@ class QuoteCompositionTest extends TestCase
     public function test_positive_vat_inclusive_total_rejects_a_full_discount(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Cliente descuento']);
+        $customer = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Cliente descuento']);
         $this->actingAs($commercial)->post(route('quotes.store'), [
             'person_id' => $customer->id,
             'issue_date' => today()->toDateString(),
@@ -62,7 +62,7 @@ class QuoteCompositionTest extends TestCase
     public function test_custom_quote_line_components_can_be_nested_up_to_level_five(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Cliente jerarquía', 'payment_terms_days' => 45]);
+        $customer = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Cliente jerarquía', 'payment_terms_days' => 45]);
         $components = collect(range(2, 5))->map(fn (int $level): array => [
             'client_key' => "level-{$level}",
             'parent_client_key' => $level === 2 ? null : 'level-'.($level - 1),
@@ -101,7 +101,7 @@ class QuoteCompositionTest extends TestCase
     public function test_custom_quote_line_components_cannot_exceed_level_five(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Cliente límite']);
+        $customer = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Cliente límite']);
         $components = collect(range(2, 6))->map(fn (int $level): array => [
             'client_key' => "level-{$level}",
             'parent_client_key' => $level === 2 ? null : 'level-'.($level - 1),
@@ -133,7 +133,7 @@ class QuoteCompositionTest extends TestCase
     {
         Bus::fake([GeocodeInstallation::class]);
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Cliente composición']);
+        $customer = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Cliente composición']);
         $unit = Unit::where('code', 'unit')->firstOrFail();
         $tax = TaxRate::where('is_default', true)->firstOrFail();
         $panel = Product::create([
@@ -245,7 +245,7 @@ class QuoteCompositionTest extends TestCase
     public function test_unselected_options_are_included_in_the_approval_risk_check(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Cliente opciones']);
+        $customer = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Cliente opciones']);
 
         $this->actingAs($commercial)->post(route('quotes.store'), [
             'person_id' => $customer->id,

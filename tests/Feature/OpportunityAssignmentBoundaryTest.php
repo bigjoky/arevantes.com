@@ -16,25 +16,23 @@ class OpportunityAssignmentBoundaryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_owned_opportunity_does_not_expose_unassigned_related_records(): void
+    public function test_owned_opportunity_exposes_its_customer_but_not_records_of_other_commercials(): void
     {
         $owner = User::factory()->create(['role' => 'commercial']);
         $other = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'PRIVATE-CUSTOMER-NAME', 'email' => 'private-customer@example.test', 'phone' => '612345678']);
-        $parent = Opportunity::create(['person_id' => $customer->id, 'owner_user_id' => $other->id, 'code' => 'OTHER-PARENT-CODE', 'title' => 'Other private opportunity', 'stage' => 'won', 'probability' => 100, 'estimated_value' => 100]);
-        $own = Opportunity::create(['person_id' => $customer->id, 'owner_user_id' => $owner->id, 'parent_opportunity_id' => $parent->id, 'code' => 'OWN-READ', 'title' => 'Own opportunity', 'stage' => 'qualified', 'probability' => 30, 'estimated_value' => 100]);
-        CrmActivity::create(['opportunity_id' => $own->id, 'assigned_user_id' => $other->id, 'type' => 'task', 'title' => 'PRIVATE-OTHER-ACTIVITY', 'status' => 'pending', 'due_at' => now()->addHour()]);
+        $customer = Person::create(['category' => 'customer', 'first_name' => 'OWN-CUSTOMER-NAME']);
+        $foreign = Person::create(['category' => 'customer', 'first_name' => 'PRIVATE-CUSTOMER-NAME', 'email' => 'private-customer@example.test', 'phone' => '612345678']);
+        Opportunity::create(['person_id' => $foreign->id, 'owner_user_id' => $other->id, 'code' => 'OTHER-PRIVATE-CODE', 'title' => 'Other private opportunity', 'stage' => 'qualified', 'probability' => 30, 'estimated_value' => 100]);
+        $own = Opportunity::create(['person_id' => $customer->id, 'owner_user_id' => $owner->id, 'code' => 'OWN-READ', 'title' => 'Own opportunity', 'stage' => 'qualified', 'probability' => 30, 'estimated_value' => 100]);
         CrmActivity::create(['opportunity_id' => $own->id, 'assigned_user_id' => $owner->id, 'type' => 'task', 'title' => 'OWN-ACTIVITY', 'status' => 'pending', 'due_at' => now()->addDay()]);
-        Quote::create(['person_id' => $customer->id, 'opportunity_id' => $own->id, 'number' => 'PRIVATE-QUOTE-NUMBER', 'status' => 'draft', 'issue_date' => today(), 'amount' => 100, 'customer_snapshot' => []]);
+        Quote::create(['person_id' => $customer->id, 'opportunity_id' => $own->id, 'number' => 'OWN-QUOTE-NUMBER', 'status' => 'draft', 'issue_date' => today(), 'amount' => 100, 'customer_snapshot' => []]);
 
         $this->actingAs($owner)->get(route('opportunities.show', $own))->assertOk()
-            ->assertDontSee('PRIVATE-CUSTOMER-NAME')->assertDontSee('OTHER-PARENT-CODE')->assertDontSee('PRIVATE-OTHER-ACTIVITY')->assertDontSee('PRIVATE-QUOTE-NUMBER')
-            ->assertInertia(fn (Assert $page) => $page->where('opportunity.customer', null)->where('opportunity.installation', null)
-                ->missing('opportunity.person_id')->missing('opportunity.parent_opportunity_id')->where('opportunity.related_data_available', false)
-                ->has('opportunity.activities', 1)->where('opportunity.activities.0.title', 'OWN-ACTIVITY')->has('timeline', 0)->where('journey', null));
+            ->assertSee('OWN-CUSTOMER-NAME')->assertSee('OWN-QUOTE-NUMBER')->assertDontSee('PRIVATE-CUSTOMER-NAME')->assertDontSee('OTHER-PRIVATE-CODE');
         $this->get(route('opportunities.index', ['section' => 'analysis']))->assertOk()
-            ->assertDontSee('PRIVATE-CUSTOMER-NAME')->assertDontSee('OTHER-PARENT-CODE')->assertDontSee('PRIVATE-OTHER-ACTIVITY')->assertDontSee('PRIVATE-QUOTE-NUMBER')
-            ->assertInertia(fn (Assert $page) => $page->where('opportunities.0.customer', null)->missing('opportunities.0.person_id')->where('opportunities.0.related_data_available', false)->where('opportunities.0.next_activity.title', 'OWN-ACTIVITY'));
+            ->assertDontSee('PRIVATE-CUSTOMER-NAME')->assertDontSee('OTHER-PRIVATE-CODE')
+            ->assertInertia(fn (Assert $page) => $page->has('opportunities', 1)->where('opportunities.0.id', $own->id)
+                ->has('customers', 1)->where('customers.0.id', $customer->id)->has('users', 1)->where('users.0.id', $owner->id));
         foreach (['PRIVATE-CUSTOMER-NAME', 'private-customer@example.test', '612345678'] as $search) {
             $this->get(route('opportunities.index', ['section' => 'analysis', 'search' => $search]))->assertOk()
                 ->assertInertia(fn (Assert $page) => $page->has('opportunities', 0));
@@ -53,13 +51,10 @@ class OpportunityAssignmentBoundaryTest extends TestCase
         ]));
         $this->actingAs($first)->get(route('opportunities.index', ['section' => 'analysis']))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->has('opportunities', 1)->where('opportunities.0.id', $opportunities[0]->id)
-                ->where('stageTotals.qualified.count', 1)->where('relatedOptionsAvailable', false)->has('customers', 0)->has('installations', 0));
+                ->where('stageTotals.qualified.count', 1)->has('customers', 1));
         $this->get(route('opportunities.show', $opportunities[0]))->assertOk();
         $this->get('/opportunities/99999999')->assertForbidden();
         $this->get('/opportunities/not-a-number')->assertForbidden();
-        $this->put(route('opportunities.update', $opportunities[0]), ['person_id' => $customer->id])->assertForbidden();
-        $this->patch(route('opportunities.stage', $opportunities[0]), [])->assertForbidden();
-        $this->post(route('opportunities.notes.store', $opportunities[0]), [])->assertForbidden();
         foreach ([$opportunities[1], $opportunities[2]] as $opportunity) {
             $this->get(route('opportunities.show', $opportunity))->assertForbidden();
             $this->put(route('opportunities.update', $opportunity), [])->assertForbidden();
@@ -68,12 +63,8 @@ class OpportunityAssignmentBoundaryTest extends TestCase
             $this->delete(route('opportunities.destroy', $opportunity))->assertForbidden();
             $this->assertDatabaseHas('opportunities', ['id' => $opportunity->id, 'deleted_at' => null]);
         }
-        $this->post(route('opportunities.store'), [])->assertForbidden();
-        $activity = CrmActivity::create(['opportunity_id' => $opportunities[0]->id, 'assigned_user_id' => $second->id, 'type' => 'task', 'title' => 'Synthetic', 'status' => 'pending']);
-        $this->patch(route('opportunities.activities.complete', [$opportunities[0], $activity]), [])->assertForbidden();
-        $this->assertDatabaseHas('crm_activities', ['id' => $activity->id, 'status' => 'pending']);
-        $this->delete(route('opportunities.destroy', $opportunities[0]))->assertForbidden();
-        $opportunities[0]->delete();
+        $this->post(route('opportunities.store'), [])->assertSessionHasErrors();
+        $this->delete(route('opportunities.destroy', $opportunities[0]))->assertRedirect();
         $this->assertSoftDeleted('opportunities', ['id' => $opportunities[0]->id]);
         $this->post(route('opportunities.restore', $opportunities[0]->id))->assertRedirect();
         $this->assertDatabaseHas('opportunities', ['id' => $opportunities[0]->id, 'deleted_at' => null]);
@@ -96,7 +87,7 @@ class OpportunityAssignmentBoundaryTest extends TestCase
         $this->assertDatabaseHas('opportunities', ['id' => $opportunity->id, 'deleted_at' => null]);
     }
 
-    public function test_owner_can_change_title_but_cannot_modify_relationships_or_other_records(): void
+    public function test_owner_can_edit_their_opportunity_but_not_link_records_of_others(): void
     {
         $owner = User::factory()->create(['role' => 'commercial']);
         $other = User::factory()->create(['role' => 'commercial']);
@@ -105,16 +96,18 @@ class OpportunityAssignmentBoundaryTest extends TestCase
             'person_id' => $customer->id, 'owner_user_id' => $id, 'code' => 'TITLE-'.$n,
             'title' => 'Original', 'stage' => 'qualified', 'probability' => 30, 'estimated_value' => 100,
         ]));
-        $data = ['title' => 'Updated own', 'change_note' => 'Synthetic change'];
+        $data = ['person_id' => $customer->id, 'title' => 'Updated own', 'stage' => 'qualified', 'probability' => 30, 'estimated_value' => 100, 'change_note' => 'Synthetic change'];
         $this->actingAs($owner)->put(route('opportunities.update', $records[0]), $data)->assertRedirect();
         $this->assertDatabaseHas('opportunities', ['id' => $records[0]->id, 'title' => 'Updated own', 'owner_user_id' => $owner->id]);
         foreach ([$records[1], $records[2]] as $record) {
             $this->put(route('opportunities.update', $record), $data)->assertForbidden();
             $this->assertDatabaseHas('opportunities', ['id' => $record->id, 'title' => 'Original']);
         }
-        foreach (['person_id' => $customer->id, 'owner_user_id' => $other->id, 'stage' => 'won'] as $field => $value) {
-            $this->put(route('opportunities.update', $records[0]), [...$data, $field => $value])->assertForbidden();
-        }
-        $this->assertDatabaseHas('opportunities', ['id' => $records[0]->id, 'title' => 'Updated own', 'stage' => 'qualified', 'person_id' => $customer->id]);
+        $foreign = Person::create(['category' => 'customer', 'first_name' => 'Foreign']);
+        Opportunity::create(['person_id' => $foreign->id, 'owner_user_id' => $other->id, 'code' => 'TITLE-FOREIGN', 'title' => 'Foreign', 'stage' => 'qualified', 'probability' => 30, 'estimated_value' => 100]);
+        $this->put(route('opportunities.update', $records[0]), [...$data, 'person_id' => $foreign->id])->assertForbidden();
+        $this->put(route('opportunities.update', $records[0]), [...$data, 'commercial_kind' => 'upsell', 'parent_opportunity_id' => $records[1]->id])->assertForbidden();
+        $this->put(route('opportunities.update', $records[0]), [...$data, 'owner_user_id' => $other->id])->assertRedirect();
+        $this->assertDatabaseHas('opportunities', ['id' => $records[0]->id, 'title' => 'Updated own', 'owner_user_id' => $owner->id, 'person_id' => $customer->id]);
     }
 }

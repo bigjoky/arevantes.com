@@ -119,11 +119,13 @@ class CatalogTest extends TestCase
         $this->actingAs($user)->get(route('suppliers.index'))->assertForbidden();
     }
 
-    public function test_commercial_user_cannot_access_quotes_without_a_verifiable_assignment(): void
+    public function test_commercial_user_can_prepare_quotes_for_their_own_customers(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $this->actingAs($user)->get(route('quotes.create'))->assertForbidden();
-        $this->post(route('quotes.store'), [])->assertForbidden();
+        $this->actingAs($user)->get(route('quotes.create'))->assertOk();
+        $this->post(route('quotes.store'), [])->assertSessionHasErrors();
+        $foreign = Person::create(['category' => 'customer', 'first_name' => 'Unassigned']);
+        $this->post(route('quotes.store'), ['person_id' => $foreign->id])->assertForbidden();
     }
 
     public function test_a_quote_calculates_lines_and_uses_the_document_series(): void

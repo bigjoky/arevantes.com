@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Models\Quote;
 use App\Models\QuoteStatusHistory;
 use App\Models\User;
+use App\Services\Security\AssignedRecordAccess;
 use App\Support\BusinessLineCatalog;
 use App\Support\Time\InstantSql;
 use Carbon\Carbon;
@@ -38,7 +39,7 @@ class QuoteWorkspace
         abort_if($validator->fails(), 422, $validator->errors()->first());
         $filters = $validator->validated();
         $effective = "CASE WHEN status = 'sent' AND valid_until < ? THEN 'expired' ELSE status END";
-        $query = Quote::query()->with(['customer:id,first_name,last_name,company_name,tax_id', 'creator:id,name', 'opportunity:id,code,title,stage']);
+        $query = app(AssignedRecordAccess::class)->quotes(Quote::query(), $request->user() ?? auth()->user())->with(['customer:id,first_name,last_name,company_name,tax_id', 'creator:id,name', 'opportunity:id,code,title,stage']);
         if ($search = $filters['search'] ?? null) {
             $like = '%'.mb_strtolower($search).'%';
             $query->where(fn ($q) => $q->whereRaw('LOWER(number) LIKE ?', [$like])->orWhereRaw('LOWER(notes) LIKE ?', [$like])

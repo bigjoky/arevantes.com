@@ -23,12 +23,14 @@ class GlobalSearchController extends Controller
         $term = $data['q'];
         $results = collect();
 
-        // Related customers, suppliers and documents have no verified user assignment.
-        // Do not expose their data merely because an assigned record references them.
+        // Non-administrators only find their own records (see AssignedRecordAccess).
         if (! $request->user()->hasRole('admin')) {
             $user = $request->user();
             $access = app(AssignedRecordAccess::class);
             if ($user->can('manage-customers')) {
+                $access->customers(Person::query(), $user)->where('category', 'customer')
+                    ->where(fn ($q) => $q->whereLike('company_name', "%{$term}%")->orWhereLike('first_name', "%{$term}%")->orWhereLike('last_name', "%{$term}%")->orWhereLike('email', "%{$term}%")->orWhereLike('phone', "%{$term}%")->orWhereLike('tax_id', "%{$term}%"))
+                    ->limit(5)->get()->each(fn ($person) => $results->push(['group' => 'Customers', 'title' => $person->company_name ?: trim($person->first_name.' '.$person->last_name), 'subtitle' => collect([$person->city, $person->email])->filter()->implode(' · '), 'href' => route('people.show', $person, false)]));
                 $access->scope(Opportunity::query(), $user, 'owner_user_id')
                     ->where(fn ($q) => $q->whereLike('code', "%{$term}%")->orWhereLike('title', "%{$term}%")->orWhereLike('source', "%{$term}%")->orWhereLike('notes', "%{$term}%"))
                     ->limit(5)->get()->each(fn ($item) => $results->push(['group' => 'Opportunities', 'title' => $item->code.' · '.$item->title, 'subtitle' => $item->stage, 'href' => route('opportunities.show', $item, false)]));

@@ -79,7 +79,7 @@ class CustomerProfileTest extends TestCase
     public function test_customer_profile_combines_commercial_and_operational_history(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'company_name' => 'Solar Customer']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana', 'company_name' => 'Solar Customer']);
         $installation = Installation::create(['person_id' => $customer->id, 'project_reference' => 'SOL-360', 'service_type' => 'solar', 'status' => 'active', 'site_address_line_1' => 'Calle Sol 1']);
         Quote::create(['person_id' => $customer->id, 'installation_id' => $installation->id, 'number' => 'PRE-360', 'status' => 'sent', 'issue_date' => today(), 'subtotal' => 200, 'discount_amount' => 0, 'tax_amount' => 42, 'amount' => 242, 'customer_snapshot' => []]);
         SalesDocument::create(['person_id' => $customer->id, 'installation_id' => $installation->id, 'type' => 'invoice', 'number' => 'FAC-360', 'status' => 'partial', 'issue_date' => today(), 'due_date' => today(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 20, 'customer_snapshot' => []]);
@@ -114,14 +114,14 @@ class CustomerProfileTest extends TestCase
     public function test_customer_list_can_be_searched_filtered_and_paginated(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $match = Person::create([
+        $match = Person::forceCreate(['owner_user_id' => $user->id,
             'category' => 'customer',
             'customer_type' => 'business',
             'first_name' => 'Ana',
             'company_name' => 'Solar Córdoba SL',
             'lead_source' => 'Referral',
         ]);
-        Person::create([
+        Person::forceCreate(['owner_user_id' => $user->id,
             'category' => 'customer',
             'customer_type' => 'residential',
             'first_name' => 'Luis',
@@ -145,7 +145,7 @@ class CustomerProfileTest extends TestCase
     public function test_archived_customer_can_be_restored_and_portal_access_is_revoked(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
         $access = CustomerPortalAccess::create([
             'person_id' => $customer->id,
             'created_by' => $user->id,
@@ -173,7 +173,7 @@ class CustomerProfileTest extends TestCase
     public function test_user_can_log_a_completed_customer_interaction(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
 
         $this->actingAs($user)->post(route('activities.store'), [
             'person_id' => $customer->id,
@@ -209,8 +209,8 @@ class CustomerProfileTest extends TestCase
     public function test_activity_cannot_link_an_installation_from_another_customer(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
-        $other = Person::create(['category' => 'customer', 'first_name' => 'Luis']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
+        $other = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Luis']);
         $installation = Installation::create(['person_id' => $other->id, 'service_type' => 'solar', 'status' => 'active', 'site_address_line_1' => 'Calle Sol 2']);
 
         $this->actingAs($user)->post(route('activities.store'), [

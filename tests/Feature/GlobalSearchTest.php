@@ -22,9 +22,12 @@ class GlobalSearchTest extends TestCase
         SalesDocument::create(['type' => 'invoice', 'person_id' => $customer->id, 'number' => 'FAC-BUSCADOR-77', 'status' => 'issued', 'issue_date' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'customer_snapshot' => []]);
         Opportunity::create(['person_id' => $customer->id, 'owner_user_id' => $user->id, 'code' => 'OPP-BUSCADOR-77', 'title' => 'Buscador opportunity', 'stage' => 'new', 'probability' => 10, 'estimated_value' => 5000]);
 
+        $foreign = Person::create(['category' => 'customer', 'company_name' => 'Buscador Ajeno SL', 'first_name' => 'Eva']);
+        Opportunity::create(['person_id' => $foreign->id, 'owner_user_id' => User::factory()->create(['role' => 'commercial'])->id, 'code' => 'OPP-BUSCADOR-88', 'title' => 'Buscador ajena', 'stage' => 'new', 'probability' => 10, 'estimated_value' => 5000]);
+
         $response = $this->actingAs($user)->getJson(route('global-search', ['q' => 'BUSCADOR']));
-        $response->assertOk()->assertJsonCount(2, 'results');
-        $this->assertEqualsCanonicalizing(['Opportunities', 'Installations'], collect($response->json('results'))->pluck('group')->all());
+        $response->assertOk()->assertJsonCount(3, 'results')->assertJsonMissing(['title' => 'Buscador Ajeno SL'])->assertJsonMissing(['title' => 'OPP-BUSCADOR-88 · Buscador ajena']);
+        $this->assertEqualsCanonicalizing(['Customers', 'Opportunities', 'Installations'], collect($response->json('results'))->pluck('group')->all());
     }
 
     public function test_technician_search_does_not_expose_customer_or_financial_results(): void
