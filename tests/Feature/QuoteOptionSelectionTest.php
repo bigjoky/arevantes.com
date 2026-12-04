@@ -86,7 +86,11 @@ class QuoteOptionSelectionTest extends TestCase
             'expires_at' => now()->addDay(),
             'sent_at' => now(),
         ]);
+<<<<<<< HEAD
         $fingerprint = app(DocumentFingerprint::class)->for($quote);
+=======
+        $fingerprint = app(\App\Services\Documents\DocumentFingerprint::class)->for($quote);
+>>>>>>> a4e9b69 (fix(portal): protect shared customer documents)
         $delivery->update(['document_version' => $fingerprint['version'], 'document_hash' => $fingerprint['hash']]);
 
         $this->post(route('documents.shared.respond', $token), [

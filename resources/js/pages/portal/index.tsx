@@ -641,8 +641,21 @@ function DocumentTable({
                                                 }
                                             }}
                                         >
+<<<<<<< HEAD
                                             <input type="hidden" name="expected_version" value={item.version} />
                                             <input type="hidden" name="expected_hash" value={item.hash} />
+=======
+                                            <input
+                                                type="hidden"
+                                                name="expected_version"
+                                                value={item.version}
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="expected_hash"
+                                                value={item.hash}
+                                            />
+>>>>>>> a4e9b69 (fix(portal): protect shared customer documents)
                                             <Button size="sm">Aceptar</Button>
                                         </Form>
                                     )}

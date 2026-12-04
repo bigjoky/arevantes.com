@@ -111,7 +111,12 @@ class CustomerPortalTest extends TestCase
         $installation = Installation::create(['person_id' => $customer->id, 'service_type' => 'solar', 'status' => 'completed', 'project_reference' => 'FV-ANA', 'site_address_line_1' => 'Calle Sol 1']);
         $order = WorkOrder::create(['installation_id' => $installation->id, 'number' => 'OT-2026-00001', 'kind' => 'maintenance', 'status' => 'completed', 'title' => 'Maintenance']);
         $internal = $order->attachments()->create(['kind' => 'document', 'original_name' => 'internal.pdf', 'path' => 'work-orders/internal.pdf', 'mime_type' => 'application/pdf', 'size' => 10]);
+<<<<<<< HEAD
         $published = $order->attachments()->create(['kind' => 'document', 'original_name' => 'certificate.pdf', 'path' => 'work-orders/certificate.pdf', 'mime_type' => 'application/pdf', 'size' => 10, 'customer_visible' => true, 'published_at' => now()]);
+=======
+        $published = $order->attachments()->create(['kind' => 'document', 'original_name' => 'certificate.pdf', 'path' => 'work-orders/certificate.pdf', 'mime_type' => 'application/pdf', 'size' => 10]);
+        $published->forceFill(['customer_visible' => true, 'published_at' => now()])->save();
+>>>>>>> a4e9b69 (fix(portal): protect shared customer documents)
         Storage::disk(config('filesystems.private'))->put($internal->path, 'internal');
         Storage::disk(config('filesystems.private'))->put($published->path, 'certificate');
         $token = 'certificate-token';
