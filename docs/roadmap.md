@@ -278,11 +278,52 @@ Pendiente, con dependencias:
 - el ERP muestra qué casillas no calcula;
 - la obligación sale del censo revisado.
 
+## ACC-ACREEDORES/INMOVILIZADO — integración de develop sobre main, 04/12/2026
+
+Rama local `feature/acc-creditors-fixed-assets` (sin publicar). Recupera de develop la auditoría y la reclasificación revisada de acreedores históricos, la individualización de gastos identificados, la conciliación de pagos revertidos, la adquisición de inmovilizado desde un gasto revisado (`accounting:capitalize`) y el registro de inmovilizado de solo lectura (`/accounting/fixed-assets`).
+
+Adaptación a la política vigente de main («validar asociaciones explícitas, nunca crear cuentas»): el ERP ya no aprovisiona subcuentas 400/410/523 por proveedor. La cuenta individual de proveedor de inmovilizado (523) debe asignarse de forma explícita y se valida con el nuevo rol `fixed_asset_creditor`; sin ella la vista previa queda bloqueada (`invalid_supplier_account`). El sincronizador reconoce un acreedor 523 y una categoría de grupo 2 tras capitalizar, y el uso de cuentas incluye `fixed_asset_payable_account_code` y `accounting_fixed_assets`.
+
+Verificación: suite PHP completa 1.319 pruebas (70 omitidas) sin fallos; frontend 107/107; ESLint, Prettier y compilación correctos.
+
+Pendiente:
+- ACC-FA-01 — pantalla para asignar la cuenta 523 al proveedor. Dependencia: contrato de asignación de cuentas por entidad (`ENTITY_ROLES` de proveedor). Estado: pendiente. Aceptación: un administrador asigna una 523 activa y contabilizable; una cuenta incompatible se rechaza; queda traza de auditoría.
+- ACC-FA-02 — política de amortización (vida útil, método, fecha de inicio). Estado: pendiente; los activos quedan en `depreciation_policy_pending` y no se infiere ningún dato. Aceptación: no se genera amortización sin política aprobada.
+- ACC-FA-03 — adquisiciones y correcciones de activos desde la interfaz. Estado: pendiente; hoy solo por consola supervisada.
+
+No se modifican datos locales ni de producción.
+
 ## REG-2026 — corrección de fecha redundante y significado de campos, 28/11/2026
 
 La confirmación normaliza una fecha de recepción idéntica a la fecha de emisión: es un dato duplicado que no aporta un hecho fiscal adicional y bloqueaba espuriamente facturas sencillas importadas. Una fecha de recepción diferente sigue bloqueando el registro y explica de forma expresa que necesita revisión documental y fiscal; los campos desconocidos se enumeran en vez de ocultarse tras un aviso genérico. La interfaz aclara que el número solicitado es el de la factura del proveedor, nunca la orden o el número interno de contabilización; el ERP asigna los identificadores internos al registrar. «Notas» son observaciones internas. «Referencia documental» es el identificador complementario del justificante (albarán, contrato o expediente), distinto de ambos números; aún no existe un campo estructurado para ella y se conserva temporalmente en notas con el prefijo `Ref. documental:`. Dependencia abierta: contrato aditivo con campo tipado y trazable de referencia documental, mapeo CSV y persistencia separada en el gasto, sin reescribir filas históricas. Aceptación: confirmar una factura simple con fecha de recepción igual a emisión, rechazar una recepción distinta sin crear gasto/asiento y mostrar la razón accionable; verificar manualmente la fila de producción antes de confirmarla. No se modifican datos de producción ni se activa confirmación automática.
 
-## Estado vigente y orden de ejecución — 05/10/2026
+## Estado vigente y orden de ejecución — 06/10/2026
+
+**Actualización ACC-PGC.04a (06/10):** primer circuito de adquisición de
+inmovilizado implementado y aplicado en localhost/develop a EXP-2026-00004.
+Registro propio, coste 65,29 € en 217 y proveedor individual 523000000577;
+IVA 13,71 € y pago 79 € conservados. Adquisición 07/01/2026, amortización
+pendiente de política, sin vida útil ni método inferidos. Los 17 gastos locales
+tienen ahora tercero/cuenta individual; no significa que todas sus categorías
+de coste o su deducibilidad estén validadas. Estado de producción no modificado.
+Consolas `accounting:capitalize` (vista previa/aplicación supervisada) y
+`accounting:fixed-assets` (consulta). Alcance inicial: gastos completos históricos
+con acreedor genérico, EUR y evidencia coherente; no documentos mixtos ni activos
+ya individualizados. Próximos pasos: UI de adquisiciones y correcciones de activos,
+política de amortización, revisión documental y costes restantes, después cierre,
+existencias/divisas y continuidad fiscal 303/390/347. Se mantiene el roadmap previo.
+El estado del 05/10 que sigue es histórico y queda actualizado por esta nota.
+
+**ACC-PGC.04a — consulta web (06/10):** disponible localmente en Contabilidad →
+Inmovilizado (`/accounting/fixed-assets`). Registro de solo lectura con búsqueda,
+paginación por cursor, gasto de origen, proveedor, cuentas, fecha/coste, asiento
+y autor. Acceso y visibilidad sujetos a `view-finance`; no habilita alta manual,
+corrección ni amortización sin backend seguro. Componentes existentes, sin
+anticipar un rediseño de sección. Traducción ES/EN y estructura adaptable por
+tarjetas. Verificados permisos, consulta/búsqueda sin generar asientos, TypeScript,
+catálogo, ESLint y build. Revisión visual pendiente: Chrome no está disponible
+para Playwright. No publicado. La política de amortización y la edición trazable
+siguen siendo los siguientes pasos, no se da por completo el módulo.
 
 **Prioridad ACC-PGC.01 (05/10):** revisión solicitada frente al PGC del BOE.
 Primera corrección estructural: emisores de facturas EUR conectados a maestros
@@ -291,9 +332,39 @@ para sus pagos, recuperación no destructiva de maestros y diagnóstico contable
 Asientos automáticos unificados con motor validado, contador de sincronización
 corregido y protección de cuentas con movimientos. Develop, no producción.
 No se reescriben históricos. Auditoría y secuencia en
-[revisión contable PGC](accounting-pgc-review-2026-10-05.md).
-ACC-PGC.02: conciliar saldos genéricos y terceros históricos, sin reclasificación
-silenciosa. ACC-PGC.03: naturaleza por línea de compra/venta y cuentas concretas
+[revisión contable PGC](accounting-pgc-review-local-pre-sync-20261110.md).
+ACC-PGC.02 en curso: informe de solo lectura `accounting:creditor-audit` para
+identificar gastos sin tercero/cuenta congelada, emisores incompatibles o ambiguos,
+divisas y movimientos/saldos contabilizados 400/410. Local: 17 gastos pendientes,
+15 con un proveedor coincidente y 2 sin coincidencia; saldo acreedor genérico 410
+de 2.334,91 €. No equivale a deuda exigible ni acredita el saldo de producción.
+Corrección histórica individual disponible por consola: vista previa por gasto,
+proveedor y cuenta elegida; aplicación explícita exige administrador, motivo y
+huella vigente. Conserva asientos originales y genera reclasificación 400/410,
+sin modificar base/IVA/importes. Ampliado a pagos activos contabilizados y
+coherentes: reclasifica deuda y cada pago en sus fechas, conservando tesorería,
+conciliaciones y documentos. Anulación posterior revierte el acreedor individual.
+Bloquea pagos ya anulados, anticipos, identidad ambigua, periodos protegidos y
+discrepancias contables. Aplicación local supervisada (05/10): 14 gastos ya
+individualizados con sus pagos, 23 asientos de reclasificación, 7 proveedores.
+Incluye recibos/facturas simplificadas con emisor fiscal identificado, sin cambiar
+su tipo ni su IVA. Hash de importes, impuestos, pagos, bancos, conciliaciones y
+asientos originales conservado; saldo de cuentas no acreedoras sin variación.
+Revisión posterior de adjuntos: EXP-00005 es reparto, individualizado y trasladado
+de coste 629 a 624 mediante corrección auditada; EXP-00016 individualizado tras
+validar reversión exacta y pago sustituto. Total local: 16/17 gastos con acreedor
+individual, 67 asientos contabilizados equilibrados. Solo EXP-2026-00004 pendiente:
+es un teléfono, no combustible; usuario confirma inmovilizado. Prioridad siguiente:
+ACC-PGC.04a, registro contable de activos, cuenta 217 propuesta y proveedor 523
+individual, adquisición trazable desde el gasto, sin depreciación automática hasta
+definir vida útil/método. No existe aún ese circuito; el gasto 00004 no se fuerza
+a 400/410 ni se da por capitalizado. Confirmación registrada en auditoría local.
+La factura adjunta de 00005 carece de NIF visible del emisor: solicitar documento
+completo, sin dar por validada su deducción fiscal. La clasificación restante de costes 629 sigue pendiente de revisión:
+individualizar 400/410 no corrige esa clasificación. Falta UI y resolución
+supervisada de excepciones. No desplegado en producción.
+Prioridad contable antes de nuevas funcionalidades fiscales: conciliar y corregir
+con trazabilidad, sin reclasificación silenciosa. ACC-PGC.03: naturaleza por línea de compra/venta y cuentas concretas
 en cobros. ACC-PGC.04: inmovilizado, existencias, personal, divisas y cierre completo.
 Estos requisitos alimentan el roadmap fiscal 303/390/347; no lo sustituyen ni
 permiten declarar cumplimiento PGC completo antes de cerrar las puertas pendientes.
@@ -3395,7 +3466,7 @@ para sus pagos, recuperación no destructiva de maestros y diagnóstico contable
 Asientos automáticos unificados con motor validado, contador de sincronización
 corregido y protección de cuentas con movimientos. Develop, no producción.
 No se reescriben históricos. Auditoría y secuencia en
-[revisión contable PGC](accounting-pgc-review-2026-10-05.md).
+[revisión contable PGC](accounting-pgc-review-local-pre-sync-20261110.md).
 ACC-PGC.02: conciliar saldos genéricos y terceros históricos, sin reclasificación
 silenciosa. ACC-PGC.03: naturaleza por línea de compra/venta y cuentas concretas
 en cobros. ACC-PGC.04: inmovilizado, existencias, personal, divisas y cierre completo.

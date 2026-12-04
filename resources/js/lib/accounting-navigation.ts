@@ -66,6 +66,11 @@ export function accountingNavigation(navigation: NavItem[], year?: number) {
                 ...report('trial', 'Balances', ChartNoAxesCombined),
                 ...report('profit', 'Cuenta de resultados', FileChartColumn),
                 ...report('ledger', 'Libro mayor', BookOpenText),
+                ...find(
+                    '/accounting/fixed-assets',
+                    'Fixed assets',
+                    SquareLibrary,
+                ),
                 ...report('parties', 'Saldos de terceros', UsersRound),
                 ...(books.length
                     ? [

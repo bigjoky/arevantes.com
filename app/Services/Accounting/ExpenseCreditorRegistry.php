@@ -14,7 +14,7 @@ class ExpenseCreditorRegistry
     /** Register a master only; never overwrite an existing identity from an invoice snapshot. */
     public function supplier(array $data): ?Supplier
     {
-        if (($data['type'] ?? null) !== 'invoice' || ! filled($data['issuer_tax_id'] ?? null)
+        if (! in_array($data['type'] ?? null, ['invoice', 'simplified_invoice', 'receipt'], true) || ! filled($data['issuer_tax_id'] ?? null)
             || ! filled($data['issuer_legal_name'] ?? null) || ($data['currency_code'] ?? 'EUR') !== 'EUR') {
             return null;
         }
@@ -63,6 +63,9 @@ class ExpenseCreditorRegistry
         $result = [...$data, 'supplier_id' => $supplier?->id, 'creditor_account_code' => $decision['code']];
         if ($includeDecision) {
             $result['_accounting_control_decision'] = $decision;
+        }
+        if (str_starts_with($category->expense_account_code ?? '', '2')) {
+            throw ValidationException::withMessages(['expense_category_id' => __('Capitalized expenses require the fixed asset correction workflow.')]);
         }
 
         return $result;

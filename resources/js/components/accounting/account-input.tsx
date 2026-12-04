@@ -5,6 +5,7 @@ export const roleNames: Record<string, string> = {
     receivable: 'Clientes',
     supplier: 'Proveedores',
     creditor: 'Acreedores',
+    fixed_asset_creditor: 'Proveedores de inmovilizado',
     credit_card: 'Tarjeta de crédito',
     treasury_other: 'Otros fondos de tesorería',
     bank: 'Bancos',

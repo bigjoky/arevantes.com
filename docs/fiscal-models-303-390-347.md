@@ -11,7 +11,7 @@ y su asesoría. Ninguna publicación habilita envíos o pagos reales automática
 
 Dependencia ACC-PGC.01 (05/10): revisión del PGC y corrección del circuito de
 proveedores/acreedores y motor de asientos. Evidencia en
-[revisión contable](accounting-pgc-review-2026-10-05.md). No modifica las casillas
+[revisión contable](accounting-pgc-review-local-pre-sync-20261110.md). No modifica las casillas
 del 303 ni convierte el diagnóstico en declaración oficial. Recuperar maestros
 no concilia automáticamente los saldos de facturas antiguas. ACC-PGC.02 y la
 validación de naturaleza/IVA por documento son puertas previas a la preparación

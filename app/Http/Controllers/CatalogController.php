@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccountingFixedAsset;
 use App\Models\DocumentSeries;
 use App\Models\LedgerAccount;
 use App\Models\Product;
@@ -9,6 +10,7 @@ use App\Models\Supplier;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Services\Accounting\AccountingAccountPolicy;
+use App\Services\SupplierCreation;
 use App\Support\BusinessLineCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,9 +74,9 @@ class CatalogController extends Controller
 
     public function storeSupplier(Request $request): RedirectResponse
     {
-        $result = app(\App\Services\SupplierCreation::class)->create($this->validateSupplier($request));
+        $result = app(SupplierCreation::class)->create($this->validateSupplier($request));
         if ($result['existing']) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['tax_id' => 'Ya existe un proveedor con este identificador y país.']);
+            throw ValidationException::withMessages(['tax_id' => 'Ya existe un proveedor con este identificador y país.']);
         }
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Supplier created.')]);
@@ -89,6 +91,9 @@ class CatalogController extends Controller
 
     public function destroySupplier(Supplier $supplier): RedirectResponse
     {
+        if (AccountingFixedAsset::where('supplier_id', $supplier->id)->exists()) {
+            throw ValidationException::withMessages(['supplier' => __('Suppliers linked to fixed assets cannot be deleted. Deactivate them instead.')]);
+        }
         $supplier->delete();
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Supplier deleted.')]);

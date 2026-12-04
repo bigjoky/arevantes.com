@@ -11,7 +11,7 @@ class AccountUsage
     public function forAccount(LedgerAccount $a): array
     {
         $usage = [];
-        $fields = ['people' => ['receivable_account_code', 'employee_advance_account_code', 'employee_payable_account_code'], 'suppliers' => ['payable_account_code', 'service_payable_account_code'], 'products' => ['sale_account_code', 'purchase_account_code'], 'expense_categories' => ['expense_account_code'], 'tax_rates' => ['output_account_code', 'input_account_code'], 'expenses' => ['creditor_account_code'], 'accounting_template_lines' => ['account_code']];
+        $fields = ['people' => ['receivable_account_code', 'employee_advance_account_code', 'employee_payable_account_code'], 'suppliers' => ['payable_account_code', 'service_payable_account_code', 'fixed_asset_payable_account_code'], 'products' => ['sale_account_code', 'purchase_account_code'], 'expense_categories' => ['expense_account_code'], 'tax_rates' => ['output_account_code', 'input_account_code'], 'expenses' => ['creditor_account_code'], 'accounting_template_lines' => ['account_code']];
         foreach ($fields as $table => $columns) {
             $count = DB::table($table)->where(function ($q) use ($columns, $a) {
                 foreach ($columns as $c) {
@@ -22,7 +22,7 @@ class AccountUsage
                 $usage[] = ['type' => $table, 'count' => $count, 'href' => '/accounting/accounts/'.$a->id.'/usage?type='.$table];
             }
         }
-        foreach (['bank_accounts', 'supplier_payments', 'bank_financial_products', 'bank_reconciliation_rules', 'journal_lines', 'accounting_account_assignments'] as $table) {
+        foreach (['bank_accounts', 'supplier_payments', 'bank_financial_products', 'bank_reconciliation_rules', 'journal_lines', 'accounting_account_assignments', 'accounting_fixed_assets'] as $table) {
             $count = DB::table($table)->where('ledger_account_id', $a->id)->count();
             if ($count) {
                 $usage[] = ['type' => $table, 'count' => $count, 'href' => '/accounting/accounts/'.$a->id.'/usage?type='.$table];
@@ -37,11 +37,11 @@ class AccountUsage
         return $usage;
     }
 
-    public const TYPES = ['people', 'suppliers', 'products', 'expense_categories', 'tax_rates', 'expenses', 'accounting_template_lines', 'bank_accounts', 'supplier_payments', 'bank_financial_products', 'bank_reconciliation_rules', 'journal_lines', 'accounting_account_assignments', 'configuration'];
+    public const TYPES = ['people', 'suppliers', 'products', 'expense_categories', 'tax_rates', 'expenses', 'accounting_template_lines', 'bank_accounts', 'supplier_payments', 'bank_financial_products', 'bank_reconciliation_rules', 'journal_lines', 'accounting_account_assignments', 'accounting_fixed_assets', 'configuration'];
 
     public function rows(LedgerAccount $account, string $type)
     {
-        $fields = ['people' => ['receivable_account_code', 'employee_advance_account_code', 'employee_payable_account_code'], 'suppliers' => ['payable_account_code', 'service_payable_account_code'], 'products' => ['sale_account_code', 'purchase_account_code'], 'expense_categories' => ['expense_account_code'], 'tax_rates' => ['output_account_code', 'input_account_code'], 'expenses' => ['creditor_account_code'], 'accounting_template_lines' => ['account_code']];
+        $fields = ['people' => ['receivable_account_code', 'employee_advance_account_code', 'employee_payable_account_code'], 'suppliers' => ['payable_account_code', 'service_payable_account_code', 'fixed_asset_payable_account_code'], 'products' => ['sale_account_code', 'purchase_account_code'], 'expense_categories' => ['expense_account_code'], 'tax_rates' => ['output_account_code', 'input_account_code'], 'expenses' => ['creditor_account_code'], 'accounting_template_lines' => ['account_code']];
         $q = DB::table($type);
         if (isset($fields[$type])) {
             $q->where(function ($q) use ($fields, $type, $account) {

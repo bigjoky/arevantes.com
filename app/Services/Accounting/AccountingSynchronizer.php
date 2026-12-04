@@ -193,7 +193,7 @@ class AccountingSynchronizer
 
             $lines = $this->expenseLines($expense);
             if ($controlDecision) {
-                $this->decisions = array_values(array_filter($this->decisions, fn ($d) => ! in_array($d['role'], ['supplier', 'creditor'])));
+                $this->decisions = array_values(array_filter($this->decisions, fn ($d) => ! in_array($d['role'], ['supplier', 'creditor', 'fixed_asset_creditor'])));
                 $this->decisions[] = $controlDecision;
             }
 
@@ -205,15 +205,22 @@ class AccountingSynchronizer
     {
         $expense->loadMissing(['category', 'supplier', 'taxLines']);
         $legacy = $expense->creditor_account_code ?: $expense->supplier?->service_payable_account_code;
-        $role = str_starts_with($legacy ?? '', '400') ? 'supplier' : 'creditor';
-        $creditorAccount = $this->account($role, $expense, $expense->supplier, $legacy, $role === 'supplier' ? '400' : '410');
+        // Capitalized acquisitions keep their reviewed 523 creditor; other expenses use 400/410.
+        $role = match (true) {
+            str_starts_with($legacy ?? '', '400') => 'supplier',
+            str_starts_with($legacy ?? '', '523') => 'fixed_asset_creditor',
+            default => 'creditor',
+        };
+        $creditorAccount = $this->account($role, $expense, $expense->supplier, $legacy, ['supplier' => '400', 'fixed_asset_creditor' => '523', 'creditor' => '410'][$role]);
         $deductibleTax = round((float) $expense->taxLines->sum('deductible_amount'), 2);
         if ($expense->taxLines->isEmpty()) {
             $deductibleTax = (float) $expense->tax_amount;
         }
         $nonDeductibleTax = round((float) $expense->tax_amount - $deductibleTax, 2);
+        // A reviewed capitalization moves the category to a group 2 asset account.
+        $costRole = str_starts_with($expense->category?->expense_account_code ?? '', '2') ? 'fixed_asset' : 'expense';
         $lines = [
-            [$this->account('expense', $expense, null, null, '629', $expense->category, $expense->category?->expense_account_code), round((float) $expense->subtotal + $nonDeductibleTax, 2), 0],
+            [$this->account($costRole, $expense, null, null, '629', $expense->category, $expense->category?->expense_account_code), round((float) $expense->subtotal + $nonDeductibleTax, 2), 0],
         ];
         foreach ($expense->taxLines->where('deductible_amount', '>', 0)->groupBy(fn ($line) => (string) $line->tax_rate) as $rate => $taxLines) {
             $lines[] = [$this->taxAccount((float) $rate, 'input'), round((float) $taxLines->sum('deductible_amount'), 2), 0];
@@ -273,9 +280,13 @@ class AccountingSynchronizer
             };
             $fundingAccount = $this->account($fundingRole, $payment, null, $payment->ledgerAccount?->code, $payment->method === 'cash' ? '570' : '572');
             $supplier = $payment->expense?->supplier ?? $payment->purchaseDocument?->supplier;
-            $role = str_starts_with($supplierAccount, '410') ? 'creditor' : 'supplier';
+            $role = match (true) {
+                str_starts_with($supplierAccount, '410') => 'creditor',
+                str_starts_with($supplierAccount, '523') => 'fixed_asset_creditor',
+                default => 'supplier',
+            };
             $paymentDocument = $payment->expense ?? $payment->purchaseDocument;
-            $supplierAccount = $this->frozen($paymentDocument, ['400', '410'], $role, asOf: $payment->paid_at->toDateString()) ?: $this->account($role, $payment, $supplier, $supplierAccount, $role === 'supplier' ? '400' : '410');
+            $supplierAccount = $this->frozen($paymentDocument, ['400', '410', '523'], $role, asOf: $payment->paid_at->toDateString()) ?: $this->account($role, $payment, $supplier, $supplierAccount, ['supplier' => '400', 'fixed_asset_creditor' => '523', 'creditor' => '410'][$role]);
 
             return $this->post($payment, 'payment', $payment->paid_at->toDateString(), __('Supplier payment :reference', ['reference' => $payment->reference ?: $payment->id]), $userId, [
                 [$supplierAccount, $payment->amount, 0], [$fundingAccount, 0, $payment->amount],
