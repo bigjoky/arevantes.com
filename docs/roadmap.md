@@ -1,5 +1,29 @@
 # Roadmap unificado de Arevantes
 
+## RED-00 — Rediseño funcional, fase 0: medición de uso, 04/12/2026
+
+Auditoría funcional completa de producción (`main` tras PR #168): conviven dos
+menús, pantallas nuevas con sus versiones `/manage`, estados duplicados entre
+instalación y oportunidad, facturas de proveedor en `Expense` y
+`PurchaseDocument`, tres fichas del mismo empleado y configuración en 12 sitios.
+La propuesta organiza la plataforma en cinco fichas centrales (Cliente, Proyecto,
+Empleado, Proveedor, Producto) y retira lo obsoleto por fases.
+
+| Fase | Contenido | Estado | Criterio de aceptación |
+| --- | --- | --- | --- |
+| 0 | Registro diario de uso por pantalla y acción, informe en Administración › Uso de la plataforma, recuento de datos y `platform:usage-report` | Implementado en rama; pendiente publicación | 4 semanas de uso registrado en producción antes de decidir retiradas |
+| 1 | Un solo menú, módulo Administración, configuración por módulo con lista de comprobación, festivos, quitar enlaces «pendiente» | Pendiente | Sin cambios de datos; cada destino del menú antiguo con sitio nuevo |
+| 2 | Fichas centrales con pestañas; las pantallas antiguas redirigen | Pendiente; depende de la fase 0 | Cada acción de la pantalla antigua existe en la ficha |
+| 3 | Un ciclo comercial y otro de ejecución; entrada única de facturas recibidas y migración de gastos | Pendiente; requiere revisión fiscal y contable | Libros de IVA y asientos cuadran antes y después de migrar |
+| 4 | Borrado de pantallas, rutas y modelos redirigidos sin uso durante un mes | Pendiente | Informe de uso sin visitas a lo retirado |
+
+Fase 0: la tabla `platform_usage_days` guarda por día solo el nombre de ruta,
+método, usuario, perfil y número de usos; sin URL, parámetros, datos ni hora.
+Se borra a los 180 días (`PLATFORM_USAGE_RETENTION_DAYS`) con
+`data:prune-retention` y se desactiva con `PLATFORM_USAGE_ENABLED=false`.
+Verificado con `PlatformUsageTest`. Antes de publicar, informar a la plantilla
+de que se registra el uso de pantallas por usuario.
+
 ## REG-2026 — corrección de fecha redundante y significado de campos, 28/11/2026
 
 La confirmación normaliza una fecha de recepción idéntica a la fecha de emisión: es un dato duplicado que no aporta un hecho fiscal adicional y bloqueaba espuriamente facturas sencillas importadas. Una fecha de recepción diferente sigue bloqueando el registro y explica de forma expresa que necesita revisión documental y fiscal; los campos desconocidos se enumeran en vez de ocultarse tras un aviso genérico. La interfaz aclara que el número solicitado es el de la factura del proveedor, nunca la orden o el número interno de contabilización; el ERP asigna los identificadores internos al registrar. «Notas» son observaciones internas. «Referencia documental» es el identificador complementario del justificante (albarán, contrato o expediente), distinto de ambos números; aún no existe un campo estructurado para ella y se conserva temporalmente en notas con el prefijo `Ref. documental:`. Dependencia abierta: contrato aditivo con campo tipado y trazable de referencia documental, mapeo CSV y persistencia separada en el gasto, sin reescribir filas históricas. Aceptación: confirmar una factura simple con fecha de recepción igual a emisión, rechazar una recepción distinta sin crear gasto/asiento y mostrar la razón accionable; verificar manualmente la fila de producción antes de confirmarla. No se modifican datos de producción ni se activa confirmación automática.
