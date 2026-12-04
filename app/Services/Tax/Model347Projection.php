@@ -17,7 +17,7 @@ use Brick\Math\BigDecimal;
  * document left out says why: excluded by rule (intra-EU, imports, foreign parties, withholdings) or pending review.
  * Leases of business premises, property transfers, the cash-basis regime and keys C to G are not calculated.
  */
-final class Model347Projection
+class Model347Projection
 {
     public const NOT_CALCULATED = ['lease_premises', 'property_transfers', 'cash_basis', 'keys_c_to_g', 'cash_from_other_years'];
 

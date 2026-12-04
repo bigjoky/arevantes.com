@@ -756,5 +756,19 @@
     "Enter a province code from the official list, or 99 with the country code.": "Enter a province code from the official list, or 99 with the country code.",
     "The operation key does not exist in the official design.": "The operation key does not exist in the official design.",
     "The year of the cash operations cannot be later than the fiscal year.": "The year of the cash operations cannot be later than the fiscal year.",
-    "The receipt shows this party only once per key, flags and year.": "The receipt shows this party only once per key, flags and year."
+    "The receipt shows this party only once per key, flags and year.": "The receipt shows this party only once per key, flags and year.",
+    "Draft confirmed: every check passed.": "Draft confirmed: every check passed.",
+    "Draft version saved.": "Draft version saved.",
+    "Explain the reason for this version (at least 10 characters).": "Explain the reason for this version (at least 10 characters).",
+    "Explain where the typed value comes from (at least 10 characters).": "Explain where the typed value comes from (at least 10 characters).",
+    "File generated. Import it in the AEAT form to review and file it.": "File generated. Import it in the AEAT form to review and file it.",
+    "Filing files are produced from 2026 for models 303, 390 and 347.": "Filing files are produced from 2026 for models 303, 390 and 347.",
+    "Indicate the 13-digit receipt number of the filing being corrected.": "Indicate the 13-digit receipt number of the filing being corrected.",
+    "Only a draft version can be confirmed.": "Only a draft version can be confirmed.",
+    "Only the latest confirmed version produces a file.": "Only the latest confirmed version produces a file.",
+    "The draft does not pass the checks required to produce a file.": "The draft does not pass the checks required to produce a file.",
+    "The draft has changed. Reload it before continuing.": "The draft has changed. Reload it before continuing.",
+    "The period does not exist for this model.": "The period does not exist for this model.",
+    "The value does not fit the official design of this field.": "The value does not fit the official design of this field.",
+    "This field cannot be typed in this declaration.": "This field cannot be typed in this declaration."
 }

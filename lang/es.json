@@ -2045,5 +2045,19 @@
     "Enter a province code from the official list, or 99 with the country code.": "Indica un código de provincia de la relación oficial, o 99 con el código de país.",
     "The operation key does not exist in the official design.": "La clave de operación no existe en el diseño oficial.",
     "The year of the cash operations cannot be later than the fiscal year.": "El ejercicio de las operaciones cobradas en metálico no puede ser posterior al de la declaración.",
-    "The receipt shows this party only once per key, flags and year.": "El justificante muestra a este declarado una sola vez por clave, marcas y ejercicio."
+    "The receipt shows this party only once per key, flags and year.": "El justificante muestra a este declarado una sola vez por clave, marcas y ejercicio.",
+    "Draft confirmed: every check passed.": "Borrador confirmado: se cumplen todas las comprobaciones.",
+    "Draft version saved.": "Versión del borrador guardada.",
+    "Explain the reason for this version (at least 10 characters).": "Explica el motivo de esta versión (al menos 10 caracteres).",
+    "Explain where the typed value comes from (at least 10 characters).": "Explica de dónde procede el valor introducido (al menos 10 caracteres).",
+    "File generated. Import it in the AEAT form to review and file it.": "Fichero generado. Impórtalo en el formulario de la AEAT para revisarlo y presentarlo.",
+    "Filing files are produced from 2026 for models 303, 390 and 347.": "Los ficheros de presentación se generan desde 2026 para los modelos 303, 390 y 347.",
+    "Indicate the 13-digit receipt number of the filing being corrected.": "Indica el número de justificante de 13 dígitos de la presentación que se corrige.",
+    "Only a draft version can be confirmed.": "Solo se puede confirmar una versión en borrador.",
+    "Only the latest confirmed version produces a file.": "Solo la última versión confirmada genera fichero.",
+    "The draft does not pass the checks required to produce a file.": "El borrador no supera las comprobaciones necesarias para generar el fichero.",
+    "The draft has changed. Reload it before continuing.": "El borrador ha cambiado. Recárgalo antes de continuar.",
+    "The period does not exist for this model.": "El periodo no existe para este modelo.",
+    "The value does not fit the official design of this field.": "El valor no se ajusta al diseño oficial de este campo.",
+    "This field cannot be typed in this declaration.": "Este campo no se puede introducir en esta declaración."
 }

@@ -6887,3 +6887,66 @@ Pendiente:
 - Revisión de NIF y país de los clientes que hoy quedan pendientes.
 - Interfaz, cuando haya diseño.
 - Integración en la rama fiscal `feature/fin-fiscal-303-calendar`.
+
+### FIN-06 — borradores y ficheros de presentación de los modelos 303, 390 y 347 (2026), incremento local 04/12/2026
+
+- **Estado:** implantado en local. Plan, migración y «pantalla mínima» aprobados por el usuario el 04/12/2026. Commit local en `feature/fin-fiscal-303-calendar`, sin push ni publicación.
+- **Alcance:** Arevantes prepara el fichero y la persona lo importa en el formulario de la AEAT para revisarlo y presentarlo allí. Arevantes no presenta nada. Solo se generan ficheros desde 2026; 2024 y 2025 quedan como histórico.
+- **Fuentes oficiales (consultadas el 04/12/2026):**
+  - 303: diseño de registro `DR303e26v101.xlsx`, SHA-256 `0be8b156da2250c6b11f6253e0165221ed2e549ec4c65a562021bec6b9b8489b`.
+  - 390: diseño de registro `dr390e2026.xlsx`.
+  - 347: diseño lógico «Ejercicio 2025 y siguientes», SHA-256 `14583ea5…38361`.
+  - Los diseños 303 y 390 se convierten sin editarlos a `database/data/aeat_layouts/*.php`.
+
+**Implantado:**
+- **Formato de los ficheros:**
+  - 303 y 390: sobre `<T…>` de la página 0 seguido de las páginas, sin saltos de línea;
+  - 347: un registro de declarante y uno por declarado, de 500 posiciones cada uno, separados por CRLF;
+  - codificación ISO-8859-1;
+  - los alfanuméricos van en mayúsculas y sin signos, los numéricos con ceros a la izquierda y los negativos con «N».
+  - Nunca se trunca ni se redondea: un valor que no cabe en el diseño bloquea el fichero (`layout_error`).
+- **Origen de cada valor:**
+  - ERP (casillas de `Model303Preview` y proyección 347), empresa, censo, presentación anterior (casilla 110), fórmula del propio diseño (27, 45, 46, 64, 66, 69, 71, 78 y 87) o valor tecleado;
+  - un valor tecleado exige un motivo de al menos 10 caracteres y debe caber en el diseño.
+- **Migración `2026_12_09_100000_create_tax_declaration_drafts`:**
+  - tablas `tax_declaration_drafts` (versiones) y `tax_declaration_exports` (ficheros generados, con SHA-256 y tamaño);
+  - de solo anexión y con RLS.
+- **Flujo:**
+  - guardar versión con revisión optimista y bloqueo de empresa;
+  - confirmar solo si se cumplen todas las comprobaciones;
+  - generar el fichero solo desde la última versión confirmada, repitiendo las comprobaciones en ese momento.
+- **Comprobaciones:**
+  - los bloqueos de la propuesta (censo, obligación, documentos pendientes, ejercicio no terminado, instrucciones del 390 de 2026 aún no publicadas);
+  - el ERP ha cambiado desde que se guardó la versión;
+  - campos obligatorios y documentos al 0 % sin clasificar;
+  - fórmulas del diseño;
+  - tipo de declaración según el resultado, e IBAN español para domiciliación o devolución;
+  - periodo terminado;
+  - original ya presentada, o justificante corregido que no es el vigente.
+- **Pantalla mínima `/tax/declarations`:**
+  - solo administradores con `manage-tax`;
+  - muestra cada campo con su valor, origen y descripción oficial, y permite teclear valores con motivo;
+  - lista las comprobaciones que no se cumplen;
+  - acciones: guardar, confirmar y generar el fichero; descarga de los ficheros con su SHA-256;
+  - sin diseño proporcionado: estilo de las páginas fiscales actuales;
+  - «No disponible» si falta el diseño del ejercicio o la tabla, nunca vacío.
+- Los campos de desarrollador de la página 0 quedan en blanco.
+
+**Verificación (04/12/2026):**
+- `DeclarationFilingFileTest`: 6 pruebas y 100 aserciones, con los campos leídos en las posiciones del diseño oficial e incluyendo el flujo completo de la pantalla.
+- Regresión fiscal (`Model347Test`, `ExpenseFiscalReviewTest`, `PurchaseFiscalReviewTest`, `Model303PreviewTest`, `TaxTest`, `VatSettlementWorkflowTest`, `BackendTableSecurityTest`): 62 pruebas y 1 omitida (solo PostgreSQL), con 1.225 aserciones.
+- PostgreSQL aislado (`FiscalConcurrencyTest` con guardado y confirmación concurrentes desde la misma revisión, `BackendTableSecurityTest` y `DeclarationFilingFileTest`): 26/26.
+- Pint, `types:check`, ESLint y Prettier en verde en los ficheros tocados.
+- Traducciones:
+  - 64 textos de pantalla en `resources/js/i18n/catalog.json`;
+  - 14 mensajes de servidor en `lang/es.json` y `lang/en.json`;
+  - los 36 fallos de `TranslationCoverageTest` son anteriores (mensajes comerciales).
+
+**Pendiente (criterio de aceptación):**
+- **Aceptación real:** que el usuario importe el primer fichero de cada modelo en el formulario de la AEAT sin errores. Hasta entonces los ficheros se consideran no validados.
+- **390 de 2026:** bloqueado hasta que la AEAT publique sus instrucciones.
+- **Base local de negocio `arevantes`:** las migraciones `2026_12_05` a `2026_12_09` siguen pendientes porque no se tocan sin autorización.
+  - `/tax/declarations` muestra «No disponible».
+  - `/tax/models/303` da un error 500 porque `SelfAssessedVat` consulta `self_assessed_vat_reviews` sin comprobar que existe (incremento FIN-03.303 casillas 10–13). Corregirlo exige decidir si se migra la base local o si esa parte se muestra como «No disponible».
+- **111 y 190:** no se empiezan hasta que el usuario valide las importaciones de los ficheros 303, 390 y 347.
+- **Interfaz definitiva:** cuando haya diseño.

@@ -7,6 +7,7 @@ use App\Models\IssuedFiscalEventCase;
 use App\Models\Opportunity;
 use App\Models\Quote;
 use App\Models\SalesDocument;
+use App\Models\TaxDeclarationDraft;
 use App\Models\TaxReturn;
 use App\Models\User;
 use App\Services\Accounting\AccountingSynchronizer;
@@ -15,6 +16,7 @@ use App\Services\Documents\OpportunityNumber;
 use App\Services\Tax\Calendar\FiscalObligationLinks;
 use App\Services\Tax\Calendar\FiscalObligationRegistry;
 use App\Services\Tax\FiledDeclarationRegistry;
+use App\Services\Tax\Filing\DeclarationDraftService;
 use App\Services\Tax\ImportVat;
 use App\Services\Tax\IssuedFiscalEventEvidence;
 use App\Services\Tax\IssuedFiscalReviewService;
@@ -102,6 +104,16 @@ try {
 
             return app(FiledDeclarationRegistry::class)->record($payload,
                 new UploadedFile($pdf, 'justificante.pdf', 'application/pdf', null, true), User::findOrFail((int) $argv[3]))->id;
+        })(),
+        'declaration-draft' => (function () use ($argv) {
+            $payload = json_decode($argv[5], true, flags: JSON_THROW_ON_ERROR);
+            Carbon::setTestNow('2026-04-25 10:00:00');
+            $service = app(DeclarationDraftService::class);
+            $user = User::findOrFail((int) $argv[3]);
+
+            return $payload['action'] === 'confirm'
+                ? $service->confirm(TaxDeclarationDraft::findOrFail($payload['draft_id']), $payload['revision'], $user)->id
+                : $service->save($payload['data'], $user)->id;
         })(),
         'self-assessed-vat' => (function () use ($argv) {
             $payload = json_decode($argv[5], true, flags: JSON_THROW_ON_ERROR);

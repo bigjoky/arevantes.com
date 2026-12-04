@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CompanyCensusVersion;
 use App\Models\CompanyProfile;
 use App\Models\DocumentSeries;
 use App\Models\Expense;
@@ -19,6 +20,7 @@ use App\Models\JournalEntry;
 use App\Models\Opportunity;
 use App\Models\SalesDocument;
 use App\Models\SelfAssessedVatReview;
+use App\Models\TaxDeclarationDraft;
 use App\Models\TaxReturn;
 use App\Models\User;
 use App\Services\Accounting\AccountingPeriodManager;
@@ -27,6 +29,7 @@ use App\Services\Accounting\CustomerPaymentCancellation;
 use App\Services\Tax\Calendar\FiscalCalendarLoader;
 use App\Services\Tax\Calendar\FiscalObligationLinks;
 use App\Services\Tax\Calendar\FiscalObligationRegistry;
+use App\Services\Tax\CompanyCensus;
 use App\Services\Tax\ImportVat;
 use App\Services\Tax\IssuedFiscalEventEvidence;
 use App\Services\Tax\IssuedFiscalReviewService;
@@ -75,7 +78,7 @@ class FiscalConcurrencyTest extends TestCase
                 Expense::lockForUpdate()->findOrFail($payload['expense_id']);
             } elseif ($operation === 'import-vat') {
                 DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['import-vat:'.$payload['per_worker'][0]['customs_reference']]);
-            } elseif (in_array($operation, ['fiscal-obligation', 'filed-declaration'], true)) {
+            } elseif (in_array($operation, ['fiscal-obligation', 'filed-declaration', 'declaration-draft'], true)) {
                 CompanyProfile::lockForUpdate()->firstOrFail();
             } elseif ($operation === 'fiscal-obligation-link') {
                 FiscalObligation::lockForUpdate()->findOrFail($payload['obligation_id']);
@@ -474,6 +477,31 @@ class FiscalConcurrencyTest extends TestCase
         $this->assertEqualsCanonicalizing(['ok', 'rejected'], array_column($results, 'status'));
         $this->assertSame(['corrected_receipt_number'], collect($results)->firstWhere('status', 'rejected')['errors']);
         $this->assertSame(1, FiledTaxDeclaration::where('corrects_filing_id', $original->id)->count());
+    }
+
+    public function test_concurrent_draft_saves_and_confirmations_from_one_revision_keep_one_version_each(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $this->travelTo(now()->setDate(2026, 4, 25));
+        $company = CompanyProfile::firstOrFail();
+        $company->update(['tax_id' => 'B12345674', 'legal_name' => 'Arevantes Instalaciones, S.L.', 'phone' => '600 123 456']);
+        CompanyCensusVersion::create(['company_profile_id' => $company->id, 'year' => 2026, 'status' => 'reviewed',
+            'settings' => ['model303' => 'yes', 'vat_regime' => 'general', 'periodicity' => 'quarterly', 'territory' => 'common',
+                'cash_accounting' => 'no', 'cash_recipient' => 'no', 'prorrata' => 'none', 'redeme' => 'no', 'sii' => 'no'],
+            'company_snapshot' => app(CompanyCensus::class)->identity($company->fresh()), 'company_fingerprint' => app(CompanyCensus::class)->fingerprint($company->fresh()),
+            'author_name' => 'Synthetic reviewer', 'source_reference' => 'Synthetic census', 'reason' => 'Synthetic census for tests']);
+        $data = ['model' => '303', 'fiscal_year' => 2026, 'period' => '1T', 'filing_kind' => 'original', 'revision' => 'new',
+            'reason' => 'Synthetic concurrent 303 draft', 'fields' => ['DP30303#20' => ['value' => '0', 'reason' => 'No compensation carried from 4T 2025']]];
+
+        $saved = $this->race('declaration-draft', $user->id, payload: ['action' => 'save', 'data' => $data]);
+        $this->assertEqualsCanonicalizing(['ok', 'rejected'], array_column($saved, 'status'));
+        $this->assertContains(['revision'], array_column($saved, 'errors'));
+        $draft = TaxDeclarationDraft::sole();
+
+        $confirmed = $this->race('declaration-draft', $user->id, payload: ['action' => 'confirm', 'draft_id' => $draft->id, 'revision' => (string) $draft->id]);
+        $this->assertEqualsCanonicalizing(['ok', 'rejected'], array_column($confirmed, 'status'), json_encode($confirmed));
+        $this->assertContains(['revision'], array_column($confirmed, 'errors'));
+        $this->assertSame([1, 2], [TaxDeclarationDraft::where('status', 'confirmed')->count(), TaxDeclarationDraft::max('version')]);
     }
 
     private function filedPayload(array $overrides = []): array
