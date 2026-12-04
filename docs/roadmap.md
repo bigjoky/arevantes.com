@@ -1,5 +1,25 @@
 # Roadmap unificado de Arevantes
 
+## CRM — revisión del flujo oportunidad → cobro, 04/12/2026
+
+Revisión estática del ciclo completo: oportunidad, presupuesto, aprobación, envío, aceptación, proyecto, documentos de venta, factura y cobro. La base (bloqueos, versionado, huella documental, auditoría y coherencia cliente/instalación/línea) es correcta; se detectaron cortes en la negociación.
+
+**Implantado localmente (no publicado):**
+
+- CRM-REV-01 — Revisión de presupuesto sobre la misma oportunidad. Un presupuesto enviado, caducado o rechazado se reabre como borrador con el mismo número y oportunidad (`POST quotes/{quote}/revision`, permiso `manage-quotes`, motivo obligatorio). Registra el cambio en el historial con canal `revision`, revoca los enlaces activos y, si la oportunidad estaba perdida, la devuelve a Negociación con valoración «Sin valorar» (10) y próxima acción. Al guardar se crea una nueva versión; el envío sigue exigiendo validez vigente y aprobación. Sustituye al duplicado como salida para caducados (el duplicado sigue sin conservar la oportunidad, a propósito). Aceptado y borrador no se reabren.
+- CRM-REV-02 — Último día de validez. El enlace público y el portal del cliente consideraban caducado el presupuesto desde las 00:00 del último día; ahora la validez incluye ese día, igual que la gestión interna.
+- Verificación: `QuoteRevisionTest` (rechazo → revisión → reenvío → aceptación y Ganada con un solo presupuesto por oportunidad; revocación de enlaces; estados no revisables y motivo; aceptación el último día). 157 pruebas de CRM, presupuestos, entregas, portal, cobro de aceptación, proyecto y traducciones; build, TypeScript y ESLint de la ficha. No hay validación visual autenticada en `localhost:8000`.
+
+**Pendiente:**
+
+| Id | Carencia | Dependencias | Estado | Criterio de aceptación |
+| --- | --- | --- | --- | --- |
+| CRM-REV-03 | Los presupuestos vencidos siguen como «enviado»; la caducidad solo se calcula al mostrar. | Programador de tareas; decidir si la caducidad cambia la etapa de la oportunidad. | Pendiente | Tarea diaria idempotente que pasa a `expired` los enviados con validez anterior a hoy, con historial `system`; listados y previsión dejan de contarlos como activos. |
+| CRM-REV-04 | Perder la oportunidad manualmente no revoca los enlaces del presupuesto enviado; si el cliente acepta después, la aceptación falla sin explicación clara. | CRM-REV-01. | Pendiente | Al pasar a Perdida se revocan los enlaces activos o se bloquea con aviso; el cliente ve un mensaje comprensible y no queda aceptación parcial. |
+| CRM-REV-05 | Una oportunidad puede marcarse Ganada sin presupuesto aceptado desde Cualificado o Visita técnica. | Decisión de negocio. | Por decidir | Política documentada; si se restringe, la transición exige presupuesto aceptado o motivo administrativo auditado. |
+| CRM-REV-06 | La aprobación comercial no bloquea el registro ni queda en el historial del presupuesto. | — | Pendiente | Aprobación con bloqueo y entrada en la actividad del presupuesto con actor, decisión y nota. |
+| CRM-REV-07 | La aceptación en papel con fecha anterior marca Ganada con la fecha de registro, no con la de la firma. | — | Pendiente | El historial de la oportunidad usa la fecha de aceptación declarada y conserva el momento real de registro. |
+
 ## REG-2026 — corrección de fecha redundante y significado de campos, 28/11/2026
 
 La confirmación normaliza una fecha de recepción idéntica a la fecha de emisión: es un dato duplicado que no aporta un hecho fiscal adicional y bloqueaba espuriamente facturas sencillas importadas. Una fecha de recepción diferente sigue bloqueando el registro y explica de forma expresa que necesita revisión documental y fiscal; los campos desconocidos se enumeran en vez de ocultarse tras un aviso genérico. La interfaz aclara que el número solicitado es el de la factura del proveedor, nunca la orden o el número interno de contabilización; el ERP asigna los identificadores internos al registrar. «Notas» son observaciones internas. «Referencia documental» es el identificador complementario del justificante (albarán, contrato o expediente), distinto de ambos números; aún no existe un campo estructurado para ella y se conserva temporalmente en notas con el prefijo `Ref. documental:`. Dependencia abierta: contrato aditivo con campo tipado y trazable de referencia documental, mapeo CSV y persistencia separada en el gasto, sin reescribir filas históricas. Aceptación: confirmar una factura simple con fecha de recepción igual a emisión, rechazar una recepción distinta sin crear gasto/asiento y mostrar la razón accionable; verificar manualmente la fila de producción antes de confirmarla. No se modifican datos de producción ni se activa confirmación automática.

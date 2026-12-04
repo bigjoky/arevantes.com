@@ -226,6 +226,7 @@ type MaterialPreview = {
 };
 type QuoteCapabilities = {
     edit: boolean;
+    revise: boolean;
     changeStatus: boolean;
     send: boolean;
     delete: boolean;
@@ -317,6 +318,8 @@ export default function QuoteShow({
         ['workflow', 'Gestión'],
     ];
     const [projectOpen, setProjectOpen] = useState(false);
+    const [reviseOpen, setReviseOpen] = useState(false);
+    const reviseForm = useForm({ reason: '' });
     const [billingOpen, setBillingOpen] = useState(false);
     const [billingPercentage, setBillingPercentage] = useState(
         String(billing.remaining_percentage),
@@ -395,6 +398,15 @@ export default function QuoteShow({
                                         <Pencil />
                                         Editar
                                     </Link>
+                                </Button>
+                            )}
+                            {capabilities.revise && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setReviseOpen(true)}
+                                >
+                                    <Pencil />
+                                    Reabrir para revisión
                                 </Button>
                             )}
                             <Form
@@ -1131,7 +1143,9 @@ export default function QuoteShow({
                                     )}
                                     % · {money(line.total)}
                                 </span>
-                                <span>Descuento: {Number(line.discount_percent)}%</span>
+                                <span>
+                                    Descuento: {Number(line.discount_percent)}%
+                                </span>
                                 <small>
                                     {line.selection_mode === 'included' ||
                                     line.is_selected
@@ -1480,6 +1494,74 @@ export default function QuoteShow({
                     />
                 )}
             </PageShell>
+            <Dialog open={reviseOpen} onOpenChange={setReviseOpen}>
+                <DialogContent className="sm:max-w-lg">
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            reviseForm.post(`/quotes/${quote.id}/revision`, {
+                                onSuccess: () => setReviseOpen(false),
+                            });
+                        }}
+                        className="grid gap-4"
+                    >
+                        <DialogHeader>
+                            <DialogTitle>Reabrir para revisión</DialogTitle>
+                            <DialogDescription>
+                                El presupuesto vuelve a borrador con el mismo
+                                número y la misma oportunidad. Los enlaces
+                                enviados al cliente se revocan y, si la
+                                oportunidad estaba perdida, vuelve a
+                                negociación. Tras guardar los cambios, envía la
+                                nueva versión.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-2">
+                            <Label htmlFor="revise_reason">
+                                Motivo de la revisión
+                            </Label>
+                            <Textarea
+                                id="revise_reason"
+                                value={reviseForm.data.reason}
+                                onChange={(event) =>
+                                    reviseForm.setData(
+                                        'reason',
+                                        event.target.value,
+                                    )
+                                }
+                                required
+                                minLength={5}
+                            />
+                            <InputError
+                                message={
+                                    reviseForm.errors.reason ??
+                                    (
+                                        reviseForm.errors as Record<
+                                            string,
+                                            string
+                                        >
+                                    ).status
+                                }
+                            />
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setReviseOpen(false)}
+                            >
+                                Cancelar
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={reviseForm.processing}
+                            >
+                                Reabrir como borrador
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
             <Dialog open={projectOpen} onOpenChange={setProjectOpen}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                     <form

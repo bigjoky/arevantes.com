@@ -15,6 +15,8 @@ class QuoteStatusWorkflow
 {
     public const STATUSES = ['draft', 'sent', 'accepted', 'rejected', 'expired'];
 
+    public const REVISABLE_STATUSES = ['sent', 'expired', 'rejected'];
+
     private const TRANSITIONS = [
         'draft' => ['sent', 'accepted', 'rejected', 'expired'],
         'sent' => ['accepted', 'rejected', 'expired'],
@@ -33,7 +35,7 @@ class QuoteStatusWorkflow
     public function assertCanTransition(Quote $quote, string $status, ?Carbon $effectiveAt = null): void
     {
         if (in_array($status, ['sent', 'accepted'], true) && $quote->valid_until?->lt(($effectiveAt ?? today())->copy()->startOfDay())) {
-            throw ValidationException::withMessages(['status' => __('This quote has expired. Duplicate it with a new validity date before continuing.')]);
+            throw ValidationException::withMessages(['status' => __('This quote has expired. Reopen it for revision with a new validity date before continuing.')]);
         }
 
         if (in_array($status, ['sent', 'accepted'], true) && ! in_array($quote->approval_status, ['not_required', 'approved'], true)) {
@@ -129,6 +131,47 @@ class QuoteStatusWorkflow
                 ]);
                 $this->salesCycle->synchronizeStage($quote->opportunity, $actor);
             }
+        });
+    }
+
+    /**
+     * Reopens a sent, expired or rejected quote as a draft of the same document so
+     * the negotiation continues on the same opportunity. Shared links are revoked
+     * and a lost opportunity returns to negotiation with a fresh assessment.
+     */
+    public function reopenForRevision(Quote $quote, User $actor, string $reason): void
+    {
+        DB::transaction(function () use ($quote, $actor, $reason): void {
+            $locked = Quote::lockForUpdate()->findOrFail($quote->id);
+            if (! in_array($locked->status, self::REVISABLE_STATUSES, true)) {
+                throw ValidationException::withMessages(['status' => __('Only sent, expired or rejected quotes can be reopened for revision.')]);
+            }
+
+            $from = $locked->status;
+            $locked->update(['status' => 'draft', 'accepted_at' => null]);
+            $locked->statusHistory()->create([
+                'changed_by' => $actor->id,
+                'from_status' => $from,
+                'to_status' => 'draft',
+                'channel' => 'revision',
+                'reason' => $reason,
+                'changed_at' => now(),
+            ]);
+            $locked->deliveries()
+                ->whereIn('status', ['pending', 'sent', 'viewed'])
+                ->whereNull('revoked_at')
+                ->update(['status' => 'revoked', 'revoked_at' => now(), 'revoked_by' => $actor->id]);
+
+            $opportunity = $locked->opportunity;
+            if ($opportunity?->stage === 'lost') {
+                $opportunity->stageChangeActorId = $actor->id;
+                $opportunity->stageChangeReason = __('Reopened to revise quote :number: :reason', ['number' => $locked->number, 'reason' => $reason]);
+                // A reopened deal needs a fresh assessment rather than a terminal certainty.
+                $opportunity->update(['stage' => 'negotiation', 'probability' => 10, 'lost_reason' => null, 'lost_reason_detail' => null, 'updated_by' => $actor->id]);
+                $this->salesCycle->synchronizeStage($opportunity, $actor);
+            }
+
+            $quote->setRawAttributes($locked->fresh()->getAttributes(), true);
         });
     }
 
