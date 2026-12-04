@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WorkOrder;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Supply\CriticalMaterialRisk;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
@@ -22,7 +23,7 @@ class OperationsWorkspace
 {
     public function base(Request $request): Builder
     {
-        return WorkOrder::query()->when(! $request->user()->can('manage-installations'), fn ($q) => $q->where('assigned_user_id', $request->user()->id));
+        return app(AssignedRecordAccess::class)->workOrders(WorkOrder::query(), $request->user());
     }
 
     public function rows(Builder $query): Builder
@@ -56,7 +57,7 @@ class OperationsWorkspace
 
     public function common(Request $request): array
     {
-        return ['vehicles' => $request->user()->can('manage-operations') ? OperationalVehicle::orderBy('name')->get(['id', 'registration', 'name', 'status']) : collect(), 'canManage' => $request->user()->can('manage-installations'), 'users' => User::query()->whereIn('role', ['technician', 'admin'])->when(! $request->user()->can('manage-installations'), fn ($q) => $q->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name']), 'timezone' => config('app.timezone'), 'statuses' => array_keys(WorkOrderWorkflow::DEFAULT_TRANSITIONS), 'kinds' => ['survey', 'installation', 'commissioning', 'maintenance', 'repair']];
+        return ['vehicles' => $request->user()->can('manage-operations') ? OperationalVehicle::orderBy('name')->get(['id', 'registration', 'name', 'status']) : collect(), 'canManage' => $request->user()->can('manage-installations'), 'users' => User::query()->whereIn('role', ['technician', 'admin'])->when(! $request->user()->hasRole('admin'), fn ($q) => $q->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name']), 'timezone' => config('app.timezone'), 'statuses' => array_keys(WorkOrderWorkflow::DEFAULT_TRANSITIONS), 'kinds' => ['survey', 'installation', 'commissioning', 'maintenance', 'repair']];
     }
 
     public function planning(Request $request): array
@@ -84,7 +85,7 @@ class OperationsWorkspace
             $days[] = $day->toDateString();
         }
 
-        return [...$this->common($request), 'filters' => $filters, 'orders' => $scheduled, 'backlog' => $backlog, 'days' => $days, 'range' => $this->navigation($filters, $start, $end), 'installations' => Installation::query()->when(! $request->user()->can('manage-installations'), fn ($q) => $q->where(fn ($q) => $q->whereHas('workOrders', fn ($w) => $w->where('assigned_user_id', $request->user()->id))->orWhereHas('activities', fn ($a) => $a->where('assigned_user_id', $request->user()->id))))->orderBy('project_reference')->get(['id', 'project_reference', 'site_name']), 'activities' => $this->unlinkedActivities($request, $filters, $start, $end), 'truncated' => $scheduled->count() === 500];
+        return [...$this->common($request), 'filters' => $filters, 'orders' => $scheduled, 'backlog' => $backlog, 'days' => $days, 'range' => $this->navigation($filters, $start, $end), 'installations' => Installation::query()->when(! $request->user()->hasRole('admin'), fn ($q) => $q->where(fn ($q) => $q->whereHas('workOrders', fn ($w) => $w->where('assigned_user_id', $request->user()->id))->orWhereHas('activities', fn ($a) => $a->where('assigned_user_id', $request->user()->id))))->orderBy('project_reference')->get(['id', 'project_reference', 'site_name']), 'activities' => $this->unlinkedActivities($request, $filters, $start, $end), 'truncated' => $scheduled->count() === 500];
     }
 
     public function dashboard(Request $request): array
@@ -168,7 +169,7 @@ class OperationsWorkspace
     private function unlinkedActivities(Request $request, array $filters, $start, $end)
     {
         return CrmActivity::query()->whereNull('work_order_id')
-            ->when(! $request->user()->can('manage-installations'), fn ($q) => $q->where('assigned_user_id', $request->user()->id))
+            ->when(! $request->user()->hasRole('admin'), fn ($q) => $q->where('assigned_user_id', $request->user()->id))
             ->when($filters['owner'] ?? null, fn ($q, $id) => $q->where('assigned_user_id', $id))
             ->when($filters['installation'] ?? null, fn ($q, $id) => $q->where('installation_id', $id))
             ->when($filters['vehicle'] ?? null, fn ($q, $id) => $q->where('vehicle_id', $id))

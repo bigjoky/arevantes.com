@@ -137,6 +137,7 @@ class CriticalMaterialRiskTest extends TestCase
         $this->assertSame(1, $scenario['scenario']['covered_on_time']);
 
         $commercial = User::factory()->create(['role' => 'commercial']);
+        $installation->update(['commercial_user_id' => $commercial->id]);
         $this->actingAs($commercial)
             ->get(route('operations.activities'))
             ->assertInertia(fn (Assert $page) => $page
