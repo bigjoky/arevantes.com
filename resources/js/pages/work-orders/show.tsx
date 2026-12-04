@@ -70,6 +70,7 @@ type Props = Workspace & {
         next_technician: { name: string } | null;
     }[];
     materialOptions?: MaterialOptions | null;
+    evidenceRequirements: { key: string; label?: string; kind: string; min_count: number; captured_count: number; is_complete: boolean }[];
     runningTimer: { id: number; started_at: string } | null;
     tab: string;
     transitions: string[];
@@ -152,6 +153,9 @@ export default function Detail(data: Props) {
             )}{' '}
             {summary ? (
                 <>
+                    <Card title="Registrar actuación">
+                        <OrderTimer orderId={o.id} running={data.runningTimer} canStart={o.status === 'in_progress' || data.transitions.includes('in_progress')} />
+                    </Card>
                     <div className="ops-detail-top">
                         <Card title="Información general">
                             <dl className="ops-info">
@@ -198,6 +202,8 @@ export default function Detail(data: Props) {
                                 <dd>{date(o.scheduled_start)}</dd>
                                 <dt>Fin previsto</dt>
                                 <dd>{date(o.scheduled_end)}</dd>
+                                <dt>Vehículo</dt>
+                                <dd>{o.vehicle ? `${o.vehicle.registration} · ${o.vehicle.name}` : o.vehicle_required ? 'Vehículo pendiente' : 'No necesario'}</dd>
                                 <dt>Responsable</dt>
                                 <dd>
                                     {o.assigned_user?.name ?? 'Sin asignar'}
@@ -279,7 +285,7 @@ export default function Detail(data: Props) {
                         tabs.find(([key]) => key === data.tab)?.[1] ?? data.tab
                     }
                 >
-                    {files && <OrderEvidenceUpload orderId={o.id} />}
+                    {files && <OrderEvidenceUpload orderId={o.id} requirements={data.evidenceRequirements} kind={data.tab === 'photos' ? 'photo' : 'document'} />}
                     {data.tab === 'reports' && (
                         <OrderTimer
                             orderId={o.id}

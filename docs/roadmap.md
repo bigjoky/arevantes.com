@@ -6536,3 +6536,21 @@ Estado: publicado en producción el 31/10/2026 con el commit `4d4aba792788ffa235
 | Revisión visual y publicación | Completadas | Escritorio y móvil, regresión, compilación, migración y rutas productivas verificadas |
 
 Verificación parcial: PostgreSQL 17.6, 23 pruebas y 234 aserciones, incluidas carreras reales; 97 pruebas frontend superadas, tipos y compilación correctos. Las pantallas de calendario, vehículos y planificación se han inspeccionado con datos sintéticos a 1440 y 390 px, sin desbordamiento. Regresión global: 1.130 pruebas superadas y 54 omitidas, 15.834 aserciones; despliegue y rutas autenticadas de vehículos, calendario, planificación, agenda, orden y proyecto comprobados; `/up` y `/login` devuelven 200. Workers, scheduler, despliegue y migraciones automáticos continúan desactivados. Los festivos disponibles son los registrados en el calendario existente; no se infieren festivos territoriales. No existe custodia documental específica de vehículos.
+
+## OPS-04 — Ejecución móvil de órdenes (en curso, no publicado)
+
+Estado: trabajo local en `feature/ops04-mobile-execution`, sin despliegue. La interfaz existente reutiliza órdenes, reservas, temporizador y evidencia; las pruebas locales no acreditan disponibilidad en producción.
+
+| Capacidad | Estado y dependencia | Criterio de aceptación |
+|---|---|---|
+| Inicio, pausa y datos de la orden | Mejora local: temporizador y vehículo visibles en el resumen, horario presentado en Europe/Madrid | Verificar con técnico asignado en escritorio y teléfono, incluyendo permisos y reintentos |
+| Evidencias requeridas | Mejora local: selección del requisito y progreso al subir fotos/documentos existentes | Verificar evidencia privada, validación, reintentos y ausencia de duplicados en PWA y API |
+| Firma existente | Mejora local: se conserva la firma anterior y se rechaza una nueva en orden cerrada | Comprobar concurrencia en PostgreSQL y vincular una firma nueva a la versión concreta del parte; la firma histórica de la orden no acredita por sí sola ese vínculo |
+| Parte provisional y definitivo | Pendiente: instantánea, documento firmado, PDF definitivo con SHA-256 y custodia privada | No modificar originales, verificar descarga e integridad y dejar constancia del actor y documento concreto |
+| Materiales e incidencias | Existen reservas, consumos y estados bloqueados; pendiente completar y verificar el recorrido móvil de entregas, sobrantes, incidencias y permisos | Evitar duplicaciones y movimientos ficticios; conservar trazabilidad y distinguir pendientes de cierre técnico |
+| Cierre | Las reglas existentes exigen firma y foto de forma global | Adaptar requisitos al tipo de orden sin eliminar garantías vigentes ni bloquear opcionales, con pruebas de checklist y pendientes |
+| Conectividad y publicación | Pendiente verificación de reconexión, navegador real, regresiones y despliegue | No presentar el flujo como offline ni publicar hasta superar las garantías solicitadas |
+
+Se ha detectado que la API móvil dispone de idempotencia, mientras que los formularios web de la PWA requieren comprobación específica ante reintentos. La disponibilidad de documentación, incidencias y devoluciones debe distinguirse de su ausencia de datos.
+
+Verificación parcial: PostgreSQL 17.6, 47 pruebas y 363 aserciones; 97 pruebas frontend, TypeScript, catálogo de traducciones y compilación correctos. Falta la verificación visual y de los flujos pendientes; el navegador no ha probado este incremento. No se ha aplicado ninguna migración ni realizado cambios de producción.

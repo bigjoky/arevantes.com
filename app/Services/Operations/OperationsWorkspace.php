@@ -14,6 +14,7 @@ use App\Services\Supply\CriticalMaterialRisk;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
 use App\Services\Work\WorkOrderWorkflow;
+use App\Services\Work\WorkOrderEvidenceRequirements;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -145,7 +146,7 @@ class OperationsWorkspace
     {
         abort_unless($this->base($request)->whereKey($order->id)->exists(), 403);
         $tab = $request->validate(['tab' => ['nullable', 'in:summary,tasks,technicians,materials,documents,photos,reports,activity']])['tab'] ?? 'summary';
-        $order = $this->rows($this->base($request))->findOrFail($order->id);
+        $order = $this->rows($this->base($request))->addSelect('required_evidence')->findOrFail($order->id);
         $order->installation->makeHidden(['estimated_budget']);
         $order->makeHidden(['signature_path']);
         $content = match ($tab) {
@@ -162,7 +163,7 @@ class OperationsWorkspace
             'warehouses' => Warehouse::where('is_active', true)->where('is_usable', true)->orderBy('name')->get(['id', 'name']),
         ] : null;
 
-        return [...$this->common($request), 'order' => $order, 'vehicleHistory' => $tab === 'activity' ? $order->vehicleHistory()->with(['actor:id,name', 'previousVehicle:id,name,registration', 'nextVehicle:id,name,registration', 'previousAssignee:id,name', 'nextAssignee:id,name'])->limit(50)->get() : [], 'scheduleHistory' => $tab === 'activity' ? $order->reschedules()->with(['actor:id,name', 'previousTechnician:id,name', 'nextTechnician:id,name'])->latest('id')->limit(50)->get() : [], 'tab' => $tab, 'content' => $content, 'materialOptions' => $materialOptions, 'runningTimer' => $order->timeEntries()->where('user_id', $request->user()->id)->whereNull('ended_at')->first(['id', 'started_at'])?->setAppends([]), 'transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? []];
+        return [...$this->common($request), 'order' => $order, 'evidenceRequirements' => app(WorkOrderEvidenceRequirements::class)->progress($order), 'vehicleHistory' => $tab === 'activity' ? $order->vehicleHistory()->with(['actor:id,name', 'previousVehicle:id,name,registration', 'nextVehicle:id,name,registration', 'previousAssignee:id,name', 'nextAssignee:id,name'])->limit(50)->get() : [], 'scheduleHistory' => $tab === 'activity' ? $order->reschedules()->with(['actor:id,name', 'previousTechnician:id,name', 'nextTechnician:id,name'])->latest('id')->limit(50)->get() : [], 'tab' => $tab, 'content' => $content, 'materialOptions' => $materialOptions, 'runningTimer' => $order->timeEntries()->where('user_id', $request->user()->id)->whereNull('ended_at')->first(['id', 'started_at'])?->setAppends([]), 'transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? []];
     }
 
     private function unlinkedActivities(Request $request, array $filters, $start, $end)

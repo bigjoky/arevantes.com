@@ -1,0 +1,18 @@
+[  111706ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  183694ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  185715ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8000/accounting/reclassification/11111111-1111-4111-a111-111111111111:0
+[  185720ms] HttpNetworkError: Network error (http://localhost:8000/accounting/reclassification)
+    at r.onerror (http://localhost:8000/build/assets/utils-C3M4zvXE.js:2:1578)
+[  355053ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  357325ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  357486ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  357677ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  676146ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  678417ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  678564ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  678745ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  926086ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  928381ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  928534ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  928713ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[ 1889300ms] [WARNING] Service Worker registration blocked by Playwright @ :2

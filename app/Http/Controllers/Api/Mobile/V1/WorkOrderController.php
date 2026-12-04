@@ -13,6 +13,7 @@ use App\Services\Inventory\WorkOrderMaterialConsumer;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderStateManager;
+use App\Services\Work\WorkOrderSignature;
 use App\Services\Work\WorkOrderWorkflow;
 use App\Support\Time\BusinessTime;
 use Carbon\CarbonImmutable;
@@ -235,6 +236,7 @@ class WorkOrderController extends Controller
             'evidence_key' => ['nullable', 'string', Rule::in($evidence->allowedKeys($workOrder))],
         ]);
         $file = $data['file'];
+        $evidence->assertMatchesKind($workOrder, $data['evidence_key'] ?? null, $file);
         $path = $file->store("work-orders/{$workOrder->id}", config('filesystems.private'));
         $attachment = $workOrder->attachments()->create([
             'uploaded_by' => $request->user()->id,
@@ -268,16 +270,7 @@ class WorkOrderController extends Controller
         $binary = $data['signature']->get();
         abort_unless(str_starts_with($binary, "\x89PNG\r\n\x1a\n"), 422, __('Invalid signature data.'));
 
-        if ($workOrder->signature_path) {
-            Storage::disk(config('filesystems.private'))->delete($workOrder->signature_path);
-        }
-        $path = "work-orders/{$workOrder->id}/signature.png";
-        Storage::disk(config('filesystems.private'))->put($path, $binary);
-        $workOrder->update([
-            'signed_by_name' => $data['signed_by_name'],
-            'signature_path' => $path,
-            'signed_at' => BusinessTime::now(),
-        ]);
+        $workOrder = app(WorkOrderSignature::class)->capture($workOrder, $request->user(), $data['signed_by_name'], $binary);
 
         return response()->json(['data' => [
             'signed_by_name' => $workOrder->signed_by_name,

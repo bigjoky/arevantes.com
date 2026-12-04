@@ -1055,6 +1055,16 @@ class MobileV1Test extends TestCase
             ->assertCreated()->assertJsonPath('data.signed_by_name', 'Ana Cliente');
         $order->refresh();
         Storage::disk('local')->assertExists($order->signature_path);
+        $signaturePath = $order->signature_path;
+        $signatureBytes = Storage::disk('local')->get($signaturePath);
+
+        $this->mobileAs($technician)->withHeader('Idempotency-Key', (string) Str::uuid())
+            ->post("/api/mobile/v1/work-orders/{$order->id}/signature", [
+                'signed_by_name' => 'Otro firmante',
+                'signature' => UploadedFile::fake()->image('another.png'),
+            ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('signature');
+        $this->assertSame($signaturePath, $order->fresh()->signature_path);
+        $this->assertSame($signatureBytes, Storage::disk('local')->get($signaturePath));
 
         $this->app['auth']->forgetGuards();
         $this->mobileAs($technician)->withHeader('Idempotency-Key', $key)

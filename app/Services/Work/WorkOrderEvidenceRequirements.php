@@ -3,6 +3,8 @@
 namespace App\Services\Work;
 
 use App\Models\WorkOrder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 
 class WorkOrderEvidenceRequirements
 {
@@ -22,6 +24,22 @@ class WorkOrderEvidenceRequirements
             return [...$requirement, 'kind' => $requirement['kind'] ?? 'photo', 'min_count' => $minimum,
                 'captured_count' => $captured, 'is_complete' => $captured >= $minimum];
         })->values()->all();
+    }
+
+    public function assertMatchesKind(WorkOrder $order, ?string $key, UploadedFile $file): void
+    {
+        if (! $key) {
+            return;
+        }
+        $requirement = collect($order->required_evidence ?? [])->firstWhere('key', $key);
+        if (! $requirement) {
+            return;
+        }
+        $kind = $requirement['kind'] ?? 'photo';
+        $isPhoto = str_starts_with($file->getMimeType() ?: '', 'image/');
+        if (($kind === 'photo' && ! $isPhoto) || ($kind === 'document' && $isPhoto)) {
+            throw ValidationException::withMessages(['evidence_key' => __('The file does not match the type required for this evidence.')]);
+        }
     }
 
     /** @return array<int, string> */

@@ -1,0 +1,37 @@
+[    6351ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[    6649ms] SyntaxError: Failed to execute 'json' on 'Response': Unexpected end of JSON input
+    at http://localhost:8000/build/assets/app-B8VR29k-.js:11:63893
+[   66631ms] SyntaxError: Failed to execute 'json' on 'Response': Unexpected end of JSON input
+    at http://localhost:8000/build/assets/app-B8VR29k-.js:11:63893
+[  126627ms] SyntaxError: Failed to execute 'json' on 'Response': Unexpected end of JSON input
+    at http://localhost:8000/build/assets/app-B8VR29k-.js:11:63893
+[  186626ms] SyntaxError: Failed to execute 'json' on 'Response': Unexpected end of JSON input
+    at http://localhost:8000/build/assets/app-B8VR29k-.js:11:63893
+[  188182ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  188503ms] TypeError: Cannot read properties of undefined (reading 'length')
+    at el (http://localhost:8000/build/assets/app-B8VR29k-.js:11:65202)
+    at So (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:47538)
+    at fc (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:70042)
+    at kc (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:80309)
+    at Mu (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:115743)
+    at ku (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:114821)
+    at Ou (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:114658)
+    at gu (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:111519)
+    at cd (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:123062)
+    at MessagePort.ee (http://localhost:8000/build/assets/utils-C3M4zvXE.js:89:5573)
+[  286374ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  286673ms] TypeError: Cannot read properties of undefined (reading 'length')
+    at el (http://localhost:8000/build/assets/app-CWFh_WEL.js:11:65202)
+    at So (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:47538)
+    at fc (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:70042)
+    at kc (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:80309)
+    at Mu (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:115743)
+    at ku (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:114821)
+    at Ou (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:114658)
+    at gu (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:111519)
+    at cd (http://localhost:8000/build/assets/utils-C3M4zvXE.js:96:123062)
+    at MessagePort.ee (http://localhost:8000/build/assets/utils-C3M4zvXE.js:89:5573)
+[  334697ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  358172ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  391244ms] [WARNING] Service Worker registration blocked by Playwright @ :2
+[  391477ms] [WARNING] Service Worker registration blocked by Playwright @ :2

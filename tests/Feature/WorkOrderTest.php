@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class WorkOrderTest extends TestCase
@@ -62,6 +63,33 @@ class WorkOrderTest extends TestCase
         $this->assertSame('in_progress', $order->refresh()->status);
     }
 
+    public function test_required_photo_can_be_classified_and_observed_in_the_mobile_order(): void
+    {
+        Storage::fake('local');
+        $technician = User::factory()->create(['role' => 'technician']);
+        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Synthetic']);
+        $order = WorkOrder::create(['installation_id' => $installation->id, 'number' => 'WO-EVIDENCE-SYN', 'title' => 'Synthetic', 'kind' => 'maintenance', 'status' => 'in_progress', 'assigned_user_id' => $technician->id, 'required_evidence' => [['key' => 'before_work', 'label' => 'Before work', 'kind' => 'photo', 'min_count' => 1]]]);
+        $this->actingAs($technician)->get(route('work-orders.show', [$order, 'tab' => 'photos']))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('evidenceRequirements.0.key', 'before_work')->where('evidenceRequirements.0.captured_count', 0));
+        $this->post(route('work-orders.attachments.store', $order), ['files' => [UploadedFile::fake()->createWithContent('not-photo.pdf', '%PDF-1.4 synthetic')], 'evidence_key' => 'before_work'])->assertSessionHasErrors('evidence_key');
+        $this->assertSame(0, $order->attachments()->count());
+        $this->post(route('work-orders.attachments.store', $order), ['files' => [UploadedFile::fake()->image('before.jpg')], 'evidence_key' => 'before_work'])->assertRedirect();
+        $this->get(route('work-orders.show', [$order, 'tab' => 'photos']))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('evidenceRequirements.0.captured_count', 1)->where('evidenceRequirements.0.is_complete', true));
+    }
+
+    public function test_a_closed_order_cannot_receive_a_new_signature(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Synthetic']);
+        $order = WorkOrder::create(['installation_id' => $installation->id, 'number' => 'WO-CLOSED-SYN', 'title' => 'Closed', 'kind' => 'maintenance', 'status' => 'completed']);
+        $signature = 'data:image/png;base64,'.base64_encode("\x89PNG\r\n\x1a\n".'synthetic');
+        $this->actingAs($admin)->post(route('work-orders.signature.store', $order), ['signed_by_name' => 'Synthetic', 'signature' => $signature])->assertSessionHasErrors('signature');
+        $this->assertNull($order->fresh()->signature_path);
+        $this->assertEmpty(Storage::disk('local')->allFiles());
+    }
+
     public function test_required_checklist_signature_and_private_evidence_control_completion(): void
     {
         Storage::fake('local');
@@ -85,6 +113,14 @@ class WorkOrderTest extends TestCase
         }
         $signature = 'data:image/png;base64,'.base64_encode("\x89PNG\r\n\x1a\n".'test-signature');
         $this->post(route('work-orders.signature.store', $order), ['signed_by_name' => 'Ana Customer', 'signature' => $signature])->assertRedirect();
+        $originalPath = $order->fresh()->signature_path;
+        $original = Storage::disk('local')->get($originalPath);
+        $this->post(route('work-orders.signature.store', $order), ['signed_by_name' => 'Another signer', 'signature' => $signature])
+            ->assertSessionHasErrors('signature');
+        $this->assertSame($originalPath, $order->fresh()->signature_path);
+        $this->assertSame('Ana Customer', $order->fresh()->signed_by_name);
+        $this->assertSame($original, Storage::disk('local')->get($originalPath));
+
         $this->patch(route('work-orders.update', $order), ['status' => 'completed', 'completion_notes' => 'Accepted'])->assertRedirect();
         $this->assertSame('completed', $order->refresh()->status);
         $this->assertSame('completed', $installation->refresh()->status);

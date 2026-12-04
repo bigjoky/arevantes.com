@@ -1,0 +1,165 @@
+{
+  "published_at_madrid": "2026-10-29T09:58:17+01:00",
+  "commit": "093845b4a48f5f7fce80c23c75fb0824d3b74b06",
+  "feature_commit": "d77adcc621379aa97217a12cb4c9201c3ba7cc6e",
+  "deployment": "depl-a318af86-d059-4b81-ba26-76f66a677f25",
+  "deployment_status": "succeeded",
+  "migration": {
+    "migration": "2026_10_28_192306_extend_bank_reconciliations_for_partial_and_audited_corrections",
+    "source_sha256": "ca20701f8fc5c2521a7a5671c0b0f681903bc892f945d8df586d2bfa968577a8",
+    "migrations_before": 251,
+    "migrations_after": 252,
+    "reconciliation_history_unchanged": true,
+    "reconciliation_count": 1,
+    "schema_additive": true,
+    "automatic_hook_used": false
+  },
+  "source_hashes_verified": true,
+  "original_economic_columns_identical": true,
+  "economic_tables_verified": [
+    "sales_document_payments",
+    "sales_documents",
+    "journal_entries",
+    "journal_lines",
+    "bank_transactions",
+    "bank_reconciliations",
+    "supplier_payments",
+    "tax_return_payments",
+    "bank_statement_imports"
+  ],
+  "authenticated_get_checks": [
+    {
+      "path": "/banking?tab=reconciliation",
+      "status": 200,
+      "bytes": 172217
+    },
+    {
+      "path": "/banking/transactions/1/candidates",
+      "status": 200,
+      "bytes": 2954
+    },
+    {
+      "path": "/billing/payments",
+      "status": 200,
+      "bytes": 25575
+    },
+    {
+      "path": "/finance",
+      "status": 200,
+      "bytes": 43160
+    },
+    {
+      "path": "/banking/transactions/1/candidates?kind=tax",
+      "status": 200,
+      "bytes": 662
+    },
+    {
+      "path": "/accounting/entries/2",
+      "status": 200,
+      "bytes": 91121
+    },
+    {
+      "path": "/sales/4",
+      "status": 200,
+      "bytes": 38983,
+      "can_cancel_receipts": true,
+      "has_cancellation_revisions": true,
+      "void_history_available": true
+    }
+  ],
+  "public_get_checks": {
+    "/up": 200,
+    "/login": 200,
+    "/banking_without_session": 302
+  },
+  "workers_enabled": false,
+  "scheduler_enabled": false,
+  "push_to_deploy": false,
+  "automatic_migrations": false,
+  "jobs_unchanged": [
+    {
+      "id": 1,
+      "queue": "default",
+      "attempts": 0,
+      "reserved_at": null
+    },
+    {
+      "id": 2,
+      "queue": "default",
+      "attempts": 0,
+      "reserved_at": null
+    },
+    {
+      "id": 3,
+      "queue": "ops01-quarantine",
+      "attempts": 0,
+      "reserved_at": null
+    },
+    {
+      "id": 4,
+      "queue": "ops01-quarantine",
+      "attempts": 0,
+      "reserved_at": null
+    },
+    {
+      "id": 5,
+      "queue": "ops01-quarantine",
+      "attempts": 0,
+      "reserved_at": null
+    },
+    {
+      "id": 6,
+      "queue": "default",
+      "attempts": 0,
+      "reserved_at": null
+    },
+    {
+      "id": 7,
+      "queue": "default",
+      "attempts": 0,
+      "reserved_at": null
+    },
+    {
+      "id": 8,
+      "queue": "default",
+      "attempts": 0,
+      "reserved_at": null
+    },
+    {
+      "id": 9,
+      "queue": "default",
+      "attempts": 0,
+      "reserved_at": null
+    }
+  ],
+  "checks": {
+    "general_suite": {
+      "passed": 1071,
+      "skipped": 50
+    },
+    "postgresql_17_6_economic": {
+      "tests": 103,
+      "assertions": 1462
+    },
+    "postgresql_concurrency": {
+      "real_two_process_races": 4,
+      "assertions": 42
+    },
+    "final_tax_date_regression": {
+      "tests": 22,
+      "assertions": 263,
+      "engines": [
+        "SQLite",
+        "PostgreSQL 17.6"
+      ]
+    },
+    "types_lint_i18n_build_pint": "passed",
+    "synthetic_browser_desktop_mobile": "passed; compiled assets and actual synthetic controller props with intercepted networking; no financial requests"
+  },
+  "limitations": [
+    "Bank-origin ERP operations protected from undo pending a specific accounting correction workflow.",
+    "Suggestions require explicit confirmation; differences never create money or accounting adjustments.",
+    "No application log files available on the container; deployment monitor and affected HTTP requests checked.",
+    "Batched remote smoke exceeded command timeout; separate authenticated GET checks passed."
+  ]
+}

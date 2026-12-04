@@ -18832,8 +18832,8 @@
         "es": "Sin identificación fiscal"
     },
     "Sin clasificar": {
-        "en": "Unclassified",
-        "es": "Sin clasificar"
+        "es": "Sin clasificar",
+        "en": "Unclassified"
     },
     "Sin ubicación": {
         "en": "No location",
@@ -26738,5 +26738,17 @@
     "pending or unavailable": {
         "es": "pendiente o no disponible",
         "en": "pending or unavailable"
+    },
+    "Registrar actuación": {
+        "es": "Registrar actuación",
+        "en": "Record work"
+    },
+    "No necesario": {
+        "es": "No necesario",
+        "en": "Not required"
+    },
+    "Evidencia requerida": {
+        "es": "Evidencia requerida",
+        "en": "Required evidence"
     }
 }

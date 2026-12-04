@@ -22,6 +22,7 @@ use App\Services\Work\WorkOrderFactory;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderRescheduler;
 use App\Services\Work\WorkOrderStateManager;
+use App\Services\Work\WorkOrderSignature;
 use App\Support\Time\BusinessTime;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
@@ -277,6 +278,9 @@ class WorkOrderController extends Controller
         $this->ensureAccess($request, $workOrder);
         $data = $request->validate(['files' => ['required', 'array', 'min:1', 'max:12'], 'files.*' => ['file', new SafeUpload(['jpg', 'jpeg', 'png', 'webp', 'pdf'], 12288)], 'caption' => ['nullable', 'string', 'max:500'], 'evidence_key' => ['nullable', 'string', Rule::in($evidence->allowedKeys($workOrder))], 'submit_for_review' => ['nullable', 'boolean']]);
         foreach ($data['files'] as $file) {
+            $evidence->assertMatchesKind($workOrder, $data['evidence_key'] ?? null, $file);
+        }
+        foreach ($data['files'] as $file) {
             $path = $file->store("work-orders/{$workOrder->id}", config('filesystems.private'));
             $kind = str_starts_with($file->getMimeType() ?: '', 'image/') ? 'photo' : 'document';
             DB::transaction(function () use ($workOrder, $request, $data, $file, $path, $kind): void {
@@ -381,12 +385,7 @@ class WorkOrderController extends Controller
         abort_unless(preg_match('/^data:image\/png;base64,(.+)$/', $data['signature'], $matches), 422, __('Invalid signature data.'));
         $binary = base64_decode($matches[1], true);
         abort_if($binary === false || strlen($binary) > 750000 || ! str_starts_with($binary, "\x89PNG\r\n\x1a\n"), 422, __('Invalid signature data.'));
-        if ($workOrder->signature_path) {
-            Storage::disk(config('filesystems.private'))->delete($workOrder->signature_path);
-        }
-        $path = "work-orders/{$workOrder->id}/signature.png";
-        Storage::disk(config('filesystems.private'))->put($path, $binary);
-        $workOrder->update(['signed_by_name' => $data['signed_by_name'], 'signature_path' => $path, 'signed_at' => BusinessTime::now()]);
+        app(WorkOrderSignature::class)->capture($workOrder, $request->user(), $data['signed_by_name'], $binary);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Customer signature captured.')]);
     }

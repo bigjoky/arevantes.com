@@ -662,5 +662,8 @@
     "Enter a reason for the vehicle assignment change.": "Enter a reason for the vehicle assignment change.",
     "The technician has no linked staff record. Absences cannot be checked.": "The technician has no linked staff record. Absences cannot be checked.",
     "Review and confirm the affected vehicle assignments before changing its status.": "Review and confirm the affected vehicle assignments before changing its status.",
-    "The assignee has no linked staff record. Absences cannot be checked.": "The assignee has no linked staff record. Absences cannot be checked."
+    "The assignee has no linked staff record. Absences cannot be checked.": "The assignee has no linked staff record. Absences cannot be checked.",
+    "A signature is already recorded for this work order.": "A signature is already recorded for this work order.",
+    "A closed work order cannot accept a new signature.": "A closed work order cannot accept a new signature.",
+    "The file does not match the type required for this evidence.": "The file does not match the type required for this evidence."
 }

@@ -3,11 +3,15 @@ import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
 
-export function OrderEvidenceUpload({ orderId }: { orderId: number }) {
-    const form = useForm<{ files: File[]; caption: string }>({
+type EvidenceRequirement = { key: string; label?: string; kind: string; min_count: number; captured_count: number; is_complete: boolean };
+
+export function OrderEvidenceUpload({ orderId, requirements, kind }: { orderId: number; requirements: EvidenceRequirement[]; kind: 'photo' | 'document' }) {
+    const form = useForm<{ files: File[]; caption: string; evidence_key: string }>({
         files: [],
         caption: '',
+        evidence_key: '',
     });
+    const applicable = requirements.filter((requirement) => requirement.kind === kind);
     const input = useRef<HTMLInputElement>(null);
     const protection = useOperationsFormProtection(() => ({
         ...form,
@@ -64,6 +68,13 @@ export function OrderEvidenceUpload({ orderId }: { orderId: number }) {
                     Hasta 12 archivos JPG, PNG, WebP o PDF, de 12 MB cada uno.
                     Uso interno; no se publican al cliente.
                 </p>
+                {applicable.length > 0 && <label>
+                    Evidencia requerida
+                    <select value={form.data.evidence_key} onChange={(event) => form.setData('evidence_key', event.target.value)}>
+                        <option value="">Sin clasificar</option>
+                        {applicable.map((requirement) => <option key={requirement.key} value={requirement.key}>{requirement.label ?? requirement.key} ({requirement.captured_count}/{requirement.min_count})</option>)}
+                    </select>
+                </label>}
                 <label>
                     Observaciones de la evidencia
                     <textarea
@@ -140,7 +151,7 @@ export function OrderTimer({
                     <>
                         <p>
                             Temporizador en curso:{' '}
-                            {new Date(running.started_at).toLocaleString()}
+                            {new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' }).format(new Date(running.started_at))}
                         </p>
                         <label>
                             Actuación realizada
