@@ -83,6 +83,7 @@ class WorkspaceNavigation
     {
         return [
             ['commercial', 'Comercial', 'briefcase-business', [
+                ['commercial-people', 'Comerciales', ['/commercial/people' => 'Comerciales'], 'manage-customers', []],
                 ['crm', 'CRM', ['/opportunities' => 'CRM'], null, []],
                 ['customers', 'Clientes', ['/people' => 'Clientes'], null, []],
                 ['quotes', 'Presupuestos', ['/quotes' => 'Presupuestos'], null, []],
@@ -156,6 +157,7 @@ class WorkspaceNavigation
             ]),
             $this->section('CRM', 'CRM', 'briefcase-business', [
                 $this->whenAny($user, ['manage-customers', 'manage-quotes', 'manage-installations'], fn () => $this->item('Comercial', route('commercial.index', absolute: false))),
+                $this->when($user, 'manage-customers', fn () => $this->item('Comerciales', route('commercial.people.index', absolute: false))),
                 $this->when($user, 'manage-customers', fn () => $this->item('Opportunities', route('opportunities.index', absolute: false))),
                 $this->whenAny($user, ['record-commercial-field', 'supervise-commercial-field'], fn () => $this->item('Actividad de campo', route('commercial-field.index', absolute: false))),
             ]),

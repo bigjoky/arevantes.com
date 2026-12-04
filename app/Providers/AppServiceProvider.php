@@ -271,6 +271,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-commercial-field', fn (User $user) => Gate::forUser($user)->any(['record-commercial-field', 'supervise-commercial-field']));
         Gate::policy(CrmActivity::class, CrmActivityPolicy::class);
         $permissions = [
+            'view-commercial-people', 'manage-commercial-people', 'view-own-commercial-agreements', 'view-other-commercial-agreements', 'edit-commercial-agreements', 'approve-commercial-agreements', 'manage-commercial-assignments', 'simulate-commercial-commissions', 'view-commercial-sensitive-amounts',
             'manage-admin', 'manage-access', 'export-audit', 'view-system-health',
             'record-commercial-field', 'supervise-commercial-field', 'manage-customers', 'manage-quotes', 'approve-quotes', 'view-installations', 'manage-installations', 'sync-installations', 'publish-customer-documents',
             'use-ai', 'manage-operations', 'manage-catalog', 'view-finance', 'manage-treasury',

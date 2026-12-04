@@ -1,5 +1,35 @@
 # Roadmap unificado de Arevantes
 
+## COM-01A.2 — acuerdos comerciales trasladados a rama revisable, 04/12/2026
+
+**Estado: núcleo funcional aprobado en local el 17/11/2026; en rama `feature/com-01a2-commercial-agreements`, sin publicar.**
+El trabajo existía solo como cambios sin confirmar en la copia `develop` que sirve
+localhost. Se trasladó sobre `main` (`da4bade`) desde la copia de seguridad
+`backup/develop-wip-2026-12-04`, que conserva también el historial detallado de
+iteraciones (11/11–17/11) en su `docs/roadmap.md`.
+
+Incluido: acuerdos por comercial con versiones inmutables, envío, aprobación y
+rechazo; excepciones negociadas con ámbito, prioridad y vigencia; repartos por
+oportunidad o instalación con modalidad de bolsa común (restos mayores) o
+derechos individuales; simulación de solo lectura sobre factura emitida y
+contabilizada; permisos contractuales independientes de contabilidad; seis
+migraciones aditivas (`2026_11_11_120000` a `2026_11_16_100000`), entrada
+«Comerciales» en la navegación y pantallas `/commercial/people`.
+
+Verificación en la rama: suite completa con 1.327 pruebas correctas y 73 omitidas
+(las de concurrencia necesitan PostgreSQL desechable marcado); Pint, Prettier,
+ESLint y TypeScript sin errores en los archivos del bloque. Se añadieron a
+`lang/es.json` 31 mensajes que tampoco estaban en `develop`.
+
+Pendiente, con dependencias:
+
+| Código | Carencia | Depende de | Criterio de aceptación |
+|---|---|---|---|
+| COM-01A.2-INC | Incentivos de batería y cargador | Evidencia estructurada de equipos en Almacén/Compras e Instalaciones | Cantidades positivas y cero documentado acreditados; hasta entonces el incentivo sigue bloqueado |
+| COM-01A.2-PG | Concurrencia en PostgreSQL en la rama | Base desechable marcada | `CommercialAgreementConcurrencyTest` y `CommercialExceptionConcurrencyTest` pasan sin omitirse |
+| COM-01A.2-EN | 6 mensajes nuevos sin traducción inglesa | — | Todos los mensajes del bloque tienen entrada en `lang/en.json` |
+| COM-01B | Liquidaciones y pagos de comisiones | Aceptación de COM-01A.2 | No iniciado |
+
 ## REG-2026 — corrección de fecha redundante y significado de campos, 28/11/2026
 
 La confirmación normaliza una fecha de recepción idéntica a la fecha de emisión: es un dato duplicado que no aporta un hecho fiscal adicional y bloqueaba espuriamente facturas sencillas importadas. Una fecha de recepción diferente sigue bloqueando el registro y explica de forma expresa que necesita revisión documental y fiscal; los campos desconocidos se enumeran en vez de ocultarse tras un aviso genérico. La interfaz aclara que el número solicitado es el de la factura del proveedor, nunca la orden o el número interno de contabilización; el ERP asigna los identificadores internos al registrar. «Notas» son observaciones internas. «Referencia documental» es el identificador complementario del justificante (albarán, contrato o expediente), distinto de ambos números; aún no existe un campo estructurado para ella y se conserva temporalmente en notas con el prefijo `Ref. documental:`. Dependencia abierta: contrato aditivo con campo tipado y trazable de referencia documental, mapeo CSV y persistencia separada en el gasto, sin reescribir filas históricas. Aceptación: confirmar una factura simple con fecha de recepción igual a emisión, rechazar una recepción distinta sin crear gasto/asiento y mostrar la razón accionable; verificar manualmente la fila de producción antes de confirmarla. No se modifican datos de producción ni se activa confirmación automática.

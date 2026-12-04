@@ -27186,5 +27186,65 @@
     "VAT amount": {
         "en": "VAT amount",
         "es": "Cuota IVA"
+    },
+    "Comerciales": {
+        "en": "Salespeople",
+        "es": "Comerciales"
+    },
+    "Usuarios comerciales y asignaciones actuales del ERP.": {
+        "en": "Salespeople and current ERP assignments.",
+        "es": "Usuarios comerciales y asignaciones actuales del ERP."
+    },
+    "Buscar por nombre": {
+        "en": "Search by name",
+        "es": "Buscar por nombre"
+    },
+    "Equipo comercial": {
+        "en": "Sales team",
+        "es": "Equipo comercial"
+    },
+    "No hay resultados disponibles.": {
+        "en": "No results available.",
+        "es": "No hay resultados disponibles."
+    },
+    "← Comerciales": {
+        "en": "← Salespeople",
+        "es": "← Comerciales"
+    },
+    "Instalaciones actuales": {
+        "en": "Current installations",
+        "es": "Instalaciones actuales"
+    },
+    "Sin permiso para consultar instalaciones.": {
+        "en": "You do not have permission to view installations.",
+        "es": "Sin permiso para consultar instalaciones."
+    },
+    "Sin asignaciones actuales registradas.": {
+        "en": "No current assignments recorded.",
+        "es": "Sin asignaciones actuales registradas."
+    },
+    "Oportunidades actuales": {
+        "en": "Current opportunities",
+        "es": "Oportunidades actuales"
+    },
+    "Sin oportunidades actuales registradas.": {
+        "en": "No current opportunities recorded.",
+        "es": "Sin oportunidades actuales registradas."
+    },
+    "Vista previa orientativa": {
+        "en": "Illustrative preview",
+        "es": "Vista previa orientativa"
+    },
+    "Base (€)": {
+        "en": "Base amount (€)",
+        "es": "Base (€)"
+    },
+    "Calcular": {
+        "en": "Calculate",
+        "es": "Calcular"
+    },
+    "Resultado orientativo:": {
+        "en": "Illustrative result:",
+        "es": "Resultado orientativo:"
     }
 }
