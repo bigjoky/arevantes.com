@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CrmActivity;
+use App\Models\FieldServiceProfile;
 use App\Models\Installation;
 use App\Models\MaintenancePlan;
 use App\Models\MonitoringAlert;
@@ -134,6 +135,7 @@ class OperationsAdminTest extends TestCase
     public function test_only_administrators_can_manage_roles(): void
     {
         $technician = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $technician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $commercial = User::factory()->create(['role' => 'commercial']);
 
         $this->actingAs($technician)->get(route('admin.index'))->assertForbidden();
@@ -184,7 +186,9 @@ class OperationsAdminTest extends TestCase
     public function test_technicians_cannot_change_or_delete_another_users_activity(): void
     {
         $technician = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $technician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $other = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $other->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $activity = CrmActivity::create([
             'assigned_user_id' => $other->id,
             'created_by' => $other->id,
@@ -204,7 +208,9 @@ class OperationsAdminTest extends TestCase
     public function test_technician_created_activities_are_always_assigned_to_them(): void
     {
         $technician = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $technician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $other = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $other->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
 
         $this->actingAs($technician)->post(route('activities.store'), [
             'assigned_user_id' => $other->id,
@@ -225,7 +231,7 @@ class OperationsAdminTest extends TestCase
         CrmActivity::create(['title' => 'Urgent inverter review', 'type' => 'task', 'priority' => 'high', 'status' => 'blocked', 'blocked_reason' => 'Waiting for access', 'due_at' => now()->subHour()]);
         CrmActivity::create(['title' => 'Routine call', 'type' => 'call', 'priority' => 'normal', 'status' => 'pending']);
 
-        $this->actingAs($commercial)->get(route('operations.index', ['q' => 'inverter', 'status' => 'blocked', 'view' => 'board']))
+        $this->actingAs($commercial)->get(route('operations.activities', ['q' => 'inverter', 'status' => 'blocked', 'view' => 'board']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('operations/index')
@@ -249,7 +255,7 @@ class OperationsAdminTest extends TestCase
         }
 
         $this->actingAs($commercial)
-            ->get(route('operations.index', ['view' => 'week', 'week' => '2026-08-10']))
+            ->get(route('operations.activities', ['view' => 'week', 'week' => '2026-08-10']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('planningOrders', 50)
@@ -264,6 +270,7 @@ class OperationsAdminTest extends TestCase
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical'], 'is_available' => true]);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'approved', 'site_address_line_1' => 'Calle Solar 8']);
         $activity = CrmActivity::create([
             'installation_id' => $installation->id,
@@ -298,7 +305,7 @@ class OperationsAdminTest extends TestCase
         ServiceTicket::create(['installation_id' => $installation->id, 'created_by' => $commercial->id, 'number' => 'SAT-2026-00999', 'kind' => 'incident', 'priority' => 'high', 'status' => 'open', 'title' => 'Inverter offline']);
         MaintenancePlan::create(['installation_id' => $installation->id, 'name' => 'Annual inspection', 'interval_months' => 12, 'starts_on' => today(), 'next_due_on' => today()->addDays(10), 'is_active' => true]);
 
-        $this->actingAs($commercial)->get(route('operations.index'))
+        $this->actingAs($commercial)->get(route('operations.activities'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('exceptions', 2)

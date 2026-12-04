@@ -32,19 +32,24 @@ class SetUserRole extends Command
 
         $slug = $role === 'admin' ? 'administrator' : $role;
         $profile = PermissionProfile::where('slug', $slug)->firstOrFail();
-        $administrator = PermissionProfile::where('slug', 'administrator')->firstOrFail();
-        if ($user->permission_profile_id === $administrator->id && $profile->id !== $administrator->id && User::where('permission_profile_id', $administrator->id)->count() === 1) {
-            $this->error('The last administrator cannot be demoted.');
-
-            return self::FAILURE;
-        }
-
-        $user->update([
+        try {
+            app(\App\Services\Security\AdministratorGuard::class)->run(function ($administrator) use ($user, $profile, $role): void {
+                $user->refresh();
+                if (($user->permission_profile_id === $administrator->id || $user->role === 'admin') && $profile->id !== $administrator->id) {
+                    app(\App\Services\Security\AdministratorGuard::class)->ensureCanRemove($user, $administrator);
+                }
+                $user->update([
             'role' => $role,
             'permission_profile_id' => $profile->id,
             'access_reviewed_at' => now(),
             'access_review_due_at' => now()->addMonths((int) config('security.access_review_months', 3)),
-        ]);
+                ]);
+            });
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
         $this->info("{$user->email} is now {$role}.");
 
         return self::SUCCESS;

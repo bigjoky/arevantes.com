@@ -10,6 +10,7 @@ use App\Models\PermissionProfile;
 use App\Models\SecurityEvent;
 use App\Models\SystemHealthCheck;
 use App\Models\User;
+use App\Services\Security\AdministratorGuard;
 use App\Services\Security\SecurityEventRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class AdminController extends Controller
 {
@@ -103,9 +105,14 @@ class AdminController extends Controller
         $data = $request->validate([
             'permission_profile_id' => ['required', 'exists:permission_profiles,id'],
             'overrides' => ['sometimes', 'array'],
-            'overrides.*' => ['nullable', Rule::in(['allow', 'deny', 'inherit'])],
+            'overrides.*' => ['required', Rule::in(['allow', 'deny', 'inherit'])],
         ]);
         $administrator = PermissionProfile::where('slug', 'administrator')->firstOrFail();
+        foreach (array_keys($data['overrides'] ?? []) as $id) {
+            if (! preg_match('/^[1-9][0-9]*$/D', (string) $id) || (string) (int) $id !== (string) $id) {
+                throw ValidationException::withMessages(['overrides' => __('One or more permission overrides are invalid.')]);
+            }
+        }
         $overrideIds = collect(array_keys($data['overrides'] ?? []))->map(fn ($id) => (int) $id)->unique();
         if ($overrideIds->count() !== Permission::whereKey($overrideIds)->count()) {
             throw ValidationException::withMessages(['overrides' => __('One or more permission overrides are invalid.')]);
@@ -114,14 +121,15 @@ class AdminController extends Controller
         $deniesProtectedPermission = collect($data['overrides'] ?? [])->contains(
             fn ($choice, $permissionId) => $choice === 'deny' && $protectedPermissionIds->contains((string) $permissionId)
         );
-        $isLastAdministrator = $user->permission_profile_id === $administrator->id
-            && User::where('permission_profile_id', $administrator->id)->count() === 1;
-
-        if ($isLastAdministrator && ((int) $data['permission_profile_id'] !== $administrator->id || $deniesProtectedPermission)) {
-            return back()->withErrors(['role' => __('The last administrator cannot be demoted.')]);
-        }
-
-        DB::transaction(function () use ($user, $data, $request) {
+        app(AdministratorGuard::class)->run(function ($administrator) use ($user, $data, $request, $deniesProtectedPermission) {
+            $user->refresh();
+            if (($user->permission_profile_id === $administrator->id || $user->role === 'admin') && ((int) $data['permission_profile_id'] !== $administrator->id || $deniesProtectedPermission)) {
+                try {
+                    app(AdministratorGuard::class)->ensureCanRemove($user, $administrator);
+                } catch (HttpExceptionInterface $exception) {
+                    throw ValidationException::withMessages(['role' => __('The last administrator cannot be demoted.')]);
+                }
+            }
             $profile = PermissionProfile::findOrFail($data['permission_profile_id']);
             $user->update([
                 'permission_profile_id' => $profile->id,
@@ -129,13 +137,24 @@ class AdminController extends Controller
                 'access_reviewed_at' => now(),
                 'access_review_due_at' => now()->addMonths(3),
             ]);
-            $sync = [];
-            foreach ($data['overrides'] ?? [] as $permissionId => $choice) {
-                if ($choice !== 'inherit') {
-                    $sync[(int) $permissionId] = ['allowed' => $choice === 'allow', 'granted_by' => $request->user()->id];
+            if (array_key_exists('overrides', $data)) {
+                $sync = [];
+                $inherit = [];
+                foreach ($data['overrides'] as $permissionId => $choice) {
+                    if ($choice !== 'inherit') {
+                        $sync[(int) $permissionId] = ['allowed' => $choice === 'allow', 'granted_by' => $request->user()->id];
+                    } else {
+                        $inherit[] = (int) $permissionId;
+                    }
                 }
+                $user->permissionOverrides()->syncWithoutDetaching($sync);
+                $user->permissionOverrides()->detach($inherit);
             }
-            $user->permissionOverrides()->sync($sync);
+            try {
+                app(AdministratorGuard::class)->ensureViableAdministrator($administrator);
+            } catch (HttpExceptionInterface $exception) {
+                throw ValidationException::withMessages(['role' => __('At least one administrator must retain essential permissions.')]);
+            }
         });
         app(SecurityEventRecorder::class)->record('permissions_changed', $user, ['changed_by' => $request->user()->id], 'warning', true);
 
@@ -146,10 +165,13 @@ class AdminController extends Controller
     {
         $data = $request->validate(['permissions' => ['array'], 'permissions.*' => ['integer', 'exists:permissions,id']]);
         $permissionIds = $data['permissions'] ?? [];
-        if ($profile->slug === 'administrator') {
-            $permissionIds = collect($permissionIds)->merge(Permission::whereIn('key', ['manage-admin', 'manage-access', 'export-audit', 'view-system-health'])->pluck('id'))->unique()->all();
-        }
-        $profile->permissions()->sync($permissionIds);
+        app(AdministratorGuard::class)->run(function () use ($profile, $permissionIds): void {
+            $profile->refresh();
+            if ($profile->slug === 'administrator') {
+                $permissionIds = collect($permissionIds)->merge(Permission::whereIn('key', ['manage-admin', 'manage-access', 'export-audit', 'view-system-health'])->pluck('id'))->unique()->all();
+            }
+            $profile->permissions()->sync($permissionIds);
+        });
         app(SecurityEventRecorder::class)->record('permission_profile_changed', $request->user(), ['profile_id' => $profile->id], 'warning', true);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Permission profile updated.')]);

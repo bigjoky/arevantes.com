@@ -11,9 +11,14 @@ use Illuminate\Support\Collection;
 
 class VatReport
 {
-    public function make(int $year, ?int $quarter = null): array
+    /** A month is only for monthly 303 periods; quarterly callers keep passing the quarter. */
+    public function make(int $year, ?int $quarter = null, ?int $month = null): array
     {
-        [$from, $to] = $this->period($year, $quarter);
+        if ($month !== null && ($quarter !== null || $month < 1 || $month > 12)) {
+            throw new \InvalidArgumentException('A VAT report period is a quarter or a month, not both.');
+        }
+        [$from, $to] = $month ? [Carbon::create($year, $month, 1)->startOfDay(), Carbon::create($year, $month, 1)->endOfMonth()->endOfDay()]
+            : $this->period($year, $quarter);
         $issued = $this->issued($from, $to);
         $received = $this->received($from, $to);
         $output = round((float) $issued->sum('vat'), 2);
@@ -23,7 +28,9 @@ class VatReport
         $ledgerInput = $ledger['input']['total'];
 
         return [
-            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'year' => $year, 'quarter' => $quarter],
+            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'year' => $year, 'quarter' => $quarter,
+                // Quarterly reports keep their exact shape: saved settlement fingerprints depend on it.
+                ...($month ? ['month' => $month] : [])],
             'issued' => $issued->values(), 'received' => $received->values(),
             'summary' => [
                 'taxableBaseIssued' => round((float) $issued->sum('base'), 2), 'outputVat' => $output,
@@ -72,7 +79,7 @@ class VatReport
 
     private function received(Carbon $from, Carbon $to): Collection
     {
-        $purchases = PurchaseDocument::with(['lines', 'supplier'])->whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNot('status', 'review_required')->whereBetween('issue_date', [$from, $to])->orderBy('issue_date')->get()->flatMap(function ($document) {
+        $purchases = PurchaseDocument::with(['lines', 'supplier'])->whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNot('status', 'review_required')->whereRaw('coalesce(registered_on, issue_date) between ? and ?', [$from->toDateString(), $to->toDateString()])->orderByRaw('coalesce(registered_on, issue_date)')->get()->flatMap(function ($document) {
             // Fall back only for legacy documents without a snapshot, never per field.
             $identity = $document->supplier_snapshot ?: ($document->supplier?->only(['legal_name', 'tax_id']) ?? []);
             $party = ($identity['legal_name'] ?? null) ?: __('Unknown supplier');
@@ -97,24 +104,32 @@ class VatReport
                 $rows->push($this->row('received', $document->issue_date, $document->supplier_number ?: $document->number, $party, $taxId, 21, $shippingBase, $shippingVat, $shippingBase + $shippingVat, 'purchase_document', $document->id));
             }
 
-            return $rows;
+            return $this->booked($rows, $document->issue_date, $document->registered_on);
         });
-        $expenses = Expense::with(['supplier', 'taxLines'])->whereBetween('expense_date', [$from, $to])->orderBy('expense_date')->get()->flatMap(function ($expense) {
+        // RIVA art. 69: received invoices are booked in the period of their
+        // registration (declared receipt). Legacy rows without it keep the issue date.
+        $expenses = Expense::with(['supplier', 'taxLines'])->whereRaw('coalesce(registered_on, expense_date) between ? and ?', [$from->toDateString(), $to->toDateString()])->orderByRaw('coalesce(registered_on, expense_date)')->get()->flatMap(function ($expense) {
             $party = $expense->issuer_legal_name ?: $expense->supplier?->legal_name ?: ($expense->merchant_name ?: __('Unknown merchant'));
             $taxId = $expense->issuer_tax_id ?: $expense->supplier?->tax_id;
             if ($expense->taxLines->isEmpty()) {
-                return [$this->row('received', $expense->expense_date, $expense->document_number ?: $expense->number, $party, $taxId, (float) $this->effectiveRate($expense->subtotal, $expense->tax_amount), (float) $expense->subtotal, (float) $expense->tax_amount, (float) $expense->subtotal + (float) $expense->tax_amount, 'expense', $expense->id)];
+                return $this->booked(collect([$this->row('received', $expense->expense_date, $expense->document_number ?: $expense->number, $party, $taxId, (float) $this->effectiveRate($expense->subtotal, $expense->tax_amount), (float) $expense->subtotal, (float) $expense->tax_amount, (float) $expense->subtotal + (float) $expense->tax_amount, 'expense', $expense->id)]), $expense->expense_date, $expense->registered_on);
             }
 
-            return $expense->taxLines->where('kind', 'vat')->map(fn ($line) => $this->row(
+            return $this->booked($expense->taxLines->where('kind', 'vat')->map(fn ($line) => $this->row(
                 'received', $expense->expense_date, $expense->document_number ?: $expense->number,
                 $party, $taxId, (float) $line->tax_rate, (float) $line->taxable_base,
                 (float) $line->tax_amount, (float) $line->taxable_base + (float) $line->tax_amount,
                 'expense', $expense->id, (float) $line->deductible_amount,
-            ));
+            )), $expense->expense_date, $expense->registered_on);
         });
 
         return $purchases->concat($expenses)->sortBy('date')->values();
+    }
+
+    /** Book date is the registration date when known; the issue date stays visible. */
+    private function booked(Collection $rows, CarbonInterface $issueDate, ?CarbonInterface $registeredOn): Collection
+    {
+        return $rows->map(fn (array $row) => [...$row, 'date' => ($registeredOn ?? $issueDate)->toDateString(), 'issue_date' => $issueDate->toDateString()])->values();
     }
 
     private function row(string $direction, CarbonInterface $date, string $number, string $party, ?string $taxId, float $rate, float $base, float $vat, float $total, string $sourceType, int $sourceId, ?float $deductibleVat = null): array

@@ -1,0 +1,42 @@
+@media (max-width: 1023px) {
+    .accounting-mobile07 { min-width: 0; overflow-wrap: anywhere; padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+    .accounting-mobile07 :is(input, select, textarea) { min-width: 0; max-width: 100%; font-size: 16px; }
+    .accounting-mobile07 :is(button, select) { min-height: 44px; }
+    .accounting-mobile07 form .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.dark .accounting-mobile07,
+.dark [data-journal-design] {
+    color: var(--foreground);
+    background-color: var(--background);
+}
+.dark .accounting-mobile07 :is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-slate-50, .bg-gray-50),
+.dark [data-journal-design] :is(.bg-white, .bg-neutral-50, .bg-neutral-100, .bg-slate-50, .bg-gray-50) {
+    color: var(--foreground);
+    background-color: var(--card);
+    border-color: var(--border);
+}
+.dark .accounting-mobile07 :is(.text-black, .text-neutral-900, .text-slate-900, .text-gray-900),
+.dark [data-journal-design] :is(.text-black, .text-neutral-900, .text-slate-900, .text-gray-900) {
+    color: var(--foreground);
+}
+.dark .accounting-mobile07 :is(input, select, textarea),
+.dark [data-journal-design] :is(input, select, textarea) {
+    color: var(--foreground);
+    background-color: var(--card);
+    border-color: var(--input);
+    color-scheme: dark;
+}
+.dark .accounting-mobile07 :is(input, textarea)::placeholder,
+.dark [data-journal-design] :is(input, textarea)::placeholder {
+    color: var(--muted-foreground);
+}
+.dark .accounting-mobile07 :is(th, td),
+.dark [data-journal-design] :is(th, td) {
+    border-color: var(--border);
+}
+.dark .accounting-mobile07 th,
+.dark [data-journal-design] th {
+    color: var(--muted-foreground);
+    background-color: var(--muted);
+}

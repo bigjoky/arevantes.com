@@ -442,7 +442,7 @@ export default function PlanningScenarioIndex({
                     </p>
                 </header>
 
-                <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/20 dark:text-amber-100">
+                <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/20 dark:text-amber-100">
                     <div className="flex gap-3">
                         <LockKeyhole className="mt-0.5 size-5 shrink-0" />
                         <div>
@@ -683,7 +683,7 @@ export default function PlanningScenarioIndex({
                             />
                         </div>
                         {form.data.calibration_proposal_id && (
-                            <div className="rounded-md border border-violet-300 bg-violet-50/50 p-3 text-sm dark:bg-violet-950/20">
+                            <div className="rounded-md border border-violet-300 bg-violet-50/50 p-3 text-sm dark:border-violet-500/40 dark:bg-violet-950/20">
                                 <div className="font-medium">
                                     {translate(
                                         'Accepted calibration reference selected',
@@ -865,7 +865,7 @@ function CalibrationProposals({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                     <div className="flex items-center gap-2">
-                        <Sparkles className="size-5 text-violet-600" />
+                        <Sparkles className="size-5 text-violet-600 dark:text-violet-300" />
                         <h2 className="font-semibold">
                             {translate('Calibration proposals', locale)}
                         </h2>
@@ -1681,11 +1681,11 @@ function ScenarioResult({
                         {scenarioKindLabel(scenario.scenario_kind, locale)}
                     </Badge>
                     {scenario.status === 'closed' ? (
-                        <LockKeyhole className="size-5 text-slate-600" />
+                        <LockKeyhole className="size-5 text-slate-600 dark:text-muted-foreground" />
                     ) : scenario.status === 'approved' ? (
-                        <ShieldCheck className="size-5 text-emerald-600" />
+                        <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-300" />
                     ) : (
-                        <CheckCircle2 className="size-5 text-sky-600" />
+                        <CheckCircle2 className="size-5 text-sky-600 dark:text-sky-300" />
                     )}
                 </div>
             </div>
@@ -1905,10 +1905,10 @@ function ScenarioResult({
                             className="grid grid-cols-3 gap-2 border-b py-1"
                         >
                             <span>{row.month}</span>
-                            <span className="text-right text-emerald-700">
+                            <span className="text-right text-emerald-700 dark:text-emerald-300">
                                 +{money(row.expected_inflow, locale)}
                             </span>
-                            <span className="text-right text-amber-700">
+                            <span className="text-right text-amber-700 dark:text-amber-300">
                                 -{money(row.expected_material_outflow, locale)}
                             </span>
                         </div>
@@ -1966,7 +1966,7 @@ function ScenarioResult({
             {scenario.status === 'frozen' &&
                 scenario.approval_eligibility.can_approve && (
                     <form
-                        className="space-y-3 rounded-md border border-emerald-300 bg-emerald-50/60 p-3 dark:bg-emerald-950/20"
+                        className="space-y-3 rounded-md border border-emerald-300 bg-emerald-50/60 p-3 dark:border-emerald-500/40 dark:bg-emerald-950/20"
                         onSubmit={(event) => {
                             event.preventDefault();
                             approvalForm.post(
@@ -2269,7 +2269,7 @@ function ScenarioLifecycle({
 
             {scenario.status === 'closed' && scenario.closure_snapshot && (
                 <div className="space-y-4">
-                    <div className="rounded-md border border-emerald-300 bg-emerald-50/60 p-3 text-sm dark:bg-emerald-950/20">
+                    <div className="rounded-md border border-emerald-300 bg-emerald-50/60 p-3 text-sm dark:border-emerald-500/40 dark:bg-emerald-950/20">
                         <div className="font-medium">
                             {translate('Scenario closed', locale)}
                         </div>
@@ -2311,7 +2311,7 @@ function ScenarioLearningSummary({
         unit === 'currency' ? money(amount, locale) : String(amount);
 
     return (
-        <div className="space-y-3 rounded-md border border-violet-300 bg-violet-50/50 p-3 text-sm dark:bg-violet-950/20">
+        <div className="space-y-3 rounded-md border border-violet-300 bg-violet-50/50 p-3 text-sm dark:border-violet-500/40 dark:bg-violet-950/20">
             <div>
                 <h4 className="font-medium">
                     {translate('Outcome learning', locale)}

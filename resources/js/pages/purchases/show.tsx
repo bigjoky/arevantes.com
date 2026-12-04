@@ -15,10 +15,13 @@ import {
     Upload,
     WalletCards,
 } from 'lucide-react';
+import { useState } from 'react';
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import HistoricalDocumentDate from '@/components/historical-document-date';
 import { PaymentSourceFields } from '@/components/payment-source-fields';
 import type { PaymentSources } from '@/components/payment-source-fields';
+import ReceiptWarehouseCorrection from '@/components/receipt-warehouse-correction';
+import { IntakeDates } from '@/components/received-invoices/intake-dates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -117,6 +120,7 @@ type Document = {
     destination_warehouse: Warehouse | null;
     lines: Line[];
     receipts: {
+        warehouse_id: number;
         id: number;
         number: string;
         supplier_delivery_note: string | null;
@@ -234,6 +238,7 @@ export default function PurchaseShow({
     warehouses,
     matchDetails,
     orderSummary,
+    canEditOrder,
     creditSummary,
     creditedAmount,
     creditableShipping,
@@ -249,6 +254,7 @@ export default function PurchaseShow({
         lines: OrderProgress[];
         shipping: ShippingProgress;
     } | null;
+    canEditOrder: boolean;
     creditSummary: CreditProgress[];
     creditedAmount: number;
     creditableShipping: number;
@@ -267,6 +273,9 @@ export default function PurchaseShow({
             };
         };
     }>().props.auth;
+    const [receiptOperationKey, setReceiptOperationKey] = useState(() =>
+        crypto.randomUUID(),
+    );
     const { locale } = useLocale();
     const canReceive =
         document.type === 'purchase_order' &&
@@ -333,6 +342,13 @@ export default function PurchaseShow({
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        {canEditOrder && abilities.managePurchases && (
+                            <Button asChild variant="outline">
+                                <Link href={`/purchases/${document.id}/edit`}>
+                                    Editar orden de compra
+                                </Link>
+                            </Button>
+                        )}
                         {['purchase_rfq', 'purchase_order'].includes(
                             document.type,
                         ) && (
@@ -367,7 +383,7 @@ export default function PurchaseShow({
                         document.status,
                     ) && (
                         <section
-                            className={`border p-4 ${document.status === 'approval_rejected' ? 'border-red-300 bg-red-50 dark:bg-red-950/20' : 'border-amber-300 bg-amber-50 dark:bg-amber-950/20'}`}
+                            className={`border p-4 ${document.status === 'approval_rejected' ? 'border-red-300 bg-red-50 dark:border-red-500/40 dark:bg-red-950/20' : 'border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-950/20'}`}
                         >
                             <div className="flex items-start gap-3">
                                 <ShieldCheck className="mt-0.5 size-5" />
@@ -858,9 +874,17 @@ export default function PurchaseShow({
                         </p>
                         <Form
                             action={`/purchases/${document.id}/receive`}
+                            onSuccess={() =>
+                                setReceiptOperationKey(crypto.randomUUID())
+                            }
                             method="post"
                             className="grid gap-4"
                         >
+                            <input
+                                type="hidden"
+                                name="operation_key"
+                                value={receiptOperationKey}
+                            />
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <SelectWarehouse
                                     warehouses={warehouses}
@@ -1146,23 +1170,18 @@ export default function PurchaseShow({
                                 method="post"
                                 className="mt-3 grid gap-4"
                             >
+                                <input
+                                    name="intake"
+                                    type="hidden"
+                                    value="unified"
+                                />
                                 <div className="grid gap-4 sm:grid-cols-3">
                                     <Field
                                         label="Supplier invoice number"
                                         name="supplier_number"
                                     />
-                                    <Field
-                                        label="Issue date"
-                                        name="issue_date"
-                                        type="date"
-                                        value={today()}
-                                    />
-                                    <Field
-                                        label="Due date"
-                                        name="due_date"
-                                        type="date"
-                                    />
                                 </div>
+                                <IntakeDates today={today()} />
                                 <div className="grid max-w-sm gap-2">
                                     <Field
                                         label="Transport (before tax)"
@@ -1320,11 +1339,17 @@ export default function PurchaseShow({
                             {document.receipts.map((receipt) => (
                                 <div
                                     key={receipt.id}
-                                    className="flex justify-between gap-4 border-b py-3 text-sm last:border-0"
+                                    className="grid gap-3 border-b py-3 text-sm last:border-0 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
                                 >
                                     <span className="font-medium">
                                         {receipt.number}
                                     </span>
+                                    <ReceiptWarehouseCorrection
+                                        orderId={document.id}
+                                        receiptId={receipt.id}
+                                        warehouseId={receipt.warehouse_id}
+                                        warehouses={warehouses}
+                                    />
                                     <span className="text-muted-foreground">
                                         {receipt.supplier_delivery_note ||
                                             receipt.movement.number}
@@ -1896,9 +1921,9 @@ function MatchingPanel({
                 <div>
                     <div className="flex items-center gap-2 font-semibold">
                         {needsReview ? (
-                            <CircleAlert className="size-4 text-amber-600" />
+                            <CircleAlert className="size-4 text-amber-600 dark:text-amber-300" />
                         ) : (
-                            <ShieldCheck className="size-4 text-emerald-600" />
+                            <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-300" />
                         )}
                         Three-way match
                     </div>

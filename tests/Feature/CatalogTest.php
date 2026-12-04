@@ -32,15 +32,10 @@ class CatalogTest extends TestCase
         $user = User::factory()->create(['role' => 'commercial']);
 
         $this->actingAs($user)->get(route('catalog.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('catalog/index')
-            ->where('initialTab', 'items')
-            ->has('units', 5)
-            ->has('taxRates', 4)
-            ->has('documentSeries', 14));
+            ->component('supply/products')->has('products.data')->has('editor.units', 5)->has('editor.taxRates', 4));
 
         $this->actingAs($user)->get(route('suppliers.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('catalog/index')
-            ->where('initialTab', 'suppliers'));
+            ->component('supply/suppliers')->has('suppliers.data'));
     }
 
     public function test_a_product_can_be_created_and_updated(): void
@@ -72,7 +67,7 @@ class CatalogTest extends TestCase
 
     public function test_a_composite_product_reuses_catalog_items_and_exposes_a_resolved_quote_template(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $unit = Unit::where('code', 'unit')->firstOrFail();
         $tax = TaxRate::where('is_default', true)->firstOrFail();
         $panel = Product::create([
@@ -124,9 +119,16 @@ class CatalogTest extends TestCase
         $this->actingAs($user)->get(route('suppliers.index'))->assertForbidden();
     }
 
-    public function test_a_quote_calculates_lines_and_uses_the_document_series(): void
+    public function test_commercial_user_cannot_access_quotes_without_a_verifiable_assignment(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
+        $this->actingAs($user)->get(route('quotes.create'))->assertForbidden();
+        $this->post(route('quotes.store'), [])->assertForbidden();
+    }
+
+    public function test_a_quote_calculates_lines_and_uses_the_document_series(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
 
         $this->actingAs($user)->post(route('quotes.store'), [
@@ -154,7 +156,7 @@ class CatalogTest extends TestCase
     public function test_quote_profitability_compares_net_expected_margin_with_live_project_actuals(): void
     {
         config(['work.default_hourly_cost' => 50]);
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Lucía']);
         $installation = Installation::create([
             'person_id' => $customer->id,
@@ -231,7 +233,7 @@ class CatalogTest extends TestCase
 
     public function test_an_accepted_quote_converts_once_and_renders_a_pdf(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Lucia', 'tax_id' => '12345678Z']);
         $quote = Quote::create([
             'person_id' => $customer->id, 'created_by' => $user->id, 'number' => 'PRE-2026-00999', 'status' => 'accepted',
@@ -247,27 +249,27 @@ class CatalogTest extends TestCase
         $this->actingAs($user)->post(route('quotes.convert', $quote), ['type' => 'invoice'])->assertRedirect(route('sales-documents.show', $invoice));
         $this->assertSame(1, SalesDocument::count());
 
-        $this->actingAs($user)->post(route('sales-documents.issue', $invoice), [
-            'issue_date' => '2026-07-12', 'due_date' => '2026-08-12',
-        ])->assertRedirect();
-        $this->assertSame('FAC-2026-00001', $invoice->refresh()->number);
-        $this->assertSame('issued', $invoice->status);
-        $this->assertNotNull($invoice->locked_at);
-        $this->assertSame('AST-2026-000001', $invoice->accountingEntry()->firstOrFail()->number);
-
         $this->actingAs($user)->post(route('sales-documents.payments.store', $invoice), [
             'paid_at' => '2026-07-20', 'amount' => 500, 'method' => 'bank_transfer', 'reference' => 'TRX-1',
         ])->assertRedirect();
-        $this->assertSame('partial', $invoice->refresh()->status);
+        $this->assertSame('draft', $invoice->refresh()->status);
         $this->assertSame('500.00', $invoice->paid_amount);
-        $this->assertSame('AST-2026-000002', $invoice->payments()->firstOrFail()->accountingEntry()->firstOrFail()->number);
+        $this->assertSame('AST-2026-000001', $invoice->payments()->firstOrFail()->accountingEntry()->firstOrFail()->number);
 
         $this->actingAs($user)->post(route('sales-documents.payments.store', $invoice), [
             'paid_at' => '2026-07-21', 'amount' => 710, 'method' => 'card',
         ])->assertRedirect();
+        $this->actingAs($user)->post(route('sales-documents.issue', $invoice), [
+            'issue_date' => '2026-07-12', 'due_date' => '2026-08-12',
+        ])->assertRedirect();
+        $this->assertSame('FAC-2026-00001', $invoice->refresh()->number);
+        $this->assertSame('paid', $invoice->status);
+        $this->assertNotNull($invoice->locked_at);
+        $this->assertSame('AST-2026-000003', $invoice->accountingEntry()->firstOrFail()->number);
+
         $this->assertSame('paid', $invoice->refresh()->status);
         $this->assertSame('1210.00', $invoice->paid_amount);
-        $this->assertSame(3, JournalEntry::count());
+        $this->assertSame(5, JournalEntry::count());
 
         $this->actingAs($user)->post(route('sales-documents.credit-note', $invoice))->assertRedirect();
         $credit = SalesDocument::where('type', 'credit_note')->firstOrFail();
@@ -280,7 +282,7 @@ class CatalogTest extends TestCase
 
     public function test_an_accepted_quote_can_be_invoiced_by_controlled_milestones(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Marta', 'tax_id' => '87654321X']);
         $quote = Quote::create([
             'person_id' => $customer->id, 'created_by' => $user->id, 'number' => 'PRE-2026-00100', 'status' => 'accepted',
@@ -295,6 +297,7 @@ class CatalogTest extends TestCase
         $this->assertSame('30.00', $advance->billing_percentage);
         $this->assertSame('363.00', $advance->amount);
         $this->assertSame('300.00', $advance->lines()->firstOrFail()->subtotal);
+        $this->post(route('sales-documents.payments.store', $advance), ['paid_at' => '2026-07-13', 'amount' => 363, 'method' => 'bank_transfer'])->assertSessionHasNoErrors();
         $this->post(route('sales-documents.issue', $advance), ['issue_date' => '2026-07-13', 'due_date' => '2026-07-20'])->assertRedirect();
 
         $this->post(route('quotes.convert', $quote), ['type' => 'invoice', 'billing_percentage' => 40, 'billing_label' => 'Installation progress'])->assertRedirect();
@@ -308,6 +311,7 @@ class CatalogTest extends TestCase
         $this->assertSame('70.00', $final->billing_percentage);
         $this->assertSame('847.00', $final->amount);
         $this->assertSame('700.00', $final->lines()->firstOrFail()->subtotal);
+        $this->post(route('sales-documents.payments.store', $final), ['paid_at' => '2026-07-14', 'amount' => 847, 'method' => 'bank_transfer'])->assertSessionHasNoErrors();
         $this->post(route('sales-documents.issue', $final), ['issue_date' => '2026-07-14', 'due_date' => '2026-08-13'])->assertRedirect();
 
         $this->get(route('quotes.show', $quote))->assertInertia(fn (Assert $page) => $page
@@ -316,13 +320,13 @@ class CatalogTest extends TestCase
             ->where('billing.remaining_percentage', 0)
             ->where('billing.allocated_amount', 1210)
             ->has('billing.documents', 2));
-        $this->assertSame(2, JournalEntry::count());
+        $this->assertSame(6, JournalEntry::count());
         $this->assertSame(1210.0, (float) SalesDocument::where('type', 'invoice')->sum('amount'));
     }
 
     public function test_a_billing_milestone_can_use_an_exact_agreed_amount(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'María', 'tax_id' => '12345678Z']);
         $quote = Quote::create([
             'person_id' => $customer->id, 'created_by' => $user->id, 'number' => 'PRE-2026-00101', 'status' => 'accepted',

@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     Download,
@@ -10,6 +10,9 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
+import { QuickSupplier } from '@/components/quick-supplier';
+import type { QuickSupplierValue } from '@/components/quick-supplier';
+import { IntakeDates } from '@/components/received-invoices/intake-dates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,6 +76,16 @@ export default function PurchaseInboxShow({
     purchaseOrders: PurchaseOrder[];
 }) {
     const extracted = inboxDocument.extracted_data || {};
+    const [addedSuppliers, setAddedSuppliers] = useState<QuickSupplierValue[]>(
+        [],
+    );
+    const allSuppliers = [
+        ...suppliers,
+        ...addedSuppliers.filter(
+            (item) => !suppliers.some((supplier) => supplier.id === item.id),
+        ),
+    ];
+    const canManageSuppliers = usePage().props.auth.abilities.manageCatalog;
     const [classification, setClassification] = useState(
         inboxDocument.classification,
     );
@@ -255,9 +268,20 @@ export default function PurchaseInboxShow({
                     </section>
                 ) : !closed ? (
                     <>
+                        {canManageSuppliers && (
+                            <QuickSupplier
+                                onSelect={(supplier) => {
+                                    setAddedSuppliers((items) => [
+                                        ...items,
+                                        supplier,
+                                    ]);
+                                    changeSupplier(String(supplier.id));
+                                }}
+                            />
+                        )}
                         <AssignmentForm
                             document={inboxDocument}
-                            suppliers={suppliers}
+                            suppliers={allSuppliers}
                             orders={availableOrders}
                             classification={classification}
                             supplierId={supplierId}
@@ -269,7 +293,7 @@ export default function PurchaseInboxShow({
                         <ConversionForm
                             document={inboxDocument}
                             extracted={extracted}
-                            suppliers={suppliers}
+                            suppliers={allSuppliers}
                             orders={availableOrders}
                             classification={classification}
                             supplierId={supplierId}
@@ -387,6 +411,15 @@ function ConversionForm(
                             name="purchase_order_id"
                             value={props.orderId}
                         />
+                        <input type="hidden" name="intake" value="unified" />
+                        <IntakeDates
+                            errors={errors}
+                            today={today()}
+                            initialIssue={String(
+                                props.extracted.issue_date || '',
+                            )}
+                            initialDue={String(props.extracted.due_date || '')}
+                        />
                         <div className="grid border-y text-sm sm:grid-cols-3">
                             <Info
                                 label="Document type"
@@ -416,22 +449,6 @@ function ConversionForm(
                                     props.extracted.invoice_number || '',
                                 )}
                                 error={errors.supplier_number}
-                            />
-                            <Field
-                                label="Issue date"
-                                name="issue_date"
-                                type="date"
-                                value={String(
-                                    props.extracted.issue_date || today(),
-                                )}
-                                error={errors.issue_date}
-                            />
-                            <Field
-                                label="Due date"
-                                name="due_date"
-                                type="date"
-                                value={String(props.extracted.due_date || '')}
-                                error={errors.due_date}
                             />
                             <Field
                                 label="Subtotal"

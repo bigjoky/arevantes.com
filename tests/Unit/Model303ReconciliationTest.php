@@ -24,6 +24,18 @@ class Model303ReconciliationTest extends TestCase
             'accountingCheck' => ['outputVat' => 0, 'inputVat' => $quota]];
     }
 
+    public function test_unsupported_model_keeps_real_books_but_does_not_invent_a_zero_candidate(): void
+    {
+        $row = $this->row(1, 21);
+        $preview = [...$this->preview([], [$row]), 'supported' => false];
+        $result = (new Model303Reconciliation)->make($this->books([$row], 21), $preview);
+        $this->assertSame(21, $result['rows'][1]['book_vat']);
+        $this->assertNull($result['rows'][1]['candidate_vat']);
+        $this->assertNull($result['rows'][1]['book_difference']);
+        $this->assertSame([], $result['differences']);
+        $this->assertFalse($result['ready']);
+    }
+
     public function test_equal_amounts_do_not_enable_filing(): void
     {
         $rows = [$this->row(1, 0.34), $this->row(1, 0.34)];

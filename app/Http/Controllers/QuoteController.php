@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Jobs\GeocodeInstallation;
 use App\Models\CrmActivity;
 use App\Models\CustomerDocumentAcceptance;
+use App\Models\DocumentDelivery;
 use App\Models\Installation;
 use App\Models\Opportunity;
 use App\Models\Person;
 use App\Models\Product;
 use App\Models\Quote;
+use App\Models\QuoteTemplate;
 use App\Models\SalesDocument;
 use App\Models\TaxRate;
 use App\Models\User;
@@ -20,16 +22,18 @@ use App\Services\Documents\QuoteBillingPlan;
 use App\Services\Inventory\ProjectMaterialPlanner;
 use App\Services\Operations\ProjectProfitability;
 use App\Services\Quotes\QuoteCalculator;
+use App\Services\Quotes\QuoteDeliveryArchive;
 use App\Services\Quotes\QuoteMaterialReadiness;
 use App\Services\Quotes\QuoteOperationalPlanner;
 use App\Services\Quotes\QuoteStatusWorkflow;
+use App\Services\Quotes\QuoteWorkspace;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderFactory;
 use App\Services\Work\WorkOrderTemplateResolver;
 use App\Support\BusinessLineCatalog;
+use App\Support\Time\BusinessTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -41,47 +45,7 @@ class QuoteController extends Controller
 {
     public function index(Request $request): Response
     {
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(['draft', 'sent', 'accepted', 'rejected', 'expired'])],
-            'approval' => ['nullable', Rule::in(['not_required', 'pending', 'approved', 'rejected'])],
-            'owner' => ['nullable', 'integer', 'exists:users,id'],
-        ]);
-
-        $query = Quote::query()
-            ->with([
-                'customer:id,first_name,last_name,company_name',
-                'creator:id,name',
-                'opportunity:id,code,title,stage',
-            ])
-            ->when($filters['search'] ?? null, fn ($query, string $search) => $query
-                ->where(fn ($query) => $query
-                    ->where('number', 'like', "%{$search}%")
-                    ->orWhereHas('customer', fn ($query) => $query
-                        ->where('company_name', 'like', "%{$search}%")
-                        ->orWhere('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%"))
-                    ->orWhereHas('opportunity', fn ($query) => $query
-                        ->where('code', 'like', "%{$search}%")
-                        ->orWhere('title', 'like', "%{$search}%"))))
-            ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
-            ->when($filters['approval'] ?? null, fn ($query, string $approval) => $query->where('approval_status', $approval))
-            ->when($filters['owner'] ?? null, fn ($query, int $owner) => $query->where('created_by', $owner));
-
-        $summary = [
-            'total' => (clone $query)->count(),
-            'open_value' => round((float) (clone $query)->whereIn('status', ['draft', 'sent'])->sum('amount'), 2),
-            'pending_approval' => (clone $query)->where('approval_status', 'pending')->count(),
-            'accepted_value' => round((float) (clone $query)->where('status', 'accepted')->sum('amount'), 2),
-        ];
-
-        return Inertia::render('quotes/index', [
-            'quotes' => $query->latest('updated_at')->paginate(25)->withQueryString(),
-            'filters' => $filters,
-            'summary' => $summary,
-            'owners' => User::query()->whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']),
-            'canApproveQuotes' => Gate::allows('approve-quotes'),
-        ]);
+        return Inertia::render('quotes/index', app(QuoteWorkspace::class)->listing($request));
     }
 
     public function create(Request $request): Response
@@ -109,9 +73,36 @@ class QuoteController extends Controller
 
     public function show(Quote $quote, QuoteBillingPlan $billing, ProjectProfitability $profitability, QuoteMaterialReadiness $materials): Response
     {
-        $quote->load(['customer', 'installation', 'opportunity:id,code,title', 'creator:id,name', 'approver:id,name', 'lines.components.unit:id,symbol', 'versions.createdBy:id,name', 'statusHistory.changedBy:id,name', 'deliveries:id,quote_id,recipient_email,status,sent_at,first_viewed_at,responded_at,revoked_at']);
+        $quote->load(['customer:id,first_name,last_name,company_name,email,billing_email,address_line_1,address_line_2,city,locality,province_state,postal_code,country,do_not_contact', 'installation:id,project_reference,site_name,service_type,status,estimated_budget', 'opportunity:id,code,title', 'creator:id,name', 'approver:id,name', 'lines.components.unit:id,symbol', 'versions' => fn ($q) => $q->with('createdBy:id,name')->limit(3), 'statusHistory' => fn ($q) => $q->with('changedBy:id,name')->limit(5), 'deliveries' => fn ($q) => $q->select('id', 'quote_id', 'recipient_email', 'status', 'document_version', 'document_hash', 'sent_by', 'sent_at', 'first_viewed_at', 'responded_at', 'revoked_at')->limit(5)]);
+        $quote->setAttribute('effective_status', $quote->status === 'sent' && $quote->valid_until?->lt(today()) ? 'expired' : $quote->status);
+        $tab = request()->query('tab', 'summary');
+        abort_unless(in_array($tab, ['summary', 'versions', 'customer', 'opportunity', 'installation', 'billing', 'documents', 'activity', 'workflow'], true), 422);
+        if (in_array($tab, ['customer', 'opportunity'], true)) {
+            abort_unless(Gate::allows('manage-customers'), 403);
+        }
+        if ($tab === 'installation') {
+            abort_unless(Gate::allows('view-installations'), 403);
+        }
+        if ($tab === 'billing') {
+            abort_unless(Gate::allows('manage-installations'), 403);
+        }
+        $sectionLinks = [];
+        foreach (['versions' => ['versions', 'createdBy:id,name', 'version_page'], 'activity' => ['statusHistory', 'changedBy:id,name', 'activity_page'], 'documents' => ['deliveries', null, 'delivery_page']] as $section => [$relation, $with, $pageName]) {
+            if ($tab !== $section) {
+                continue;
+            }
+            $query = $quote->$relation();
+            if ($with) {
+                $query->with($with);
+            }
+            $records = $query->paginate(15, ['*'], $pageName)->withQueryString();
+            $quote->setRelation($relation, $records->getCollection());
+            $sectionLinks[$section] = $records->linkCollection()->all();
+        }
+        $archive = app(QuoteDeliveryArchive::class);
+        $quote->deliveries->each(fn ($delivery) => $delivery->setAttribute('archived_pdf_url', $archive->exists($delivery) ? route('quotes.deliveries.pdf', [$quote, $delivery]) : null));
         [$street, $streetNumber] = $this->splitStreetAddress($quote->customer?->address_line_1);
-        $projectProfitability = $quote->installation ? $profitability->for($quote->installation, $quote) : null;
+        $projectProfitability = Gate::allows('view-installations') && $quote->installation ? $profitability->for($quote->installation, $quote) : null;
         $quote->setAttribute(
             'actual_margin_amount',
             $projectProfitability && $projectProfitability['has_actuals']
@@ -123,6 +114,9 @@ class QuoteController extends Controller
             app(QuoteStatusWorkflow::class)->availableTransitions($quote),
             ['sent'],
         ));
+        if ($quote->valid_until?->lt(today())) {
+            $availableStatuses = array_values(array_diff($availableStatuses, ['accepted']));
+        }
         $canApprove = Gate::allows('approve-quotes')
             && $quote->approval_status === 'pending'
             && (int) $quote->created_by !== (int) request()->user()->id;
@@ -131,15 +125,22 @@ class QuoteController extends Controller
             || $quote->deliveries()->exists()
             || CustomerDocumentAcceptance::where('document_type', 'quote')->where('document_id', $quote->id)->exists();
 
+        if (Gate::denies('view-installations')) {
+            $quote->setRelation('installation', null);
+        }
+
         return Inertia::render('quotes/show', [
             'quote' => $quote,
-            'billing' => $billing->summary($quote),
+            'sectionLinks' => $sectionLinks,
+            'quoteActivity' => $tab === 'activity' ? app(QuoteWorkspace::class)->activity($quote) : null,
+            'relationPermissions' => ['customer' => Gate::allows('manage-customers'), 'opportunity' => Gate::allows('manage-customers'), 'installation' => Gate::allows('view-installations'), 'billing' => Gate::allows('manage-installations')],
+            'billing' => Gate::allows('manage-installations') ? $billing->summary($quote) : ['allocated_percentage' => 0, 'issued_percentage' => 0, 'remaining_percentage' => 0, 'allocated_amount' => 0, 'issued_amount' => 0, 'remaining_amount' => 0, 'documents' => []],
             'materialPreview' => $materials->preview($quote),
             'profitability' => $projectProfitability,
             'capabilities' => [
                 'edit' => $quote->status === 'draft',
                 'changeStatus' => $availableStatuses !== [],
-                'send' => in_array($quote->status, ['draft', 'sent'], true)
+                'send' => (app()->runningUnitTests() || ! in_array(config('mail.default'), ['log', 'array'], true)) && ! $quote->valid_until?->lt(today()) && in_array($quote->status, ['draft', 'sent'], true)
                     && in_array($quote->approval_status, ['not_required', 'approved'], true)
                     && ! $quote->customer?->do_not_contact,
                 'delete' => $quote->status === 'draft' && ! $hasTraceability,
@@ -194,18 +195,69 @@ class QuoteController extends Controller
 
     public function updateDocument(Request $request, Quote $quote, QuoteCalculator $calculator): RedirectResponse
     {
-        abort_unless($quote->status === 'draft', 422, __('Only draft quotes can be edited.'));
-        DB::transaction(fn () => $this->persist($quote, $this->validateDocument($request, $quote), $calculator, ['version' => $quote->version + 1], $request->user()->id));
+        $data = $this->validateDocument($request, $quote);
+        DB::transaction(function () use ($request, $quote, $data, $calculator): void {
+            $locked = Quote::lockForUpdate()->findOrFail($quote->id);
+            abort_unless($locked->status === 'draft', 422, __('Only draft quotes can be edited.'));
+            if ($request->filled('expected_version') && (int) $request->input('expected_version') !== $locked->version) {
+                throw ValidationException::withMessages(['expected_version' => __('This quote changed while you were editing it. Reload before saving.')]);
+            }
+            $this->persist($locked, $data, $calculator, ['version' => $locked->version + 1], $request->user()->id);
+        });
 
         return to_route('quotes.show', $quote)->with('toast', ['type' => 'success', 'message' => __('Draft changes saved.')]);
     }
 
     public function updateStatus(Request $request, Quote $quote, QuoteStatusWorkflow $workflow): RedirectResponse
     {
-        $data = $request->validate(['status' => ['required', Rule::in(['accepted', 'rejected', 'expired'])]]);
-        $workflow->apply($quote, $data['status'], $request->user(), 'internal');
+        $data = $request->validate(['status' => ['required', Rule::in(['accepted', 'rejected', 'expired'])], 'reason' => ['nullable', 'string', 'max:2000']]);
+        $workflow->apply($quote, $data['status'], $request->user(), 'internal', $data['reason'] ?? null);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Quote updated.')]);
+    }
+
+    public function duplicate(Request $request, Quote $quote, QuoteCalculator $calculator, DocumentNumber $numbers, QuoteStatusWorkflow $workflow): RedirectResponse
+    {
+        $quote->load('lines.components');
+        $data = $quote->only(['person_id', 'service_type', 'valid_until', 'notes', 'acceptance_payment_percentage', 'acceptance_payment_due_days']);
+        $data['issue_date'] = today()->toDateString();
+        $data['valid_until'] = $quote->valid_until?->gte(today()) ? $quote->valid_until->toDateString() : null;
+        $data['installation_id'] = null;
+        $data['opportunity_id'] = null;
+        $data['change_note'] = __('Duplicated from :number.', ['number' => $quote->number]);
+        $data['lines'] = $quote->lines->map(fn ($line) => [
+            ...$line->only(['product_id', 'unit_id', 'tax_rate_id', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent', 'selection_mode', 'option_group', 'is_selected']),
+            'client_key' => 'line-'.$line->id,
+            'parent_client_key' => $line->parent_line_id ? 'line-'.$line->parent_line_id : null,
+            'components' => $line->components->map(fn ($component) => [
+                ...$component->only(['product_id', 'unit_id', 'kind', 'fulfillment_kind', 'visibility', 'description', 'quantity', 'planned_unit_cost', 'interval_months']),
+                'client_key' => 'component-'.$component->id,
+                'parent_client_key' => $component->parent_component_id ? 'component-'.$component->parent_component_id : null,
+            ])->all(),
+        ])->all();
+        $data = $this->normalizeComponentHierarchy($data);
+        $copy = DB::transaction(function () use ($request, $quote, $data, $numbers, $calculator, $workflow): Quote {
+            $issued = $numbers->next('quote', $data['issue_date']);
+            $copy = $this->persist(new Quote, $data, $calculator, ['number' => $issued['number'], 'version' => 1, 'status' => 'draft', 'document_series_id' => $issued['series']->id, 'created_by' => $request->user()->id], $request->user()->id);
+            $createdLines = $copy->lines()->orderBy('position')->get();
+            $sourceToCopy = $quote->lines->mapWithKeys(fn ($source, $index) => [$source->id => $createdLines[$index]->id]);
+            foreach ($quote->lines as $index => $source) {
+                $createdLines[$index]->update(['parent_line_id' => $source->parent_line_id ? $sourceToCopy[$source->parent_line_id] : null, 'depth' => $source->depth]);
+            }
+            $copy->versions()->where('version', 1)->update(['lines' => $copy->lines()->with('components')->get()->toArray()]);
+            $workflow->recordInitial($copy, $request->user());
+
+            return $copy;
+        });
+
+        return to_route('quotes.show', $copy);
+    }
+
+    public function deliveryPdf(Quote $quote, DocumentDelivery $delivery): \Symfony\Component\HttpFoundation\Response
+    {
+        abort_unless((int) $delivery->quote_id === $quote->id, 404);
+
+        return response(app(QuoteDeliveryArchive::class)->bytes($delivery), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$quote->number.'-'.$delivery->id.'.pdf"']);
     }
 
     public function destroy(Quote $quote): RedirectResponse
@@ -237,12 +289,16 @@ class QuoteController extends Controller
     public function startProject(Request $request, Quote $quote, TechnicianSchedule $schedule, ProjectMaterialPlanner $materials, QuoteOperationalPlanner $operations, WorkOrderFactory $orders, WorkOrderTemplateResolver $templates): RedirectResponse
     {
         abort_unless($quote->status === 'accepted', 422, __('Only accepted quotes can start a project.'));
-        abort_if($quote->installation_id, 422, __('This quote already has an installation.'));
+        if ($quote->installation_id) {
+            return to_route('installations.show', $quote->installation_id);
+        }
 
         $data = $request->validate([
+            'technical_validation_required' => ['sometimes', 'boolean'],
+            'technical_validation_reason' => ['nullable', 'required_if:technical_validation_required,false', 'string', 'min:5', 'max:2000'],
             'service_type' => ['required', Rule::in(BusinessLineCatalog::INSTALLATION_TYPES)],
             'technician_user_id' => ['nullable', Rule::exists('users', 'id')->where(fn ($query) => $query->whereIn('role', ['technician', 'admin']))],
-            'scheduled_at' => ['required', 'date', 'after_or_equal:today'],
+            'scheduled_at' => ['nullable', 'date', 'after_or_equal:today'],
             'site_name' => ['nullable', 'string', 'max:255'],
             'site_address_line_1' => ['required', 'string', 'max:255'],
             'site_street_number' => ['nullable', 'string', 'max:30'],
@@ -253,24 +309,56 @@ class QuoteController extends Controller
             'site_postal_code' => ['nullable', 'string', 'max:20'],
             'site_country' => ['required', 'string', 'max:255'],
         ]);
+        if (array_key_exists('technical_validation_required', $data) && ! $data['technical_validation_required']) {
+            abort_unless(Gate::allows('manage-admin'), 403, 'Solo administración puede dispensar la validación técnica con motivo.');
+        }
         abort_if($quote->service_type && $quote->service_type !== $data['service_type'], 422, __('The project business line must match the accepted quote.'));
-        $scheduledAt = Carbon::parse($data['scheduled_at']);
+        $scheduledAt = filled($data['scheduled_at'] ?? null) ? BusinessTime::parse($data['scheduled_at'], 'scheduled_at') : null;
         $surveyTemplate = $templates->resolveForServiceType($data['service_type'], 'survey');
         $duration = $surveyTemplate?->estimated_duration_minutes ?? 120;
-        $scheduledEnd = $scheduledAt->copy()->addMinutes($duration);
+        $scheduledEnd = $scheduledAt?->copy()->addMinutes($duration);
         $schedule->assertAvailable(isset($data['technician_user_id']) ? (int) $data['technician_user_id'] : null, $scheduledAt, $scheduledEnd, null, $surveyTemplate?->required_skills ?? []);
 
         $installation = DB::transaction(function () use ($request, $quote, $data, $scheduledAt, $scheduledEnd, $materials, $operations, $orders, $surveyTemplate): Installation {
             $lockedQuote = Quote::lockForUpdate()->findOrFail($quote->id);
-            abort_if($lockedQuote->installation_id, 422, __('This quote already has an installation.'));
-            $opportunity = $lockedQuote->opportunity;
+            abort_unless($lockedQuote->status === 'accepted', 422, __('Only accepted quotes can start a project.'));
+            if ($lockedQuote->installation_id) {
+                return $lockedQuote->installation;
+            }
+            $opportunity = $lockedQuote->opportunity_id ? Opportunity::lockForUpdate()->findOrFail($lockedQuote->opportunity_id) : null;
+            $existingId = $opportunity?->installation_id;
+            if (! $existingId && $opportunity) {
+                $candidates = Installation::where('person_id', $lockedQuote->person_id)->where('service_type', $data['service_type'])
+                    ->whereHas('workOrders', fn ($orders) => $orders->where('kind', 'survey')->where('status', '!=', 'cancelled')->whereHas('activities', fn ($activities) => $activities->where('opportunity_id', $opportunity->id)))
+                    ->limit(2)->pluck('id');
+                abort_if($candidates->count() > 1, 422, 'Hay visitas vinculadas a varios proyectos. Revisa el emplazamiento antes de crear otro.');
+                $existingId = $candidates->first();
+            }
+            if ($existingId) {
+                $existing = Installation::lockForUpdate()->findOrFail($existingId);
+                abort_if($existing->dossier_closed_at || in_array($existing->status, ['cancelled', 'completed'], true), 422, 'El proyecto existente está finalizado o cancelado. Revisa su reapertura antes de vincular la propuesta.');
+                abort_unless($existing->person_id === $lockedQuote->person_id && $existing->service_type === $data['service_type'], 422, 'El proyecto existente no corresponde al cliente o servicio del presupuesto.');
+                abort_if($existing->quotes()->where('status', 'accepted')->whereKeyNot($lockedQuote->id)->exists(), 422, 'El proyecto ya tiene otro presupuesto aceptado. Revisa la vinculación antes de continuar.');
+                $existing->update(['project_reference' => $existing->project_reference ?: 'PRJ-'.now()->format('Y').'-'.str_pad((string) $existing->id, 5, '0', STR_PAD_LEFT), 'financial_status' => $lockedQuote->financial_status, 'financially_cleared_at' => $lockedQuote->financially_cleared_at]);
+                $opportunity?->update(['installation_id' => $existing->id]);
+                if ($existing->technical_validation_required === null) {
+                    $existing->update(['technical_validation_required' => $data['technical_validation_required'] ?? true]);
+                }
+                $lockedQuote->update(['installation_id' => $existing->id]);
+                SalesDocument::where('quote_id', $lockedQuote->id)->update(['installation_id' => $existing->id]);
+                $materials->syncFromQuote($lockedQuote, $existing);
+                $operations->sync($lockedQuote, $existing, $request->user()->id);
+
+                return $existing;
+            }
 
             $installation = Installation::create([
                 'person_id' => $lockedQuote->person_id,
                 'commercial_user_id' => $opportunity?->owner_user_id,
                 'technician_user_id' => $data['technician_user_id'] ?? null,
                 'service_type' => $data['service_type'],
-                'status' => 'survey_booked',
+                'status' => $scheduledAt ? 'survey_booked' : 'approved',
+                'technical_validation_required' => $data['technical_validation_required'] ?? true,
                 'site_name' => $data['site_name'] ?? null,
                 'site_address_line_1' => $data['site_address_line_1'],
                 'site_street_number' => $data['site_street_number'] ?? null,
@@ -280,25 +368,27 @@ class QuoteController extends Controller
                 'site_province_state' => $data['site_province_state'] ?? null,
                 'site_postal_code' => $data['site_postal_code'] ?? null,
                 'site_country' => $data['site_country'],
-                'survey_date' => $scheduledAt->toDateString(),
+                'survey_date' => $scheduledAt?->toDateString(),
                 'estimated_budget' => $lockedQuote->amount,
                 'financial_status' => $lockedQuote->financial_status,
                 'financially_cleared_at' => $lockedQuote->financially_cleared_at,
-                'site_notes' => __('Created from accepted quote :number.', ['number' => $lockedQuote->number]),
+                'site_notes' => __('Created from accepted quote :number.', ['number' => $lockedQuote->number]).(! ($data['technical_validation_required'] ?? true) ? '\nDispensa técnica: '.$data['technical_validation_reason'] : ''),
             ]);
             $installation->update(['project_reference' => 'PRJ-'.now()->format('Y').'-'.str_pad((string) $installation->id, 5, '0', STR_PAD_LEFT)]);
 
-            $order = $orders->create([
-                'installation_id' => $installation->id,
-                'work_order_template_id' => $surveyTemplate?->id,
-                'assigned_user_id' => $data['technician_user_id'] ?? null,
-                'title' => __('Initial technical survey'),
-                'kind' => 'survey',
-                'scheduled_start' => $scheduledAt,
-                'scheduled_end' => $scheduledEnd,
-                'instructions' => __('Survey generated from accepted quote :number. Validate the site before installation planning.', ['number' => $lockedQuote->number]),
-            ], $request->user()->id);
-            $order->activities()->update(['opportunity_id' => $opportunity?->id, 'priority' => 'high']);
+            if ($scheduledAt) {
+                $order = $orders->create([
+                    'installation_id' => $installation->id,
+                    'work_order_template_id' => $surveyTemplate?->id,
+                    'assigned_user_id' => $data['technician_user_id'] ?? null,
+                    'title' => __('Initial technical survey'),
+                    'kind' => 'survey',
+                    'scheduled_start' => $scheduledAt,
+                    'scheduled_end' => $scheduledEnd,
+                    'instructions' => __('Survey generated from accepted quote :number. Validate the site before installation planning.', ['number' => $lockedQuote->number]),
+                ], $request->user()->id);
+                $order->activities()->update(['opportunity_id' => $opportunity?->id, 'priority' => 'high']);
+            }
 
             $lockedQuote->update(['installation_id' => $installation->id]);
             $opportunity?->update(['installation_id' => $installation->id]);
@@ -308,9 +398,68 @@ class QuoteController extends Controller
 
             return $installation;
         });
-        GeocodeInstallation::dispatch($installation->id)->afterCommit();
+        if (config('automation.approved.geocode', false)) {
+            GeocodeInstallation::dispatch($installation->id)->afterCommit();
+        }
 
-        return to_route('installations.show', $installation)->with('toast', ['type' => 'success', 'message' => __('Project, survey and work order created.')]);
+        return to_route('installations.show', $installation)->with('toast', ['type' => 'success', 'message' => 'Proyecto disponible. Programa una visita o la instalación cuando corresponda.']);
+    }
+
+    public function saveTemplate(Request $request, ?QuoteTemplate $quoteTemplate = null): RedirectResponse
+    {
+        $lineFields = ['client_key', 'product_id', 'unit_id', 'tax_rate_id', 'description', 'quantity', 'unit_price', 'total_with_tax', 'discount_percent', 'tax_percent', 'selection_mode', 'option_group', 'is_selected', 'components'];
+        $componentFields = ['client_key', 'parent_client_key', 'product_id', 'unit_id', 'kind', 'fulfillment_kind', 'visibility', 'description', 'quantity', 'planned_unit_cost', 'interval_months'];
+        $request->merge(['lines' => collect($request->input('lines', []))->map(function ($line) use ($lineFields, $componentFields) {
+            if (! is_array($line)) {
+                return $line;
+            }
+            $line = collect($line)->only($lineFields)->all();
+            $line['components'] = collect($line['components'] ?? [])->map(fn ($component) => is_array($component) ? collect($component)->only($componentFields)->all() : $component)->all();
+
+            return $line;
+        })->all()]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'service_type' => ['nullable', Rule::in(BusinessLineCatalog::INSTALLATION_TYPES)],
+            'lines' => ['required', 'array', 'min:1', 'max:100'],
+            'lines.*.client_key' => ['required', 'string', 'max:100', 'distinct'],
+            'lines.*.product_id' => ['nullable', 'exists:products,id'], 'lines.*.unit_id' => ['nullable', 'exists:units,id'],
+            'lines.*.tax_rate_id' => ['nullable', 'exists:tax_rates,id'], 'lines.*.description' => ['required', 'string'], 'lines.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'lines.*.total_with_tax' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'lines.*.unit_price' => ['required', 'numeric', 'min:0', 'decimal:0,3'], 'lines.*.discount_percent' => ['required', 'numeric', 'between:0,100'], 'lines.*.tax_percent' => ['required', 'numeric', 'between:0,100'],
+            'lines.*.selection_mode' => ['sometimes', Rule::in(['included', 'optional', 'alternative'])],
+            'lines.*.option_group' => ['nullable', 'string', 'max:100'],
+            'lines.*.is_selected' => ['sometimes', 'boolean'],
+            'lines.*.components' => ['sometimes', 'array', 'max:200'],
+            'lines.*.components.*.client_key' => ['required', 'string', 'max:100'],
+            'lines.*.components.*.parent_client_key' => ['nullable', 'string', 'max:100'],
+            'lines.*.components.*.product_id' => ['nullable', 'exists:products,id'],
+            'lines.*.components.*.unit_id' => ['nullable', 'exists:units,id'],
+            'lines.*.components.*.kind' => ['required', Rule::in(['material', 'labor', 'service', 'document', 'other'])],
+            'lines.*.components.*.fulfillment_kind' => ['required', Rule::in(['stock', 'activity', 'recurring', 'none'])],
+            'lines.*.components.*.visibility' => ['required', Rule::in(['detailed', 'summary', 'hidden'])],
+            'lines.*.components.*.description' => ['required', 'string', 'max:1000'],
+            'lines.*.components.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'lines.*.components.*.planned_unit_cost' => ['nullable', 'numeric', 'min:0'],
+            'lines.*.components.*.interval_months' => ['nullable', 'integer', 'between:1,120'],
+        ]);
+        foreach ($data['lines'] as $index => $line) {
+            if ((float) ($line['total_with_tax'] ?? 0) > 0 && (float) $line['discount_percent'] >= 100) {
+                throw ValidationException::withMessages(["lines.{$index}.total_with_tax" => __('A positive VAT-inclusive total requires a discount below 100%.')]);
+            }
+        }
+        $data = $this->normalizeComponentHierarchy($data);
+        $template = $quoteTemplate ?? new QuoteTemplate(['created_by' => $request->user()->id]);
+        $template->fill($data)->save();
+
+        return back()->with('toast', ['type' => 'success', 'message' => 'Plantilla de instalación guardada.']);
+    }
+
+    public function destroyTemplate(QuoteTemplate $quoteTemplate): RedirectResponse
+    {
+        $quoteTemplate->delete();
+
+        return back()->with('toast', ['type' => 'success', 'message' => 'Plantilla eliminada. Los presupuestos existentes se conservan.']);
     }
 
     private function formData(): array
@@ -323,6 +472,7 @@ class QuoteController extends Controller
             'customers' => Person::where('category', 'customer')->orderBy('company_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name', 'payment_terms_days']),
             'installations' => Installation::orderBy('project_reference')->get(['id', 'person_id', 'project_reference', 'site_name']),
             'products' => $products,
+            'installationTemplates' => QuoteTemplate::orderBy('name')->get(['id', 'name', 'service_type', 'lines']),
             'acceptancePaymentDefaults' => config('crm.acceptance_payment'),
         ];
     }
@@ -344,6 +494,7 @@ class QuoteController extends Controller
         ]);
 
         $data = $request->validate([
+            'expected_version' => ['sometimes', 'integer', 'min:1'],
             'opportunity_id' => ['nullable', 'exists:opportunities,id', Rule::unique('quotes', 'opportunity_id')->ignore($quote?->id)],
             'service_type' => ['nullable', Rule::in(BusinessLineCatalog::INSTALLATION_TYPES)],
             'person_id' => ['required', 'exists:people,id'], 'installation_id' => ['nullable', 'exists:installations,id'],
@@ -355,7 +506,8 @@ class QuoteController extends Controller
             'lines.*.client_key' => ['required', 'string', 'max:100', 'distinct'],
             'lines.*.product_id' => ['nullable', 'exists:products,id'], 'lines.*.unit_id' => ['nullable', 'exists:units,id'],
             'lines.*.tax_rate_id' => ['nullable', 'exists:tax_rates,id'], 'lines.*.description' => ['required', 'string'], 'lines.*.quantity' => ['required', 'numeric', 'gt:0'],
-            'lines.*.unit_price' => ['required', 'numeric', 'min:0'], 'lines.*.discount_percent' => ['required', 'numeric', 'between:0,100'], 'lines.*.tax_percent' => ['required', 'numeric', 'between:0,100'],
+            'lines.*.total_with_tax' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'lines.*.unit_price' => ['required', 'numeric', 'min:0', 'decimal:0,3'], 'lines.*.discount_percent' => ['required', 'numeric', 'between:0,100'], 'lines.*.tax_percent' => ['required', 'numeric', 'between:0,100'],
             'lines.*.selection_mode' => ['sometimes', Rule::in(['included', 'optional', 'alternative'])],
             'lines.*.option_group' => ['nullable', 'string', 'max:100'],
             'lines.*.is_selected' => ['sometimes', 'boolean'],
@@ -372,6 +524,15 @@ class QuoteController extends Controller
             'lines.*.components.*.planned_unit_cost' => ['nullable', 'numeric', 'min:0'],
             'lines.*.components.*.interval_months' => ['nullable', 'integer', 'between:1,120'],
         ]);
+
+        unset($data['expected_version']);
+        foreach ($data['lines'] as $index => $line) {
+            if (isset($line['total_with_tax']) && (float) $line['total_with_tax'] > 0 && (float) $line['discount_percent'] >= 100) {
+                throw ValidationException::withMessages([
+                    "lines.{$index}.total_with_tax" => __('A positive VAT-inclusive total requires a discount below 100%.'),
+                ]);
+            }
+        }
 
         return $this->normalizeComponentHierarchy($data);
     }

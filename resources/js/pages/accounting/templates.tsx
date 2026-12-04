@@ -1,4 +1,5 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import '@/../css/accounting-mobile07.css';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CalendarClock,
@@ -8,6 +9,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { PageHeader, PageShell } from '@/components/page-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -66,37 +68,49 @@ export default function Templates({
     accounts: Account[];
     recurringRuns: RecurringRun[];
 }) {
+    const page = usePage();
+    const recurring =
+        new URL(page.url, 'http://localhost').searchParams.get('tab') ===
+        'recurring';
+    const visibleTemplates = recurring
+        ? templates.filter((template) => template.recurrence !== null)
+        : templates;
+
     return (
         <>
-            <Head title="Accounting templates" />
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="text-xl font-semibold">
-                            Entry templates
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Post frequent balanced movements with fewer steps.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" asChild>
-                            <Link href="/accounting">
-                                <ArrowLeft /> Accounting
-                            </Link>
-                        </Button>
-                        <Form action="/accounting/recurring/run" method="post">
-                            {({ processing }) => (
-                                <Button variant="outline" disabled={processing}>
-                                    <RefreshCw /> Process due entries
-                                </Button>
-                            )}
-                        </Form>
-                        <TemplateDialog accounts={accounts} />
-                    </div>
-                </header>
+            <Head title={recurring ? 'Periódicos' : 'Accounting templates'} />
+            <PageShell mode="full" className="accounting-mobile07">
+                <PageHeader
+                    title={<>{recurring ? 'Periódicos' : 'Entry templates'}</>}
+                    description={
+                        <>Post frequent balanced movements with fewer steps.</>
+                    }
+                    actions={
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link href="/accounting">
+                                    <ArrowLeft /> Accounting
+                                </Link>
+                            </Button>
+                            <Form
+                                action="/accounting/recurring/run"
+                                method="post"
+                            >
+                                {({ processing }) => (
+                                    <Button
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
+                                        <RefreshCw /> Process due entries
+                                    </Button>
+                                )}
+                            </Form>
+                            <TemplateDialog accounts={accounts} />
+                        </>
+                    }
+                />
                 <div className="divide-y border-y">
-                    {templates.map((t) => (
+                    {visibleTemplates.map((t) => (
                         <section
                             key={t.id}
                             className="flex flex-wrap items-center justify-between gap-4 py-4"
@@ -159,7 +173,7 @@ export default function Templates({
                     ))}
                 </div>
                 <RecurringHistory runs={recurringRuns} />
-            </div>
+            </PageShell>
         </>
     );
 }
@@ -294,7 +308,7 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
                     to its journal entries.
                 </p>
             </div>
-            <table className="w-full min-w-[48rem] text-sm">
+            <table className="hidden w-full min-w-[48rem] text-sm lg:table">
                 <thead>
                     <tr className="border-b text-left text-muted-foreground">
                         <th className="py-2">Scheduled</th>
@@ -340,6 +354,42 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
                     ))}
                 </tbody>
             </table>
+            <div className="grid gap-3 lg:hidden">
+                {runs.map((run) => (
+                    <article
+                        key={run.id}
+                        className="grid gap-2 rounded-lg border p-4 text-sm"
+                    >
+                        <strong>
+                            {run.template.name} · {shortDate(run.scheduled_on)}
+                        </strong>
+                        <span>Amount: {money(Number(run.amount))}</span>
+                        <span>
+                            Journal entry: {run.journal_entry?.number ?? '—'}
+                        </span>
+                        <span>
+                            Reversal:{' '}
+                            {run.reversal_entry?.number ??
+                                (run.reversal_due_on
+                                    ? `Due ${shortDate(run.reversal_due_on)}`
+                                    : '—')}
+                        </span>
+                        <Badge
+                            variant={
+                                run.status.includes('failed')
+                                    ? 'destructive'
+                                    : 'outline'
+                            }
+                            title={run.failure_message ?? undefined}
+                        >
+                            {run.status.replace('_', ' ')}
+                        </Badge>
+                        {run.failure_message && (
+                            <span role="alert">{run.failure_message}</span>
+                        )}
+                    </article>
+                ))}
+            </div>
             {runs.length === 0 && (
                 <p className="border-b py-8 text-center text-sm text-muted-foreground">
                     No recurring entries have been processed yet.

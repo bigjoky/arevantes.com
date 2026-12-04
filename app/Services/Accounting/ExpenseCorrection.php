@@ -2,6 +2,7 @@
 
 namespace App\Services\Accounting;
 
+use App\Models\AccountingEntryCorrection;
 use App\Models\AccountingFixedAsset;
 use App\Models\AuditLog;
 use App\Models\Expense;
@@ -9,6 +10,7 @@ use App\Models\ExpenseTaxLine;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
 use App\Models\TaxReturn;
+use App\Services\Finance\ReceivedInvoiceIdentity;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -45,10 +47,21 @@ class ExpenseCorrection
             if (! hash_equals(self::revision($expense), $request->string('revision')->toString())) {
                 $this->fail('The expense has changed. Reload it before editing.');
             }
+            app(ReceivedInvoiceIdentity::class)->lockCorrectionKeys($expense, $data);
             $before = self::snapshot($expense);
             $oldDate = $expense->expense_date->toDateString();
             $newDate = CarbonImmutable::parse($data['expense_date'])->toDateString();
-            $dates = array_unique([$oldDate, $newDate]);
+            // Invoices registered through the unified intake keep their own
+            // accounting date: compensations are posted on it, not on the issue date.
+            $postedOn = $expense->accounting_date?->toDateString();
+            if (($postedOn && $newDate > $postedOn) || ($expense->registered_on && $newDate > $expense->registered_on->toDateString())) {
+                $this->fail('The invoice date cannot be later than its accounting or registration date.');
+            }
+            $postOld = $postedOn ?? $oldDate;
+            $postNew = $postedOn ?? $newDate;
+            // Protected dates: posting dates and the VAT book date (registration, or
+            // issue for legacy invoices). A closed issue year alone does not block.
+            $dates = array_values(array_unique(array_filter($postedOn ? [$postedOn, $expense->registered_on?->toDateString() ?? $postedOn] : [$oldDate, $newDate])));
             sort($dates);
             foreach ($dates as $date) {
                 $year = FiscalYear::whereDate('starts_on', '<=', $date)->whereDate('ends_on', '>=', $date)->lockForUpdate()->first();
@@ -61,6 +74,9 @@ class ExpenseCorrection
                 }
             }
             if ($expense->creditor_account_code && (string) ($data['supplier_id'] ?? '') !== (string) ($expense->supplier_id ?? '')) {
+                if ((string) ($data['supplier_id'] ?? '') === (string) ($expense->supplier_id ?? '')) {
+                    $data['creditor_account_code'] = $expense->creditor_account_code;
+                }
                 $data = app(ExpenseCreditorRegistry::class)->newInvoice($data);
             }
             if ($paid > 0 && ((string) ($data['supplier_id'] ?? '') !== (string) ($expense->supplier_id ?? '') || $data['currency_code'] !== $expense->currency_code)) {
@@ -70,7 +86,10 @@ class ExpenseCorrection
             if ($amount < $paid || $amount < 0) {
                 $this->fail('The expense total cannot be less than its registered payments.');
             }
-            $oldLines = $this->accounting->expenseLines($expense);
+            $oldLines = app(PostedAccountSnapshot::class)->lines($expense) ?: $this->accounting->expenseLines($expense);
+            if (AccountingEntryCorrection::whereIn('journal_entry_id', JournalEntry::whereMorphedTo('source', $expense)->select('id'))->exists()) {
+                $this->fail('Review the manual journal correction before changing this fiscal document.');
+            }
             $posted = $expense->accountingEntry()->exists();
             if ($posted) {
                 $actual = [];
@@ -92,24 +111,24 @@ class ExpenseCorrection
                     $this->fail('The expense accounting differs from its document. Review it before editing.');
                 }
             }
-            $expense->update([...$data, 'amount' => $amount, 'paid_amount' => $paid,
-                'status' => $paid > 0 ? ($paid >= $amount ? 'paid' : 'partial') : (filled($data['due_date'] ?? null) && CarbonImmutable::parse($data['due_date'])->isPast() ? 'overdue' : 'pending')]);
+            ReceivedInvoiceIdentity::correctingExpense($expense->id, fn () => $expense->update([...$data, 'amount' => $amount, 'paid_amount' => $paid,
+                'status' => $paid > 0 ? ($paid >= $amount ? 'paid' : 'partial') : (filled($data['due_date'] ?? null) && CarbonImmutable::parse($data['due_date'])->isPast() ? 'overdue' : 'pending')])
+            );
             $taxFields = (new ExpenseTaxLine)->getFillable();
-            $normalizeTaxLine = fn (array $line) => array_replace(array_fill_keys($taxFields, null), Arr::only($line, $taxFields));
-            $currentTaxLines = $expense->taxLines()->get()->map(fn ($line) => $normalizeTaxLine($line->getAttributes()))->all();
-            $updatedTaxLines = array_map($normalizeTaxLine, $taxLines);
-            if ($currentTaxLines != $updatedTaxLines) {
+            $normalize = fn (array $line) => array_replace(array_fill_keys($taxFields, null), Arr::only($line, $taxFields));
+            $current = $expense->taxLines()->get()->map(fn ($line) => $normalize($line->getAttributes()))->all();
+            if ($current != array_map($normalize, $taxLines)) {
                 $expense->taxLines()->delete();
                 $expense->taxLines()->createMany($taxLines);
             }
             $expense->refresh();
             $newLines = $this->accounting->expenseLines($expense);
             $entries = [];
-            if ($posted && ($oldLines !== $newLines || $oldDate !== $newDate)) {
+            if ($posted && (! PostedAccountSnapshot::equivalent($oldLines, $newLines) || $postOld !== $postNew)) {
                 // Preserve the original entry and every earlier correction. Compensate
                 // the previous document values, then post the revised values.
                 $event = Str::random(20);
-                foreach ([[$oldDate, $oldLines, true], [$newDate, $newLines, false]] as [$date, $lines, $reverse]) {
+                foreach ([[$postOld, $oldLines, true], [$postNew, $newLines, false]] as [$date, $lines, $reverse]) {
                     $lines = collect($lines)->filter(fn ($line) => (float) $line[1] !== 0.0 || (float) $line[2] !== 0.0)
                         ->map(fn ($line) => ['account_code' => $line[0], 'debit' => $line[$reverse ? 2 : 1], 'credit' => $line[$reverse ? 1 : 2]])->values()->all();
                     if ($lines) {

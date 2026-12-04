@@ -456,6 +456,7 @@ class OpportunityTest extends TestCase
     public function test_technician_cannot_access_opportunities(): void
     {
         $user = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $user->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
 
         $this->actingAs($user)->get(route('opportunities.index'))->assertForbidden();
     }
@@ -585,6 +586,7 @@ class OpportunityTest extends TestCase
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $technician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
         $opportunity = Opportunity::create([
             'person_id' => $customer->id,
@@ -899,10 +901,11 @@ class OpportunityTest extends TestCase
 
     public function test_accepted_quote_can_create_the_installation_survey_and_work_order(): void
     {
+        config(['automation.approved.geocode' => true]);
         Queue::fake();
         $user = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
-        FieldServiceProfile::create(['user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
+        FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
         $product = $this->stockProduct('INV-5K', '5 kW inverter', 950);
         $customer = Person::create([
             'category' => 'customer',
@@ -992,7 +995,8 @@ class OpportunityTest extends TestCase
         ]);
         Queue::assertPushed(GeocodeInstallation::class, fn (GeocodeInstallation $job) => $job->installationId === $installation->id);
 
-        $this->post(route('quotes.project.store', $quote), [])->assertStatus(422);
+        $this->post(route('quotes.project.store', $quote), [])->assertRedirect(route('installations.show', $installation));
+        $this->assertSame(1, WorkOrder::where('installation_id', $installation->id)->count());
         $this->assertSame(1, Installation::where('person_id', $customer->id)->count());
     }
 
@@ -1107,6 +1111,7 @@ class OpportunityTest extends TestCase
 
     public function test_project_geocoding_prefers_an_exact_house_number_match(): void
     {
+        config(['automation.approved.geocode' => true]);
         $installation = Installation::create([
             'service_type' => 'solar',
             'status' => 'survey_booked',

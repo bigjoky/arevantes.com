@@ -16,6 +16,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\ExpensePaymentCancellation;
 use App\Services\Accounting\HistoricalCreditorCorrection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -24,16 +25,72 @@ class HistoricalCreditorCorrectionTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function fixture(): array
+    public function test_command_requires_reviewed_supplier_account_and_preserves_history(): void
+    {
+        [$expense, $supplier] = $this->fixture();
+        $account = $supplier->service_payable_account_code;
+        $supplier->update(['service_payable_account_code' => null]);
+        $before = $expense->fresh()->getAttributes();
+        $original = $expense->accountingEntry->load('lines')->toArray();
+        $accounts = LedgerAccount::count();
+        $args = ['expense' => $expense->id, 'supplier' => $supplier->id, 'account' => $account];
+
+        $this->assertSame(0, Artisan::call('accounting:creditor-correction', $args));
+        $blocked = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertContains('invalid_supplier_account', $blocked['blockers']);
+        $this->assertFalse($blocked['eligible_for_reviewed_correction']);
+        $actor = User::factory()->create(['role' => 'admin']);
+        try {
+            Artisan::call('accounting:creditor-correction', [...$args,
+                '--apply' => true, '--admin' => $actor->id, '--revision' => $blocked['revision'], '--reason' => 'Synthetic blocked creditor correction',
+            ]);
+            $this->fail('An unreviewed creditor account was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('correction_reason', $exception->errors());
+        }
+        $this->assertSame($before, $expense->fresh()->getAttributes());
+        $this->assertSame($original, $expense->accountingEntry->fresh()->load('lines')->toArray());
+        $this->assertSame($accounts, LedgerAccount::count());
+        $this->assertSame(1, JournalEntry::count());
+
+        $supplier->update(['service_payable_account_code' => $account]);
+        $this->assertSame(0, Artisan::call('accounting:creditor-correction', $args));
+        $plan = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertTrue($plan['eligible_for_reviewed_correction']);
+        $this->assertSame(0, Artisan::call('accounting:creditor-correction', [...$args,
+            '--apply' => true, '--admin' => $actor->id, '--revision' => $plan['revision'], '--reason' => 'Synthetic reviewed creditor correction',
+        ]));
+        $this->assertSame($original, $expense->accountingEntry->fresh()->load('lines')->toArray());
+        $this->assertSame($accounts, LedgerAccount::count());
+        $this->assertSame(2, JournalEntry::count());
+    }
+
+    private function fixture(string $type = 'invoice', ?string $taxId = 'A12345678'): array
     {
         $expense = Expense::create(['expense_category_id' => ExpenseCategory::firstOrFail()->id,
-            'number' => 'EXP-HISTORY', 'type' => 'invoice', 'currency_code' => 'EUR',
-            'issuer_tax_id' => 'A12345678', 'issuer_legal_name' => 'Supplier SA', 'issuer_country' => 'ES',
+            'number' => 'EXP-HISTORY', 'type' => $type, 'document_number' => 'HIST-001', 'currency_code' => 'EUR',
+            'issuer_tax_id' => $taxId, 'issuer_legal_name' => 'Supplier SA', 'issuer_country' => 'ES',
             'expense_date' => '2026-09-15', 'subtotal' => 100, 'tax_amount' => 21, 'amount' => 121, 'status' => 'pending']);
-        app(AccountingSynchronizer::class)->syncExpense($expense);
+        if ($taxId !== null) {
+            app(AccountingSynchronizer::class)->syncExpense($expense);
+        }
         $supplier = Supplier::create(['legal_name' => 'Supplier SA', 'tax_id' => 'A-12345678', 'country' => 'ES', 'is_active' => true]);
 
+        LedgerAccount::create(['code' => '410000000678', 'name' => 'Reviewed creditor', 'type' => 'liability', 'parent_code' => '410', 'level' => 12, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
+        $supplier->update(['service_payable_account_code' => '410000000678']);
+
         return [$expense, $supplier, app(HistoricalCreditorCorrection::class)];
+    }
+
+    public function test_unreviewed_or_generic_supplier_account_cannot_be_used_for_reclassification(): void
+    {
+        [$expense, $supplier, $service] = $this->fixture();
+        $supplier->update(['service_payable_account_code' => null]);
+        $plan = $service->preview($expense->id, $supplier->id, '410');
+        $this->assertContains('invalid_supplier_account', $plan['blockers']);
+        $this->assertFalse($plan['eligible_for_reviewed_correction']);
+        $this->assertNull($expense->fresh()->creditor_account_code);
+        $this->assertSame(1, JournalEntry::count());
     }
 
     public function test_preview_is_read_only_and_apply_preserves_original_entry_and_tax_lines(): void
@@ -243,8 +300,7 @@ class HistoricalCreditorCorrectionTest extends TestCase
 
     public function test_identified_receipt_can_be_individualized_without_becoming_an_invoice(): void
     {
-        [$expense, $supplier, $service] = $this->fixture();
-        $expense->update(['type' => 'receipt']);
+        [$expense, $supplier, $service] = $this->fixture('receipt');
         $plan = $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code);
         $this->assertTrue($plan['eligible_for_reviewed_correction']);
         $service->apply($expense->id, $supplier->id, $supplier->service_payable_account_code, $plan['revision'], 'Identified receipt creditor reviewed', User::factory()->create(['role' => 'admin']));
@@ -254,8 +310,7 @@ class HistoricalCreditorCorrectionTest extends TestCase
 
     public function test_receipt_without_fiscal_identity_still_requires_manual_review(): void
     {
-        [$expense, $supplier, $service] = $this->fixture();
-        $expense->update(['type' => 'receipt', 'issuer_tax_id' => null]);
+        [$expense, $supplier, $service] = $this->fixture('receipt', null);
         $this->assertContains('supplier_identity_mismatch', $service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code)['blockers']);
     }
 

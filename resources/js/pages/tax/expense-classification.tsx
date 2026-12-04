@@ -76,11 +76,13 @@ export default function ExpenseClassification({
         registered_on:
             classification?.registered_on?.slice(0, 10) ??
             expense.expense_date.slice(0, 10),
-        deduction_year: classification?.deduction_year ?? 2026,
+        deduction_year:
+            classification?.deduction_year ??
+            Number(expense.expense_date.slice(0, 4)),
         deduction_quarter:
             classification?.deduction_quarter ??
             Math.max(
-                2,
+                1,
                 Math.floor(
                     new Date(
                         `${expense.expense_date.slice(0, 10)}T12:00:00`,
@@ -296,7 +298,7 @@ export default function ExpenseClassification({
                                 type="number"
                                 required
                                 min={2026}
-                                max={2026}
+                                max={2027}
                                 className="h-10 w-full rounded border bg-background px-3"
                                 value={form.data.deduction_year}
                                 onChange={(event) =>
@@ -319,7 +321,7 @@ export default function ExpenseClassification({
                                     )
                                 }
                             >
-                                {[2, 3, 4].map((period) => (
+                                {[1, 2, 3, 4].map((period) => (
                                     <option key={period} value={period}>
                                         {period}T
                                     </option>
@@ -329,7 +331,7 @@ export default function ExpenseClassification({
                     </div>
                     <p className="text-sm text-muted-foreground">
                         {t(
-                            'The deduction period must not precede registration. Invoice dates and legacy accounting books are not changed. Only the supported 2026 periods are available.',
+                            'The deduction period must not precede registration. It may belong to a later fiscal year when the invoice is received after year-end, provided that year is open. Supported periods are 2026 Q1–Q4 and 2027 Q1–Q4; the 2027 model boxes are not yet validated.',
                         )}
                     </p>
                     <label className="grid gap-2">

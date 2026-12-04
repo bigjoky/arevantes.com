@@ -5,6 +5,7 @@ namespace App\Services\AfterSales;
 use App\Models\ServiceCorrectivePlan;
 use App\Models\ServiceCycleCommitment;
 use App\Models\ServiceCycleDeviation;
+use Carbon\CarbonImmutable;
 
 class RecurringServiceEffectivenessEvaluator
 {
@@ -13,10 +14,15 @@ class RecurringServiceEffectivenessEvaluator
     {
         $baseline = $plan->baseline_snapshot;
         $categories = collect($baseline['categories'] ?? [])->values();
+        // The snapshot stores an ISO UTC instant, while completed_at is a
+        // legacy local wall-clock timestamp. Compare in its storage timezone;
+        // PostgreSQL otherwise discards the ISO offset for timestamp columns.
+        $cutoff = CarbonImmutable::parse($baseline['cutoff_completed_at'])
+            ->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s');
         $cycles = ServiceCycleCommitment::query()
             ->where('maintenance_plan_id', $plan->maintenance_plan_id)
             ->where('status', 'completed')
-            ->where('completed_at', '>', $baseline['cutoff_completed_at'])
+            ->where('completed_at', '>', $cutoff)
             ->orderBy('completed_at')
             ->limit($plan->verification_cycles)
             ->get(['id', 'planned_minutes', 'completion_snapshot', 'completed_at']);

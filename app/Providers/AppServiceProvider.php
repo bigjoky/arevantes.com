@@ -19,8 +19,10 @@ use App\Models\BankTransactionPosting;
 use App\Models\BankTransfer;
 use App\Models\CollectionAction;
 use App\Models\CollectionActionEvent;
+use App\Models\CommercialFieldSession;
 use App\Models\CommercialRoutePlan;
 use App\Models\CommercialRouteStop;
+use App\Models\CommercialVisit;
 use App\Models\CompanyProfile;
 use App\Models\CorporateTaxReturn;
 use App\Models\CrmActivity;
@@ -44,12 +46,18 @@ use App\Models\HrLeavePolicy;
 use App\Models\HrLeaveRequest;
 use App\Models\Installation;
 use App\Models\InstallationAsset;
+use App\Models\InstallationMaterialRequirement;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
+use App\Models\LedgerAccount;
 use App\Models\MaintenancePlan;
+use App\Models\OperationalVehicle;
+use App\Models\OperationalVehicleBlock;
 use App\Models\Opportunity;
 use App\Models\PaymentBatch;
 use App\Models\PaymentBatchItem;
 use App\Models\Person;
+use App\Models\Product;
 use App\Models\PurchaseDocument;
 use App\Models\PurchaseDocumentLine;
 use App\Models\Quote;
@@ -61,8 +69,11 @@ use App\Models\ServiceCorrectiveProposal;
 use App\Models\ServiceCorrectiveProposalApplication;
 use App\Models\ServiceCycleDeviation;
 use App\Models\ServiceTicket;
+use App\Models\StockMovement;
+use App\Models\StockReservation;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Models\TaxRate;
 use App\Models\TaxReturn;
 use App\Models\TaxReturnPayment;
 use App\Models\User;
@@ -80,6 +91,7 @@ use App\Observers\SalesDocumentFinancialObserver;
 use App\Observers\SupplierPriceObserver;
 use App\Observers\WorkOrderObserver;
 use App\Policies\CrmActivityPolicy;
+use App\Services\Finance\ReceivedInvoiceIdentity;
 use App\Services\Mailbox\NativeImapPurchaseMailboxClient;
 use App\Services\Security\PermissionResolver;
 use App\Services\Security\SecurityEventRecorder;
@@ -90,6 +102,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -116,13 +129,38 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $registerIdentityContext = function ($connection): void {
+            if ($connection->getDriverName() !== 'sqlite') {
+                return;
+            }
+            $register = function (\PDO $pdo): \PDO {
+                $pdo->sqliteCreateFunction('received_identity_correction_allowed', fn ($id) => ReceivedInvoiceIdentity::correctionAllowed((int) $id) ? 1 : 0, 1);
+
+                return $pdo;
+            };
+            $pdo = $connection->getRawPdo();
+            if ($pdo instanceof \Closure) {
+                $connection->setPdo(fn () => $register($pdo()));
+            } elseif ($pdo instanceof \PDO) {
+                $register($pdo);
+            }
+        };
+        Event::listen(ConnectionEstablished::class, fn ($event) => $registerIdentityContext($event->connection));
+        foreach (DB::getConnections() as $connection) {
+            $registerIdentityContext($connection);
+        }
+
         $this->configureDefaults();
         $this->configureAuthorization();
         $this->configureAreviaRateLimits();
         Person::observe(AuditableObserver::class);
         Person::observe(PartyLedgerObserver::class);
+        CommercialVisit::observe(AuditableObserver::class);
+        CommercialFieldSession::observe(AuditableObserver::class);
         CommercialRoutePlan::observe(AuditableObserver::class);
         CommercialRouteStop::observe(AuditableObserver::class);
+        OperationalVehicle::observe(AuditableObserver::class);
+        OperationalVehicleBlock::observe(AuditableObserver::class);
         HrCalendarHoliday::observe(AuditableObserver::class);
         HrContractChange::observe(AuditableObserver::class);
         HrDepartment::observe(AuditableObserver::class);
@@ -135,6 +173,10 @@ class AppServiceProvider extends ServiceProvider
         HrLeavePolicy::observe(AuditableObserver::class);
         HrLeaveRequest::observe(AuditableObserver::class);
         Supplier::observe(AuditableObserver::class);
+        Product::observe(AuditableObserver::class);
+        StockReservation::observe(AuditableObserver::class);
+        StockMovement::observe(AuditableObserver::class);
+        InstallationMaterialRequirement::observe(AuditableObserver::class);
         Supplier::observe(PartyLedgerObserver::class);
         Installation::observe(AuditableObserver::class);
         InstallationAsset::observe(AuditableObserver::class);
@@ -177,6 +219,8 @@ class AppServiceProvider extends ServiceProvider
         SalesDocument::observe(SalesDocumentFinancialObserver::class);
         SupplierPayment::observe(AuditableObserver::class);
         JournalEntry::observe(AuditableObserver::class);
+        JournalLine::observe(AuditableObserver::class);
+        LedgerAccount::observe(AuditableObserver::class);
         FinancialForecastItem::observe(AuditableObserver::class);
         FinancialBudget::observe(AuditableObserver::class);
         FinancialBudgetPeriod::observe(AuditableObserver::class);
@@ -186,6 +230,7 @@ class AppServiceProvider extends ServiceProvider
         CollectionActionEvent::observe(AuditableObserver::class);
         PaymentBatch::observe(AuditableObserver::class);
         PaymentBatchItem::observe(AuditableObserver::class);
+        TaxRate::observe(AuditableObserver::class);
         TaxReturn::observe(AuditableObserver::class);
         TaxReturnPayment::observe(AuditableObserver::class);
         CorporateTaxReturn::observe(AuditableObserver::class);
@@ -223,10 +268,12 @@ class AppServiceProvider extends ServiceProvider
 
     private function configureAuthorization(): void
     {
+        Gate::define('access-commercial-field', fn (User $user) => Gate::forUser($user)->any(['record-commercial-field', 'supervise-commercial-field']));
         Gate::policy(CrmActivity::class, CrmActivityPolicy::class);
         $permissions = [
+            'view-commercial-people', 'manage-commercial-people', 'view-own-commercial-agreements', 'view-other-commercial-agreements', 'edit-commercial-agreements', 'approve-commercial-agreements', 'manage-commercial-assignments', 'simulate-commercial-commissions', 'view-commercial-sensitive-amounts',
             'manage-admin', 'manage-access', 'export-audit', 'view-system-health',
-            'manage-customers', 'manage-quotes', 'approve-quotes', 'view-installations', 'manage-installations', 'sync-installations', 'publish-customer-documents',
+            'record-commercial-field', 'supervise-commercial-field', 'manage-customers', 'manage-quotes', 'approve-quotes', 'view-installations', 'manage-installations', 'sync-installations', 'publish-customer-documents',
             'use-ai', 'manage-operations', 'manage-catalog', 'view-finance', 'manage-treasury',
             'manage-accounting', 'approve-payments', 'approve-budgets', 'manage-tax', 'issue-invoices', 'prepare-credit-notes',
             'view-purchases', 'manage-purchases', 'receive-purchases', 'approve-purchase-invoices',
@@ -234,6 +281,11 @@ class AppServiceProvider extends ServiceProvider
             'view-analytics', 'view-analytics-executive', 'view-analytics-sales',
             'view-analytics-operations', 'view-analytics-supply', 'view-analytics-finance',
         ];
+        Gate::define('manage-ledger-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
+        Gate::define('assign-accounting-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
+        Gate::define('configure-accounting', fn (User $user) => $user->hasRole('admin') && $user->can('manage-accounting') && $user->can('view-finance'));
+        Gate::define('correct-journal-entries', fn (User $user) => $user->hasRole('admin') && $user->can('manage-accounting') && $user->can('view-finance'));
+        Gate::define('correct-bank-reconciliations', fn (User $user) => $user->hasRole('admin') && $user->can('manage-treasury') && $user->can('manage-accounting') && $user->can('view-finance'));
         foreach ($permissions as $permission) {
             Gate::define($permission, fn (User $user) => app(PermissionResolver::class)->allows($user, $permission));
         }

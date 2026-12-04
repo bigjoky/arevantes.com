@@ -21,7 +21,7 @@ class PruneRetainedData extends Command
             'audit logs' => [AuditLog::where('created_at', '<', now()->subYears((int) config('security.retention.audit_years', 7))), null],
             'security events' => [SecurityEvent::where('created_at', '<', now()->subYears((int) config('security.retention.security_event_years', 2))), null],
             'health checks' => [SystemHealthCheck::where('checked_at', '<', now()->subDays((int) config('security.retention.health_days', 90))), null],
-            'mobile operations' => [MobileOperation::where('created_at', '<', now()->subDays((int) config('security.retention.mobile_operation_days', 30))), null],
+            'mobile operations' => [MobileOperation::where('response_status', '!=', 102)->where('created_at', '<', now()->subDays((int) config('security.retention.mobile_operation_days', 30))), null],
         ];
         foreach ($targets as $label => [$query]) {
             $count = (clone $query)->count();
@@ -29,6 +29,19 @@ class PruneRetainedData extends Command
             if (! $this->option('dry-run')) {
                 $query->delete();
             }
+        }
+        $locations = DB::table('commercial_visits')->whereNotNull('prospect_type')
+            ->where('visited_at', '<', now()->subDays(max(1, (int) config('commercial_field.location_retention_days'))));
+        $this->line('commercial field locations: '.(clone $locations)->whereNotNull('latitude')->count());
+        $visits = DB::table('commercial_visits')->whereNotNull('prospect_type')
+            ->where('visited_at', '<', now()->subDays(max(1, (int) config('commercial_field.activity_retention_days'))));
+        $sessions = DB::table('commercial_field_sessions')->where('started_at', '<', now()->utc()->subDays(max(1, (int) config('commercial_field.activity_retention_days'))));
+        $this->line('commercial field visits: '.(clone $visits)->count());
+        $this->line('commercial field sessions: '.(clone $sessions)->count());
+        if (! $this->option('dry-run')) {
+            $locations->update(['latitude' => null, 'longitude' => null, 'accuracy_meters' => null]);
+            $visits->delete();
+            $sessions->delete();
         }
         if (! $this->option('dry-run') && DB::getDriverName() === 'sqlite') {
             DB::statement('PRAGMA optimize');

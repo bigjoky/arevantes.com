@@ -3,18 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\CompanyProfile;
-use App\Models\Expense;
-use App\Models\PurchaseDocument;
-use App\Models\SalesDocument;
 use App\Models\TaxReturn;
 use App\Models\TaxReturnPayment;
 use App\Services\Accounting\JournalPoster;
 use App\Services\Tax\CompanyCensus;
-use App\Services\Tax\ExpenseFiscalReview;
-use App\Services\Tax\Model303Preview;
+use App\Services\Tax\Model303Projection;
 use App\Services\Tax\Model303Reconciliation;
 use App\Services\Tax\Model303SavedComparison;
-use App\Services\Tax\PurchaseFiscalReview;
 use App\Services\Tax\VatReport;
 use App\Services\Tax\VatSettlement;
 use Illuminate\Http\RedirectResponse;
@@ -29,50 +24,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TaxController extends Controller
 {
-    public function model303(Request $request, VatReport $report, Model303Preview $preview, ExpenseFiscalReview $review): Response
+    public function model303(Request $request): Response
     {
         $data = $request->validate(['year' => ['nullable', 'integer', 'between:2020,2100'], 'quarter' => ['nullable', 'integer', 'between:1,4']]);
         $year = (int) ($data['year'] ?? now()->year);
         $quarter = (int) ($data['quarter'] ?? now()->quarter);
-        $books = $report->make($year, $quarter);
-        $originalBooks = $books;
-        $documents = SalesDocument::whereIn('id', collect($books['issued'])->pluck('source_id')->unique())
-            ->get(['id', 'type', 'customer_snapshot'])->mapWithKeys(fn ($document) => [$document->id => [
-                'type' => $document->type, 'country' => $document->customer_snapshot['country'] ?? null,
-            ]])->all();
-
-        $bookExpenseIds = collect($books['received'])->where('source_type', 'expense')->pluck('source_id')->unique();
-        $expenses = Expense::where(fn ($query) => $query->whereIn('id', $bookExpenseIds)
-            ->orWhereHas('fiscalClassification', fn ($classification) => $classification->where('deduction_year', $year)->where('deduction_quarter', $quarter)))
-            ->with(['taxLines', 'fiscalClassification'])->get();
-        $classifications = $expenses->mapWithKeys(fn ($expense) => ['expense:'.$expense->id => [
-            'current' => $review->isCurrent($expense), 'operation_class' => $expense->fiscalClassification?->operation_class,
-            'registered_on' => $expense->fiscalClassification?->registered_on?->toDateString(),
-            'deduction_year' => $expense->fiscalClassification?->deduction_year,
-            'deduction_quarter' => $expense->fiscalClassification?->deduction_quarter,
-        ]])->all();
-        $books['received'] = collect($books['received'])->concat($expenses
-            ->reject(fn ($expense) => $bookExpenseIds->contains($expense->id))->flatMap(fn ($expense) => $review->rows($expense)))->values();
-
-        $purchaseEvidence = app(PurchaseFiscalReview::class);
-        $bookPurchaseIds = collect($books['received'])->where('source_type', 'purchase_document')->pluck('source_id')->unique();
-        $purchases = PurchaseDocument::where(fn ($query) => $query->whereIn('id', $bookPurchaseIds)
-            ->orWhereHas('fiscalClassification', fn ($classification) => $classification->where('deduction_year', $year)->where('deduction_quarter', $quarter)))
-            ->with(['lines', 'fiscalClassification'])->get();
-        $classifications += $purchases->mapWithKeys(fn ($purchase) => ['purchase_document:'.$purchase->id => [
-            'current' => $purchaseEvidence->isCurrent($purchase),
-            'operation_class' => $purchase->fiscalClassification?->operation_class,
-            'registered_on' => $purchase->fiscalClassification?->registered_on?->toDateString(),
-            'deduction_year' => $purchase->fiscalClassification?->deduction_year,
-            'deduction_quarter' => $purchase->fiscalClassification?->deduction_quarter,
-            'issues' => ['purchase_review_pending', ...$purchaseEvidence->issues($purchase)],
-        ]])->all();
-        // Additional reviewed documents belong to this deduction period only. Legacy books remain unchanged.
-        $books['received'] = collect($books['received'])->concat($purchases
-            ->reject(fn ($purchase) => $bookPurchaseIds->contains($purchase->id))
-            ->flatMap(fn ($purchase) => $purchaseEvidence->rows($purchase)))->values();
-
-        $projection = $preview->make($books, $documents, $classifications);
+        ['books' => $originalBooks, 'preview' => $projection] = app(Model303Projection::class)->make($year, $quarter);
         $reconciliation = app(Model303Reconciliation::class)->make($originalBooks, $projection);
         $saved = TaxReturn::where(['tax_type' => 'vat', 'year' => $year, 'quarter' => $quarter])
             ->first(['id', 'status', 'output_vat', 'input_vat', 'result', 'snapshot']);

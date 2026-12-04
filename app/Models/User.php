@@ -42,6 +42,12 @@ class User extends Authenticatable implements PasskeyUser
         return in_array($this->role, $roles, true);
     }
 
+    public function ensureMobileOperationsAreRetained(): void
+    {
+        abort_if(MobileOperation::query()->where('user_id', $this->getKey())->exists(), 409,
+            __('This user cannot be deleted while mobile operations are retained.'));
+    }
+
     public function permissionProfile(): BelongsTo
     {
         return $this->belongsTo(PermissionProfile::class);

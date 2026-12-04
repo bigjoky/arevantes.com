@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/tooltip';
 import type { AuthAbilities } from '@/types';
 
-const actions = [
+export const quickCreateActions = [
     {
         label: 'Customer',
         href: '/people/create',
@@ -70,7 +70,7 @@ const actions = [
     },
     {
         label: 'Expense',
-        href: '/expenses?create=1',
+        href: '/billing/supplier-invoices/new',
         icon: ReceiptText,
         group: 'Supply',
         abilities: ['manageCatalog', 'viewFinance'],
@@ -85,7 +85,7 @@ const actions = [
 
 export function QuickCreate() {
     const { abilities } = usePage().props.auth;
-    const allowedActions = actions.filter((action) =>
+    const allowedActions = quickCreateActions.filter((action) =>
         action.abilities.every((ability) => abilities[ability]),
     );
 
@@ -102,7 +102,7 @@ export function QuickCreate() {
                     <DropdownMenuTrigger asChild>
                         <Button
                             size="icon"
-                            className="size-9"
+                            className="size-8 rounded-full bg-primary"
                             aria-label="Create new"
                         >
                             <Plus className="size-4" />

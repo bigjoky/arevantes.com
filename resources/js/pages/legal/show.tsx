@@ -1,7 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Cookie, Scale, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useCompanyBrand } from '@/components/brand-logo';
 import { LanguageSelector } from '@/components/language-selector';
+import { useAppearance } from '@/hooks/use-appearance';
 
 type DocumentKind = 'notice' | 'privacy' | 'cookies';
 
@@ -52,6 +54,8 @@ export default function LegalPage({
     siteUrl: string;
     company: Company;
 }) {
+    const brand = useCompanyBrand();
+    const { resolvedAppearance } = useAppearance();
     const metadata = documents[document];
     const Icon = metadata.icon;
     const paths: Record<DocumentKind, string> = {
@@ -73,12 +77,16 @@ export default function LegalPage({
                 <meta head-key="robots" name="robots" content="index, follow" />
                 <link head-key="canonical" rel="canonical" href={canonical} />
             </Head>
-            <div className="min-h-screen bg-[#f7f8f4] text-zinc-950 antialiased">
-                <header className="border-b border-zinc-200 bg-[#f7f8f4]">
+            <div className="min-h-screen bg-[#f7f8f4] text-zinc-950 antialiased dark:bg-[var(--dk-canvas)] dark:text-[var(--dk-text)]">
+                <header className="border-b border-zinc-200 bg-[#f7f8f4] dark:border-[var(--dk-border)] dark:bg-[var(--dk-canvas)]">
                     <div className="mx-auto flex h-20 max-w-5xl items-center justify-between px-5 sm:px-8">
                         <Link href="/" aria-label="Arevantes, inicio">
                             <img
-                                src="/brand/arevantes-logo-light.svg"
+                                src={
+                                    resolvedAppearance === 'dark'
+                                        ? brand.darkLogoUrl
+                                        : brand.logoUrl
+                                }
                                 alt="Arevantes"
                                 className="h-7 w-auto sm:h-8"
                             />
@@ -87,7 +95,7 @@ export default function LegalPage({
                             <LanguageSelector />
                             <Link
                                 href="/"
-                                className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition hover:text-[#217a3b]"
+                                className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition hover:text-[#217a3b] dark:text-[var(--dk-text-muted)] dark:hover:text-[var(--dk-accent)]"
                             >
                                 <ArrowLeft className="size-4" />
                                 Volver a la web
@@ -98,22 +106,22 @@ export default function LegalPage({
 
                 <main className="px-5 py-14 sm:px-8 sm:py-20">
                     <article className="mx-auto max-w-3xl">
-                        <div className="mb-10 border-b border-zinc-200 pb-10">
-                            <span className="grid size-12 place-items-center rounded-2xl bg-[#eaf5ec] text-[#217a3b]">
+                        <div className="mb-10 border-b border-zinc-200 pb-10 dark:border-[var(--dk-border)]">
+                            <span className="grid size-12 place-items-center rounded-2xl bg-[#eaf5ec] text-[#217a3b] dark:bg-[var(--dk-accent-surface)] dark:text-[var(--dk-accent)]">
                                 <Icon className="size-6" />
                             </span>
                             <h1 className="mt-6 text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">
                                 {metadata.title}
                             </h1>
-                            <p className="mt-4 text-lg leading-8 text-zinc-600">
+                            <p className="mt-4 text-lg leading-8 text-zinc-600 dark:text-[var(--dk-text-muted)]">
                                 {metadata.description}
                             </p>
-                            <p className="mt-3 text-sm text-zinc-500">
+                            <p className="mt-3 text-sm text-zinc-500 dark:text-[var(--dk-text-muted)]">
                                 Última actualización: 23 de agosto de 2026
                             </p>
                         </div>
 
-                        <div className="space-y-10 text-[15px] leading-7 text-zinc-700">
+                        <div className="space-y-10 text-[15px] leading-7 text-zinc-700 dark:text-[var(--dk-text-muted)]">
                             {document === 'notice' && (
                                 <LegalNotice company={company} />
                             )}
@@ -138,7 +146,7 @@ function LegalNotice({ company }: { company: Company }) {
         <>
             <Section title="1. Titular del sitio web">
                 <p>Este sitio web es titularidad de:</p>
-                <dl className="mt-4 grid gap-2 rounded-2xl border border-zinc-200 bg-white p-5 sm:grid-cols-[11rem_1fr]">
+                <dl className="mt-4 grid gap-2 rounded-2xl border border-zinc-200 bg-white p-5 sm:grid-cols-[11rem_1fr] dark:border-[var(--dk-border)] dark:bg-[var(--dk-surface-1)]">
                     <Data label="Razón social" value={company.legal_name} />
                     <Data label="Nombre comercial" value={company.trade_name} />
                     <Data label="NIF" value={company.tax_id} />
@@ -285,7 +293,7 @@ function PrivacyPolicy({ company }: { company: Company }) {
                 <p className="mt-3">
                     También puedes presentar una reclamación ante la{' '}
                     <a
-                        className="font-semibold text-[#217a3b] underline decoration-[#289548]/40 underline-offset-4"
+                        className="font-semibold text-[#217a3b] underline decoration-[#289548]/40 underline-offset-4 dark:text-[var(--dk-accent)]"
                         href="https://www.aepd.es"
                         target="_blank"
                         rel="noreferrer"
@@ -335,16 +343,16 @@ function CookiesPolicy({ company }: { company: Company }) {
                     preferencias necesarias para la seguridad, el funcionamiento
                     de la sesión y las opciones elegidas por la persona usuaria.
                 </p>
-                <div className="mt-5 overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+                <div className="mt-5 overflow-x-auto rounded-2xl border border-zinc-200 bg-white dark:border-[var(--dk-border)] dark:bg-[var(--dk-surface-1)]">
                     <table className="w-full min-w-[36rem] text-left text-sm">
-                        <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-900">
+                        <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-[var(--dk-border)] dark:bg-[var(--dk-surface-2)] dark:text-[var(--dk-text)]">
                             <tr>
                                 <th className="p-4 font-semibold">Cookie</th>
                                 <th className="p-4 font-semibold">Finalidad</th>
                                 <th className="p-4 font-semibold">Duración</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-zinc-100">
+                        <tbody className="divide-y divide-zinc-100 dark:divide-[var(--dk-border)]">
                             <CookieRow
                                 name="XSRF-TOKEN"
                                 purpose="Protección de los formularios frente a solicitudes maliciosas."
@@ -401,7 +409,7 @@ function CookiesPolicy({ company }: { company: Company }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section>
-            <h2 className="mb-3 text-xl font-semibold tracking-[-0.02em] text-zinc-950">
+            <h2 className="mb-3 text-xl font-semibold tracking-[-0.02em] text-zinc-950 dark:text-[var(--dk-text)]">
                 {title}
             </h2>
             {children}
@@ -424,7 +432,9 @@ function Data({
 
     return (
         <>
-            <dt className="font-semibold text-zinc-950">{label}</dt>
+            <dt className="font-semibold text-zinc-950 dark:text-[var(--dk-text)]">
+                {label}
+            </dt>
             <dd>{email ? <Email value={value} /> : value}</dd>
         </>
     );
@@ -434,7 +444,7 @@ function Email({ value }: { value: string | null }) {
     return value ? (
         <a
             href={`mailto:${value}`}
-            className="font-semibold text-[#217a3b] underline decoration-[#289548]/40 underline-offset-4"
+            className="font-semibold text-[#217a3b] underline decoration-[#289548]/40 underline-offset-4 dark:text-[var(--dk-accent)]"
         >
             {value}
         </a>
@@ -454,7 +464,9 @@ function CookieRow({
 }) {
     return (
         <tr>
-            <td className="p-4 font-mono text-xs text-zinc-900">{name}</td>
+            <td className="p-4 font-mono text-xs text-zinc-900 dark:text-[var(--dk-text)]">
+                {name}
+            </td>
             <td className="p-4">{purpose}</td>
             <td className="p-4 whitespace-nowrap">{duration}</td>
         </tr>
@@ -474,25 +486,25 @@ function formatAddress(company: Company) {
 
 function LegalFooter() {
     return (
-        <footer className="border-t border-zinc-200 px-5 py-10 sm:px-8">
-            <div className="mx-auto flex max-w-5xl flex-col gap-5 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="border-t border-zinc-200 px-5 py-10 sm:px-8 dark:border-[var(--dk-border)]">
+            <div className="mx-auto flex max-w-5xl flex-col gap-5 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between dark:text-[var(--dk-text-muted)]">
                 <span>© {new Date().getFullYear()} Arevantes, S.L.</span>
                 <nav className="flex flex-wrap gap-x-5 gap-y-2">
                     <Link
                         href="/aviso-legal"
-                        className="transition hover:text-[#217a3b]"
+                        className="transition hover:text-[#217a3b] dark:hover:text-[var(--dk-accent)]"
                     >
                         Aviso legal
                     </Link>
                     <Link
                         href="/privacidad"
-                        className="transition hover:text-[#217a3b]"
+                        className="transition hover:text-[#217a3b] dark:hover:text-[var(--dk-accent)]"
                     >
                         Privacidad
                     </Link>
                     <Link
                         href="/cookies"
-                        className="transition hover:text-[#217a3b]"
+                        className="transition hover:text-[#217a3b] dark:hover:text-[var(--dk-accent)]"
                     >
                         Cookies
                     </Link>
