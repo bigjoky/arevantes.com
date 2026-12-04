@@ -1,5 +1,8 @@
 # Roadmap unificado de Arevantes
 
+Historial de COM-01A.2, CTRL-01, SYNC-LOCAL, REG-2026 y FIN-03.303 recuperado de
+la copia local de develop: [roadmap-historial-develop-20261204.md](roadmap-historial-develop-20261204.md).
+
 ## RED-00 — Rediseño funcional, fase 0: medición de uso, 04/12/2026
 
 Auditoría funcional completa de producción (`main` tras PR #168): conviven dos
@@ -7014,12 +7017,12 @@ merge, manifest, service worker e infraestructura requieren su autorización apa
 
 ### Iconos de PWA y aplicación web — 26/10/2026
 
-- UI-PWA-ICONS-01 — Implantado en código local: nueva identidad facilitada por el usuario. `Icon-iOS-Default-1024@1x.png` origina los PNG opacos de Apple de 180, 167 y 152 px; el SVG proporcionado origina el favicon vectorial, el ICO de 16/32/48 px y los iconos Android de 192/512 px. El SVG conserva el dibujo visible, convierte los colores Display P3 a sRGB y elimina el bitmap oculto por el fondo opaco. No se cambia el logotipo de la navegación interna.
+- UI-PWA-ICONS-01 — Publicado en producción el 26/10/2026 mediante PR159 y versión `v2026.10.26.2`: nueva identidad facilitada por el usuario. `Icon-iOS-Default-1024@1x.png` origina los PNG opacos de Apple de 180, 167 y 152 px; el SVG proporcionado origina el favicon vectorial, el ICO de 16/32/48 px y los iconos Android de 192/512 px. El SVG conserva el dibujo visible, convierte los colores Display P3 a sRGB y elimina el bitmap oculto por el fondo opaco. No se cambia el logotipo de la navegación interna.
 - Android dispone además de un icono de 512 px con `purpose: maskable`, fondo opaco y la marca dentro de la zona circular segura. Se actualizan el manifiesto, los enlaces Apple/favicon y la versión de caché pública del service worker; se mantiene la activación de actualizaciones por el usuario.
 - Verificación: 9 pruebas de PWA y navegación aprobadas; dimensiones y opacidad de los seis PNG, resoluciones del ICO y zona segura del icono adaptable comprobadas. Revisión visual de Apple, Android y máscara circular en `output/icons/preview.png` (artefacto local, no versionado).
-- Pendiente — UI-PWA-ICONS-02: publicación y comprobación de instalación real en iPhone/iPad y Android. Dependencias: desplegar este corte y comprobar cómo cada dispositivo actualiza el icono de instalaciones anteriores. Criterio de aceptación: favicon nuevo en navegador y nueva marca en pantalla de inicio, sin recortes de la A ni la línea verde. Una instalación existente puede conservar el icono anterior hasta que el sistema lo actualice o se reinstale el acceso.
+- Pendiente — UI-PWA-ICONS-02: comprobación de instalación real en iPhone/iPad y Android. Dependencias: comprobar cómo cada dispositivo actualiza el icono de instalaciones anteriores. Criterio de aceptación: favicon nuevo en navegador y nueva marca en pantalla de inicio, sin recortes de la A ni la línea verde. Una instalación existente puede conservar el icono anterior hasta que el sistema lo actualice o se reinstale el acceso.
 - Las variantes nativas Clear/Tinted y watchOS del export no se anuncian como disponibles: esta aplicación sirve una PWA, sin catálogo nativo de iconos de Apple. Se usa la variante estándar mediante los enlaces `apple-touch-icon` admitidos por Safari.
-- Estado: publicación en producción autorizada el 26/10/2026; integración del cambio sobre main y despliegue en preparación. Verificación HTTP remota y validación física de instalaciones existentes pendientes.
+- Verificación productiva: despliegue `depl-a3139bbf-9f5c-4c54-a663-40ee9d87d640` completado con commit `c34b497685ebdd95a28b440042131c4d7b0e6332`; hashes de diez archivos públicos iguales al commit aprobado, enlaces favicon/Apple presentes en `/login`, portada y `/up` correctos. CI PHP 8.4/8.5 y calidad aprobados. PR160 prepara la incorporación selectiva a develop; validación física pendiente.
 
 ### PDF de presupuestos: cabecera corporativa única — 26/10/2026
 
