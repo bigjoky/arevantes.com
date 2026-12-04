@@ -17,8 +17,10 @@ use App\Http\Controllers\BankingController;
 use App\Http\Controllers\BillingWorkspaceController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChartOfAccountsController;
+use App\Http\Controllers\CommercialAgreementController;
 use App\Http\Controllers\CommercialDashboardController;
 use App\Http\Controllers\CommercialFieldController;
+use App\Http\Controllers\CommercialPeopleController;
 use App\Http\Controllers\CompanyCensusController;
 use App\Http\Controllers\CompanyDocumentController;
 use App\Http\Controllers\CompanyStaffController;
@@ -178,6 +180,18 @@ Route::middleware(ProtectCustomerPortalLinks::class)->group(function (): void {
 });
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('commercial/people', [CommercialPeopleController::class, 'index'])->name('commercial.people.index');
+    Route::get('commercial/people/{commercial}', [CommercialPeopleController::class, 'show'])->name('commercial.people.show');
+    Route::get('commercial/people/{commercial}/agreements', [CommercialAgreementController::class, 'index'])->name('commercial.agreements.index');
+    Route::post('commercial/people/{commercial}/agreements', [CommercialAgreementController::class, 'store'])->name('commercial.agreements.store');
+    Route::post('commercial/people/{commercial}/assignments', [CommercialAgreementController::class, 'assign'])->name('commercial.assignments.store');
+    Route::post('commercial/people/{commercial}/assignments/{assignment}/confirm', [CommercialAgreementController::class, 'confirmAssignment'])->whereNumber('assignment')->name('commercial.assignments.confirm');
+    Route::patch('commercial/people/{commercial}/agreements/{version}', [CommercialAgreementController::class, 'update'])->name('commercial.agreements.update');
+    Route::post('commercial/people/{commercial}/agreements/{version}/{action}', [CommercialAgreementController::class, 'transition'])->whereIn('action', ['submit', 'approve', 'reject'])->name('commercial.agreements.transition');
+    Route::post('commercial/people/{commercial}/agreements/{version}/exceptions', [CommercialAgreementController::class, 'storeException'])->name('commercial.exceptions.store');
+    Route::post('commercial/people/{commercial}/agreements/{version}/exceptions/{exception}/approve', [CommercialAgreementController::class, 'approveException'])->name('commercial.exceptions.approve');
+    Route::post('commercial/people/{commercial}/agreements/{version}/exceptions/{exception}/submit', [CommercialAgreementController::class, 'submitException'])->name('commercial.exceptions.submit');
+    Route::post('commercial/people/{commercial}/agreements/{version}/exceptions/{exception}/reject', [CommercialAgreementController::class, 'rejectException'])->name('commercial.exceptions.reject');
     Route::middleware(CompanyWorkspaceContext::class)->group(function () {
         Route::get('company', [CompanyWorkspaceController::class, 'index'])->name('company.index');
         Route::get('company/staff', [CompanyWorkspaceController::class, 'index'])->name('company.staff');
