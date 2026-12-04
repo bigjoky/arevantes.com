@@ -104,6 +104,34 @@ Revisión estática del ciclo completo: oportunidad, presupuesto, aprobación, e
 | CRM-REV-06 | La aprobación comercial no bloquea el registro ni queda en el historial del presupuesto. | — | Pendiente | Aprobación con bloqueo y entrada en la actividad del presupuesto con actor, decisión y nota. |
 | CRM-REV-07 | La aceptación en papel con fecha anterior marca Ganada con la fecha de registro, no con la de la firma. | — | Pendiente | El historial de la oportunidad usa la fecha de aceptación declarada y conserva el momento real de registro. |
 
+## CTRL-01 — Control y Regularización trasladado a rama revisable, 04/12/2026
+
+**Estado: Betas 0.1–0.4 aprobadas en local (24/11/2026); en rama `feature/ctrl-01-economic-review`, apilada sobre `feature/com-01a2-commercial-agreements`, sin publicar.**
+Depende de COM-01A.2 porque la revisión de comisiones usa versiones de acuerdo y
+la simulación guardada. Origen: copia de seguridad `backup/develop-wip-2026-12-04`,
+cuyo `docs/roadmap.md` conserva el historial de las betas. Los 29 archivos
+exclusivos coinciden con la separación preparada el 27/11/2026.
+
+Incluido: registro administrativo de revisión económica con evidencias y
+clasificación de comisiones, panel y estadísticas avanzadas privadas, expedientes
+de regularización asistida con propuestas y evidencias, cuatro migraciones
+(`2026_11_16_230000` a `2026_11_18_010000`), rutas `administration/economic-review`
+limitadas a `manage-admin`, entrada «Control y Regularización» solo para
+administradores y el script local `scripts/local/activate-ctrl01.php`, que rehúsa
+bases que no sean la de desarrollo en bucle local.
+
+Verificación en la rama: suite completa con 1.350 pruebas correctas y 73 omitidas.
+Se aplicó formato automático (Pint en 6 archivos PHP y ESLint/Prettier en las
+páginas), sin cambios de comportamiento; TypeScript sin errores en el bloque.
+
+Pendiente, con dependencias:
+
+| Código | Carencia | Depende de | Criterio de aceptación |
+|---|---|---|---|
+| CTRL-01-B05 | Beta 0.5: informes y trazabilidad (no iniciada) | Aceptación de Betas 0.1–0.4 en la rama | Informes por periodo, instalación, tercero, comercial y estado, con exportaciones autorizadas e historial |
+| CTRL-01-SEL | Selector visual de archivos no acreditado | Prueba de navegador | Subida desde la interfaz verificada en escritorio y móvil |
+| CTRL-01-VOL | Sin prueba de volumen | Datos sintéticos grandes | Apertura y estadísticas con tiempos aceptables por encima de 200 movimientos |
+
 ## COM-01A.2 — acuerdos comerciales trasladados a rama revisable, 04/12/2026
 
 **Estado: núcleo funcional aprobado en local el 17/11/2026; en rama `feature/com-01a2-commercial-agreements`, sin publicar.**

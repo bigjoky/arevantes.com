@@ -35,6 +35,8 @@ use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\CustomerTagController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentDeliveryController;
+use App\Http\Controllers\EconomicReviewCaseController;
+use App\Http\Controllers\EconomicReviewController;
 use App\Http\Controllers\EngineeringDossierController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseFiscalReviewController;
@@ -806,3 +808,19 @@ Route::middleware(['auth'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
+
+// CTRL-01: preparatory register, authorized in every controller action.
+Route::middleware(['auth', 'verified', 'can:manage-admin'])->prefix('administration/economic-review')->name('economic-review.')->group(function () {
+    Route::get('/', [EconomicReviewController::class, 'index'])->name('index');
+    Route::get('/create', [EconomicReviewController::class, 'create'])->name('create');
+    Route::post('/', [EconomicReviewController::class, 'store'])->name('store');
+    Route::get('/cases', [EconomicReviewCaseController::class, 'index'])->name('cases.index');
+    Route::get('/cases/create', [EconomicReviewCaseController::class, 'create'])->name('cases.create');
+    Route::post('/cases', [EconomicReviewCaseController::class, 'store'])->name('cases.store');
+    Route::get('/cases/{economicReviewCase}', [EconomicReviewCaseController::class, 'show'])->name('cases.show');
+    Route::post('/cases/{economicReviewCase}', [EconomicReviewCaseController::class, 'action'])->name('cases.action');
+    Route::get('/cases/{economicReviewCase}/evidence/{evidence}', [EconomicReviewCaseController::class, 'download'])->name('cases.download');
+    Route::get('/{economicReview}', [EconomicReviewController::class, 'show'])->name('show');
+    Route::post('/{economicReview}', [EconomicReviewController::class, 'update'])->name('update');
+    Route::get('/{economicReview}/attachments/{attachment}', [EconomicReviewController::class, 'download'])->name('download');
+});
