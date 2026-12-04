@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Accounting\ThirdPartyAccounts;
 use App\Services\Customers\CustomerProfile;
 use App\Services\Customers\CustomerWorkspace;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -57,14 +58,14 @@ class PersonController extends Controller
             'tags' => CrmTag::orderBy('name')->get(['id', 'name', 'color']),
             'savedFilters' => SavedCrmFilter::where('user_id', $request->user()->id)->where('scope', 'customers')->orderByDesc('is_default')->orderBy('name')->get(['id', 'name', 'filters', 'is_default']),
             'duplicateGroups' => Inertia::optional(fn () => $this->duplicateCustomerGroups()),
-            'leadSources' => Person::query()->where('category', 'customer')->whereNotNull('lead_source')->distinct()->orderBy('lead_source')->pluck('lead_source'),
+            'leadSources' => app(AssignedRecordAccess::class)->customers(Person::query(), $request->user())->where('category', 'customer')->whereNotNull('lead_source')->distinct()->orderBy('lead_source')->pluck('lead_source'),
             ...$this->sectionProps('customer'),
         ];
     }
 
     private function duplicateCustomerGroups(): array
     {
-        $customers = Person::query()->where('category', 'customer')->get(['id', 'first_name', 'last_name', 'company_name', 'email', 'phone', 'tax_id']);
+        $customers = app(AssignedRecordAccess::class)->customers(Person::query(), request()->user())->where('category', 'customer')->get(['id', 'first_name', 'last_name', 'company_name', 'email', 'phone', 'tax_id']);
         $groups = collect();
 
         foreach (['email', 'phone', 'tax_id'] as $field) {
@@ -222,6 +223,10 @@ class PersonController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $person = Person::create($this->validatedPersonData($request, 'customer'));
+        if (! $request->user()->hasRole('admin')) {
+            // A customer registered by a commercial is theirs.
+            $person->forceFill(['owner_user_id' => $request->user()->id])->save();
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Customer added.')]);
 

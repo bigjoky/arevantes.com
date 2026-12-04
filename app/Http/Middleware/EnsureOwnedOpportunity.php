@@ -18,9 +18,8 @@ class EnsureOwnedOpportunity
         if ($request->user()->hasRole('admin')) {
             return $next($request);
         }
-        // These mutations can also alter customers, installations or activities
-        // whose assignment and lock order are not yet fully verified.
-        abort_if(! $request->isMethodSafe() && ! $request->routeIs('opportunities.restore', 'opportunities.update'), 403);
+        // Non-administrators work on their own opportunities only: creation is
+        // allowed and the owner is forced to the user in the controller.
         $parameter = $request->route('opportunity');
         if ($parameter === null) {
             return $next($request);

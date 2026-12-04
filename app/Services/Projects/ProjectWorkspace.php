@@ -126,7 +126,7 @@ class ProjectWorkspace
 
     private function permissions(): array
     {
-        return ['catalog' => Gate::allows('manage-catalog'), 'manage' => Gate::allows('manage-installations'), 'quotes' => request()->user()->hasRole('admin') && Gate::allows('manage-quotes'),
+        return ['catalog' => Gate::allows('manage-catalog'), 'manage' => Gate::allows('manage-installations'), 'quotes' => Gate::allows('manage-quotes'),
             'customer' => Gate::allows('manage-customers'), 'planning' => Gate::allows('manage-operations'),
             'finance' => request()->user()->hasRole('admin') && Gate::allows('manage-quotes') && Gate::allows('view-finance')];
     }
@@ -197,7 +197,8 @@ class ProjectWorkspace
     {
         abort_if($project && ! filled($installation->project_reference), 404);
         $tab = $request->query('tab', 'summary');
-        $canSeeQuotes = $request->user()->hasRole('admin') && Gate::allows('manage-quotes');
+        // Quotes of a project belong to its commercial; other non-administrators do not see them.
+        $canSeeQuotes = Gate::allows('manage-quotes') && ($request->user()->hasRole('admin') || (string) $installation->commercial_user_id === (string) $request->user()->id);
         abort_unless(in_array($tab, ['summary', 'quote', 'installations', 'planning', 'documents', 'equipment', 'costs', 'activity'], true), 422);
         if ($tab === 'quote') {
             abort_unless($canSeeQuotes, 403);

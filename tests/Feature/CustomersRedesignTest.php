@@ -77,7 +77,9 @@ class CustomersRedesignTest extends TestCase
         $person = $this->customer();
         $this->invoice($person, 'PRIVATE-FAC', 'issued', 12345);
         Quote::create(['person_id' => $person->id, 'number' => 'PRIVATE-PRE', 'status' => 'draft', 'issue_date' => today(), 'amount' => 500, 'customer_snapshot' => []]);
-        $this->actingAs($this->restrictedUser())->get('/people')->assertOk()->assertInertia(fn (Assert $p) => $p->where('people.data.0.volume', null)->where('people.data.0.quotes_count', null));
+        $restricted = $this->restrictedUser();
+        $person->forceFill(['owner_user_id' => $restricted->id])->save();
+        $this->actingAs($restricted)->get('/people')->assertOk()->assertInertia(fn (Assert $p) => $p->where('people.data.0.volume', null)->where('people.data.0.quotes_count', null));
         $this->get('/people/'.$person->id)->assertOk()->assertInertia(fn (Assert $p) => $p->where('customerWorkspace.financial', null)->where('customerWorkspace.domains.invoices', null)->where('customerWorkspace.domains.quotes', null)->where('customerWorkspace.domains.documents', null)->where('customerWorkspace.domains.activity.total', 0)->missing('customer360'));
         foreach (['invoices', 'quotes', 'projects', 'installations', 'documents'] as $tab) {
             $this->get('/people/'.$person->id.'?tab='.$tab)->assertForbidden();

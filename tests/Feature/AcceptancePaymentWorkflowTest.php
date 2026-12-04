@@ -90,7 +90,7 @@ class AcceptancePaymentWorkflowTest extends TestCase
     {
         Mail::fake();
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'tax_id' => '12345678Z', 'billing_email' => 'ana@example.com']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana', 'tax_id' => '12345678Z', 'billing_email' => 'ana@example.com']);
         $installation = Installation::create([
             'person_id' => $customer->id,
             'service_type' => 'solar',

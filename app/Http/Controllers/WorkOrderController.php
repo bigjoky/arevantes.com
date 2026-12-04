@@ -117,7 +117,7 @@ class WorkOrderController extends Controller
         $order = DB::transaction(function () use ($schedule, $factory, $data, $request, $ownerId): WorkOrder {
             $query = Installation::whereKey($data['installation_id']);
             $installation = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->firstOrFail();
-            abort_unless($request->user()->hasRole('admin') || $installation->commercial_user_id === $request->user()->id || $installation->technician_user_id === $request->user()->id, 403);
+            abort_unless(app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation), 403);
             $schedule->lockTechnicians([$ownerId]);
             $schedule->assertAvailable($ownerId, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? [], $data['service_zone'] ?? null);
 

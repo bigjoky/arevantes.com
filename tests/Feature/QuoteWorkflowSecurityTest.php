@@ -82,7 +82,8 @@ class QuoteWorkflowSecurityTest extends TestCase
             ['allowed' => false],
         );
 
-        $this->actingAs($commercial)->get(route('quotes.index'))->assertForbidden();
+        $this->actingAs($commercial)->get(route('quotes.index'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('quotes.data', 1)->where('canApproveQuotes', false));
         $this->actingAs($technician)->get(route('quotes.index'))->assertForbidden();
         $this->actingAs($administrator)->get(route('quotes.index'))
             ->assertOk()

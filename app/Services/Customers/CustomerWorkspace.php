@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
 use App\Services\Accounting\PartyLedger;
+use App\Services\Security\AssignedRecordAccess;
 use App\Support\Time\InstantSql;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class CustomerWorkspace
     {
         return [
             'opportunities' => $user->can('manage-customers'),
-            'quotes' => $user->hasRole('admin') && $user->can('manage-quotes'),
+            'quotes' => $user->can('manage-quotes'),
             'projects' => $user->can('view-installations'),
             'installations' => $user->can('view-installations'),
             'invoices' => $user->can('manage-installations'),
@@ -39,14 +40,14 @@ class CustomerWorkspace
     public function listing(Request $request): array
     {
         $permissions = $this->permissions($request->user());
-        $query = Person::query()->where('category', 'customer')
+        $query = app(AssignedRecordAccess::class)->customers(Person::query(), $request->user())->where('category', 'customer')
             ->when($request->boolean('archived'), fn ($q) => $q->onlyTrashed())
             ->with('tags:id,name,color')->withCount('opportunities');
         if ($permissions['activity']) {
             $query->addSelect(['last_activity_at' => CrmActivity::query()->selectRaw('MAX(created_at)')->whereColumn('person_id', 'people.id')->whereNull('installation_id')->whereNull('work_order_id')]);
         }
         if ($permissions['quotes']) {
-            $query->addSelect(['quotes_count' => Quote::query()->selectRaw('COUNT(*)')->whereColumn('person_id', 'people.id')]);
+            $query->addSelect(['quotes_count' => app(AssignedRecordAccess::class)->quotes(Quote::query(), $request->user())->selectRaw('COUNT(*)')->whereColumn('person_id', 'people.id')]);
         }
         if ($permissions['invoices']) {
             $query->addSelect(['volume' => $this->invoices()->selectRaw('COALESCE(SUM(amount), 0)')->whereColumn('person_id', 'people.id')]);
@@ -86,7 +87,7 @@ class CustomerWorkspace
                 'last_activity_at' => $p->last_activity_at ? Carbon::parse($p->last_activity_at)->toIso8601String() : null, 'email' => $p->email, 'phone' => $p->phone,
             ]),
             'customerPermissions' => $permissions,
-            'provinces' => Person::query()->where('category', 'customer')->whereNotNull('province_state')->distinct()->orderBy('province_state')->pluck('province_state'),
+            'provinces' => app(AssignedRecordAccess::class)->customers(Person::query(), $request->user())->where('category', 'customer')->whereNotNull('province_state')->distinct()->orderBy('province_state')->pluck('province_state'),
         ];
     }
 
@@ -115,7 +116,7 @@ class CustomerWorkspace
             'outstanding' => (float) $this->invoices()->where('person_id', $person->id)->whereIn('status', ['issued', 'partial', 'overdue'])->selectRaw('COALESCE(SUM(amount - paid_amount), 0) AS total')->value('total'),
         ] : null;
 
-        $duplicates = $tab === 'summary' ? Person::query()->where('category', 'customer')->whereKeyNot($person->id)
+        $duplicates = $tab === 'summary' ? app(AssignedRecordAccess::class)->customers(Person::query(), $request->user())->where('category', 'customer')->whereKeyNot($person->id)
             ->where(function ($q) use ($person) {
                 $q->whereRaw('1 = 0');
                 foreach (['tax_id', 'email', 'phone_normalized'] as $field) {
@@ -148,7 +149,7 @@ class CustomerWorkspace
     {
         return match ($domain) {
             'opportunities' => Opportunity::query()->where('person_id', $person->id)->with('owner:id,name')->latest(),
-            'quotes' => Quote::query()->where('person_id', $person->id)->latest('issue_date')->latest('id'),
+            'quotes' => app(AssignedRecordAccess::class)->quotes(Quote::query(), auth()->user())->where('person_id', $person->id)->latest('issue_date')->latest('id'),
             'invoices' => SalesDocument::query()->where('person_id', $person->id)->where('type', 'invoice')->latest('issue_date')->latest('id'),
             'installations' => $this->installations($person)->with('commercial:id,name')->latest(),
             'projects' => EngineeringDossier::query()->where(fn ($q) => $q->whereHas('opportunity', fn ($o) => $o->where('person_id', $person->id))->orWhereHas('installation', fn ($i) => $i->whereIn('installations.id', $this->installations($person)->select('installations.id'))))->latest(),
@@ -174,8 +175,8 @@ class CustomerWorkspace
             ->whereHas('opportunity', fn ($o) => $o->where('person_id', $person->id));
 
         $activities->unionAll($events);
-        if (auth()->user()?->hasRole('admin') && auth()->user()?->can('manage-quotes')) {
-            $activities->unionAll(Quote::query()->where('person_id', $person->id)->selectRaw("id, 'Presupuesto ' || number AS title, status, NULL AS note, COALESCE($quoteSent, $activityCreated) AS happened_at, NULL AS opportunity_id, 'quote' AS source"));
+        if (auth()->user()?->can('manage-quotes')) {
+            $activities->unionAll(app(AssignedRecordAccess::class)->quotes(Quote::query(), auth()->user())->where('person_id', $person->id)->selectRaw("id, 'Presupuesto ' || number AS title, status, NULL AS note, COALESCE($quoteSent, $activityCreated) AS happened_at, NULL AS opportunity_id, 'quote' AS source"));
         }
         if (auth()->user()?->can('manage-installations')) {
             $activities->unionAll(SalesDocument::query()->where('person_id', $person->id)->where('type', 'invoice')->selectRaw("id, 'Factura ' || number AS title, status, NULL AS note, COALESCE($issued, $activityCreated) AS happened_at, NULL AS opportunity_id, 'invoice' AS source"));

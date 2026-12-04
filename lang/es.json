@@ -2428,5 +2428,6 @@
     "This operation is being processed or requires review before retrying.": "This operation is being processed or requires review before retrying.",
     "This user cannot be deleted while mobile operations are retained.": "This user cannot be deleted while mobile operations are retained.",
     "Another access change is in progress. Please retry.": "Another access change is in progress. Please retry.",
-    "Another operation is using this account. Please retry.": "Another operation is using this account. Please retry."
+    "Another operation is using this account. Please retry.": "Another operation is using this account. Please retry.",
+    "This mobile belongs to a customer managed by another commercial. Ask an administrator to reassign it.": "Este móvil pertenece a un cliente que gestiona otro comercial. Pide a administración que te lo reasigne."
 }
