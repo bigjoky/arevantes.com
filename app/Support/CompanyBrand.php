@@ -20,7 +20,7 @@ class CompanyBrand
 
     public function for(?CompanyProfile $profile): array
     {
-        $path = $this->customPath($profile);
+        $path = config('company.canonical_interface_logo') ? null : $this->customPath($profile);
 
         return [
             'name' => $profile?->trade_name ?: ($profile?->legal_name ?: config('company.legal_name', 'AREVANTES')),

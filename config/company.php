@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'canonical_interface_logo' => env('COMPANY_CANONICAL_INTERFACE_LOGO', false),
     'legal_name' => env('COMPANY_LEGAL_NAME', 'Arevantes'),
     'tax_id' => env('COMPANY_TAX_ID'),
     'address' => env('COMPANY_ADDRESS'),

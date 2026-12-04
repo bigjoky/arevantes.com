@@ -89,6 +89,20 @@ class ExpenseEvidenceAndCompanyLogoTest extends TestCase
         $this->assertSame($brand['logoUrl'], app(CompanyBrand::class)->for($profile)['logoUrl']);
     }
 
+    public function test_local_canonical_interface_logo_preserves_custom_original(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('company/custom.svg', '<svg></svg>');
+        $profile = CompanyProfile::firstOrFail();
+        $profile->update(['logo_path' => 'company/custom.svg']);
+        config()->set('company.canonical_interface_logo', true);
+        $brand = app(CompanyBrand::class)->for($profile);
+        $this->assertSame('/brand/arevantes-logo.svg', $brand['logoUrl']);
+        $this->assertSame('/brand/arevantes-logo-dark.svg', $brand['darkLogoUrl']);
+        $this->assertSame('company/custom.svg', $profile->fresh()->logo_path);
+        Storage::disk('local')->assertExists('company/custom.svg');
+    }
+
     public function test_svg_branding_upload_persists_and_respects_permissions(): void
     {
         Storage::fake('local');
