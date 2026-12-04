@@ -46,7 +46,7 @@ ajenos ahora le asignan el cliente.
 |---|---|---|---|---|
 | SEC-ASSIGN-01 | Decidir la política de acceso | Decisión del usuario | HECHO 04/12/2026 | Tabla anterior |
 | SEC-ASSIGN-02 | Aplicar la política a clientes, oportunidades, presupuestos y actividades | SEC-ASSIGN-01 | HECHO en la rama | Pruebas de límites y de CRM en verde |
-| SEC-ASSIGN-03 | Compatibilidad con la revisión de presupuestos (`claude/crm-flujo-completo-9278db`) | SEC-ASSIGN-02 | PENDIENTE | `QuoteRevisionTest` en verde con ambas ramas integradas |
+| SEC-ASSIGN-03 | Compatibilidad con la revisión de presupuestos (`claude/crm-flujo-completo-9278db`) | SEC-ASSIGN-02 | COMPROBADO 04/12/2026 en una fusión de prueba | `QuoteRevisionTest` y las pruebas de límites en verde (22 pruebas). Al integrar, `routes/web.php` choca: la ruta `quotes.revision.store` debe ir dentro del grupo `RequireVerifiableQuoteAssignment` |
 | SEC-ASSIGN-04 | Alcance de los paneles de operaciones para comerciales y técnicos: cierre a administración o vista limitada a lo propio en cada proyección | Decisión del usuario | PENDIENTE | Las 9 pruebas de operaciones alineadas con la decisión; suite sin fallos |
 | SEC-ASSIGN-05 | Pantalla de administración para reasignar el propietario de un cliente | SEC-ASSIGN-02 | PENDIENTE | Un administrador cambia `owner_user_id` con auditoría; el comercial que recibe un error de móvil ajeno tiene a quién pedirlo |
 | SEC-ASSIGN-06 | Aviso en el formulario de oportunidad cuando el móvil es de un cliente ajeno | SEC-ASSIGN-02 | PENDIENTE | La interfaz usa `existing_customer_hidden` y explica que debe pedir la reasignación |
