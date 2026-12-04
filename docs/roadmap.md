@@ -6945,8 +6945,9 @@ Pendiente:
 **Pendiente (criterio de aceptación):**
 - **Aceptación real:** que el usuario importe el primer fichero de cada modelo en el formulario de la AEAT sin errores. Hasta entonces los ficheros se consideran no validados.
 - **390 de 2026:** bloqueado hasta que la AEAT publique sus instrucciones.
-- **Base local de negocio `arevantes`:** las migraciones `2026_12_05` a `2026_12_09` siguen pendientes porque no se tocan sin autorización.
-  - `/tax/declarations` muestra «No disponible».
-  - `/tax/models/303` da un error 500 porque `SelfAssessedVat` consulta `self_assessed_vat_reviews` sin comprobar que existe (incremento FIN-03.303 casillas 10–13). Corregirlo exige decidir si se migra la base local o si esa parte se muestra como «No disponible».
+- **Base local `arevantes`:** el usuario autorizó las migraciones el 04/12/2026.
+  - Se aplicaron las cinco migraciones (`2026_12_05` a `2026_12_09`) tras una copia `pg_dump` en `storage/app/private/backups/arevantes-antes-fin04-fin06-20261204-155415.dump`.
+  - `/tax/models/303` vuelve a cargar.
+  - `/tax/declarations` muestra la propuesta real del 1T, bloqueada por «documentos pendientes de revisión fiscal».
 - **111 y 190:** no se empiezan hasta que el usuario valide las importaciones de los ficheros 303, 390 y 347.
 - **Interfaz definitiva:** cuando haya diseño.
