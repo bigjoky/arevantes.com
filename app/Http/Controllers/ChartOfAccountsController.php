@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccountingFixedAsset;
 use App\Models\AuditLog;
 use App\Models\LedgerAccount;
 use App\Models\Person;
@@ -85,7 +86,9 @@ class ChartOfAccountsController extends Controller
     {
         return DB::transaction(function () use ($account) {
             $account = LedgerAccount::whereKey($account->id)->lockForUpdate()->firstOrFail();
-            if (! in_array($account->source, ['custom', 'customized'], true) || app(AccountUsage::class)->forAccount($account) || LedgerAccount::where('parent_code', $account->code)->exists()) {
+            if (! in_array($account->source, ['custom', 'customized'], true) || app(AccountUsage::class)->forAccount($account) || LedgerAccount::where('parent_code', $account->code)->exists()
+                || Supplier::where('fixed_asset_payable_account_code', $account->code)->exists()
+                || AccountingFixedAsset::where('ledger_account_id', $account->id)->exists()) {
                 throw ValidationException::withMessages(['account' => __('Only unused custom accounts without child accounts can be deleted.')]);
             }
             AuditLog::create(['user_id' => auth()->id(), 'event' => 'ledger_account_deleted', 'auditable_type' => $account->getMorphClass(), 'auditable_id' => $account->id, 'old_values' => $account->getAttributes()]);

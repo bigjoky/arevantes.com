@@ -83,6 +83,7 @@ class WorkspaceNavigation
     {
         return [
             ['commercial', 'Comercial', 'briefcase-business', [
+                ['commercial-people', 'Comerciales', ['/commercial/people' => 'Comerciales'], 'manage-customers', []],
                 ['crm', 'CRM', ['/opportunities' => 'CRM'], null, []],
                 ['customers', 'Clientes', ['/people' => 'Clientes'], null, []],
                 ['quotes', 'Presupuestos', ['/quotes' => 'Presupuestos'], null, []],
@@ -111,6 +112,7 @@ class WorkspaceNavigation
             ['accounting', 'Contabilidad', 'scale', [
                 ['entries', 'Asientos', ['/accounting?view=journal&area=entries' => 'Todos', '/accounting?view=journal&area=entries&entry_status=draft' => 'Borradores', '/accounting/templates?tab=recurring' => 'Periódicos', '/accounting/templates' => 'Plantillas'], 'view-finance', ['Importación de asientos']],
                 ['accounts', 'Plan contable', ['/accounting/accounts' => 'Plan contable'], null, []],
+                ['fixed-assets', 'Inmovilizado', ['/accounting/fixed-assets' => 'Inmovilizado'], 'view-finance', []],
                 ['reports', 'Informes contables', ['/accounting?view=balance&area=reports' => 'Balance de situación', '/accounting?view=profit&area=reports' => 'Pérdidas y ganancias', '/accounting?view=journal&area=reports' => 'Libro Diario', '/accounting?view=ledger&area=reports' => 'Libro Mayor', '/accounting?view=trial&area=reports' => 'Balance de sumas y saldos', '/accounting?view=parties&area=reports' => 'Saldos de terceros'], 'view-finance', ['Estado de cambios en el patrimonio neto', 'Estado de flujos de efectivo']],
                 ['books', 'Libros oficiales', [], 'view-finance', ['Generación, consulta y exportación de libros contables oficiales']],
             ], '/accounting?area=overview'],
@@ -156,6 +158,7 @@ class WorkspaceNavigation
             ]),
             $this->section('CRM', 'CRM', 'briefcase-business', [
                 $this->whenAny($user, ['manage-customers', 'manage-quotes', 'manage-installations'], fn () => $this->item('Comercial', route('commercial.index', absolute: false))),
+                $this->when($user, 'manage-customers', fn () => $this->item('Comerciales', route('commercial.people.index', absolute: false))),
                 $this->when($user, 'manage-customers', fn () => $this->item('Opportunities', route('opportunities.index', absolute: false))),
                 $this->whenAny($user, ['record-commercial-field', 'supervise-commercial-field'], fn () => $this->item('Actividad de campo', route('commercial-field.index', absolute: false))),
             ]),
@@ -213,6 +216,7 @@ class WorkspaceNavigation
             $this->section('ACC', 'Accounting', 'scale', [
                 $this->when($user, 'view-finance', fn () => $this->item('Journal & reports', route('accounting.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Chart of accounts', route('accounting.accounts.index', absolute: false))),
+                $this->when($user, 'view-finance', fn () => $this->item('Fixed assets', route('accounting.fixed-assets.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Entry templates', route('accounting.templates.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Fiscal', '/fiscal')),
                 $this->when($user, 'view-finance', fn () => $this->item('Impuestos', '/fiscal/impuestos')),

@@ -26926,5 +26926,145 @@
     "No uninvoiced purchase commitments.": {
         "es": "No hay compromisos de compra pendientes de facturar.",
         "en": "No uninvoiced purchase commitments."
+    },
+    "Fixed assets": {
+        "en": "Fixed assets",
+        "es": "Inmovilizado"
+    },
+    "Acquisition register. Depreciation and asset corrections are not available yet.": {
+        "en": "Acquisition register. Depreciation and asset corrections are not available yet.",
+        "es": "Registro de adquisiciones. La amortización y las correcciones de activos todavía no están disponibles."
+    },
+    "Search by asset, supplier or expense": {
+        "en": "Search by asset, supplier or expense",
+        "es": "Buscar por activo, proveedor o gasto"
+    },
+    "No fixed assets match this search.": {
+        "en": "No fixed assets match this search.",
+        "es": "No hay activos que coincidan con esta búsqueda."
+    },
+    "Acquisition date": {
+        "en": "Acquisition date",
+        "es": "Fecha de adquisición"
+    },
+    "Acquisition cost": {
+        "en": "Acquisition cost",
+        "es": "Coste de adquisición"
+    },
+    "Creditor account": {
+        "en": "Creditor account",
+        "es": "Cuenta acreedora"
+    },
+    "Created by": {
+        "en": "Created by",
+        "es": "Registrado por"
+    },
+    "Capitalization entry": {
+        "en": "Capitalization entry",
+        "es": "Asiento de capitalización"
+    },
+    "Depreciation policy pending": {
+        "en": "Depreciation policy pending",
+        "es": "Política de amortización pendiente"
+    },
+    "Comerciales": {
+        "en": "Salespeople",
+        "es": "Comerciales"
+    },
+    "Usuarios comerciales y asignaciones actuales del ERP.": {
+        "en": "Salespeople and current ERP assignments.",
+        "es": "Usuarios comerciales y asignaciones actuales del ERP."
+    },
+    "Buscar por nombre": {
+        "en": "Search by name",
+        "es": "Buscar por nombre"
+    },
+    "Equipo comercial": {
+        "en": "Sales team",
+        "es": "Equipo comercial"
+    },
+    "No hay resultados disponibles.": {
+        "en": "No results available.",
+        "es": "No hay resultados disponibles."
+    },
+    "Los acuerdos, el historial de reparto y las liquidaciones aún no están disponibles.": {
+        "en": "Agreements, allocation history and settlements are not yet available.",
+        "es": "Los acuerdos, el historial de reparto y las liquidaciones aún no están disponibles."
+    },
+    "← Comerciales": {
+        "en": "← Salespeople",
+        "es": "← Comerciales"
+    },
+    "Ficha basada en las asignaciones actuales. No representa el histórico.": {
+        "en": "Profile based on current assignments. It does not represent historical assignments.",
+        "es": "Ficha basada en las asignaciones actuales. No representa el histórico."
+    },
+    "Instalaciones actuales": {
+        "en": "Current installations",
+        "es": "Instalaciones actuales"
+    },
+    "Sin permiso para consultar instalaciones.": {
+        "en": "You do not have permission to view installations.",
+        "es": "Sin permiso para consultar instalaciones."
+    },
+    "Sin asignaciones actuales registradas.": {
+        "en": "No current assignments recorded.",
+        "es": "Sin asignaciones actuales registradas."
+    },
+    "Oportunidades actuales": {
+        "en": "Current opportunities",
+        "es": "Oportunidades actuales"
+    },
+    "Sin oportunidades actuales registradas.": {
+        "en": "No current opportunities recorded.",
+        "es": "Sin oportunidades actuales registradas."
+    },
+    "Vista previa orientativa": {
+        "en": "Illustrative preview",
+        "es": "Vista previa orientativa"
+    },
+    "Ejemplo manual sobre una base sin IVA. No consulta acuerdos, no verifica el margen ni crea una liquidación.": {
+        "en": "Manual example using an amount excluding VAT. It does not use agreements, verify margin or create a settlement.",
+        "es": "Ejemplo manual sobre una base sin IVA. No consulta acuerdos, no verifica el margen ni crea una liquidación."
+    },
+    "Base (€)": {
+        "en": "Base amount (€)",
+        "es": "Base (€)"
+    },
+    "Calcular": {
+        "en": "Calculate",
+        "es": "Calcular"
+    },
+    "Resultado orientativo:": {
+        "en": "Illustrative result:",
+        "es": "Resultado orientativo:"
+    },
+    "Los acuerdos versionados y el reparto histórico están pendientes de implementación.": {
+        "en": "Versioned agreements and historical allocations are pending implementation.",
+        "es": "Los acuerdos versionados y el reparto histórico están pendientes de implementación."
+    },
+    "Últimos avisos no leídos de tu cuenta.": {
+        "es": "Últimos avisos no leídos de tu cuenta.",
+        "en": "Latest unread notifications for your account."
+    },
+    "Ver historial de notificaciones": {
+        "es": "Ver historial de notificaciones",
+        "en": "View notification history"
+    },
+    "Historial de notificaciones": {
+        "es": "Historial de notificaciones",
+        "en": "Notification history"
+    },
+    "Incidencias de contacto web": {
+        "es": "Incidencias de contacto web",
+        "en": "Website contact issues"
+    },
+    "Primera respuesta": {
+        "es": "Primera respuesta",
+        "en": "First response"
+    },
+    "Primera respuesta registrada": {
+        "es": "Primera respuesta registrada",
+        "en": "First response recorded"
     }
 }

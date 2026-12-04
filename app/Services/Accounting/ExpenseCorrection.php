@@ -3,14 +3,17 @@
 namespace App\Services\Accounting;
 
 use App\Models\AccountingEntryCorrection;
+use App\Models\AccountingFixedAsset;
 use App\Models\AuditLog;
 use App\Models\Expense;
+use App\Models\ExpenseTaxLine;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
 use App\Models\TaxReturn;
 use App\Services\Finance\ReceivedInvoiceIdentity;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -34,6 +37,9 @@ class ExpenseCorrection
         abort_unless($request->user()->hasRole('admin') && $request->user()->can('manage-catalog'), 403);
         DB::transaction(function () use ($expense, $data, $taxLines, $request) {
             $expense = Expense::lockForUpdate()->findOrFail($expense->id);
+            if (AccountingFixedAsset::where('expense_id', $expense->id)->exists()) {
+                $this->fail('Capitalized expenses require the fixed asset correction workflow.');
+            }
             $paid = round((float) $expense->payments()->sum('amount'), 2);
             if ($expense->status === 'paid' || ($paid > 0 && $paid >= (float) $expense->amount)) {
                 $this->fail('Paid expenses cannot be edited.');
@@ -98,8 +104,13 @@ class ExpenseCorrection
             ReceivedInvoiceIdentity::correctingExpense($expense->id, fn () => $expense->update([...$data, 'amount' => $amount, 'paid_amount' => $paid,
                 'status' => $paid > 0 ? ($paid >= $amount ? 'paid' : 'partial') : (filled($data['due_date'] ?? null) && CarbonImmutable::parse($data['due_date'])->isPast() ? 'overdue' : 'pending')])
             );
-            $expense->taxLines()->delete();
-            $expense->taxLines()->createMany($taxLines);
+            $taxFields = (new ExpenseTaxLine)->getFillable();
+            $normalize = fn (array $line) => array_replace(array_fill_keys($taxFields, null), Arr::only($line, $taxFields));
+            $current = $expense->taxLines()->get()->map(fn ($line) => $normalize($line->getAttributes()))->all();
+            if ($current != array_map($normalize, $taxLines)) {
+                $expense->taxLines()->delete();
+                $expense->taxLines()->createMany($taxLines);
+            }
             $expense->refresh();
             $newLines = $this->accounting->expenseLines($expense);
             $entries = [];

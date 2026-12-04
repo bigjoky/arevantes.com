@@ -41,11 +41,13 @@ class ExpenseCorrectionTest extends TestCase
     {
         $expense = $this->expense();
         $original = $expense->accountingEntry->load('lines')->toArray();
+        $originalTaxLines = $expense->taxLines()->get()->toArray();
         $category = ExpenseCategory::create(['code' => 'correction-test', 'name' => 'Correction test', 'expense_account_code' => '628', 'is_active' => true]);
         $this->get(route('expenses.edit', $expense))->assertInertia(fn (Assert $page) => $page->component('expenses/edit')->where('expense.expense_category_id', $expense->expense_category_id));
         $payload = [...$this->payload($expense), 'expense_category_id' => $category->id];
         $this->patch(route('expenses.update', $expense), $payload)->assertSessionHasNoErrors()->assertRedirect(route('expenses.show', $expense));
         $this->assertEquals($category->id, $expense->fresh()->expense_category_id);
+        $this->assertSame($originalTaxLines, $expense->taxLines()->get()->toArray());
         $this->assertSame($original, $expense->accountingEntry->fresh()->load('lines')->toArray());
         $this->assertSame(3, JournalEntry::count());
         $this->assertSame(1, AuditLog::where('event', 'expense_corrected')->count());

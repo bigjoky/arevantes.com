@@ -14,7 +14,7 @@ class ExpenseCreditorRegistry
     /** Register a master only; never overwrite an existing identity from an invoice snapshot. */
     public function supplier(array $data): ?Supplier
     {
-        if (($data['type'] ?? null) !== 'invoice' || ! filled($data['issuer_tax_id'] ?? null)
+        if (! in_array($data['type'] ?? null, ['invoice', 'simplified_invoice', 'receipt'], true) || ! filled($data['issuer_tax_id'] ?? null)
             || ! filled($data['issuer_legal_name'] ?? null) || ($data['currency_code'] ?? 'EUR') !== 'EUR') {
             return null;
         }
@@ -52,6 +52,9 @@ class ExpenseCreditorRegistry
             app(SupplierLedgerAccountManager::class)->sync($supplier);
         }
         $category = ExpenseCategory::findOrFail($data['expense_category_id']);
+        if (str_starts_with($category->expense_account_code ?? '', '2')) {
+            throw ValidationException::withMessages(['expense_category_id' => __('Capitalized expenses require the fixed asset correction workflow.')]);
+        }
         $overrides = $data['accounting_overrides'] ?? [];
         $frozen = $data['creditor_account_code'] ?? null;
         $role = isset($overrides['supplier']) ? 'supplier' : (isset($overrides['creditor']) ? 'creditor' : ($frozen ? (str_starts_with($frozen, '400') ? 'supplier' : 'creditor') : (str_starts_with($category->expense_account_code ?? '', '60') ? 'supplier' : 'creditor')));

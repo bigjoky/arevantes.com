@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountingControlController;
 use App\Http\Controllers\AccountingController;
 use App\Http\Controllers\AccountingDraftController;
+use App\Http\Controllers\AccountingFixedAssetController;
 use App\Http\Controllers\AccountingReclassificationController;
 use App\Http\Controllers\AccountingTemplateController;
 use App\Http\Controllers\AccountingWorkspaceController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChartOfAccountsController;
 use App\Http\Controllers\CommercialDashboardController;
 use App\Http\Controllers\CommercialFieldController;
+use App\Http\Controllers\CommercialPeopleController;
 use App\Http\Controllers\CompanyCensusController;
 use App\Http\Controllers\CompanyDocumentController;
 use App\Http\Controllers\CompanyStaffController;
@@ -170,6 +172,8 @@ Route::middleware(ProtectCustomerPortalLinks::class)->group(function (): void {
 });
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('commercial/people', [CommercialPeopleController::class, 'index'])->name('commercial.people.index');
+    Route::get('commercial/people/{commercial}', [CommercialPeopleController::class, 'show'])->name('commercial.people.show');
     Route::middleware(CompanyWorkspaceContext::class)->group(function () {
         Route::get('company', [CompanyWorkspaceController::class, 'index'])->name('company.index');
         Route::get('company/staff', [CompanyWorkspaceController::class, 'index'])->name('company.staff');
@@ -456,6 +460,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('accounting/reclassification/{batch}', [AccountingReclassificationController::class, 'batch'])->middleware('can:view-finance')->whereUuid('batch')->name('accounting.reclassification.batch');
 
         Route::get('accounting/review', [AccountingControlController::class, 'review'])->middleware('can:view-finance')->name('accounting.review');
+        Route::get('accounting/fixed-assets', [AccountingFixedAssetController::class, 'index'])->middleware('can:view-finance')->name('accounting.fixed-assets.index');
         Route::get('accounting/control', [AccountingControlController::class, 'index'])->middleware('can:view-finance')->name('accounting.control');
         Route::patch('accounting/control', [AccountingControlController::class, 'save'])->middleware('can:configure-accounting')->name('accounting.control.save');
         Route::get('accounting/control/entities/{kind}', [AccountingControlController::class, 'entities'])->middleware('can:view-finance')->name('accounting.control.entities');

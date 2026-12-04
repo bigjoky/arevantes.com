@@ -204,9 +204,9 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         $this->assertTrue($commercial['navigable']);
         $this->assertCount(9, array_filter($navigation, fn ($module) => $module['navigable'] ?? false));
         $expected = [
-            'commercial' => ['crm', 'customers', 'quotes'], 'projects' => ['projects', 'installations', 'after-sales'],
+            'commercial' => ['commercial-people', 'crm', 'customers', 'quotes'], 'projects' => ['projects', 'installations', 'after-sales'],
             'operations' => ['planning', 'work-orders', 'agenda'], 'supply' => ['products', 'inventory', 'suppliers', 'purchases'],
-            'billing' => ['customers', 'suppliers', 'payments'], 'accounting' => ['entries', 'accounts', 'reports', 'books'],
+            'billing' => ['customers', 'suppliers', 'payments'], 'accounting' => ['entries', 'accounts', 'fixed-assets', 'reports', 'books'],
             'finance' => ['treasury', 'banking', 'forecasts'], 'tax' => ['taxes', 'models', 'periods'], 'company' => ['staff', 'documents', 'settings'],
         ];
         foreach ($navigation as $module) {
@@ -231,7 +231,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         $user = User::factory()->create();
         $navigation = collect(app(WorkspaceNavigation::class)->for($user));
         $accounting = $navigation->firstWhere('id', 'accounting');
-        $this->assertCount(4, $accounting['children']);
+        $this->assertCount(5, $accounting['children']);
         $this->assertSame('/accounting?area=overview', $accounting['href']);
         $this->assertTrue($accounting['navigable']);
         $this->assertNotContains('Vista general', array_column($accounting['children'], 'title'));
