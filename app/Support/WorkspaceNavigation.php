@@ -251,6 +251,7 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-operations', fn () => $this->item('Recurring services', route('contracts-services.index', absolute: false))),
             ]),
             $this->section('SYS', 'Platform administration', 'settings-2', [
+                $user->role === 'admin' ? $this->when($user, 'manage-admin', fn () => $this->item('Control y Regularización', route('economic-review.index', absolute: false))) : null,
                 $this->when($user, 'manage-admin', fn () => $this->item('Web y proyectos', route('website.projects.index', absolute: false))),
                 $this->when($user, 'manage-tax', fn () => $this->item('Company & fiscal settings', route('fiscal-settings.index', absolute: false))),
                 $this->when($user, 'manage-access', fn () => $this->item('Access & permissions', route('admin.access.index', absolute: false))),
