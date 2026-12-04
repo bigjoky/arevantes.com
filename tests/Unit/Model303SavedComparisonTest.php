@@ -27,6 +27,19 @@ class Model303SavedComparisonTest extends TestCase
             'snapshot' => ['version' => 'vat-settlement-v1', 'sources' => $this->books()]]);
     }
 
+    public function test_unavailable_candidate_is_not_compared_as_zero(): void
+    {
+        $reconciliation = ['rows' => [['direction' => 'output', 'candidate_vat' => null], ['direction' => 'input', 'candidate_vat' => null]]];
+        $saved = $this->saved();
+        $before = $saved->getAttributes();
+        $result = (new Model303SavedComparison)->make($saved, $this->books(), $reconciliation);
+        foreach ($result['totals'] as $total) {
+            $this->assertNull($total['candidate']);
+            $this->assertNull($total['difference']);
+        }
+        $this->assertSame($before, $saved->getAttributes());
+    }
+
     public function test_absence_is_not_an_empty_saved_declaration(): void
     {
         $this->assertNull((new Model303SavedComparison)->make(null, $this->books(), $this->reconciliation()));

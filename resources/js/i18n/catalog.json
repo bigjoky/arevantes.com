@@ -27246,5 +27246,265 @@
     "Resultado orientativo:": {
         "en": "Illustrative result:",
         "es": "Resultado orientativo:"
+    },
+    "authorized": {
+        "en": "Authorized",
+        "es": "Autorizada"
+    },
+    "0 % documents exist: classify them in boxes 59, 60, 120, 122, 150 or 152.": {
+        "en": "0 % documents exist: classify them in boxes 59, 60, 120, 122, 150 or 152.",
+        "es": "Hay documentos al 0 %: clasifícalos en las casillas 59, 60, 120, 122, 150 o 152."
+    },
+    "0 % documents exist: type boxes 59, 60, 120, 122, 150 or 152 with their reason": {
+        "en": "0 % documents exist: type boxes 59, 60, 120, 122, 150 or 152 with their reason",
+        "es": "Hay documentos al 0 %: indica las casillas 59, 60, 120, 122, 150 o 152 con su motivo"
+    },
+    "A Spanish IBAN is required for direct debit or refund": {
+        "en": "A Spanish IBAN is required for direct debit or refund",
+        "es": "La domiciliación o la devolución requieren un IBAN español"
+    },
+    "A value does not fit the official record layout": {
+        "en": "A value does not fit the official record layout",
+        "es": "Un valor no cabe en el diseño de registro oficial"
+    },
+    "AEAT filing files": {
+        "en": "AEAT filing files",
+        "es": "Ficheros de presentación AEAT"
+    },
+    "An original filing is already registered for this period": {
+        "en": "An original filing is already registered for this period",
+        "es": "Ya hay una presentación original registrada para este periodo"
+    },
+    "Annual amount": {
+        "en": "Annual amount",
+        "es": "Importe anual"
+    },
+    "Box": {
+        "en": "Box",
+        "es": "Casilla"
+    },
+    "Census": {
+        "en": "Census",
+        "es": "Censo"
+    },
+    "Census data for the period is not registered or not supported": {
+        "en": "Census data for the period is not registered or not supported",
+        "es": "Los datos censales del periodo no están registrados o no están soportados"
+    },
+    "Checks": {
+        "en": "Checks",
+        "es": "Comprobaciones"
+    },
+    "Company NIF or legal name is missing": {
+        "en": "Company NIF or legal name is missing",
+        "es": "Falta el NIF o la razón social de la empresa"
+    },
+    "Company data": {
+        "en": "Company data",
+        "es": "Datos de empresa"
+    },
+    "Confirm version": {
+        "en": "Confirm version",
+        "es": "Confirmar versión"
+    },
+    "Confirmation refused: some checks fail.": {
+        "en": "Confirmation refused: some checks fail.",
+        "es": "Confirmación rechazada: hay comprobaciones que no se cumplen."
+    },
+    "Corrected receipt number": {
+        "en": "Corrected receipt number",
+        "es": "Número de justificante corregido"
+    },
+    "Declaration type does not match the result": {
+        "en": "Declaration type does not match the result",
+        "es": "El tipo de declaración no corresponde al resultado"
+    },
+    "Declared parties": {
+        "en": "Declared parties",
+        "es": "Declarados"
+    },
+    "ERP": {
+        "en": "ERP",
+        "es": "ERP"
+    },
+    "ERP data changed after this version was saved; save a new version": {
+        "en": "ERP data changed after this version was saved; save a new version",
+        "es": "Los datos del ERP han cambiado después de guardar esta versión; guarda una nueva"
+    },
+    "Every check passes.": {
+        "en": "Every check passes.",
+        "es": "Se cumplen todas las comprobaciones."
+    },
+    "Fields": {
+        "en": "Fields",
+        "es": "Campos"
+    },
+    "Filing type": {
+        "en": "Filing type",
+        "es": "Tipo de presentación"
+    },
+    "Formula": {
+        "en": "Formula",
+        "es": "Fórmula"
+    },
+    "Generate file": {
+        "en": "Generate file",
+        "es": "Generar fichero"
+    },
+    "Generated files": {
+        "en": "Generated files",
+        "es": "Ficheros generados"
+    },
+    "Key": {
+        "en": "Key",
+        "es": "Clave"
+    },
+    "Model 303 preview": {
+        "en": "Model 303 preview",
+        "es": "Vista previa del modelo 303"
+    },
+    "Model 347 obligation is not registered or does not apply": {
+        "en": "Model 347 obligation is not registered or does not apply",
+        "es": "La obligación del modelo 347 no está registrada o no procede"
+    },
+    "Model 390 obligation is not registered or does not apply": {
+        "en": "Model 390 obligation is not registered or does not apply",
+        "es": "La obligación del modelo 390 no está registrada o no procede"
+    },
+    "No blocker in the proposal. Save a version to run every check.": {
+        "en": "No blocker in the proposal. Save a version to run every check.",
+        "es": "La propuesta no tiene bloqueos. Guarda una versión para ejecutar todas las comprobaciones."
+    },
+    "No declared party above the threshold.": {
+        "en": "No declared party above the threshold.",
+        "es": "Ningún declarado supera el umbral."
+    },
+    "No file generated.": {
+        "en": "No file generated.",
+        "es": "No se ha generado ningún fichero."
+    },
+    "No official record layout is available for this model and year": {
+        "en": "No official record layout is available for this model and year",
+        "es": "No hay diseño de registro oficial para este modelo y ejercicio"
+    },
+    "No saved version.": {
+        "en": "No saved version.",
+        "es": "No hay versiones guardadas."
+    },
+    "No saved version: the proposal shown comes from the ERP and has not been saved.": {
+        "en": "No saved version: the proposal shown comes from the ERP and has not been saved.",
+        "es": "No hay versión guardada: la propuesta mostrada procede del ERP y no se ha guardado."
+    },
+    "Not available: the drafts table has not been migrated or the company profile is missing.": {
+        "en": "Not available: the drafts table has not been migrated or the company profile is missing.",
+        "es": "No disponible: la tabla de borradores no está migrada o falta el perfil de empresa."
+    },
+    "Not available: there is no official record layout loaded for this model and year.": {
+        "en": "Not available: there is no official record layout loaded for this model and year.",
+        "es": "No disponible: no hay diseño de registro oficial cargado para este modelo y ejercicio."
+    },
+    "Only filled or required": {
+        "en": "Only filled or required",
+        "es": "Solo con valor u obligatorios"
+    },
+    "Previous filing": {
+        "en": "Previous filing",
+        "es": "Presentación anterior"
+    },
+    "Reason for this version": {
+        "en": "Reason for this version",
+        "es": "Motivo de esta versión"
+    },
+    "Record layout": {
+        "en": "Record layout",
+        "es": "Diseño de registro"
+    },
+    "Required field without value": {
+        "en": "Required field without value",
+        "es": "Campo obligatorio sin valor"
+    },
+    "Result box does not follow the official formula": {
+        "en": "Result box does not follow the official formula",
+        "es": "La casilla de resultado no sigue la fórmula oficial"
+    },
+    "Save version": {
+        "en": "Save version",
+        "es": "Guardar versión"
+    },
+    "Search box or description": {
+        "en": "Search box or description",
+        "es": "Buscar casilla o descripción"
+    },
+    "Source of the typed value": {
+        "en": "Source of the typed value",
+        "es": "Origen del valor introducido"
+    },
+    "The AEAT has not yet published the instructions for this year": {
+        "en": "The AEAT has not yet published the instructions for this year",
+        "es": "La AEAT aún no ha publicado las instrucciones de este ejercicio"
+    },
+    "The ERP calculation does not cover this period yet": {
+        "en": "The ERP calculation does not cover this period yet",
+        "es": "El cálculo del ERP aún no cubre este periodo"
+    },
+    "The corrected receipt number is not the current filing": {
+        "en": "The corrected receipt number is not the current filing",
+        "es": "El justificante corregido no es la presentación vigente"
+    },
+    "The file is imported in the AEAT form for review and final filing. Arevantes does not file it. Files are produced from 2026 onwards; earlier years remain as registered history.": {
+        "en": "The file is imported in the AEAT form for review and final filing. Arevantes does not file it. Files are produced from 2026 onwards; earlier years remain as registered history.",
+        "es": "El fichero se importa en el formulario de la AEAT para su revisión y presentación definitiva. Arevantes no lo presenta. Los ficheros se generan desde 2026; los ejercicios anteriores quedan como historial registrado."
+    },
+    "The filing of the previous period is not registered": {
+        "en": "The filing of the previous period is not registered",
+        "es": "No está registrada la presentación del periodo anterior"
+    },
+    "The fiscal year has not finished": {
+        "en": "The fiscal year has not finished",
+        "es": "El ejercicio no ha terminado"
+    },
+    "The period has not finished": {
+        "en": "The period has not finished",
+        "es": "El periodo no ha terminado"
+    },
+    "The province of a declared party is unknown": {
+        "en": "The province of a declared party is unknown",
+        "es": "Se desconoce la provincia de un declarado"
+    },
+    "There are documents pending fiscal review": {
+        "en": "There are documents pending fiscal review",
+        "es": "Hay documentos pendientes de revisión fiscal"
+    },
+    "This period is not supported": {
+        "en": "This period is not supported",
+        "es": "Este periodo no está soportado"
+    },
+    "Typed": {
+        "en": "Typed",
+        "es": "Introducido"
+    },
+    "Typed value and reason": {
+        "en": "Typed value and reason",
+        "es": "Valor introducido y motivo"
+    },
+    "Versions": {
+        "en": "Versions",
+        "es": "Versiones"
+    },
+    "Whether the company must file model 390 is not registered": {
+        "en": "Whether the company must file model 390 is not registered",
+        "es": "No está registrado si la empresa debe presentar el modelo 390"
+    },
+    "complementary": {
+        "en": "complementary",
+        "es": "complementaria"
+    },
+    "original": {
+        "en": "original",
+        "es": "original"
+    },
+    "substitute": {
+        "en": "substitute",
+        "es": "sustitutiva"
     }
 }

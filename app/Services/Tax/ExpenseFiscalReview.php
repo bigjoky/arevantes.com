@@ -145,6 +145,9 @@ class ExpenseFiscalReview
             }
             $periods = app(FiscalDeductionPeriod::class);
             $period = $data['operation_class'] === 'pending' ? null : $periods->validate($expense->expense_date, $data);
+            // Both supported years at most: the source year is already locked, so this keeps ascending order.
+            $periods->lockTargetYear($period, $year);
+            $periods->lockTargetYear($periods->stored($expense->fiscalClassification), $year);
             $periods->assertOpen($period);
             $periods->assertOpen($periods->stored($expense->fiscalClassification));
             // The year lock serializes with settlement posting and monthly closure.
