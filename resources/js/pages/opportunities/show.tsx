@@ -1,3 +1,4 @@
+import '../../../css/commercial-mobile.css';
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -14,6 +15,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
+import ProjectJourney from '@/components/project-journey';
+import type { Journey } from '@/components/project-journey';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -38,6 +41,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
 import { appendOutcome, followUpDateTime } from '@/lib/commercial-follow-up';
+import { commercialListUrl } from '@/lib/mobile/commercial-navigation';
 import { interestLabel } from '@/lib/opportunity-interest';
 
 type User = { id: number; name: string };
@@ -58,7 +62,9 @@ type Opportunity = {
     title: string;
     stage: string;
     probability: number;
-    commercial_score: number;
+    commercial_score: number | null;
+    related_data_available: boolean;
+    quotes_available: boolean;
     score_breakdown: Record<
         string,
         { met: boolean; points: number; weight: number }
@@ -71,6 +77,9 @@ type Opportunity = {
     notes: string | null;
     created_at: string;
     updated_at: string;
+    first_response_due_at: string | null;
+    first_responded_at: string | null;
+    response_sla_status: 'pending' | 'met' | 'breached' | 'not_applicable';
     customer: {
         id: number;
         first_name: string;
@@ -117,15 +126,6 @@ type Opportunity = {
     }>;
 };
 
-const stageLabels: Record<string, string> = {
-    new: 'Nueva',
-    qualified: 'Cualificada',
-    survey: 'Visita técnica',
-    proposal: 'Propuesta',
-    negotiation: 'Negociación',
-    won: 'Ganada',
-    lost: 'Perdida',
-};
 const fieldLabels: Record<string, string> = {
     title: 'Título',
     owner_user_id: 'Responsable',
@@ -146,12 +146,14 @@ const fieldLabels: Record<string, string> = {
 
 export default function OpportunityShow({
     opportunity,
+    stageOptions: stageLabels,
     timeline,
     sourceOptions,
     commercialKindOptions,
     users,
 }: {
     opportunity: Opportunity;
+    stageOptions: Record<string, string>;
     timeline: TimelineItem[];
     sourceOptions: Record<string, string>;
     commercialKindOptions: Record<string, string>;
@@ -167,12 +169,16 @@ export default function OpportunityShow({
     const customerName = opportunity.customer
         ? opportunity.customer.company_name ||
           `${opportunity.customer.first_name} ${opportunity.customer.last_name || ''}`.trim()
-        : 'Sin cliente';
+        : opportunity.related_data_available ? 'Sin cliente' : 'Cliente no disponible';
+
+    const currentPage = usePage<{ journey?: Journey }>();
+    const journey = currentPage.props.journey;
+    const usePageUrl = currentPage.url;
 
     return (
         <>
             <Head title={`${opportunity.code} · ${opportunity.title}`} />
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="commercial-opportunity-detail space-y-6 p-4 md:p-6">
                 <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div className="space-y-3">
                         <Button
@@ -181,7 +187,12 @@ export default function OpportunityShow({
                             size="sm"
                             className="-ml-3"
                         >
-                            <Link href="/opportunities">
+                            <Link
+                                href={commercialListUrl(
+                                    usePageUrl,
+                                    '/opportunities',
+                                )}
+                            >
                                 <ArrowLeft /> Oportunidades
                             </Link>
                         </Button>
@@ -207,14 +218,14 @@ export default function OpportunityShow({
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="outline">
+                        {opportunity.related_data_available && <Button asChild variant="outline">
                             <Link
                                 href={`/opportunities?opportunity=${opportunity.id}`}
                             >
                                 <Pencil /> Editar datos
                             </Link>
-                        </Button>
-                        <Button asChild>
+                        </Button>}
+                        {opportunity.quotes_available && <Button asChild>
                             <Link
                                 href={
                                     opportunity.quote
@@ -227,9 +238,13 @@ export default function OpportunityShow({
                                     ? 'Ver oferta'
                                     : 'Crear oferta'}
                             </Link>
-                        </Button>
+                        </Button>}
                     </div>
                 </header>
+                <ProjectJourney
+                    key={journey?.closure?.revision}
+                    journey={journey}
+                />
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <Metric
@@ -244,7 +259,7 @@ export default function OpportunityShow({
                             opportunity.probability,
                             opportunity.stage,
                         )}
-                        detail={`Score ${opportunity.commercial_score}/100`}
+                        detail={opportunity.commercial_score === null ? 'Calidad comercial no disponible' : `Score ${opportunity.commercial_score}/100`}
                     />
                     <Metric
                         icon={CalendarClock}
@@ -273,6 +288,7 @@ export default function OpportunityShow({
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
+                                {!opportunity.related_data_available && <p className="text-sm text-muted-foreground">El histórico relacionado no está disponible con el alcance actual.</p>}
                                 <div className="space-y-0">
                                     {timeline.map((item, index) => (
                                         <article
@@ -302,6 +318,7 @@ export default function OpportunityShow({
                                                             <p className="text-sm text-muted-foreground">
                                                                 {timelineDescription(
                                                                     item,
+                                                                    stageLabels,
                                                                 )}
                                                             </p>
                                                         ) : null}
@@ -337,6 +354,50 @@ export default function OpportunityShow({
                     <aside className="space-y-6">
                         <Card>
                             <CardHeader>
+                                <CardTitle>Primera respuesta</CardTitle>
+                            </CardHeader>
+                            <CardContent className="grid gap-4 text-sm">
+                                <Detail
+                                    label="Estado"
+                                    value={
+                                        {
+                                            pending: 'Pendiente',
+                                            met: 'Dentro de plazo',
+                                            breached: 'Vencido',
+                                            not_applicable: 'No aplicable',
+                                        }[opportunity.response_sla_status]
+                                    }
+                                />
+                                <Detail
+                                    label="Fecha límite"
+                                    value={
+                                        opportunity.first_response_due_at
+                                            ? dateTime(
+                                                  opportunity.first_response_due_at,
+                                              )
+                                            : 'Sin plazo'
+                                    }
+                                />
+                                <Detail
+                                    label="Responsable"
+                                    value={
+                                        opportunity.owner?.name || 'Sin asignar'
+                                    }
+                                />
+                                <Detail
+                                    label="Primera respuesta registrada"
+                                    value={
+                                        opportunity.first_responded_at
+                                            ? dateTime(
+                                                  opportunity.first_responded_at,
+                                              )
+                                            : 'Sin registrar'
+                                    }
+                                />
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
                                 <CardTitle>Contexto comercial</CardTitle>
                             </CardHeader>
                             <CardContent className="grid gap-4 text-sm">
@@ -355,7 +416,7 @@ export default function OpportunityShow({
                                         opportunity.installation
                                             ?.project_reference ||
                                         opportunity.installation?.site_name ||
-                                        'Sin vincular'
+                                        (opportunity.related_data_available ? 'Sin vincular' : 'No disponible')
                                     }
                                     href={
                                         opportunity.installation
@@ -376,12 +437,12 @@ export default function OpportunityShow({
                                 <Detail
                                     label="Creada por"
                                     value={
-                                        opportunity.creator?.name || 'Sistema'
+                                        opportunity.creator?.name || (opportunity.related_data_available ? 'Sistema' : 'No disponible')
                                     }
                                 />
                                 <Detail
                                     label="Última edición"
-                                    value={`${opportunity.updater?.name || 'Autor no registrado'} · ${dateTime(opportunity.updated_at)}`}
+                                    value={`${opportunity.updater?.name || (opportunity.related_data_available ? 'Autor no registrado' : 'Autor no disponible')} · ${dateTime(opportunity.updated_at)}`}
                                 />
                                 {opportunity.notes ? (
                                     <div>
@@ -396,7 +457,7 @@ export default function OpportunityShow({
                                 <details className="rounded-md border p-3">
                                     <summary className="cursor-pointer font-medium">
                                         Calidad comercial ·{' '}
-                                        {opportunity.commercial_score}/100
+                                        {opportunity.commercial_score === null ? 'No disponible' : `${opportunity.commercial_score}/100`}
                                     </summary>
                                     <div className="mt-3 grid gap-2">
                                         {Object.entries(
@@ -432,7 +493,9 @@ export default function OpportunityShow({
                                 <CardTitle>Oferta</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                {opportunity.quote ? (
+                                {!opportunity.quotes_available ? (
+                                    <p className="text-sm text-muted-foreground">La oferta no está disponible con el alcance actual.</p>
+                                ) : opportunity.quote ? (
                                     <div className="space-y-2 text-sm">
                                         <Link
                                             href={`/quotes/${opportunity.quote.id}`}
@@ -509,22 +572,43 @@ export default function OpportunityShow({
                                                     </Badge>
                                                 ) : null}
                                             </div>
-                                            <CompleteActivityDialog
+                                            {opportunity.related_data_available && <CompleteActivityDialog
                                                 opportunity={opportunity}
                                                 activity={activity}
                                                 users={users}
-                                            />
+                                            />}
                                         </div>
                                     ))
                                 ) : (
                                     <p className="text-sm text-muted-foreground">
-                                        No hay acciones pendientes.
+                                        {opportunity.related_data_available ? 'No hay acciones pendientes.' : 'No hay acciones propias pendientes.'}
                                     </p>
                                 )}
                             </CardContent>
                         </Card>
 
-                        <Card>
+                        {!opportunity.related_data_available && <Card>
+                            <CardHeader>
+                                <CardTitle>Editar título</CardTitle>
+                                <CardDescription>Los demás campos y relaciones todavía no están disponibles con tu alcance.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <Form action={`/opportunities/${opportunity.id}`} method="put" className="space-y-3">
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <label htmlFor="own-opportunity-title">Título</label>
+                                            <input id="own-opportunity-title" name="title" defaultValue={opportunity.title} required maxLength={255} className="w-full rounded-md border bg-background px-3 py-2" />
+                                            <InputError message={errors.title} />
+                                            <label htmlFor="own-opportunity-reason">Motivo del cambio</label>
+                                            <Textarea id="own-opportunity-reason" name="change_note" required minLength={5} maxLength={2000} />
+                                            <InputError message={errors.change_note} />
+                                            <Button disabled={processing} className="w-full">Guardar título</Button>
+                                        </>
+                                    )}
+                                </Form>
+                            </CardContent>
+                        </Card>}
+                        {opportunity.related_data_available && <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <MessageSquarePlus className="size-5" />{' '}
@@ -562,7 +646,7 @@ export default function OpportunityShow({
                                     )}
                                 </Form>
                             </CardContent>
-                        </Card>
+                        </Card>}
                     </aside>
                 </div>
             </div>
@@ -959,7 +1043,10 @@ function ChangeList({
     );
 }
 
-function timelineDescription(item: TimelineItem) {
+function timelineDescription(
+    item: TimelineItem,
+    stageLabels: Record<string, string>,
+) {
     if (item.type === 'stage_changed' && item.description) {
         return item.description
             .split(' → ')

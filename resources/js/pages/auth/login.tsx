@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { CommercialFieldPwa } from '@/components/commercial-field-pwa';
 import InputError from '@/components/input-error';
 import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
@@ -22,6 +23,7 @@ export default function Login({ status, canResetPassword }: Props) {
             <Head title="Log in" />
 
             <PasskeyVerify />
+            <CommercialFieldPwa />
 
             <Form
                 {...store.form()}
@@ -95,7 +97,7 @@ export default function Login({ status, canResetPassword }: Props) {
             </Form>
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-4 text-center text-sm font-medium text-green-600 dark:text-emerald-300">
                     {status}
                 </div>
             )}

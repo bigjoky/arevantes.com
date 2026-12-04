@@ -7,11 +7,14 @@ use App\Models\User;
 use App\Services\Crm\OpportunitySalesCycle;
 use App\Services\Finance\AcceptancePaymentManager;
 use App\Services\Inventory\ProjectMaterialPlanner;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class QuoteStatusWorkflow
 {
+    public const STATUSES = ['draft', 'sent', 'accepted', 'rejected', 'expired'];
+
     private const TRANSITIONS = [
         'draft' => ['sent', 'accepted', 'rejected', 'expired'],
         'sent' => ['accepted', 'rejected', 'expired'],
@@ -27,8 +30,12 @@ class QuoteStatusWorkflow
         private readonly AcceptancePaymentManager $acceptancePayments,
     ) {}
 
-    public function assertCanTransition(Quote $quote, string $status): void
+    public function assertCanTransition(Quote $quote, string $status, ?Carbon $effectiveAt = null): void
     {
+        if (in_array($status, ['sent', 'accepted'], true) && $quote->valid_until?->lt(($effectiveAt ?? today())->copy()->startOfDay())) {
+            throw ValidationException::withMessages(['status' => __('This quote has expired. Duplicate it with a new validity date before continuing.')]);
+        }
+
         if (in_array($status, ['sent', 'accepted'], true) && ! in_array($quote->approval_status, ['not_required', 'approved'], true)) {
             throw ValidationException::withMessages([
                 'status' => $quote->approval_status === 'rejected'
@@ -64,14 +71,16 @@ class QuoteStatusWorkflow
             ->all();
     }
 
-    public function apply(Quote $quote, string $status, ?User $actor = null, string $channel = 'internal', ?string $reason = null): void
+    public function apply(Quote $quote, string $status, ?User $actor = null, string $channel = 'internal', ?string $reason = null, ?Carbon $effectiveAt = null): void
     {
-        $this->assertCanTransition($quote, $status);
-        if ($quote->status === $status) {
-            return;
-        }
-
-        DB::transaction(function () use ($quote, $status, $actor, $channel, $reason): void {
+        DB::transaction(function () use ($quote, $status, $actor, $channel, $reason, $effectiveAt): void {
+            $locked = Quote::lockForUpdate()->findOrFail($quote->id);
+            $quote->setRawAttributes($locked->getAttributes(), true);
+            $quote->unsetRelations();
+            $this->assertCanTransition($quote, $status, $effectiveAt);
+            if ($quote->status === $status) {
+                return;
+            }
             $from = $quote->status;
             $quote->update([
                 'status' => $status,

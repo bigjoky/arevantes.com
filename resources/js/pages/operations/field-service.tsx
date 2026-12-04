@@ -14,10 +14,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useLocale } from '@/hooks/use-locale';
+import { translate } from '@/i18n';
 import { serviceLabels } from '@/lib/business-lines';
 import type { ServiceType } from '@/lib/business-lines';
 
+type SkillOption = { value: string; label: string };
+
 type Profile = {
+    weekly_schedule: Record<string, { start: string; end: string }[]> | null;
     daily_capacity_minutes: number;
     max_travel_km: number;
     home_postal_code: string | null;
@@ -40,7 +45,12 @@ type Template = {
     estimated_duration_minutes: number;
     required_skills: string[];
     checklist: { label: string; is_required: boolean }[];
-    required_evidence: { key: string; label: string; kind: string; min_count: number }[];
+    required_evidence: {
+        key: string;
+        label: string;
+        kind: string;
+        min_count: number;
+    }[];
     handover_documents: { key: string; label: string }[];
     is_system: boolean;
     is_active: boolean;
@@ -49,9 +59,11 @@ type Template = {
 export default function FieldServiceSettings({
     users,
     templates,
+    skillOptions,
 }: {
     users: User[];
     templates: Template[];
+    skillOptions: SkillOption[];
 }) {
     return (
         <>
@@ -77,15 +89,21 @@ export default function FieldServiceSettings({
                     <h2 className="mb-3 font-semibold">Technicians</h2>
                     <div className="grid gap-4 xl:grid-cols-2">
                         {users.map((user) => (
-                            <ProfileForm key={user.id} user={user} />
+                            <ProfileForm
+                                key={user.id}
+                                user={user}
+                                skillOptions={skillOptions}
+                            />
                         ))}
                     </div>
                 </section>
                 <section className="grid gap-6 xl:grid-cols-[1fr_1.2fr]">
-                    <TemplateForm />
+                    <TemplateForm skillOptions={skillOptions} />
                     <Card>
                         <CardHeader>
-                            <CardTitle>Work templates</CardTitle>
+                            <CardTitle>
+                                Plantillas técnicas de órdenes de trabajo
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="grid gap-3">
                             {templates.map((template) => (
@@ -110,16 +128,37 @@ export default function FieldServiceSettings({
                                         </Badge>
                                     </div>
                                     <div className="text-muted-foreground">
-                                        {template.service_type ? serviceLabels[template.service_type] : 'All business lines'} · {template.kind} ·{' '}
+                                        {template.service_type
+                                            ? serviceLabels[
+                                                  template.service_type
+                                              ]
+                                            : 'All business lines'}{' '}
+                                        · {template.kind} ·{' '}
                                         {template.estimated_duration_minutes}{' '}
-                                        min · {template.checklist.length} checks · {template.required_evidence?.length ?? 0} evidence
+                                        min · {template.checklist.length} checks
+                                        ·{' '}
+                                        {template.required_evidence?.length ??
+                                            0}{' '}
+                                        evidence
                                     </div>
-                                    {template.required_skills.length > 0 && (
+                                    {(template.required_skills?.length ?? 0) >
+                                        0 && (
                                         <div className="mt-1">
                                             Skills:{' '}
-                                            {template.required_skills.join(
-                                                ', ',
-                                            )}
+                                            {(template.required_skills || [])
+                                                .map(
+                                                    (key) =>
+                                                        skillOptions.find(
+                                                            (option) =>
+                                                                option.value ===
+                                                                key,
+                                                        )?.label ||
+                                                        key.replaceAll(
+                                                            '_',
+                                                            ' ',
+                                                        ),
+                                                )
+                                                .join(', ')}
                                         </div>
                                     )}
                                 </div>
@@ -137,9 +176,15 @@ export default function FieldServiceSettings({
     );
 }
 
-function ProfileForm({ user }: { user: User }) {
+function ProfileForm({
+    user,
+    skillOptions,
+}: {
+    user: User;
+    skillOptions: SkillOption[];
+}) {
     const profile = user.field_service_profile;
-    const [skills, setSkills] = useState((profile?.skills || []).join(', '));
+    const [skills, setSkills] = useState<string[]>(profile?.skills || []);
     const [zones, setZones] = useState(
         (profile?.service_zones || []).join(', '),
     );
@@ -183,11 +228,15 @@ function ProfileForm({ user }: { user: User }) {
                                 name="home_postal_code"
                                 value={profile?.home_postal_code || ''}
                             />
-                            <TextList
-                                label="Skills"
+                            <WeeklySchedule
+                                schedule={profile?.weekly_schedule ?? null}
+                            />
+                            <SkillChecklist
+                                label="Habilidades del técnico"
                                 value={skills}
                                 onChange={setSkills}
                                 name="skills"
+                                options={skillOptions}
                             />
                             <TextList
                                 label="Service zones"
@@ -211,8 +260,14 @@ function ProfileForm({ user }: { user: User }) {
                                 />{' '}
                                 Available for assignment
                             </label>
+                            {Object.entries(errors)
+
+                                .map(([key, error]) => (
+                                    <InputError key={key} message={error} />
+                                ))}
                             <InputError
                                 message={
+                                    errors.weekly_schedule ||
                                     errors.daily_capacity_minutes ||
                                     errors.skills ||
                                     errors.service_zones
@@ -229,21 +284,120 @@ function ProfileForm({ user }: { user: User }) {
     );
 }
 
-function TemplateForm() {
-    const [skills, setSkills] = useState('');
+function WeeklySchedule({
+    schedule,
+}: {
+    schedule: Profile['weekly_schedule'];
+}) {
+    const { locale } = useLocale();
+    const days = [
+        'Lunes',
+        'Martes',
+        'Miércoles',
+        'Jueves',
+        'Viernes',
+        'Sábado',
+        'Domingo',
+    ];
+    const period = (day: string, dayIndex: number, slot: number) => (
+        <div className="min-w-0 rounded-md border bg-muted/20 p-3" key={slot}>
+            <p className="mb-2 text-sm font-medium">
+                {translate('Turno', locale)} {slot + 1}
+            </p>
+            <div className="grid min-w-0 grid-cols-2 gap-3">
+                <label className="grid min-w-0 gap-1 text-xs text-muted-foreground">
+                    <span>Hora de inicio</span>
+                    <Input
+                        className="w-full min-w-0"
+                        type="time"
+                        aria-label={`${translate(day, locale)} · ${translate('Turno', locale)} ${slot + 1} · ${translate('Hora de inicio', locale)}`}
+                        name={`weekly_schedule[${dayIndex + 1}][${slot}][start]`}
+                        defaultValue={
+                            schedule?.[String(dayIndex + 1)]?.[slot]?.start ??
+                            ''
+                        }
+                    />
+                </label>
+                <label className="grid min-w-0 gap-1 text-xs text-muted-foreground">
+                    <span>Hora de fin</span>
+                    <Input
+                        className="w-full min-w-0"
+                        type="text"
+                        placeholder="HH:mm"
+                        pattern="([01][0-9]|2[0-3]):[0-5][0-9]|24:00"
+                        aria-label={`${translate(day, locale)} · ${translate('Turno', locale)} ${slot + 1} · ${translate('Hora de fin', locale)}`}
+                        name={`weekly_schedule[${dayIndex + 1}][${slot}][end]`}
+                        defaultValue={
+                            schedule?.[String(dayIndex + 1)]?.[slot]?.end ?? ''
+                        }
+                    />
+                </label>
+            </div>
+        </div>
+    );
+
+    return (
+        <fieldset className="grid min-w-0 gap-4">
+            <legend className="mb-2 text-sm font-semibold">
+                Horario semanal (Europe/Madrid)
+            </legend>
+            <p className="text-sm text-muted-foreground">
+                Sin horario configurado, la disponibilidad será desconocida.
+                Deja ambos campos vacíos en los días no laborables.
+            </p>
+            <p className="text-sm text-muted-foreground">
+                Cada turno tiene una hora de inicio y otra de fin. Deja vacíos
+                los turnos que no utilices.
+            </p>
+            {days.map((day, index) => (
+                <fieldset className="min-w-0 rounded-lg border p-3" key={day}>
+                    <legend className="px-1 text-sm font-semibold">
+                        {day}
+                    </legend>
+                    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
+                        {[0, 1].map((slot) => period(day, index, slot))}
+                    </div>
+                    <details
+                        className="mt-3"
+                        open={
+                            (schedule?.[String(index + 1)]?.length ?? 0) > 2 ||
+                            undefined
+                        }
+                    >
+                        <summary className="cursor-pointer text-sm text-muted-foreground">
+                            Turnos adicionales (3 y 4)
+                        </summary>
+                        <div className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
+                            {[2, 3].map((slot) => period(day, index, slot))}
+                        </div>
+                    </details>
+                </fieldset>
+            ))}
+        </fieldset>
+    );
+}
+
+function TemplateForm({ skillOptions }: { skillOptions: SkillOption[] }) {
+    const [skills, setSkills] = useState<string[]>([]);
     const [checklist, setChecklist] = useState(
         'Prepare work area\nPerform technical checks\nCapture completion evidence',
     );
     const [transitions, setTransitions] = useState(
         'planned: in_progress, blocked, cancelled\nin_progress: blocked, completed, cancelled\nblocked: planned, in_progress, cancelled\ncompleted:\ncancelled: planned',
     );
-    const [evidence, setEvidence] = useState('overview|General overview\nresult|Final result');
-    const [handover, setHandover] = useState('completion_report|Completion report');
+    const [evidence, setEvidence] = useState(
+        'overview|General overview\nresult|Final result',
+    );
+    const [handover, setHandover] = useState(
+        'completion_report|Completion report',
+    );
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>New work template</CardTitle>
+                <CardTitle>
+                    Nueva plantilla técnica: habilidades, tareas y evidencias
+                </CardTitle>
             </CardHeader>
             <CardContent>
                 <Form
@@ -256,10 +410,24 @@ function TemplateForm() {
                             <Field label="Template name" name="name" />
                             <div className="grid gap-2">
                                 <Label>Business line</Label>
-                                <Select name="service_type" defaultValue="solar">
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                <Select
+                                    name="service_type"
+                                    defaultValue="solar"
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
                                     <SelectContent>
-                                        {Object.entries(serviceLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                                        {Object.entries(serviceLabels).map(
+                                            ([value, label]) => (
+                                                <SelectItem
+                                                    key={value}
+                                                    value={value}
+                                                >
+                                                    {label}
+                                                </SelectItem>
+                                            ),
+                                        )}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -299,14 +467,26 @@ function TemplateForm() {
                                 />
                             </div>
                             <Field label="Default title" name="title" />
-                            <TextList
-                                label="Required skills"
+                            <SkillChecklist
+                                label="Habilidades necesarias"
                                 value={skills}
                                 onChange={setSkills}
                                 name="required_skills"
+                                options={skillOptions}
                             />
-                            <StructuredList label="Required evidence (key|label)" value={evidence} onChange={setEvidence} name="required_evidence" evidence />
-                            <StructuredList label="Handover documents (key|label)" value={handover} onChange={setHandover} name="handover_documents" />
+                            <StructuredList
+                                label="Required evidence (key|label)"
+                                value={evidence}
+                                onChange={setEvidence}
+                                name="required_evidence"
+                                evidence
+                            />
+                            <StructuredList
+                                label="Handover documents (key|label)"
+                                value={handover}
+                                onChange={setHandover}
+                                name="handover_documents"
+                            />
                             <div className="grid gap-2">
                                 <Label>Checklist (one item per line)</Label>
                                 <textarea
@@ -367,18 +547,111 @@ function TemplateForm() {
     );
 }
 
-function StructuredList({ label, value, onChange, name, evidence = false }: { label: string; value: string; onChange: (value: string) => void; name: string; evidence?: boolean }) {
-    const items = lines(value).map((line) => line.split('|', 2).map((part) => part.trim())).filter(([key, text]) => key && text);
+function StructuredList({
+    label,
+    value,
+    onChange,
+    name,
+    evidence = false,
+}: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    name: string;
+    evidence?: boolean;
+}) {
+    const items = lines(value)
+        .map((line) => line.split('|', 2).map((part) => part.trim()))
+        .filter(([key, text]) => key && text);
 
-    return <div className="grid gap-2">
-        <Label>{label}</Label>
-        <textarea value={value} onChange={(event) => onChange(event.target.value)} className="min-h-24 rounded-md border bg-transparent p-3 text-sm" />
-        {items.map(([key, text], index) => <span key={`${key}-${index}`}>
-            <input type="hidden" name={`${name}[${index}][key]`} value={key} />
-            <input type="hidden" name={`${name}[${index}][label]`} value={text} />
-            {evidence && <><input type="hidden" name={`${name}[${index}][kind]`} value="photo" /><input type="hidden" name={`${name}[${index}][min_count]`} value="1" /></>}
-        </span>)}
-    </div>;
+    return (
+        <div className="grid gap-2">
+            <Label>{label}</Label>
+            <textarea
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                className="min-h-24 rounded-md border bg-transparent p-3 text-sm"
+            />
+            {items.map(([key, text], index) => (
+                <span key={`${key}-${index}`}>
+                    <input
+                        type="hidden"
+                        name={`${name}[${index}][key]`}
+                        value={key}
+                    />
+                    <input
+                        type="hidden"
+                        name={`${name}[${index}][label]`}
+                        value={text}
+                    />
+                    {evidence && (
+                        <>
+                            <input
+                                type="hidden"
+                                name={`${name}[${index}][kind]`}
+                                value="photo"
+                            />
+                            <input
+                                type="hidden"
+                                name={`${name}[${index}][min_count]`}
+                                value="1"
+                            />
+                        </>
+                    )}
+                </span>
+            ))}
+        </div>
+    );
+}
+
+function SkillChecklist({
+    label,
+    value,
+    onChange,
+    name,
+    options,
+}: {
+    label: string;
+    value: string[];
+    onChange: (value: string[]) => void;
+    name: string;
+    options: SkillOption[];
+}) {
+    return (
+        <fieldset className="grid gap-3">
+            <legend className="mb-2 text-sm font-medium">{label}</legend>
+            <p className="text-xs text-muted-foreground">
+                Marca las habilidades que correspondan. No necesitas escribir
+                códigos.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+                {options.map((option) => (
+                    <label
+                        key={option.value}
+                        className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm"
+                    >
+                        <input
+                            type="checkbox"
+                            name={`${name}[]`}
+                            value={option.value}
+                            checked={value.includes(option.value)}
+                            onChange={(event) =>
+                                onChange(
+                                    event.target.checked
+                                        ? [...value, option.value]
+                                        : value.filter(
+                                              (key) => key !== option.value,
+                                          ),
+                                )
+                            }
+                            className="mt-0.5 size-4 shrink-0 accent-primary"
+                        />
+                        {option.label}
+                    </label>
+                ))}
+            </div>
+        </fieldset>
+    );
 }
 
 function TextList({

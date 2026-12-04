@@ -7,9 +7,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Validation\ValidationException;
 
 class JournalEntry extends Model
 {
+    protected static function booted(): void
+    {
+        static::updating(function (self $entry) {
+            if ($entry->getOriginal('status') === 'posted' && $entry->isDirty()) {
+                throw ValidationException::withMessages(['entry' => __('Posted journal entries are immutable; use a reversal.')]);
+            }
+        });
+        static::deleting(function (self $entry) {
+            if ($entry->status === 'posted') {
+                throw ValidationException::withMessages(['entry' => __('Posted journal entries are immutable; use a reversal.')]);
+            }
+        });
+    }
+
     protected $fillable = ['fiscal_year_id', 'created_by', 'entry_date', 'number', 'description', 'source_type', 'source_id', 'event', 'entry_kind', 'reverses_entry_id', 'status', 'posted_at'];
 
     protected function casts(): array
@@ -24,7 +39,7 @@ class JournalEntry extends Model
 
     public function source(): MorphTo
     {
-        return $this->morphTo()->withoutGlobalScope('active_supplier_payment');
+        return $this->morphTo()->withoutGlobalScope('active_supplier_payment')->withoutGlobalScope('active_customer_payment')->withoutGlobalScope('active_bank_reconciliation');
     }
 
     public function lines(): HasMany
@@ -40,5 +55,15 @@ class JournalEntry extends Model
     public function reversal(): HasOne
     {
         return $this->hasOne(self::class, 'reverses_entry_id');
+    }
+
+    public function corrections(): HasMany
+    {
+        return $this->hasMany(AccountingEntryCorrection::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

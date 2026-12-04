@@ -23,7 +23,7 @@ class CriticalMaterialRisk
             ->whereIn('status', ['planned', 'in_progress', 'blocked'])
             ->whereNotNull('scheduled_start')
             ->whereBetween('scheduled_start', [$start, $end])
-            ->when($viewer?->hasRole('technician'), fn ($query) => $query->where('assigned_user_id', $viewer->id))
+            ->when($viewer && ! $viewer->can('manage-installations'), fn ($query) => $query->where('assigned_user_id', $viewer->id))
             ->orderBy('scheduled_start')
             ->get(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'scheduled_start'])
             ->unique('installation_id')
@@ -50,7 +50,7 @@ class CriticalMaterialRisk
             ->selectRaw('stock_movements.installation_id, stock_movement_lines.product_id, sum(-stock_movement_lines.quantity) quantity')
             ->get()
             ->keyBy(fn ($row) => $this->key($row->installation_id, $row->product_id));
-        $onHand = StockMovementLine::query()
+        $onHand = StockMovementLine::query()->whereHas('warehouse', fn ($q) => $q->where('is_usable', true))
             ->whereIn('product_id', $productIds)
             ->groupBy('product_id')
             ->selectRaw('product_id, sum(quantity) quantity')

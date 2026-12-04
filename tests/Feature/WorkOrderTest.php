@@ -36,14 +36,16 @@ class WorkOrderTest extends TestCase
 
     public function test_a_technician_can_track_only_their_assigned_work_order(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $technician = User::factory()->create(['role' => 'technician']);
-        FieldServiceProfile::create(['user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
+        FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
         $other = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $other->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Sol 1']);
         $this->actingAs($commercial)->post(route('work-orders.store'), ['installation_id' => $installation->id, 'assigned_user_id' => $technician->id, 'title' => 'Install inverter'])->assertRedirect();
         $order = WorkOrder::firstOrFail();
-        $this->assertSame('WO-2026-00001', $order->number);
+        // PostgreSQL sequences are not rolled back between transactional tests.
+        $this->assertMatchesRegularExpression('/^WO-'.now()->format('Y').'-[0-9]{5,}$/', $order->number);
         $this->assertGreaterThanOrEqual(5, $order->checklistItems()->count());
 
         $this->actingAs($other)->post(route('work-orders.timer.start', $order))->assertForbidden();
@@ -63,9 +65,9 @@ class WorkOrderTest extends TestCase
     public function test_required_checklist_signature_and_private_evidence_control_completion(): void
     {
         Storage::fake('local');
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $technician = User::factory()->create(['role' => 'technician']);
-        FieldServiceProfile::create(['user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
+        FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Solar 3']);
         $this->actingAs($commercial)->post(route('work-orders.store'), ['installation_id' => $installation->id, 'assigned_user_id' => $technician->id, 'title' => 'Solar commissioning'])->assertRedirect();
         $order = WorkOrder::firstOrFail();
@@ -137,7 +139,7 @@ class WorkOrderTest extends TestCase
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
-        FieldServiceProfile::create(['user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
+        FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
         $installation = Installation::create(['service_type' => 'ev_charger', 'status' => 'in_progress', 'site_address_line_1' => 'Calle Carga 2']);
         $order = WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $technician->id, 'created_by' => $commercial->id, 'number' => 'WO-2026-00002', 'title' => 'Commission charger']);
 
@@ -150,7 +152,9 @@ class WorkOrderTest extends TestCase
     public function test_a_technician_can_edit_the_details_of_their_maintenance_order(): void
     {
         $technician = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $technician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $other = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $other->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'completed', 'site_address_line_1' => 'Calle Mantenimiento 1']);
         $order = app(WorkOrderFactory::class)->create([
             'installation_id' => $installation->id,
@@ -189,9 +193,9 @@ class WorkOrderTest extends TestCase
 
     public function test_schedule_prevents_technician_overlaps_and_updates_the_agenda(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $technician = User::factory()->create(['role' => 'technician']);
-        FieldServiceProfile::create(['user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
+        FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'approved', 'site_address_line_1' => 'Calle Solar 4']);
         $otherInstallation = Installation::create(['service_type' => 'solar', 'status' => 'approved', 'site_address_line_1' => 'Calle Solar 5']);
         $start = now()->addDays(2)->setTime(9, 0);
@@ -239,7 +243,7 @@ class WorkOrderTest extends TestCase
     public function test_completed_survey_moves_the_installation_to_approved(): void
     {
         Storage::fake('local');
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->create(['role' => 'admin']);
         $installation = Installation::create(['service_type' => 'solar', 'status' => 'survey_booked', 'site_address_line_1' => 'Calle Solar 6']);
         $this->actingAs($commercial)->post(route('work-orders.store'), [
             'installation_id' => $installation->id,

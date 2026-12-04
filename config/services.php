@@ -67,4 +67,9 @@ return [
         'private_key' => env('APNS_PRIVATE_KEY'),
     ],
 
+    'supplier_registry' => [
+        'provider' => env('SUPPLIER_REGISTRY_PROVIDER', 'disabled'),
+        'key' => env('SUPPLIER_REGISTRY_API_KEY'),
+    ],
+
 ];

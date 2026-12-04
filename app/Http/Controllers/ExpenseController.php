@@ -12,21 +12,28 @@ use App\Models\PurchaseDocument;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Rules\SafeUpload;
+use App\Services\Accounting\AccountingOperationInput;
 use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\ExpenseCorrection;
-use App\Services\Accounting\ExpenseCreditorRegistry;
 use App\Services\Accounting\ExpensePaymentCancellation;
+use App\Services\Accounting\ExpenseRegistration;
 use App\Services\Accounting\SupplierPaymentSourceResolver;
+use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Finance\OutstandingBalanceCalculator;
+use App\Services\Finance\ReceivedInvoiceIntake;
+use App\Services\Finance\ReceivedInvoiceIdentity;
 use App\Services\Tax\ExpenseDocumentaryCalculation;
 use App\Services\Tax\ExpenseDocumentaryReview;
 use App\Services\Tax\SupplierInvoiceCalculator;
+use Brick\Math\BigDecimal;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -40,22 +47,30 @@ class ExpenseController extends Controller
 {
     public function __construct(private OutstandingBalanceCalculator $balances) {}
 
-    public function index(): Response
+    public function index(): Response|RedirectResponse
     {
+        // Registration lives in the single received-invoice screen; keep old links working.
+        if (request()->query('create') === '1') {
+            return to_route('received-invoices.create');
+        }
         return Inertia::render('expenses/index', [
             'expenses' => Expense::with(['category:id,name', 'supplier:id,legal_name,trade_name'])->latest('expense_date')->get(),
             'canUseGroupedCalculation' => config('fiscal.grouped_expense_calculation') && request()->user()->hasRole('admin') && request()->user()->can('manage-catalog'),
             'supplierInvoices' => PurchaseDocument::with('supplier:id,legal_name,trade_name')->whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->latest('issue_date')->get(),
             'categories' => ExpenseCategory::where('is_active', true)->orderBy('name')->get(),
             'countries' => Country::orderBy('name')->get(['code', 'name']),
-            'suppliers' => Supplier::where('is_active', true)->orderBy('legal_name')->get(['id', 'legal_name', 'trade_name', 'tax_id']),
+            'suppliers' => Supplier::where('is_active', true)->orderBy('legal_name')->get(['id', 'legal_name', 'trade_name', 'tax_id', 'country']),
             'installations' => Installation::orderByDesc('created_at')->get(['id', 'project_reference', 'site_name']),
             'summary' => ['pending' => $this->pendingTotal(), 'paidThisMonth' => SupplierPayment::whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount'), 'expensesThisMonth' => Expense::whereBetween('expense_date', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount')],
         ]);
     }
 
-    public function show(Expense $expense, SupplierPaymentSourceResolver $sources): Response
+    public function show(Request $request, Expense $expense, SupplierPaymentSourceResolver $sources): Response
     {
+        if ($request->input('view') !== 'manage' && in_array($expense->type, ['invoice', 'simplified_invoice'], true) && $expense->currency_code === 'EUR') {
+            return app(BillingWorkspaceController::class)->supplierShow($request, 'expense', $expense->id, app(BillingWorkspace::class));
+        }
+
         $expense->load(['category', 'supplier', 'attachments', 'taxLines']);
         $expense->load(['payments' => fn ($query) => $query->withoutGlobalScope('active_supplier_payment')->with(['ledgerAccount', 'fundingBankAccount', 'fundingCard', 'fundingEmployee', 'voidedBy:id,name', 'reconciliation:id,supplier_payment_id'])]);
         $expense->payments->each(fn (SupplierPayment $payment) => $payment->setAttribute('source_label', $payment->sourceLabel()));
@@ -202,6 +217,11 @@ class ExpenseController extends Controller
             'tax_lines.*.deductible_percent' => ['required', 'numeric', 'between:0,100'],
             'tax_lines.*.exemption_reason' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
+            'intake' => ['nullable', Rule::in(['unified'])],
+            'accounting_date' => [Rule::requiredIf(fn () => ! $editing && $request->input('intake') === 'unified'), 'prohibited_unless:intake,unified', 'nullable', 'date_format:Y-m-d'],
+            'registered_on' => ['prohibited_unless:intake,unified', 'nullable', 'date_format:Y-m-d'],
+            'document_reference' => ['prohibited_unless:intake,unified', 'nullable', 'string', 'max:255'],
+            'confirm_other_year' => ['sometimes', 'boolean'],
             'attachments' => ['nullable', 'array', 'max:10'],
             'attachments.*' => ['file', new SafeUpload(['pdf', 'jpg', 'jpeg', 'png', 'webp'], 10240)],
         ]);
@@ -271,7 +291,15 @@ class ExpenseController extends Controller
         $data['subtotal'] = $subtotal;
         $data['tax_amount'] = $taxAmount;
         $data['withholding_amount'] = $withholdingAmount;
+        if (! $editing) {
+            $data = [...$data, ...AccountingOperationInput::validate($request, 'expense')];
+        }
         if ($editing) {
+            // Intake dates are fixed at registration; corrections keep them.
+            unset($data['intake'], $data['accounting_date'], $data['registered_on'], $data['document_reference'], $data['confirm_other_year']);
+            if (($request->has('accounting_overrides') && $request->input('accounting_overrides') != $editing->accounting_overrides) || $request->filled('accounting_category_id')) {
+                throw ValidationException::withMessages(['accounting' => __('Use the journal correction workflow for an already posted operation.')]);
+            }
             app(ExpenseCorrection::class)->correct($editing, $data, $taxLines->all(), $request);
 
             return to_route('expenses.show', $editing)->with('toast', ['type' => 'success', 'message' => __('Expense corrected.')]);
@@ -288,19 +316,11 @@ class ExpenseController extends Controller
                 $storedFiles[] = ['original_name' => $file->getClientOriginalName(), 'path' => $path, 'mime_type' => $file->getMimeType() ?: 'application/octet-stream', 'size' => $file->getSize()];
             }
 
-            $expense = DB::transaction(function () use ($request, $data, $taxLines, $storedFiles, $accounting, $numbers) {
-                $data = app(ExpenseCreditorRegistry::class)->newInvoice($data);
-                $number = $numbers->next('expense', $data['expense_date'])['number'];
-                $amount = $data['tax_calculation_snapshot']['result']['totals']['total'] ?? round((float) $data['subtotal'] + (float) $data['tax_amount'] - (float) $data['withholding_amount'], 2);
-                $expense = Expense::create([...$data, 'created_by' => $request->user()->id, 'number' => $number, 'amount' => $amount, 'status' => 'pending']);
-                $expense->taxLines()->createMany($taxLines->all());
-                foreach ($storedFiles as $storedFile) {
-                    $expense->attachments()->create([...$storedFile, 'uploaded_by' => $request->user()->id]);
-                }
-                $accounting->syncExpense($expense, $request->user()->id);
-
-                return $expense;
-            });
+            $unified = ($data['intake'] ?? null) === 'unified';
+            $confirmOtherYear = (bool) ($data['confirm_other_year'] ?? false);
+            unset($data['intake'], $data['confirm_other_year']);
+            $expense = app(ReceivedInvoiceIntake::class)->registerExpense($data, $taxLines->all(), $storedFiles, $request->user()->id,
+                $unified ? 'form' : 'legacy_expense', $unified, $confirmOtherYear);
         } catch (Throwable $exception) {
             Storage::disk(config('filesystems.private'))->delete(array_column($storedFiles, 'path'));
 
@@ -312,12 +332,18 @@ class ExpenseController extends Controller
 
     public function destroy(Expense $expense): RedirectResponse
     {
-        abort_if($expense->payments()->withoutGlobalScope('active_supplier_payment')->exists(), 422, __('Expenses with payments cannot be deleted.'));
-        abort_if($expense->accountingEntry()->exists(), 422, __('Posted expenses cannot be deleted. Reverse the accounting entry first.'));
-        foreach ($expense->attachments as $attachment) {
-            Storage::disk(config('filesystems.private'))->delete($attachment->path);
-        }
-        $expense->delete();
+        $paths = DB::transaction(function () use ($expense) {
+            $expense = Expense::lockForUpdate()->findOrFail($expense->id);
+            abort_if($expense->payments()->withoutGlobalScope('active_supplier_payment')->exists(), 422, __('Expenses with payments cannot be deleted.'));
+            abort_if($expense->accountingEntry()->exists(), 422, __('Posted expenses cannot be deleted. Reverse the accounting entry first.'));
+            abort_if(DB::table('received_invoice_identities')->where('expense_id', $expense->id)->exists(), 422, 'Esta factura tiene identidad fiscal conservada. Requiere revisión autorizada; no se eliminará su evidencia.');
+            $paths = $expense->attachments()->pluck('path')->all();
+            $expense->delete();
+
+            return $paths;
+        });
+        // Never remove evidence before the database has accepted the deletion.
+        Storage::disk(config('filesystems.private'))->delete($paths);
 
         return to_route('expenses.index')->with('toast', ['type' => 'success', 'message' => __('Expense deleted.')]);
     }
@@ -395,14 +421,19 @@ class ExpenseController extends Controller
 
     public function destroyPayment(SupplierPayment $payment): RedirectResponse
     {
-        if ($payment->accountingEntry()->exists()) {
-            throw ValidationException::withMessages(['payment' => __('Posted payments cannot be deleted. Reverse the accounting entry first.')]);
-        }
-        $expense = $payment->expense;
-        abort_if($expense, 422, __('Use the administrative payment cancellation action.'));
-        $invoice = $payment->purchaseDocument;
-        $payment->delete();
-        $this->refreshStatus($expense, $invoice);
+        abort_unless(auth()->user()?->can('manage-purchase-payments'), 403);
+        abort_if($payment->expense_id, 422, __('Use the administrative payment cancellation action.'));
+        DB::transaction(function () use ($payment): void {
+            $invoice = $payment->purchase_document_id ? PurchaseDocument::lockForUpdate()->findOrFail($payment->purchase_document_id) : null;
+            $payment = SupplierPayment::lockForUpdate()->findOrFail($payment->id);
+            if ($payment->accountingEntry()->exists() || $payment->reconciliation()->exists()) {
+                throw ValidationException::withMessages(['payment' => __('Posted payments cannot be deleted. Reverse the accounting entry first.')]);
+            }
+            $payment->delete();
+            if ($invoice) {
+                $this->refreshStatus(null, $invoice);
+            }
+        });
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Payment removed.')]);
     }
@@ -410,8 +441,9 @@ class ExpenseController extends Controller
     private function storePayment(Request $request, ?Expense $expense, ?PurchaseDocument $invoice, AccountingSynchronizer $accounting): void
     {
         $data = $request->validate([
+            'idempotency_key' => ['nullable', 'uuid'],
             'paid_at' => ['required', 'date'],
-            'amount' => ['required', 'numeric', 'gt:0'],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0'],
             'method' => ['required', Rule::in(['bank_transfer', 'card', 'cash', 'direct_debit', 'employee_funds', 'other'])],
             'funding_source_type' => ['required', Rule::in(['bank_account', 'card', 'employee', 'ledger_account'])],
             'funding_source_id' => ['required', 'integer', 'min:1'],
@@ -419,26 +451,58 @@ class ExpenseController extends Controller
             'notes' => ['nullable', 'string'],
         ]);
         $data = [...$data, ...app(SupplierPaymentSourceResolver::class)->resolve($data['method'], $data['funding_source_type'], (int) $data['funding_source_id'])];
-        DB::transaction(function () use ($request, $expense, $invoice, $accounting, $data) {
-            $lockedExpense = $expense ? Expense::lockForUpdate()->findOrFail($expense->id) : null;
-            $lockedInvoice = $invoice ? PurchaseDocument::lockForUpdate()->findOrFail($invoice->id) : null;
+        try {
+            DB::transaction(function () use ($request, $expense, $invoice, $accounting, $data) {
+                $lockedExpense = $expense ? Expense::lockForUpdate()->findOrFail($expense->id) : null;
+                $lockedInvoice = $invoice ? PurchaseDocument::lockForUpdate()->findOrFail($invoice->id) : null;
 
-            abort_if($lockedInvoice?->matching_status === 'review_required', 422, __('Approve invoice variances before registering a payment.'));
+                $existing = ! empty($data['idempotency_key']) ? SupplierPayment::withoutGlobalScopes()->where('idempotency_key', $data['idempotency_key'])->first() : null;
+                if ($existing) {
+                    $same = ! $existing->voided_at && $existing->expense_id === $lockedExpense?->id && $existing->purchase_document_id === $lockedInvoice?->id
+                        && $existing->paid_at->toDateString() === $data['paid_at'] && $existing->amount === BillingWorkspace::decimal($data['amount'])
+                        && $existing->method === $data['method'] && $existing->funding_source_type === $data['funding_source_type'] && $existing->funding_source_id === $data['funding_source_id']
+                        && ($existing->reference ?? '') === ($data['reference'] ?? '') && ($existing->notes ?? '') === ($data['notes'] ?? '');
+                    if (! $same) {
+                        throw ValidationException::withMessages(['amount' => __('This operation key has already been used for a different payment.')]);
+                    }
 
-            $outstanding = $lockedInvoice
-                ? $this->balances->purchase($lockedInvoice)
-                : $this->balances->expense($lockedExpense);
+                    return;
+                }
+                // A new form key must not silently create the same historical payment twice.
+                if ($lockedExpense && Schema::hasTable('historical_invoice_rows')
+                    && DB::table('historical_invoice_rows')->where('expense_id', $lockedExpense->id)->exists()) {
+                    $duplicate = SupplierPayment::where('expense_id', $lockedExpense->id)
+                        ->whereDate('paid_at', $data['paid_at'])->where('amount', $data['amount'])
+                        ->where('method', $data['method'])->where('funding_source_type', $data['funding_source_type'])
+                        ->where('funding_source_id', $data['funding_source_id'])
+                        ->whereRaw('trim(coalesce(reference, ?)) = ?', ['', trim($data['reference'] ?? '')])->exists();
+                    if ($duplicate) {
+                        throw ValidationException::withMessages(['reference' => 'Ya existe un pago con los mismos datos. Revísalo antes de registrar otro.']);
+                    }
+                }
 
-            if ($outstanding <= 0 || (float) $data['amount'] > $outstanding + 0.0005) {
-                throw ValidationException::withMessages([
-                    'amount' => __('The payment exceeds the outstanding document balance.'),
-                ]);
+                abort_if($lockedInvoice?->matching_status === 'review_required', 422, __('Approve invoice variances before registering a payment.'));
+
+                $payable = $lockedInvoice ?? $lockedExpense;
+                app(ReceivedInvoiceIdentity::class)->assertUsable($payable);
+                $credits = $lockedInvoice ? (string) $lockedInvoice->creditNotes()->sum('amount') : '0';
+                $outstanding = BigDecimal::of($payable->amount)->minus($payable->paid_amount)->minus(BigDecimal::of($credits)->abs());
+                if (! $outstanding->isPositive() || $outstanding->isLessThan($data['amount'])) {
+                    throw ValidationException::withMessages([
+                        'amount' => __('The payment exceeds the outstanding document balance.'),
+                    ]);
+                }
+
+                $payment = SupplierPayment::create([...$data, 'expense_id' => $lockedExpense?->id, 'purchase_document_id' => $lockedInvoice?->id, 'created_by' => $request->user()->id]);
+                $accounting->syncSupplierPayment($payment, $request->user()->id);
+                $this->refreshStatus($lockedExpense, $lockedInvoice);
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if (! empty($data['idempotency_key']) && SupplierPayment::withoutGlobalScopes()->where('idempotency_key', $data['idempotency_key'])->exists()) {
+                throw ValidationException::withMessages(['amount' => __('This operation key has already been used for a different payment.')]);
             }
-
-            $payment = SupplierPayment::create([...$data, 'expense_id' => $lockedExpense?->id, 'purchase_document_id' => $lockedInvoice?->id, 'created_by' => $request->user()->id]);
-            $accounting->syncSupplierPayment($payment, $request->user()->id);
-            $this->refreshStatus($lockedExpense, $lockedInvoice);
-        });
+            throw $exception;
+        }
     }
 
     private function refreshStatus(?Expense $expense, ?PurchaseDocument $invoice): void

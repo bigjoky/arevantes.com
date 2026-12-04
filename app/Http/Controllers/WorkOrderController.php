@@ -15,16 +15,19 @@ use App\Models\WorkOrderTemplate;
 use App\Rules\SafeUpload;
 use App\Services\Inventory\ProjectMaterialPlanner;
 use App\Services\Operations\FinancialClearanceGuard;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\InstallationWorkOrderSynchronizer;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderFactory;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderRescheduler;
+use App\Services\Work\WorkOrderSignatureWriter;
 use App\Services\Work\WorkOrderStateManager;
+use App\Support\Time\BusinessTime;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -32,6 +35,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class WorkOrderController extends Controller
 {
@@ -60,15 +64,38 @@ class WorkOrderController extends Controller
             $selected->setAttribute('completion_readiness', $this->completionReadiness($selected));
         }
 
+        $canViewFinance = $request->user()->can('view-finance');
+        if (! $canViewFinance && $selected) {
+            $selected->installation->makeHidden(['estimated_budget']);
+            $selected->timeEntries->each(fn ($entry) => $entry->makeHidden(['hourly_cost', 'mileage_rate', 'cost']));
+            $selected->purchaseDocuments->each(fn ($document) => $document->makeHidden(['subtotal', 'tax_amount', 'shipping_cost', 'amount', 'match_variance_amount', 'paid_amount', 'supplier_snapshot']));
+            $plan = $selected->material_plan;
+            foreach (['planned_cost', 'actual_cost', 'variance'] as $key) {
+                $plan[$key] = null;
+            }
+            $plan['rows'] = collect($plan['rows'])->map(function ($row) {
+                foreach (['planned_cost', 'actual_cost', 'cost_variance'] as $key) {
+                    $row[$key] = null;
+                }
+
+                return $row;
+            })->all();
+            $selected->setAttribute('material_plan', $plan);
+            $planningReadiness = $selected->planning_readiness;
+            $planningReadiness['rows'] = collect($planningReadiness['rows'])->map(fn ($row) => [...$row, 'planned_cost' => null, 'actual_cost' => null, 'cost_variance' => null])->all();
+            $selected->setAttribute('planning_readiness', $planningReadiness);
+        }
+
         return Inertia::render('work-orders/index', [
+            'canViewFinance' => $canViewFinance,
             'workOrders' => $orders, 'selected' => $selected,
             'installations' => Installation::whereNotIn('status', ['completed', 'cancelled'])->orderBy('project_reference')->get(['id', 'project_reference', 'site_name']),
             'users' => User::with('fieldServiceProfile')->whereIn('role', ['technician', 'admin'])->orderBy('name')->get(['id', 'name', 'role']),
             'templates' => WorkOrderTemplate::where('is_active', true)->orderBy('name')->get(),
-            'runningEntry' => TimeEntry::with('workOrder:id,number,title')->where('user_id', $request->user()->id)->whereNull('ended_at')->first(),
+            'runningEntry' => TimeEntry::with('workOrder:id,number,title')->where('user_id', $request->user()->id)->whereNull('ended_at')->first()?->makeHidden(['hourly_cost', 'mileage_rate', 'cost']),
             'canManage' => $request->user()->can('manage-installations'), 'currentUserId' => $request->user()->id,
             'canPublishCustomerDocuments' => $request->user()->can('publish-customer-documents'),
-            'defaults' => ['hourlyCost' => config('work.default_hourly_cost'), 'mileageRate' => config('work.mileage_rate')],
+            'defaults' => ['hourlyCost' => $canViewFinance ? config('work.default_hourly_cost') : null, 'mileageRate' => $canViewFinance ? config('work.mileage_rate') : null],
             'warehouses' => Warehouse::where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get(['id', 'code', 'name']),
             'products' => Product::where('track_stock', true)->where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name', 'track_serials']),
             'suppliers' => Supplier::where('is_active', true)->orderBy('legal_name')->get(['id', 'legal_name', 'trade_name']),
@@ -88,6 +115,9 @@ class WorkOrderController extends Controller
         $data = $factory->prepare($data);
         $ownerId = isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null;
         $order = DB::transaction(function () use ($schedule, $factory, $data, $request, $ownerId): WorkOrder {
+            $query = Installation::whereKey($data['installation_id']);
+            $installation = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->firstOrFail();
+            abort_unless($request->user()->hasRole('admin') || $installation->commercial_user_id === $request->user()->id || $installation->technician_user_id === $request->user()->id, 403);
             $schedule->lockTechnicians([$ownerId]);
             $schedule->assertAvailable($ownerId, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? [], $data['service_zone'] ?? null);
 
@@ -100,10 +130,10 @@ class WorkOrderController extends Controller
 
     public function updateSchedule(Request $request, WorkOrder $workOrder, WorkOrderRescheduler $rescheduler, InstallationWorkOrderSynchronizer $installations, FinancialClearanceGuard $financialClearance): RedirectResponse
     {
+        app(AssignedRecordAccess::class)->authorize($request->user(), $workOrder, 'assigned_user_id');
         $data = $this->validatedSchedule($request);
-        $financialClearance->assertAllows($workOrder->loadMissing('installation')->installation, $data['kind'] ?? $workOrder->kind);
         $reason = $request->validate(['reschedule_reason' => ['required', 'string', 'max:1000']])['reschedule_reason'];
-        $rescheduler->reschedule($workOrder, $data, $reason, $request->user()->id);
+        $rescheduler->reschedule($workOrder, $data, $reason, $request->user()->id, authorizeLocked: fn (WorkOrder $locked) => app(AssignedRecordAccess::class)->authorize($request->user(), $locked, 'assigned_user_id'));
         $installations->sync($workOrder);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work order schedule updated.')]);
@@ -116,10 +146,12 @@ class WorkOrderController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.work_order_id' => ['required', 'distinct', 'exists:work_orders,id'],
             'items.*.assigned_user_id' => ['nullable', 'exists:users,id'],
+            'items.*.vehicle_id' => ['sometimes', 'nullable', 'exists:operational_vehicles,id'],
+            'items.*.vehicle_required' => ['sometimes', 'boolean'],
             'items.*.scheduled_start' => ['required', 'date'],
             'items.*.scheduled_end' => ['required', 'date', 'after:items.*.scheduled_start'],
         ]);
-        $batch = $rescheduler->bulk($data['items'], $data['reason'], $request->user()->id);
+        $batch = $rescheduler->bulk($data['items'], $data['reason'], $request->user()->id, fn (WorkOrder $order) => app(AssignedRecordAccess::class)->authorize($request->user(), $order, 'assigned_user_id'));
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work orders rescheduled. Batch: :batch', ['batch' => $batch])]);
     }
@@ -128,7 +160,21 @@ class WorkOrderController extends Controller
     {
         $this->ensureAccess($request, $workOrder);
         $data = $request->validate(['status' => ['required', Rule::in(['planned', 'in_progress', 'blocked', 'completed', 'cancelled'])], 'completion_notes' => ['nullable', 'string']]);
-        $states->transition($workOrder, $data['status'], $data['completion_notes'] ?? null, actorId: $request->user()->id);
+        try {
+            $states->transition($workOrder, $data['status'], $data['completion_notes'] ?? null, expectedUpdatedAt: $request->validate(['expected_updated_at' => ['nullable', 'date']])['expected_updated_at'] ?? null, actorId: $request->user()->id);
+        } catch (HttpResponseException $e) {
+            if ($e->getResponse()->getStatusCode() !== 409) {
+                throw $e;
+            }
+            throw ValidationException::withMessages(['expected_updated_at' => __('This work order changed on the server. Refresh it before retrying.'), 'status' => __('This work order changed on the server. Refresh it before retrying.')]);
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages([...$e->errors(), 'status' => collect($e->errors())->flatten()->join(' ')]);
+        } catch (HttpExceptionInterface $e) {
+            if (! $request->header('X-Inertia') || $e->getStatusCode() !== 422) {
+                throw $e;
+            }
+            throw ValidationException::withMessages(['status' => $e->getMessage()]);
+        }
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work order updated.')]);
     }
@@ -180,7 +226,7 @@ class WorkOrderController extends Controller
             $locked = WorkOrder::query()->lockForUpdate()->findOrFail($workOrder->id);
             $this->ensureAccess($request, $locked);
             abort_if(TimeEntry::where('user_id', $request->user()->id)->whereNull('ended_at')->exists(), 422, __('You already have a running timer.'));
-            TimeEntry::create(['work_order_id' => $locked->id, 'user_id' => $request->user()->id, 'created_by' => $request->user()->id, 'started_at' => now(), 'hourly_cost' => config('work.default_hourly_cost'), 'mileage_rate' => config('work.mileage_rate')]);
+            TimeEntry::create(['work_order_id' => $locked->id, 'user_id' => $request->user()->id, 'created_by' => $request->user()->id, 'started_at' => BusinessTime::now(), 'hourly_cost' => config('work.default_hourly_cost'), 'mileage_rate' => config('work.mileage_rate')]);
             $states->transition($locked, 'in_progress');
         });
 
@@ -191,7 +237,8 @@ class WorkOrderController extends Controller
     {
         abort_unless($timeEntry->user_id === $request->user()->id && ! $timeEntry->ended_at, 403);
         $data = $request->validate(['travel_km' => ['nullable', 'numeric', 'min:0'], 'notes' => ['nullable', 'string']]);
-        $ended = now();
+        $ended = BusinessTime::now();
+        $timeEntry->assertUnambiguousStart();
         $minutes = max(1, (int) round($timeEntry->started_at->diffInMinutes($ended)));
         $timeEntry->update([...$data, 'ended_at' => $ended, 'duration_minutes' => $minutes]);
 
@@ -200,9 +247,12 @@ class WorkOrderController extends Controller
 
     public function storeTime(Request $request, WorkOrder $workOrder): RedirectResponse
     {
+        if (! $request->user()->can('view-finance')) {
+            $request->merge(['hourly_cost' => config('work.default_hourly_cost'), 'mileage_rate' => config('work.mileage_rate')]);
+        }
         $data = $request->validate(['user_id' => ['required', 'exists:users,id'], 'started_at' => ['required', 'date'], 'ended_at' => ['required', 'date', 'after:started_at'], 'hourly_cost' => ['required', 'numeric', 'min:0'], 'travel_km' => ['nullable', 'numeric', 'min:0'], 'mileage_rate' => ['required', 'numeric', 'min:0'], 'notes' => ['nullable', 'string']]);
-        $start = Carbon::parse($data['started_at']);
-        $end = Carbon::parse($data['ended_at']);
+        $start = BusinessTime::parse($data['started_at'], 'started_at');
+        $end = BusinessTime::parse($data['ended_at'], 'ended_at');
         $workOrder->timeEntries()->create([...$data, 'created_by' => $request->user()->id, 'duration_minutes' => max(1, (int) round($start->diffInMinutes($end)))]);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Time entry added.')]);
@@ -221,7 +271,7 @@ class WorkOrderController extends Controller
         $this->ensureAccess($request, $workOrder);
         abort_unless($item->work_order_id === $workOrder->id, 404);
         $data = $request->validate(['completed' => ['required', 'boolean'], 'notes' => ['nullable', 'string']]);
-        $item->update(['completed_at' => $data['completed'] ? now() : null, 'completed_by' => $data['completed'] ? $request->user()->id : null, 'notes' => $data['notes'] ?? $item->notes]);
+        $item->update(['completed_at' => $data['completed'] ? BusinessTime::now() : null, 'completed_by' => $data['completed'] ? $request->user()->id : null, 'notes' => $data['notes'] ?? $item->notes]);
 
         return back();
     }
@@ -234,9 +284,11 @@ class WorkOrderController extends Controller
             $path = $file->store("work-orders/{$workOrder->id}", config('filesystems.private'));
             $kind = str_starts_with($file->getMimeType() ?: '', 'image/') ? 'photo' : 'document';
             DB::transaction(function () use ($workOrder, $request, $data, $file, $path, $kind): void {
+                // Serialize the document series even when it has no attachments yet.
+                Installation::query()->whereKey($workOrder->installation_id)->lockForUpdate()->firstOrFail();
                 $key = $data['evidence_key'] ?? null;
                 $version = $kind === 'document' && $key
-                    ? ((int) WorkOrderAttachment::query()->where('kind', 'document')->where('evidence_key', $key)->whereHas('workOrder', fn ($query) => $query->where('installation_id', $workOrder->installation_id))->lockForUpdate()->max('document_version')) + 1
+                    ? ((int) WorkOrderAttachment::query()->where('kind', 'document')->where('evidence_key', $key)->whereHas('workOrder', fn ($query) => $query->where('installation_id', $workOrder->installation_id))->max('document_version')) + 1
                     : 1;
                 $workOrder->attachments()->create([
                     'uploaded_by' => $request->user()->id,
@@ -265,6 +317,7 @@ class WorkOrderController extends Controller
         $action = $request->validate(['action' => ['required', Rule::in(['publish', 'retract'])]])['action'];
 
         DB::transaction(function () use ($attachment, $request, $action): void {
+            Installation::query()->whereKey($attachment->workOrder->installation_id)->lockForUpdate()->firstOrFail();
             $attachment = WorkOrderAttachment::query()->lockForUpdate()->findOrFail($attachment->id);
             if ($action === 'publish') {
                 abort_unless(in_array($attachment->publication_status, ['internal', 'pending_review'], true), 422, __('This document cannot be published from its current status.'));
@@ -285,9 +338,9 @@ class WorkOrderController extends Controller
                     'publication_status' => 'published',
                     'customer_visible' => true,
                     'reviewed_by' => $request->user()->id,
-                    'reviewed_at' => now(),
+                    'reviewed_at' => BusinessTime::now(),
                     'published_by' => $request->user()->id,
-                    'published_at' => now(),
+                    'published_at' => BusinessTime::now(),
                     'supersedes_attachment_id' => $published->sortByDesc('document_version')->first()?->id,
                 ]);
 
@@ -332,12 +385,7 @@ class WorkOrderController extends Controller
         abort_unless(preg_match('/^data:image\/png;base64,(.+)$/', $data['signature'], $matches), 422, __('Invalid signature data.'));
         $binary = base64_decode($matches[1], true);
         abort_if($binary === false || strlen($binary) > 750000 || ! str_starts_with($binary, "\x89PNG\r\n\x1a\n"), 422, __('Invalid signature data.'));
-        if ($workOrder->signature_path) {
-            Storage::disk(config('filesystems.private'))->delete($workOrder->signature_path);
-        }
-        $path = "work-orders/{$workOrder->id}/signature.png";
-        Storage::disk(config('filesystems.private'))->put($path, $binary);
-        $workOrder->update(['signed_by_name' => $data['signed_by_name'], 'signature_path' => $path, 'signed_at' => now()]);
+        app(WorkOrderSignatureWriter::class)->replace($workOrder, $data['signed_by_name'], $binary, fn (WorkOrder $locked) => app(AssignedRecordAccess::class)->authorize($request->user(), $locked, 'assigned_user_id'));
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Customer signature captured.')]);
     }
@@ -363,8 +411,11 @@ class WorkOrderController extends Controller
             $request->merge(['assigned_user_id' => null]);
         }
 
-        return $request->validate([
+        $data = $request->validate([
+            'expected_updated_at' => ['nullable', 'date'],
             'installation_id' => [$creating ? 'required' : 'sometimes', 'exists:installations,id'],
+            'vehicle_id' => ['sometimes', 'nullable', 'exists:operational_vehicles,id'],
+            'vehicle_required' => ['sometimes', 'boolean'],
             'assigned_user_id' => ['nullable', Rule::exists('users', 'id')->where(fn ($query) => $query->whereIn('role', ['technician', 'admin']))],
             'title' => [$creating ? 'required' : 'sometimes', 'string', 'max:255'],
             'kind' => ['sometimes', Rule::in(['survey', 'installation', 'commissioning', 'maintenance', 'repair'])],
@@ -377,6 +428,13 @@ class WorkOrderController extends Controller
             'scheduled_end' => ['nullable', 'date', 'required_with:scheduled_start', 'after:scheduled_start'],
             'instructions' => ['nullable', 'string'],
         ]);
+        foreach (['scheduled_start', 'scheduled_end'] as $field) {
+            if (! empty($data[$field])) {
+                $data[$field] = BusinessTime::parse($data[$field], $field);
+            }
+        }
+
+        return $data;
     }
 
     private function syncActivity(WorkOrder $order, int $createdBy): void

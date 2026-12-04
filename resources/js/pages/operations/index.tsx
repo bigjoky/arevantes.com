@@ -43,6 +43,12 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
+import {
+    businessDateTimeInput,
+    addCalendarDays,
+    addScheduleMinutes,
+    scheduleInput,
+} from '@/lib/business-time';
 
 type InstallationOption = {
     id: number;
@@ -63,6 +69,9 @@ type UserOption = {
 type WorkOrderLink = { id: number; number: string; status: string };
 type Activity = {
     id: number;
+    updated_at: string;
+    vehicle_id: number | null;
+    vehicle_required: boolean;
     type: string;
     title: string;
     notes: string | null;
@@ -499,7 +508,7 @@ function OperationalExceptions({ items }: { items: OperationalException[] }) {
                             className="flex gap-3 bg-background p-3 hover:bg-muted/70"
                         >
                             <Icon
-                                className={`mt-0.5 size-4 shrink-0 ${item.severity === 'critical' ? 'text-destructive' : 'text-amber-600'}`}
+                                className={`mt-0.5 size-4 shrink-0 ${item.severity === 'critical' ? 'text-destructive' : 'text-amber-600 dark:text-amber-300'}`}
                             />
                             <div className="min-w-0">
                                 <div className="truncate text-sm font-medium">
@@ -1029,7 +1038,7 @@ function Week({
                                                 JSON.stringify(order),
                                             )
                                         }
-                                        className={`relative rounded border p-2 pr-9 text-xs ${order.has_schedule_conflict ? 'border-destructive bg-destructive/5' : 'border-blue-300 bg-blue-50 dark:bg-blue-950/20'}`}
+                                        className={`relative rounded border p-2 pr-9 text-xs ${order.has_schedule_conflict ? 'border-destructive bg-destructive/5' : 'border-blue-300 dark:border-sky-500/40 bg-blue-50 dark:bg-blue-950/20'}`}
                                     >
                                         <Link
                                             href={`/work-orders?work_order=${order.id}`}
@@ -1052,7 +1061,7 @@ function Week({
                                                 className={
                                                     order.material_status ===
                                                     'ready'
-                                                        ? 'mt-1 text-green-700'
+                                                        ? 'mt-1 text-green-700 dark:text-emerald-300'
                                                         : 'mt-1 text-destructive'
                                                 }
                                             >
@@ -1337,7 +1346,12 @@ function rescheduleDefaults(request: RescheduleRequest) {
             ? new Date(order.scheduled_end).getTime() -
               new Date(order.scheduled_start).getTime()
             : 60 * 60 * 1000;
-    const end = localIso(new Date(new Date(start).getTime() + duration));
+    const end = businessDateTimeInput(
+        addScheduleMinutes(
+            scheduleInput(start.slice(0, 16), order.scheduled_start),
+            duration / 60000,
+        ),
+    );
 
     return { start, end };
 }
@@ -1384,6 +1398,17 @@ function RescheduleDialog({
                 <Form
                     action={`/work-orders/${request.order.id}/schedule`}
                     method="patch"
+                    transform={(data) => ({
+                        ...data,
+                        scheduled_start: scheduleInput(
+                            String(data.scheduled_start),
+                            request.order.scheduled_start,
+                        ),
+                        scheduled_end: scheduleInput(
+                            String(data.scheduled_end),
+                            request.order.scheduled_end,
+                        ),
+                    })}
                     onSuccess={() => onOpenChange(false)}
                     className="grid gap-4"
                 >
@@ -1435,7 +1460,55 @@ function ActivityDialog({
     currentUserId: number;
 }) {
     const [open, setOpen] = useState(false);
+    const vehicles =
+        (usePage().props.vehicles as
+            | { id: number; name: string; registration: string }[]
+            | undefined) ?? [];
     const editing = Boolean(activity);
+    const [vehicleRequired, setVehicleRequired] = useState(
+        activity?.vehicle_required ?? false,
+    );
+    const [selectedAssignee, setSelectedAssignee] = useState(
+        activity?.assigned_user ? String(activity.assigned_user.id) : 'none',
+    );
+    const [assigneePreview, setAssigneePreview] = useState<{
+        status: string;
+        issues: string[];
+    } | null>(null);
+    const [selectedVehicle, setSelectedVehicle] = useState(
+        activity?.vehicle_id ? String(activity.vehicle_id) : 'none',
+    );
+    const [vehiclePreview, setVehiclePreview] = useState<
+        | {
+              id: number;
+              name: string;
+              registration: string;
+              status: string;
+              issues: string[];
+          }[]
+        | null
+    >(null);
+    const [vehicleCheckError, setVehicleCheckError] = useState('');
+    const [vehicleHistory, setVehicleHistory] = useState<
+        | {
+              id: number;
+              reason: string;
+              actor: { name: string } | null;
+              previous_vehicle: { registration: string } | null;
+              next_vehicle: { registration: string } | null;
+              old_start_utc: string | null;
+              new_start_utc: string | null;
+          }[]
+        | null
+    >(null);
+    const vehicleReady =
+        selectedVehicle === 'none'
+            ? !vehicleRequired
+            : vehiclePreview?.find(
+                  (item) => String(item.id) === selectedVehicle,
+              )?.status === 'available' &&
+              (selectedAssignee === 'none' ||
+                  assigneePreview?.status === 'available');
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -1474,6 +1547,36 @@ function ActivityDialog({
                     method={editing ? 'patch' : 'post'}
                     resetOnSuccess={!editing}
                     onSuccess={() => setOpen(false)}
+                    onChange={(event) => {
+                        const target = event.nativeEvent.target;
+                        const name =
+                            target instanceof HTMLInputElement
+                                ? target.name
+                                : '';
+
+                        if (name === 'starts_at' || name === 'due_at') {
+                            setVehiclePreview(null);
+                        }
+                    }}
+                    transform={(values) => ({
+                        ...values,
+                        ...(values.starts_at
+                            ? {
+                                  starts_at: scheduleInput(
+                                      String(values.starts_at),
+                                      activity?.starts_at ?? null,
+                                  ),
+                              }
+                            : {}),
+                        ...(values.due_at
+                            ? {
+                                  due_at: scheduleInput(
+                                      String(values.due_at),
+                                      activity?.due_at ?? null,
+                                  ),
+                              }
+                            : {}),
+                    })}
                     className="grid gap-4"
                 >
                     {({ errors, processing }) =>
@@ -1516,6 +1619,11 @@ function ActivityDialog({
                                     />
                                     <SelectField
                                         label="Assigned to"
+                                        onValueChange={(value) => {
+                                            setSelectedAssignee(value);
+                                            setVehiclePreview(null);
+                                            setAssigneePreview(null);
+                                        }}
                                         name="assigned_user_id"
                                         defaultValue={
                                             activity?.assigned_user
@@ -1571,6 +1679,270 @@ function ActivityDialog({
                                         error={errors.due_at}
                                     />
                                 </div>
+                                {activity && (
+                                    <input
+                                        type="hidden"
+                                        name="expected_updated_at"
+                                        value={activity.updated_at}
+                                    />
+                                )}
+                                <label>
+                                    Vehículo
+                                    <select
+                                        name="vehicle_id"
+                                        value={selectedVehicle}
+                                        onChange={(event) => {
+                                            setSelectedVehicle(
+                                                event.target.value,
+                                            );
+                                            setVehiclePreview(null);
+                                        }}
+                                    >
+                                        <option value="none">
+                                            Sin vehículo
+                                        </option>
+                                        {vehicles.map((vehicle) => (
+                                            <option
+                                                value={vehicle.id}
+                                                key={vehicle.id}
+                                            >
+                                                {vehicle.registration} ·{' '}
+                                                {vehicle.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <Button
+                                    type="button"
+                                    onClick={async (event) => {
+                                        const form =
+                                            event.currentTarget.closest('form');
+
+                                        if (!form) {
+                                            return;
+                                        }
+
+                                        const values = new FormData(form);
+                                        const start = String(
+                                            values.get('starts_at') ?? '',
+                                        );
+                                        const end = String(
+                                            values.get('due_at') ?? '',
+                                        );
+                                        const selected = String(
+                                            values.get('vehicle_id') ?? 'none',
+                                        );
+                                        setVehicleCheckError('');
+                                        setVehiclePreview(null);
+
+                                        if (!start || !end) {
+                                            setVehicleCheckError(
+                                                'Selecciona primero inicio y fin de la visita.',
+                                            );
+
+                                            return;
+                                        }
+
+                                        const params = new URLSearchParams({
+                                            starts_at: scheduleInput(
+                                                start,
+                                                activity?.starts_at ?? null,
+                                            ),
+                                            ends_at: scheduleInput(
+                                                end,
+                                                activity?.due_at ?? null,
+                                            ),
+                                        });
+
+                                        const assignee = String(
+                                            values.get('assigned_user_id') ??
+                                                'none',
+                                        );
+
+                                        if (assignee !== 'none') {
+params.set('assignee_id', assignee);
+}
+
+                                        if (activity) {
+                                            params.set(
+                                                'except_activity_id',
+                                                String(activity.id),
+                                            );
+                                        }
+
+                                        try {
+                                            const response = await fetch(
+                                                `/operations/vehicles/availability?${params}`,
+                                                {
+                                                    headers: {
+                                                        Accept: 'application/json',
+                                                    },
+                                                },
+                                            );
+
+                                            if (!response.ok) {
+                                                throw new Error(
+                                                    'No se pudo comprobar la disponibilidad del vehículo.',
+                                                );
+                                            }
+
+                                            const result =
+                                                await response.json();
+                                            const current = new FormData(form);
+
+                                            if (
+                                                form.isConnected &&
+                                                current.get('starts_at') ===
+                                                    start &&
+                                                current.get('due_at') === end &&
+                                                current.get('vehicle_id') ===
+                                                    selected &&
+                                                String(
+                                                    current.get(
+                                                        'assigned_user_id',
+                                                    ) ?? 'none',
+                                                ) === assignee
+                                            ) {
+                                                setVehiclePreview(
+                                                    result.vehicles,
+                                                );
+                                                setAssigneePreview(
+                                                    result.assignee,
+                                                );
+                                            }
+                                        } catch (error) {
+                                            setVehicleCheckError(
+                                                error instanceof Error
+                                                    ? error.message
+                                                    : 'Error de disponibilidad',
+                                            );
+                                        }
+                                    }}
+                                >
+                                    Consultar disponibilidad de vehículos
+                                </Button>
+                                {vehicleCheckError && (
+                                    <p role="alert">{vehicleCheckError}</p>
+                                )}
+                                {vehiclePreview && (
+                                    <div aria-live="polite">
+                                        {assigneePreview && (
+                                            <p>
+                                                Responsable ·{' '}
+                                                {assigneePreview.status ===
+                                                'available'
+                                                    ? 'Disponible'
+                                                    : assigneePreview.status ===
+                                                        'unknown'
+                                                      ? 'Disponibilidad desconocida'
+                                                      : 'No disponible'}{' '}
+                                                {assigneePreview.issues.join(
+                                                    ' ',
+                                                )}
+                                            </p>
+                                        )}
+                                        {vehiclePreview.map((vehicle) => (
+                                            <p key={vehicle.id}>
+                                                {vehicle.registration} ·{' '}
+                                                {vehicle.name} ·{' '}
+                                                {vehicle.status === 'available'
+                                                    ? 'Disponible'
+                                                    : vehicle.status ===
+                                                        'unknown'
+                                                      ? 'Disponibilidad desconocida'
+                                                      : 'No disponible'}{' '}
+                                                {vehicle.issues.join(' ')}
+                                            </p>
+                                        ))}
+                                    </div>
+                                )}
+                                {activity && (
+                                    <Button
+                                        type="button"
+                                        onClick={async () => {
+                                            const response = await fetch(
+                                                `/operations/activities/${activity.id}/vehicle-history`,
+                                                {
+                                                    headers: {
+                                                        Accept: 'application/json',
+                                                    },
+                                                },
+                                            );
+
+                                            if (response.ok) {
+                                                setVehicleHistory(
+                                                    (await response.json())
+                                                        .history,
+                                                );
+                                            } else {
+                                                setVehicleCheckError(
+                                                    'No se pudo consultar el historial de vehículos.',
+                                                );
+                                            }
+                                        }}
+                                    >
+                                        Ver historial de vehículos
+                                    </Button>
+                                )}
+                                {vehicleHistory && (
+                                    <div>
+                                        {vehicleHistory.length === 0
+                                            ? 'Sin cambios de vehículo'
+                                            : vehicleHistory.map((item) => (
+                                                  <p key={item.id}>
+                                                      {item.actor?.name ?? '—'}{' '}
+                                                      · {item.reason} ·{' '}
+                                                      {item.previous_vehicle
+                                                          ?.registration ??
+                                                          '—'}{' '}
+                                                      →{' '}
+                                                      {item.next_vehicle
+                                                          ?.registration ??
+                                                          '—'}{' '}
+                                                      ·{' '}
+                                                      {formatDate(
+                                                          item.old_start_utc,
+                                                      )}{' '}
+                                                      →{' '}
+                                                      {formatDate(
+                                                          item.new_start_utc,
+                                                      )}
+                                                  </p>
+                                              ))}
+                                    </div>
+                                )}
+                                <input
+                                    type="hidden"
+                                    name="vehicle_required"
+                                    value={vehicleRequired ? '1' : '0'}
+                                />
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        checked={vehicleRequired}
+                                        onChange={(event) =>
+                                            setVehicleRequired(
+                                                event.target.checked,
+                                            )
+                                        }
+                                    />{' '}
+                                    Vehículo necesario para esta intervención
+                                </label>
+                                {editing && (
+                                    <Field
+                                        label="Motivo del cambio de vehículo"
+                                        name="vehicle_change_reason"
+                                        error={errors.vehicle_change_reason}
+                                    />
+                                )}
+                                {errors.vehicle_id && (
+                                    <InputError message={errors.vehicle_id} />
+                                )}
+                                {errors.expected_updated_at && (
+                                    <InputError
+                                        message={errors.expected_updated_at}
+                                    />
+                                )}
                                 <TextAreaField
                                     label="Notes / instructions"
                                     name="notes"
@@ -1585,7 +1957,7 @@ function ActivityDialog({
                                     }
                                     error={errors.blocked_reason}
                                 />
-                                <Button disabled={processing}>
+                                <Button disabled={processing || !vehicleReady}>
                                     {editing
                                         ? 'Save changes'
                                         : 'Create activity'}
@@ -1965,16 +2337,22 @@ function SelectField({
     name,
     options,
     defaultValue,
+    onValueChange,
 }: {
     label: string;
     name: string;
     options: string[][];
     defaultValue: string;
+    onValueChange?: (value: string) => void;
 }) {
     return (
         <div className="grid gap-2">
             <Label htmlFor={`${name}-${defaultValue}`}>{label}</Label>
-            <Select name={name} defaultValue={defaultValue}>
+            <Select
+                name={name}
+                defaultValue={defaultValue}
+                onValueChange={onValueChange}
+            >
                 <SelectTrigger
                     id={`${name}-${defaultValue}`}
                     className="w-full"
@@ -2037,6 +2415,7 @@ function formatDate(value: string | null) {
         ? new Intl.DateTimeFormat('en-GB', {
               dateStyle: 'medium',
               timeStyle: 'short',
+              timeZone: 'Europe/Madrid',
           }).format(new Date(value))
         : 'Unscheduled';
 }
@@ -2045,50 +2424,26 @@ function formatTime(value: string | null) {
         ? new Intl.DateTimeFormat('en-GB', {
               hour: '2-digit',
               minute: '2-digit',
+              timeZone: 'Europe/Madrid',
           }).format(new Date(value))
         : '—';
 }
 function dateTimeInput(value?: string | null) {
-    if (!value) {
-        return '';
-    }
-
-    const date = new Date(value);
-    const offset = date.getTimezoneOffset();
-
-    return new Date(date.getTime() - offset * 60_000)
-        .toISOString()
-        .slice(0, 16);
+    return businessDateTimeInput(value ?? null);
 }
 function localIso(date: Date) {
-    const offset = date.getTimezoneOffset();
-
-    return new Date(date.getTime() - offset * 60_000)
-        .toISOString()
-        .slice(0, 19);
+    return businessDateTimeInput(date);
 }
 function dateKey(value: string | null) {
-    if (!value) {
-        return null;
-    }
-
-    const date = new Date(value);
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
+    return value ? businessDateTimeInput(value).slice(0, 10) : null;
 }
 function addDays(value: string, amount: number) {
-    const date = new Date(`${value}T12:00:00`);
-    date.setDate(date.getDate() + amount);
-
-    return date.toISOString().slice(0, 10);
+    return addCalendarDays(value, amount);
 }
 function addMonths(value: string, amount: number) {
-    const date = new Date(`${value}T12:00:00`);
-    date.setDate(1);
-    date.setMonth(date.getMonth() + amount);
+    const date = new Date(`${value}T12:00:00Z`);
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth() + amount);
 
     return date.toISOString().slice(0, 10);
 }

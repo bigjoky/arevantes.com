@@ -88,7 +88,7 @@ export function ActionCenter() {
                         >
                             <Bell className="size-4" />
                             {data.total > 0 && (
-                                <span className="absolute -top-0.5 -right-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-destructive-foreground">
+                                <span className="absolute -top-0.5 -right-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-white">
                                     {data.total > 99 ? '99+' : data.total}
                                 </span>
                             )}

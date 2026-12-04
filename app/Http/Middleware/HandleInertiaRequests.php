@@ -3,6 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Models\CompanyProfile;
+use App\Models\FiscalYear;
+use App\Services\Accounting\AccountingContext;
+use App\Services\Accounting\AccountingOperationInput;
+use App\Support\CompanyBrand;
 use App\Support\WorkspaceNavigation;
 use App\Support\WorkspaceShortcuts;
 use Illuminate\Http\Request;
@@ -42,6 +46,7 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
         $sharesWorkspace = $user !== null && ! $request->routeIs(
             'home',
+            'public.*',
             'projects.*',
             'project-images.show',
             'services.show',
@@ -51,6 +56,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'accountingInputOptions' => fn () => AccountingOperationInput::options($request),
+            'accountingContext' => fn () => app(AccountingContext::class)->forRequest($request),
+            'branding' => fn () => app(CompanyBrand::class)->for($user ? CompanyProfile::first() : null),
             'localization' => [
                 'current' => app()->getLocale(),
                 'supported' => collect(config('localization.supported', []))->map(
@@ -103,10 +111,17 @@ class HandleInertiaRequests extends Middleware
                     'url' => $notification->data['url'] ?? route('dashboard'),
                 ]) : [],
             ],
-            'workspaceContext' => fn () => $sharesWorkspace ? [
-                'companyName' => CompanyProfile::value('legal_name') ?: config('company.legal_name'),
-                'currentYear' => now()->year,
-            ] : null,
+            'workspaceContext' => function () use ($sharesWorkspace, $request) {
+                if (! $sharesWorkspace) {
+                    return null;
+                }
+                $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
+                $fiscal = FiscalYear::where('year', $year)->first(['starts_on', 'ends_on']);
+
+                return ['companyName' => CompanyProfile::value('legal_name') ?: config('company.legal_name'), 'currentYear' => $year,
+                    'fiscalStartsOn' => $fiscal?->starts_on?->toDateString() ?? sprintf('%04d-01-01', $year),
+                    'fiscalEndsOn' => $fiscal?->ends_on?->toDateString() ?? sprintf('%04d-12-31', $year)];
+            },
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

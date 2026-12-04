@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\AccountingControlController;
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\AccountingDraftController;
 use App\Http\Controllers\AccountingFixedAssetController;
+use App\Http\Controllers\AccountingReclassificationController;
 use App\Http\Controllers\AccountingTemplateController;
+use App\Http\Controllers\AccountingWorkspaceController;
 use App\Http\Controllers\ActionCenterController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AfterSalesController;
@@ -11,9 +15,17 @@ use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AreviaChatController;
 use App\Http\Controllers\AssetRmaController;
 use App\Http\Controllers\BankingController;
+use App\Http\Controllers\BillingWorkspaceController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChartOfAccountsController;
+use App\Http\Controllers\CommercialAgreementController;
+use App\Http\Controllers\CommercialDashboardController;
+use App\Http\Controllers\CommercialFieldController;
+use App\Http\Controllers\CommercialPeopleController;
 use App\Http\Controllers\CompanyCensusController;
+use App\Http\Controllers\CompanyDocumentController;
+use App\Http\Controllers\CompanyStaffController;
+use App\Http\Controllers\CompanyWorkspaceController;
 use App\Http\Controllers\CorporateTaxController;
 use App\Http\Controllers\CrmSettingsController;
 use App\Http\Controllers\CustomerConsentController;
@@ -24,16 +36,22 @@ use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\CustomerTagController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentDeliveryController;
+use App\Http\Controllers\EconomicReviewCaseController;
+use App\Http\Controllers\EconomicReviewController;
 use App\Http\Controllers\EngineeringDossierController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseFiscalReviewController;
 use App\Http\Controllers\ExpenseIssuerLookupController;
 use App\Http\Controllers\FieldServiceSettingsController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\FiscalDeclarationController;
 use App\Http\Controllers\FiscalEntityController;
 use App\Http\Controllers\FiscalSettingsController;
+use App\Http\Controllers\FiscalWorkspaceController;
 use App\Http\Controllers\GeocodingController;
 use App\Http\Controllers\GlobalSearchController;
+use App\Http\Controllers\GoodsReceiptCorrectionController;
+use App\Http\Controllers\HistoricalInvoiceController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HrDepartmentController;
 use App\Http\Controllers\HrEmployeeDossierController;
@@ -48,19 +66,29 @@ use App\Http\Controllers\InstallationDeyeController;
 use App\Http\Controllers\InstallationHuaweiController;
 use App\Http\Controllers\InstallationPersonController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\IssuedFiscalReviewController;
+use App\Http\Controllers\IssuedFiscalEventEvidenceController;
 use App\Http\Controllers\KnowledgeDocumentController;
 use App\Http\Controllers\KnowledgeSourceController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MaintenancePlanMaterialController;
+use App\Http\Controllers\MaterialRequirementController;
+use App\Http\Controllers\MaterialTransportController;
 use App\Http\Controllers\MyHumanResourcesController;
+use App\Http\Controllers\NotificationHistoryController;
+use App\Http\Controllers\OperationalVehicleController;
 use App\Http\Controllers\OperationsController;
+use App\Http\Controllers\OperationsWorkspaceController;
 use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\PlanningScenarioController;
 use App\Http\Controllers\PlanningScenarioRequestController;
 use App\Http\Controllers\PortfolioProjectAdminController;
 use App\Http\Controllers\PortfolioProjectImageController;
+use App\Http\Controllers\ProjectAreaController;
+use App\Http\Controllers\ProjectDossierController;
+use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\PublicProjectController;
 use App\Http\Controllers\PublicServiceController;
 use App\Http\Controllers\PurchaseApprovalRuleController;
@@ -68,11 +96,14 @@ use App\Http\Controllers\PurchaseComparisonController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\PurchaseDeliveryController;
 use App\Http\Controllers\PurchaseFiscalReviewController;
+use App\Http\Controllers\ReceivedInvoiceController;
 use App\Http\Controllers\PurchaseInboxController;
 use App\Http\Controllers\PurchaseMailboxController;
 use App\Http\Controllers\PurchaseSettingsController;
 use App\Http\Controllers\PurchaseWorkflowController;
+use App\Http\Controllers\QuickSupplierController;
 use App\Http\Controllers\QuoteController;
+use App\Http\Controllers\QuotePaperAcceptanceController;
 use App\Http\Controllers\RecurringServiceCorrectivePlanController;
 use App\Http\Controllers\RecurringServiceImprovementController;
 use App\Http\Controllers\RecurringServiceQualityController;
@@ -94,13 +125,22 @@ use App\Http\Controllers\SupplierInvoiceDocumentController;
 use App\Http\Controllers\SupplierQualityController;
 use App\Http\Controllers\SupplyAnalyticsController;
 use App\Http\Controllers\SupplyControlTowerController;
+use App\Http\Controllers\SupplyWorkspaceController;
 use App\Http\Controllers\TaxController;
 use App\Http\Controllers\WebsiteContactController;
+use App\Http\Controllers\WebsiteContactIncidentsController;
 use App\Http\Controllers\WebVitalController;
 use App\Http\Controllers\WorkOrderController;
 use App\Http\Controllers\WorkOrderMaterialsController;
+use App\Http\Controllers\WorkspaceModuleController;
 use App\Http\Controllers\WorkspaceShortcutController;
+use App\Http\Middleware\AccountingCompanyContext;
+use App\Http\Middleware\CompanyWorkspaceContext;
+use App\Http\Middleware\EnsureOwnedOpportunity;
 use App\Http\Middleware\ProtectCustomerPortalLinks;
+use App\Http\Middleware\RequireAdministratorForUnscopedOperations;
+use App\Http\Middleware\RequireVerifiableCustomerAssignment;
+use App\Http\Middleware\RequireVerifiableQuoteAssignment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -109,6 +149,16 @@ Route::patch('locale', [LocaleController::class, 'update'])->name('locale.update
 Route::get('proyectos', [PublicProjectController::class, 'index'])->name('projects.index');
 Route::get('proyectos/{project}', [PublicProjectController::class, 'show'])->name('projects.show');
 Route::get('proyectos/imagenes/{portfolioProjectImage}', PortfolioProjectImageController::class)->name('project-images.show');
+// Public corporate pages; keep authenticated workspace routes unchanged.
+foreach (['servicios', 'empresa', 'proceso', 'contacto'] as $section) {
+    Route::get($section, PublicPageController::class)
+        ->defaults('section', $section)->name('public.'.$section);
+}
+Route::get('servicios/redes', PublicPageController::class)
+    ->defaults('section', 'redes')->name('public.redes');
+Route::redirect('servicios/energias-renovables', '/servicios/energia', 301);
+Route::redirect('servicios/instalaciones-electricas', '/servicios/electricidad', 301);
+Route::redirect('servicios/seguridad-y-control', '/servicios/seguridad', 301);
 Route::get('servicios/{service}', PublicServiceController::class)
     ->whereIn('service', ['energia', 'electricidad', 'seguridad'])
     ->name('services.show');
@@ -134,6 +184,41 @@ Route::middleware(ProtectCustomerPortalLinks::class)->group(function (): void {
 });
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('commercial/people', [CommercialPeopleController::class, 'index'])->name('commercial.people.index');
+    Route::get('commercial/people/{commercial}', [CommercialPeopleController::class, 'show'])->name('commercial.people.show');
+    Route::get('commercial/people/{commercial}/agreements', [CommercialAgreementController::class, 'index'])->name('commercial.agreements.index');
+    Route::post('commercial/people/{commercial}/agreements', [CommercialAgreementController::class, 'store'])->name('commercial.agreements.store');
+    Route::post('commercial/people/{commercial}/assignments', [CommercialAgreementController::class, 'assign'])->name('commercial.assignments.store');
+    Route::post('commercial/people/{commercial}/assignments/{assignment}/confirm', [CommercialAgreementController::class, 'confirmAssignment'])->whereNumber('assignment')->name('commercial.assignments.confirm');
+    Route::patch('commercial/people/{commercial}/agreements/{version}', [CommercialAgreementController::class, 'update'])->name('commercial.agreements.update');
+    Route::post('commercial/people/{commercial}/agreements/{version}/{action}', [CommercialAgreementController::class, 'transition'])->whereIn('action', ['submit', 'approve', 'reject'])->name('commercial.agreements.transition');
+    Route::post('commercial/people/{commercial}/agreements/{version}/exceptions', [CommercialAgreementController::class, 'storeException'])->name('commercial.exceptions.store');
+    Route::post('commercial/people/{commercial}/agreements/{version}/exceptions/{exception}/approve', [CommercialAgreementController::class, 'approveException'])->name('commercial.exceptions.approve');
+    Route::post('commercial/people/{commercial}/agreements/{version}/exceptions/{exception}/submit', [CommercialAgreementController::class, 'submitException'])->name('commercial.exceptions.submit');
+    Route::post('commercial/people/{commercial}/agreements/{version}/exceptions/{exception}/reject', [CommercialAgreementController::class, 'rejectException'])->name('commercial.exceptions.reject');
+    Route::middleware(CompanyWorkspaceContext::class)->group(function () {
+        Route::get('company', [CompanyWorkspaceController::class, 'index'])->name('company.index');
+        Route::get('company/staff', [CompanyWorkspaceController::class, 'index'])->name('company.staff');
+        Route::post('company/staff', [CompanyStaffController::class, 'store'])->middleware('can:manage-staff')->name('company.staff.store');
+        Route::put('company/staff/{staff}', [CompanyStaffController::class, 'update'])->middleware('can:manage-staff')->name('company.staff.update');
+        Route::get('company/staff/{staff}', [CompanyWorkspaceController::class, 'staff'])->name('company.staff.show');
+        Route::get('company/documents', [CompanyWorkspaceController::class, 'index'])->name('company.documents');
+        Route::get('company/settings', [CompanyWorkspaceController::class, 'index'])->name('company.settings');
+        Route::post('company/documents', [CompanyDocumentController::class, 'store'])->middleware('can:manage-admin')->name('company.documents.store');
+        Route::get('company/documents/{document}', [CompanyDocumentController::class, 'show'])->name('company.documents.show');
+        Route::patch('company/documents/{document}', [CompanyDocumentController::class, 'update'])->middleware('can:manage-admin')->name('company.documents.update');
+        Route::post('company/documents/{document}/versions', [CompanyDocumentController::class, 'version'])->middleware('can:manage-admin')->name('company.documents.version');
+        Route::get('company/documents/{document}/versions/{version}/download', [CompanyDocumentController::class, 'download'])->name('company.documents.download');
+    });
+    Route::get('workspace/modules/{module}/{section}', WorkspaceModuleController::class)->name('workspace.module');
+    Route::post('commercial-field/routes', [CommercialFieldController::class, 'assignRoute'])->middleware('can:supervise-commercial-field')->name('commercial-field.routes.assign');
+    Route::get('commercial-field', [CommercialFieldController::class, 'index'])->middleware('can:access-commercial-field')->name('commercial-field.index');
+    Route::middleware('can:record-commercial-field')->prefix('commercial-field')->name('commercial-field.')->group(function () {
+        Route::post('visits', [CommercialFieldController::class, 'store'])->name('visits.store');
+        Route::post('sessions', [CommercialFieldController::class, 'start'])->name('sessions.start');
+        Route::patch('sessions/{session}/stop', [CommercialFieldController::class, 'stop'])->name('sessions.stop');
+        Route::post('visits/{visit}/convert', [CommercialFieldController::class, 'convert'])->middleware('can:manage-customers')->name('visits.convert');
+    });
     Route::patch('/workspace/favorite', [WorkspaceShortcutController::class, 'update'])->name('workspace.favorite');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('dashboard/installation-map', [DashboardController::class, 'installationMap'])
@@ -156,6 +241,14 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('analytics/subscriptions/{analyticsReportSubscription}', [AnalyticsController::class, 'destroySubscription'])->middleware('can:view-analytics')->name('analytics.subscriptions.destroy');
     Route::get('search', GlobalSearchController::class)->middleware('throttle:60,1')->name('global-search');
     Route::get('action-center', ActionCenterController::class)->middleware('throttle:60,1')->name('action-center');
+    Route::get('notifications', [NotificationHistoryController::class, 'index'])->name('notifications.index');
+    Route::get('contact-incidents', [WebsiteContactIncidentsController::class, 'index'])->middleware('can:manage-admin')->name('contact-incidents.index');
+    Route::post('contact-incidents/{receipt}/retry', [WebsiteContactIncidentsController::class, 'retry'])->middleware('can:manage-admin')->name('contact-incidents.retry');
+    Route::post('contact-incidents/mail/{mail}/cancel', [WebsiteContactIncidentsController::class, 'cancelMail'])->middleware('can:manage-admin')->name('contact-incidents.mail.cancel');
+    Route::post('contact-incidents/graph-test', [WebsiteContactIncidentsController::class, 'authorizeGraphTest'])->middleware('can:manage-admin')->name('contact-incidents.graph-test.authorize');
+    Route::post('contact-incidents/graph-test/{id}/send', [WebsiteContactIncidentsController::class, 'executeGraphTest'])->middleware('can:manage-admin')->name('contact-incidents.graph-test.send');
+    Route::post('contact-incidents/graph-test/{id}/receipt', [WebsiteContactIncidentsController::class, 'confirmGraphTestReceipt'])->middleware('can:manage-admin')->name('contact-incidents.graph-test.receipt');
+    Route::post('notifications/{notification}/read', [NotificationHistoryController::class, 'read'])->name('notifications.item.read');
     Route::post('notifications/read', function (Request $request) {
         $request->user()->unreadNotifications->markAsRead();
 
@@ -171,36 +264,42 @@ Route::middleware(['auth'])->group(function () {
     Route::post('remote-stations/refresh', [RemoteStationController::class, 'refresh'])
         ->middleware(['can:manage-installations', 'throttle:10,1'])
         ->name('remote-stations.refresh');
-    Route::post('people/{person}/restore', [PersonController::class, 'restore'])
-        ->middleware('can:manage-customers')
-        ->name('people.restore');
-    Route::resource('people', PersonController::class)->middleware('can:manage-customers');
-    Route::post('people/{person}/contacts', [CustomerContactController::class, 'store'])->middleware('can:manage-customers')->name('people.contacts.store');
-    Route::patch('people/{person}/contacts/{contact}', [CustomerContactController::class, 'update'])->middleware('can:manage-customers')->name('people.contacts.update');
-    Route::delete('people/{person}/contacts/{contact}', [CustomerContactController::class, 'destroy'])->middleware('can:manage-customers')->name('people.contacts.destroy');
-    Route::post('people/{person}/tags', [CustomerTagController::class, 'store'])->middleware('can:manage-customers')->name('people.tags.store');
-    Route::delete('people/{person}/tags/{tag}', [CustomerTagController::class, 'destroy'])->middleware('can:manage-customers')->name('people.tags.destroy');
-    Route::post('people/{person}/consents', [CustomerConsentController::class, 'store'])->middleware('can:manage-customers')->name('people.consents.store');
-    Route::post('people/{person}/merge', CustomerMergeController::class)->middleware('can:manage-customers')->name('people.merge');
+    Route::middleware(RequireVerifiableCustomerAssignment::class)->group(function () {
+        Route::post('people/{person}/restore', [PersonController::class, 'restore'])
+            ->middleware('can:manage-customers')
+            ->name('people.restore');
+        Route::resource('people', PersonController::class)->middleware('can:manage-customers');
+        Route::post('people/{person}/contacts', [CustomerContactController::class, 'store'])->middleware('can:manage-customers')->name('people.contacts.store');
+        Route::patch('people/{person}/contacts/{contact}', [CustomerContactController::class, 'update'])->middleware('can:manage-customers')->name('people.contacts.update');
+        Route::delete('people/{person}/contacts/{contact}', [CustomerContactController::class, 'destroy'])->middleware('can:manage-customers')->name('people.contacts.destroy');
+        Route::post('people/{person}/tags', [CustomerTagController::class, 'store'])->middleware('can:manage-customers')->name('people.tags.store');
+        Route::delete('people/{person}/tags/{tag}', [CustomerTagController::class, 'destroy'])->middleware('can:manage-customers')->name('people.tags.destroy');
+        Route::post('people/{person}/consents', [CustomerConsentController::class, 'store'])->middleware('can:manage-customers')->name('people.consents.store');
+        Route::post('people/{person}/merge', CustomerMergeController::class)->middleware('can:manage-customers')->name('people.merge');
+    });
     Route::post('crm/filters', [SavedCrmFilterController::class, 'store'])->middleware('can:manage-customers')->name('crm-filters.store');
     Route::get('crm/customers/lookup', CustomerPhoneLookupController::class)
-        ->middleware(['can:manage-customers', 'throttle:60,1'])
+        ->middleware(['can:manage-customers', 'throttle:60,1', RequireVerifiableCustomerAssignment::class])
         ->name('crm-customers.lookup');
     Route::delete('crm/filters/{filter}', [SavedCrmFilterController::class, 'destroy'])->middleware('can:manage-customers')->name('crm-filters.destroy');
     Route::patch('crm/settings', [CrmSettingsController::class, 'update'])->middleware('can:manage-customers')->name('crm-settings.update');
-    Route::post('opportunities/{opportunity}/activities', [OpportunityController::class, 'storeActivity'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.activities.store');
-    Route::patch('opportunities/{opportunity}/activities/{activity}/complete', [OpportunityController::class, 'completeActivity'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.activities.complete');
-    Route::post('opportunities/{opportunity}/notes', [OpportunityController::class, 'storeNote'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.notes.store');
-    Route::post('opportunities/{opportunity}/restore', [OpportunityController::class, 'restore'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.restore');
-    Route::resource('opportunities', OpportunityController::class)->only(['index', 'show', 'store', 'update', 'destroy'])->withTrashed(['show'])->middleware('can:manage-customers');
+    Route::middleware(EnsureOwnedOpportunity::class)->group(function () {
+        Route::post('opportunities/{opportunity}/activities', [OpportunityController::class, 'storeActivity'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.activities.store');
+        Route::patch('opportunities/{opportunity}/activities/{activity}/complete', [OpportunityController::class, 'completeActivity'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.activities.complete');
+        Route::patch('opportunities/{opportunity}/stage', [OpportunityController::class, 'changeStage'])->middleware('can:manage-customers')->name('opportunities.stage');
+        Route::post('opportunities/{opportunity}/notes', [OpportunityController::class, 'storeNote'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.notes.store');
+        Route::post('opportunities/{opportunity}/restore', [OpportunityController::class, 'restore'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.restore');
+        Route::resource('opportunities', OpportunityController::class)->only(['index', 'show', 'store', 'update', 'destroy'])->withTrashed(['show'])->middleware('can:manage-customers');
+    });
+    Route::get('commercial', CommercialDashboardController::class)->name('commercial.index');
     Route::get('engineering', [EngineeringDossierController::class, 'index'])->middleware('can:view-installations')->name('engineering.index');
     Route::post('engineering', [EngineeringDossierController::class, 'store'])->middleware('can:manage-installations')->name('engineering.store');
     Route::patch('engineering/{engineeringDossier}', [EngineeringDossierController::class, 'update'])->middleware('can:manage-installations')->name('engineering.update');
@@ -209,8 +308,8 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('engineering/{engineeringDossier}/schedule', [EngineeringDossierController::class, 'schedule'])->middleware('can:manage-operations')->name('engineering.schedule');
     Route::get('engineering/{engineeringDossier}/availability', [EngineeringDossierController::class, 'availability'])->middleware('can:manage-operations')->name('engineering.availability');
     Route::post('engineering/{engineeringDossier}/work-order', [EngineeringDossierController::class, 'createWorkOrder'])->middleware('can:manage-operations')->name('engineering.work-order');
-    Route::post('people/{person}/portal', [CustomerPortalController::class, 'invite'])->middleware('can:manage-customers')->name('people.portal.invite');
-    Route::delete('people/{person}/portal/{access}', [CustomerPortalController::class, 'revoke'])->middleware('can:manage-customers')->name('people.portal.revoke');
+    Route::post('people/{person}/portal', [CustomerPortalController::class, 'invite'])->middleware(['can:manage-customers', RequireVerifiableCustomerAssignment::class])->name('people.portal.invite');
+    Route::delete('people/{person}/portal/{access}', [CustomerPortalController::class, 'revoke'])->middleware(['can:manage-customers', RequireVerifiableCustomerAssignment::class])->name('people.portal.revoke');
     Route::delete('document-deliveries/{delivery}', [DocumentDeliveryController::class, 'revoke'])->middleware('can:manage-installations')->name('document-deliveries.revoke');
     Route::resource('staff', StaffController::class)->middleware('can:manage-staff');
     Route::get('human-resources', HumanResourcesController::class)->middleware('can:manage-staff')->name('human-resources.index');
@@ -245,8 +344,24 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('knowledge/{knowledgeDocument}', [KnowledgeDocumentController::class, 'update'])->middleware('can:manage-staff')->name('knowledge.update');
     Route::post('knowledge/{knowledgeDocument}/reindex', [KnowledgeDocumentController::class, 'reindex'])->middleware('can:manage-staff')->name('knowledge.reindex');
     Route::delete('knowledge/{knowledgeDocument}', [KnowledgeDocumentController::class, 'destroy'])->middleware('can:manage-staff')->name('knowledge.destroy');
-    Route::get('operations', [OperationsController::class, 'index'])->middleware('can:manage-operations')->name('operations.index');
-    Route::get('work-orders', [WorkOrderController::class, 'index'])->middleware('can:manage-operations')->name('work-orders.index');
+    Route::get('operations/activities', [OperationsController::class, 'index'])->middleware('can:manage-operations')->name('operations.activities');
+    Route::get('operations/calendar/{user}', [OperationsWorkspaceController::class, 'calendar'])->middleware(['can:manage-operations', RequireAdministratorForUnscopedOperations::class])->name('operations.calendar');
+    Route::get('operations/vehicles/availability', [OperationalVehicleController::class, 'availability'])->middleware('can:manage-installations')->name('operations.vehicles.availability');
+    Route::get('operations/activities/{activity}/vehicle-history', [OperationalVehicleController::class, 'activityHistory'])->middleware('can:manage-operations')->name('operations.activities.vehicle-history');
+    Route::get('operations/vehicles', [OperationalVehicleController::class, 'index'])->middleware('can:manage-operations')->name('operations.vehicles.index');
+    Route::post('operations/vehicles', [OperationalVehicleController::class, 'store'])->middleware('can:manage-installations')->name('operations.vehicles.store');
+    Route::get('operations/vehicles/{vehicle}/history', [OperationalVehicleController::class, 'history'])->middleware('can:manage-operations')->name('operations.vehicles.history');
+    Route::put('operations/vehicles/{vehicle}', [OperationalVehicleController::class, 'update'])->middleware('can:manage-installations')->name('operations.vehicles.update');
+    Route::patch('operations/vehicles/{vehicle}/blocks/{block}/cancel', [OperationalVehicleController::class, 'cancelBlock'])->middleware('can:manage-installations')->name('operations.vehicles.blocks.cancel');
+    Route::post('operations/vehicles/{vehicle}/blocks', [OperationalVehicleController::class, 'block'])->middleware('can:manage-installations')->name('operations.vehicles.blocks');
+    Route::get('operations/planning/{workOrder}/availability', [OperationsWorkspaceController::class, 'availability'])->middleware(['can:manage-installations', RequireAdministratorForUnscopedOperations::class])->name('operations.planning.availability');
+    Route::get('operations/planning', [OperationsWorkspaceController::class, 'planning'])->middleware('can:manage-operations')->name('operations.planning');
+    Route::get('operations/agenda', [OperationsWorkspaceController::class, 'agenda'])->middleware('can:manage-operations')->name('operations.agenda');
+    Route::get('operations', [OperationsWorkspaceController::class, 'dashboard'])->middleware('can:manage-operations')->name('operations.index');
+    Route::get('work-orders/create', [OperationsWorkspaceController::class, 'create'])->middleware('can:manage-installations')->name('work-orders.create');
+    Route::get('work-orders/manage', [WorkOrderController::class, 'index'])->middleware('can:manage-operations')->name('work-orders.manage');
+    Route::get('work-orders/{workOrder}', [OperationsWorkspaceController::class, 'show'])->whereNumber('workOrder')->middleware('can:manage-operations')->name('work-orders.show');
+    Route::get('work-orders', [OperationsWorkspaceController::class, 'orders'])->middleware('can:manage-operations')->name('work-orders.index');
     Route::get('after-sales', [AfterSalesController::class, 'index'])->middleware('can:manage-operations')->name('after-sales.index');
     Route::get('maintenance', [AfterSalesController::class, 'maintenance'])->middleware('can:manage-operations')->name('maintenance.index');
     Route::get('assets', [AfterSalesController::class, 'assets'])->middleware('can:manage-operations')->name('assets.index');
@@ -302,13 +417,33 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('work-orders/{workOrder}/attachments/{attachment}', [WorkOrderController::class, 'destroyAttachment'])->middleware('can:manage-operations')->name('work-orders.attachments.destroy');
     Route::post('work-orders/{workOrder}/signature', [WorkOrderController::class, 'sign'])->middleware('can:manage-operations')->name('work-orders.signature.store');
     Route::get('work-orders/{workOrder}/signature', [WorkOrderController::class, 'signature'])->middleware('can:manage-operations')->name('work-orders.signature.show');
-    Route::get('catalog', [CatalogController::class, 'index'])->middleware('can:manage-catalog')->name('catalog.index');
-    Route::get('catalog/settings', [CatalogController::class, 'settings'])->middleware('can:manage-catalog')->name('catalog.settings');
+    Route::get('catalog/manage', [CatalogController::class, 'index'])->middleware(['can:manage-catalog', 'can:view-finance'])->name('catalog.manage');
+    Route::get('catalog/{product}', [SupplyWorkspaceController::class, 'productShow'])->whereNumber('product')->middleware('can:manage-catalog')->name('catalog.show');
+    Route::get('billing', [BillingWorkspaceController::class, 'dashboard'])->name('billing.index');
+    Route::get('billing/suppliers', [BillingWorkspaceController::class, 'suppliers'])->middleware('can:view-finance')->name('billing.suppliers');
+    Route::get('billing/supplier-invoices/new', [ReceivedInvoiceController::class, 'create'])->name('received-invoices.create');
+    Route::get('billing/historical-invoices', [HistoricalInvoiceController::class, 'index'])->name('historical-invoices.index');
+    Route::get('billing/historical-invoices/template', [HistoricalInvoiceController::class, 'template'])->name('historical-invoices.template');
+    Route::post('billing/historical-invoices', [HistoricalInvoiceController::class, 'save'])->name('historical-invoices.store');
+    Route::post('billing/historical-invoices/import', [HistoricalInvoiceController::class, 'import'])->name('historical-invoices.import');
+    Route::post('billing/historical-invoices/{id}', [HistoricalInvoiceController::class, 'save'])->whereNumber('id')->name('historical-invoices.update');
+    Route::post('billing/historical-invoices/{id}/confirm', [HistoricalInvoiceController::class, 'confirm'])->whereNumber('id')->name('historical-invoices.confirm');
+    Route::get('billing/suppliers/{kind}/{id}', [BillingWorkspaceController::class, 'supplierShow'])->middleware('can:view-finance')->whereIn('kind', ['purchase', 'expense'])->whereNumber('id')->name('billing.supplier');
+    Route::get('billing/payments', [BillingWorkspaceController::class, 'payments'])->middleware('can:view-finance')->name('billing.payments');
+    Route::get('supply', [SupplyWorkspaceController::class, 'dashboard'])->name('supply.index');
+    Route::get('catalog', [SupplyWorkspaceController::class, 'products'])->middleware('can:manage-catalog')->name('catalog.index');
+    Route::get('catalog/settings', [CatalogController::class, 'settings'])->middleware(['can:manage-catalog', 'can:view-finance'])->name('catalog.settings');
     Route::get('inventory/reservations', [InventoryController::class, 'index'])->middleware('can:manage-catalog')->name('inventory.reservations.index');
     Route::get('inventory/movements', [InventoryController::class, 'index'])->middleware('can:manage-catalog')->name('inventory.movements.index');
     Route::get('inventory/warehouses', [InventoryController::class, 'index'])->middleware('can:manage-catalog')->name('inventory.warehouses.index');
-    Route::get('suppliers', [CatalogController::class, 'suppliers'])->middleware('can:manage-catalog')->name('suppliers.index');
-    Route::get('inventory', [InventoryController::class, 'index'])->middleware('can:manage-catalog')->name('inventory.index');
+    Route::get('suppliers/manage', [CatalogController::class, 'suppliers'])->middleware(['can:manage-catalog', 'can:view-finance'])->name('suppliers.manage');
+    Route::get('suppliers/{supplier}', [SupplyWorkspaceController::class, 'supplierShow'])->whereNumber('supplier')->middleware('can:manage-catalog')->name('suppliers.show');
+    Route::get('suppliers', [SupplyWorkspaceController::class, 'suppliers'])->middleware('can:manage-catalog')->name('suppliers.index');
+    Route::post('inventory/needs', [MaterialRequirementController::class, 'store'])->middleware('can:manage-catalog')->name('inventory.needs.store');
+    Route::get('inventory/transport', [MaterialTransportController::class, 'create'])->middleware('can:manage-catalog')->name('inventory.transport.create');
+    Route::post('inventory/transport', [MaterialTransportController::class, 'store'])->middleware('can:manage-catalog')->name('inventory.transport.store');
+    Route::get('inventory/manage', [InventoryController::class, 'index'])->middleware('can:manage-catalog')->name('inventory.manage');
+    Route::get('inventory', [SupplyWorkspaceController::class, 'inventory'])->middleware('can:manage-catalog')->name('inventory.index');
     Route::get('inventory/serials', [SerialTraceabilityController::class, 'index'])->middleware('can:view-purchases')->name('inventory.serials.index');
     Route::get('inventory/counts', [StockCountController::class, 'index'])->middleware('can:manage-catalog')->name('stock-counts.index');
     Route::post('inventory/counts', [StockCountController::class, 'store'])->middleware('can:manage-catalog')->name('stock-counts.store');
@@ -316,7 +451,7 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('inventory/counts/{stockCount}', [StockCountController::class, 'update'])->middleware('can:manage-catalog')->name('stock-counts.update');
     Route::post('inventory/counts/{stockCount}/post', [StockCountController::class, 'post'])->middleware('can:manage-catalog')->name('stock-counts.post');
     Route::delete('inventory/counts/{stockCount}', [StockCountController::class, 'destroy'])->middleware('can:manage-catalog')->name('stock-counts.destroy');
-    Route::get('purchases', [PurchaseController::class, 'index'])->middleware('can:view-purchases')->name('purchases.index');
+    Route::get('purchases', [SupplyWorkspaceController::class, 'purchases'])->middleware('can:view-purchases')->name('purchases.index');
     Route::get('purchase-inbox', [PurchaseInboxController::class, 'index'])->middleware('can:manage-purchases')->name('purchase-inbox.index');
     Route::post('purchase-inbox', [PurchaseInboxController::class, 'store'])->middleware('can:manage-purchases')->name('purchase-inbox.store');
     Route::put('purchase-inbox/mailbox', [PurchaseMailboxController::class, 'update'])->middleware('can:manage-staff')->name('purchase-inbox.mailbox.update');
@@ -350,34 +485,71 @@ Route::middleware(['auth'])->group(function () {
     Route::post('finance/payment-batches/{paymentBatch}/sepa', [FinanceController::class, 'exportPaymentBatch'])->middleware('can:approve-payments')->name('finance.payment-batches.export');
     Route::get('finance/payment-batches/{paymentBatch}/sepa', [FinanceController::class, 'downloadPaymentBatch'])->middleware('can:approve-payments')->name('finance.payment-batches.sepa');
     Route::post('finance/payment-batches/{paymentBatch}/execute', [FinanceController::class, 'executePaymentBatch'])->middleware('can:approve-payments')->name('finance.payment-batches.execute');
-    Route::get('accounting', [AccountingController::class, 'index'])->middleware('can:view-finance')->name('accounting.index');
-    Route::get('accounting/fixed-assets', [AccountingFixedAssetController::class, 'index'])->middleware('can:view-finance')->name('accounting.fixed-assets.index');
-    Route::post('accounting/sync', [AccountingController::class, 'sync'])->middleware('can:manage-accounting')->name('accounting.sync');
-    Route::post('accounting/entries', [AccountingController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.entries.store');
-    Route::post('accounting/entries/{entry}/reverse', [AccountingController::class, 'reverse'])->middleware('can:manage-accounting')->name('accounting.entries.reverse');
-    Route::post('accounting/years/{fiscalYear}/close', [AccountingController::class, 'close'])->middleware('can:manage-staff')->name('accounting.years.close');
-    Route::post('accounting/years/{fiscalYear}/opening', [AccountingController::class, 'opening'])->middleware('can:manage-staff')->name('accounting.years.opening');
-    Route::post('accounting/periods/{year}/{month}/close', [AccountingController::class, 'closePeriod'])->middleware('can:manage-staff')->name('accounting.periods.close');
-    Route::post('accounting/periods/{year}/{month}/reopen', [AccountingController::class, 'reopenPeriod'])->middleware('can:manage-staff')->name('accounting.periods.reopen');
-    Route::patch('accounting/mappings/expense-categories/{category}', [AccountingController::class, 'updateExpenseCategory'])->middleware('can:manage-accounting')->name('accounting.mappings.expense-categories.update');
-    Route::patch('accounting/mappings/tax-rates/{taxRate}', [AccountingController::class, 'updateTaxRate'])->middleware('can:manage-accounting')->name('accounting.mappings.tax-rates.update');
-    Route::get('accounting/accounts', [ChartOfAccountsController::class, 'index'])->middleware('can:view-finance')->name('accounting.accounts.index');
-    Route::post('accounting/accounts', [ChartOfAccountsController::class, 'store'])->middleware('can:manage-staff')->name('accounting.accounts.store');
-    Route::patch('accounting/accounts/{account}', [ChartOfAccountsController::class, 'update'])->middleware('can:manage-staff')->name('accounting.accounts.update');
-    Route::delete('accounting/accounts/{account}', [ChartOfAccountsController::class, 'destroy'])->middleware('can:manage-staff')->name('accounting.accounts.destroy');
-    Route::get('accounting/templates', [AccountingTemplateController::class, 'index'])->middleware('can:view-finance')->name('accounting.templates.index');
-    Route::post('accounting/templates', [AccountingTemplateController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.templates.store');
-    Route::patch('accounting/templates/{template}', [AccountingTemplateController::class, 'update'])->middleware('can:manage-accounting')->name('accounting.templates.update');
-    Route::delete('accounting/templates/{template}', [AccountingTemplateController::class, 'destroy'])->middleware('can:manage-accounting')->name('accounting.templates.destroy');
-    Route::post('accounting/templates/{template}/execute', [AccountingTemplateController::class, 'execute'])->middleware('can:manage-accounting')->name('accounting.templates.execute');
-    Route::patch('accounting/templates/{template}/schedule', [AccountingTemplateController::class, 'schedule'])->middleware('can:manage-accounting')->name('accounting.templates.schedule');
-    Route::post('accounting/recurring/run', [AccountingTemplateController::class, 'runRecurring'])->middleware('can:manage-accounting')->name('accounting.recurring.run');
+    Route::middleware(AccountingCompanyContext::class)->group(function () {
+        Route::get('accounting/parties/{kind}/{id}', [AccountingReclassificationController::class, 'party'])->middleware('can:view-finance')->whereIn('kind', ['customer', 'supplier'])->whereNumber('id')->name('accounting.parties.show');
+        Route::get('accounting/reclassification', [AccountingReclassificationController::class, 'index'])->middleware('can:correct-journal-entries')->name('accounting.reclassification');
+        Route::post('accounting/reclassification/preview', [AccountingReclassificationController::class, 'preview'])->middleware('can:correct-journal-entries')->name('accounting.reclassification.preview');
+        Route::post('accounting/reclassification', [AccountingReclassificationController::class, 'store'])->middleware('can:correct-journal-entries')->name('accounting.reclassification.store');
+        Route::get('accounting/reclassification/{batch}', [AccountingReclassificationController::class, 'batch'])->middleware('can:view-finance')->whereUuid('batch')->name('accounting.reclassification.batch');
+
+        Route::get('accounting/review', [AccountingControlController::class, 'review'])->middleware('can:view-finance')->name('accounting.review');
+        Route::get('accounting/fixed-assets', [AccountingFixedAssetController::class, 'index'])->middleware('can:view-finance')->name('accounting.fixed-assets.index');
+        Route::get('accounting/control', [AccountingControlController::class, 'index'])->middleware('can:view-finance')->name('accounting.control');
+        Route::patch('accounting/control', [AccountingControlController::class, 'save'])->middleware('can:configure-accounting')->name('accounting.control.save');
+        Route::get('accounting/control/entities/{kind}', [AccountingControlController::class, 'entities'])->middleware('can:view-finance')->name('accounting.control.entities');
+        Route::patch('accounting/control/category/{kind}/{id}', [AccountingControlController::class, 'category'])->middleware('can:assign-accounting-accounts')->name('accounting.control.category');
+        Route::get('accounting/control/assignments/{kind}/{id}', [AccountingControlController::class, 'assignments'])->middleware('can:view-finance')->name('accounting.control.assignments');
+        Route::patch('accounting/control/assignments/{kind}/{id}', [AccountingControlController::class, 'assign'])->middleware('can:assign-accounting-accounts')->name('accounting.control.assign');
+        Route::post('accounting/entries/{entry}/correction-preview', [AccountingControlController::class, 'preview'])->middleware('can:correct-journal-entries')->name('accounting.corrections.preview');
+        Route::post('accounting/entries/{entry}/corrections', [AccountingControlController::class, 'correct'])->middleware('can:correct-journal-entries')->name('accounting.corrections.store');
+        Route::get('accounting/entries/create', [AccountingWorkspaceController::class, 'create'])->middleware('can:manage-accounting')->name('accounting.entries.create');
+        Route::get('accounting/accounts/{account}/usage', [AccountingControlController::class, 'usage'])->middleware('can:view-finance')->name('accounting.accounts.usage');
+        Route::get('accounting/accounts/{account}', [AccountingWorkspaceController::class, 'account'])->middleware('can:view-finance')->name('accounting.accounts.show');
+        Route::get('accounting/export', [AccountingWorkspaceController::class, 'export'])->middleware('can:view-finance')->name('accounting.export');
+        Route::get('accounting/entries/{entry}', [AccountingWorkspaceController::class, 'show'])->middleware('can:view-finance')->name('accounting.entries.show');
+        Route::post('accounting/drafts', [AccountingDraftController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.drafts.store');
+        Route::patch('accounting/drafts/{entry}', [AccountingDraftController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.drafts.update');
+        Route::post('accounting/drafts/{entry}/post', [AccountingDraftController::class, 'post'])->middleware('can:manage-accounting')->name('accounting.drafts.post');
+        Route::get('accounting', [AccountingController::class, 'index'])->middleware('can:view-finance')->name('accounting.index');
+        Route::post('accounting/sync', [AccountingController::class, 'sync'])->middleware('can:manage-accounting')->name('accounting.sync');
+        Route::post('accounting/entries', [AccountingController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.entries.store');
+        Route::post('accounting/entries/{entry}/reverse', [AccountingController::class, 'reverse'])->middleware('can:manage-accounting')->name('accounting.entries.reverse');
+        Route::post('accounting/years/{fiscalYear}/close', [AccountingController::class, 'close'])->middleware('can:manage-staff')->name('accounting.years.close');
+        Route::post('accounting/years/{fiscalYear}/opening', [AccountingController::class, 'opening'])->middleware('can:manage-staff')->name('accounting.years.opening');
+        Route::post('accounting/periods/{year}/{month}/close', [AccountingController::class, 'closePeriod'])->middleware('can:manage-staff')->name('accounting.periods.close');
+        Route::post('accounting/periods/{year}/{month}/reopen', [AccountingController::class, 'reopenPeriod'])->middleware('can:manage-staff')->name('accounting.periods.reopen');
+        Route::patch('accounting/mappings/expense-categories/{category}', [AccountingController::class, 'updateExpenseCategory'])->middleware('can:manage-accounting')->name('accounting.mappings.expense-categories.update');
+        Route::patch('accounting/mappings/tax-rates/{taxRate}', [AccountingController::class, 'updateTaxRate'])->middleware('can:manage-accounting')->name('accounting.mappings.tax-rates.update');
+        Route::get('accounting/accounts', [ChartOfAccountsController::class, 'index'])->middleware('can:view-finance')->name('accounting.accounts.index');
+        Route::post('accounting/accounts', [ChartOfAccountsController::class, 'store'])->middleware('can:manage-ledger-accounts')->name('accounting.accounts.store');
+        Route::patch('accounting/accounts/{account}', [ChartOfAccountsController::class, 'update'])->middleware('can:manage-ledger-accounts')->name('accounting.accounts.update');
+        Route::delete('accounting/accounts/{account}', [ChartOfAccountsController::class, 'destroy'])->middleware('can:manage-ledger-accounts')->name('accounting.accounts.destroy');
+        Route::get('accounting/templates', [AccountingTemplateController::class, 'index'])->middleware('can:view-finance')->name('accounting.templates.index');
+        Route::post('accounting/templates', [AccountingTemplateController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.templates.store');
+        Route::patch('accounting/templates/{template}', [AccountingTemplateController::class, 'update'])->middleware('can:manage-accounting')->name('accounting.templates.update');
+        Route::delete('accounting/templates/{template}', [AccountingTemplateController::class, 'destroy'])->middleware('can:manage-accounting')->name('accounting.templates.destroy');
+        Route::post('accounting/templates/{template}/execute', [AccountingTemplateController::class, 'execute'])->middleware('can:manage-accounting')->name('accounting.templates.execute');
+        Route::patch('accounting/templates/{template}/schedule', [AccountingTemplateController::class, 'schedule'])->middleware('can:manage-accounting')->name('accounting.templates.schedule');
+        Route::post('accounting/recurring/run', [AccountingTemplateController::class, 'runRecurring'])->middleware('can:manage-accounting')->name('accounting.recurring.run');
+    });
     Route::get('corporate-tax', [CorporateTaxController::class, 'index'])->middleware('can:view-finance')->name('corporate-tax.index');
     Route::post('corporate-tax/returns', [CorporateTaxController::class, 'prepare'])->middleware('can:manage-tax')->name('corporate-tax.prepare');
     Route::post('corporate-tax/returns/{corporateTaxReturn}/file', [CorporateTaxController::class, 'file'])->middleware('can:manage-tax')->name('corporate-tax.file');
     Route::get('corporate-tax/returns/{corporateTaxReturn}/receipt', [CorporateTaxController::class, 'receipt'])->middleware('can:view-finance')->name('corporate-tax.receipt');
+    Route::get('fiscal/declaraciones/{model}/{id}', [FiscalDeclarationController::class, 'show'])->whereIn('model', ['303', '200'])->whereNumber('id')->middleware('can:view-finance')->name('fiscal.declarations.show');
+    Route::get('fiscal', [FiscalWorkspaceController::class, 'index'])->middleware('can:view-finance')->name('fiscal.index');
+    Route::get('fiscal/impuestos', [FiscalWorkspaceController::class, 'index'])->middleware('can:view-finance')->name('fiscal.taxes');
+    Route::get('fiscal/modelos', [FiscalWorkspaceController::class, 'index'])->middleware('can:view-finance')->name('fiscal.models');
+    Route::get('fiscal/periodos', [FiscalWorkspaceController::class, 'index'])->middleware('can:view-finance')->name('fiscal.periods');
+    Route::post('fiscal/tax-rates', [FiscalWorkspaceController::class, 'storeRate'])->middleware(['can:view-finance', 'can:manage-tax'])->name('fiscal.rates.store');
     Route::get('tax', [TaxController::class, 'index'])->middleware('can:view-finance')->name('tax.index');
     Route::get('tax/models/303', [TaxController::class, 'model303'])->middleware('can:manage-tax')->name('tax.models.303');
+    Route::get('tax/issued/{salesDocument}/classification', [IssuedFiscalReviewController::class, 'show'])->middleware('can:manage-tax')->name('tax.issued.classification.show');
+    Route::post('tax/issued/{salesDocument}/classification', [IssuedFiscalReviewController::class, 'store'])->middleware('can:manage-tax')->name('tax.issued.classification.store');
+    Route::get('tax/issued/evidence', [IssuedFiscalEventEvidenceController::class, 'index'])->middleware('can:manage-tax')->name('tax.issued.evidence.index');
+    Route::post('tax/issued/evidence', [IssuedFiscalEventEvidenceController::class, 'store'])->middleware('can:manage-tax')->name('tax.issued.evidence.store');
+    Route::get('tax/issued/evidence/{eventCase}', [IssuedFiscalEventEvidenceController::class, 'show'])->middleware('can:manage-tax')->name('tax.issued.evidence.show');
+    Route::post('tax/issued/evidence/{eventCase}/versions', [IssuedFiscalEventEvidenceController::class, 'append'])->middleware('can:manage-tax')->name('tax.issued.evidence.versions.store');
     Route::get('tax/expenses/{expense}/classification', [ExpenseFiscalReviewController::class, 'show'])->middleware('can:manage-tax')->name('tax.expenses.classification.show');
     Route::post('tax/expenses/{expense}/classification', [ExpenseFiscalReviewController::class, 'update'])->middleware('can:manage-tax')->name('tax.expenses.classification.update');
     Route::get('tax/purchases/{purchaseDocument}/classification', [PurchaseFiscalReviewController::class, 'show'])->middleware('can:manage-tax')->name('tax.purchases.classification.show');
@@ -392,6 +564,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('tax/returns/{taxReturn}/receipt', [TaxController::class, 'receipt'])->middleware('can:view-finance')->name('tax.returns.receipt');
     Route::post('tax/returns/{taxReturn}/payments', [TaxController::class, 'pay'])->middleware('can:manage-tax')->name('tax.returns.payments.store');
     Route::get('banking', [BankingController::class, 'index'])->middleware('can:view-finance')->name('banking.index');
+    Route::patch('banking/accounts/{account}', [BankingController::class, 'updateAccount'])->middleware('can:manage-treasury')->name('banking.accounts.update');
     Route::post('banking/accounts', [BankingController::class, 'storeAccount'])->middleware('can:manage-treasury')->name('banking.accounts.store');
     Route::post('banking/products', [BankingController::class, 'storeProduct'])->middleware('can:manage-treasury')->name('banking.products.store');
     Route::patch('banking/products/{product}', [BankingController::class, 'updateProduct'])->middleware('can:manage-treasury')->name('banking.products.update');
@@ -405,8 +578,10 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('banking/rules/{rule}', [BankingController::class, 'destroyRule'])->middleware('can:manage-treasury')->name('banking.rules.destroy');
     Route::post('banking/accounts/{account}/apply-rules', [BankingController::class, 'applyRules'])->middleware(['can:manage-treasury', 'can:manage-accounting'])->name('banking.rules.apply');
     Route::post('banking/rule-runs/{run}/reverse', [BankingController::class, 'reverseRuleRun'])->middleware(['can:manage-treasury', 'can:manage-accounting'])->name('banking.rule-runs.reverse');
+    Route::get('banking/transactions/{transaction}/candidates', [BankingController::class, 'reconciliationCandidates'])->middleware('can:manage-treasury')->name('banking.reconciliation.candidates');
+    Route::post('banking/transactions/{transaction}/review', [BankingController::class, 'reviewDiscrepancy'])->middleware('can:manage-treasury')->name('banking.discrepancies.review');
     Route::post('banking/transactions/{transaction}/reconcile', [BankingController::class, 'reconcile'])->middleware('can:manage-treasury')->name('banking.reconcile');
-    Route::delete('banking/reconciliations/{reconciliation}', [BankingController::class, 'undo'])->middleware('can:manage-treasury')->name('banking.reconciliations.undo');
+    Route::delete('banking/reconciliations/{reconciliation}', [BankingController::class, 'undo'])->middleware('can:manage-treasury')->whereNumber('reconciliation')->middleware('can:correct-bank-reconciliations')->name('banking.reconciliations.undo');
     Route::post('banking/transactions/{transaction}/post', [BankingController::class, 'postTransaction'])->middleware('can:manage-accounting')->name('banking.transactions.post');
     Route::post('banking/accounts/{account}/transactions/bulk-post', [BankingController::class, 'bulkPostTransactions'])->middleware('can:manage-accounting')->name('banking.transactions.bulk-post');
     Route::post('banking/postings/{posting}/reverse', [BankingController::class, 'reversePosting'])->middleware('can:manage-accounting')->name('banking.postings.reverse');
@@ -415,7 +590,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('company-fiscal/census', [CompanyCensusController::class, 'index'])->middleware('can:manage-tax')->name('company-census.index');
     Route::post('company-fiscal/census', [CompanyCensusController::class, 'store'])->middleware('can:manage-tax')->name('company-census.store');
     Route::post('company-fiscal/company', [FiscalSettingsController::class, 'updateCompany'])->middleware('can:manage-tax')->name('fiscal-settings.company.update');
-    Route::get('company-fiscal/logo', [FiscalSettingsController::class, 'logo'])->middleware('can:manage-tax')->name('fiscal-settings.logo');
+    Route::post('company-fiscal/branding', [FiscalSettingsController::class, 'updateLogo'])->middleware('can:manage-tax')->name('fiscal-settings.branding.update');
+    Route::get('company-fiscal/logo', [FiscalSettingsController::class, 'logo'])->name('fiscal-settings.logo');
     Route::post('company-fiscal/years', [FiscalSettingsController::class, 'storeYear'])->middleware('can:manage-tax')->name('fiscal-settings.years.store');
     Route::post('company-fiscal/years/{fiscalYear}/close', [FiscalSettingsController::class, 'closeYear'])->middleware('can:manage-tax')->name('fiscal-settings.years.close');
     Route::post('company-fiscal/years/{fiscalYear}/reopen', [FiscalSettingsController::class, 'reopenYear'])->middleware('can:manage-tax')->name('fiscal-settings.years.reopen');
@@ -440,8 +616,11 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('supplier-payments/{payment}', [ExpenseController::class, 'destroyPayment'])->middleware('can:manage-purchase-payments')->name('supplier-payments.destroy');
     Route::post('expenses/{expense}/payments/{payment}/cancel', [ExpenseController::class, 'cancelPayment'])->middleware('can:manage-purchase-payments')->name('expenses.payments.cancel');
     Route::post('purchases', [PurchaseController::class, 'store'])->middleware('can:manage-purchases')->name('purchases.store');
-    Route::get('purchases/{purchaseDocument}', [PurchaseController::class, 'show'])->middleware('can:view-purchases')->name('purchases.show');
+    Route::get('purchases/{purchaseDocument}/edit', [PurchaseController::class, 'edit'])->middleware('can:manage-purchases')->name('purchases.edit');
+    Route::put('purchases/{purchaseDocument}', [PurchaseController::class, 'update'])->middleware('can:manage-purchases')->name('purchases.update');
+    Route::get('purchases/{purchaseDocument}', [SupplyWorkspaceController::class, 'purchaseShow'])->middleware('can:view-purchases')->name('purchases.show');
     Route::patch('purchases/{purchaseDocument}/dates', [PurchaseController::class, 'correctDates'])->middleware('can:manage-purchases')->name('purchases.dates.update');
+    Route::post('purchases/{purchaseDocument}/receipts/{receipt}/warehouse', [GoodsReceiptCorrectionController::class, 'update'])->middleware(['can:manage-purchases', 'can:manage-catalog'])->name('purchase-receipts.warehouse');
     Route::post('purchases/{purchaseDocument}/convert', [PurchaseController::class, 'convert'])->middleware('can:manage-purchases')->name('purchases.convert');
     Route::post('purchases/{purchaseDocument}/receive', [PurchaseController::class, 'receive'])->middleware('can:receive-purchases')->name('purchases.receive');
     Route::post('purchases/{purchaseDocument}/approve', [PurchaseController::class, 'approveOrder'])->middleware('can:approve-purchase-orders')->name('purchases.approve');
@@ -496,6 +675,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('catalog/products/{product}/replenishment-targets', [ReplenishmentTargetController::class, 'store'])->middleware('can:manage-catalog')->name('replenishment-targets.store');
     Route::patch('catalog/products/{product}', [CatalogController::class, 'updateProduct'])->middleware('can:manage-catalog')->name('catalog.products.update');
     Route::delete('catalog/products/{product}', [CatalogController::class, 'destroyProduct'])->middleware('can:manage-catalog')->name('catalog.products.destroy');
+    Route::post('catalog/suppliers/quick-lookup', [QuickSupplierController::class, 'lookup'])->middleware(['can:manage-catalog', 'throttle:20,1']);
+    Route::post('catalog/suppliers/quick-create', [QuickSupplierController::class, 'store'])->middleware('can:manage-catalog');
     Route::post('catalog/suppliers', [CatalogController::class, 'storeSupplier'])->middleware('can:manage-catalog')->name('catalog.suppliers.store');
     Route::patch('catalog/suppliers/{supplier}', [CatalogController::class, 'updateSupplier'])->middleware('can:manage-catalog')->name('catalog.suppliers.update');
     Route::delete('catalog/suppliers/{supplier}', [CatalogController::class, 'destroySupplier'])->middleware('can:manage-catalog')->name('catalog.suppliers.destroy');
@@ -507,7 +688,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('operations/field-service/users/{user}', [FieldServiceSettingsController::class, 'updateProfile'])->middleware('can:manage-installations')->name('field-service.profiles.update');
     Route::post('operations/work-order-templates', [FieldServiceSettingsController::class, 'storeTemplate'])->middleware('can:manage-installations')->name('work-order-templates.store');
     Route::patch('operations/work-order-templates/{template}', [FieldServiceSettingsController::class, 'updateTemplate'])->middleware('can:manage-installations')->name('work-order-templates.update');
-    Route::get('quotes', [QuoteController::class, 'index'])->middleware('can:manage-quotes')->name('quotes.index');
+    Route::get('quotes', [QuoteController::class, 'index'])->middleware(['can:manage-quotes', RequireVerifiableQuoteAssignment::class])->name('quotes.index');
     Route::get('planning-scenarios', [PlanningScenarioController::class, 'index'])->middleware('can:manage-admin')->name('planning-scenarios.index');
     Route::post('planning-scenarios', [PlanningScenarioController::class, 'store'])->middleware('can:manage-admin')->name('planning-scenarios.store');
     Route::post('planning-scenarios/calibrations', [PlanningScenarioController::class, 'generateCalibrations'])->middleware('can:manage-admin')->name('planning-scenarios.calibrations.store');
@@ -528,35 +709,50 @@ Route::middleware(['auth'])->group(function () {
     Route::post('planning-requests/{scenarioRequest}/promotion', [PlanningScenarioRequestController::class, 'promote'])->name('planning-scenario-requests.promotion.store');
     Route::post('planning-requests/{scenarioRequest}/exceptions/tasks/assignment', [PlanningScenarioRequestController::class, 'assignTasks'])->name('planning-scenario-requests.exceptions.tasks.assignment.store');
     Route::post('planning-requests/{scenarioRequest}/exceptions/reservations', [PlanningScenarioRequestController::class, 'resolveReservations'])->name('planning-scenario-requests.exceptions.reservations.store');
-    Route::get('quotes/create', [QuoteController::class, 'create'])->middleware('can:manage-quotes')->name('quotes.create');
-    Route::post('quotes', [QuoteController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.store');
-    Route::get('quotes/{quote}', [QuoteController::class, 'show'])->middleware('can:manage-quotes')->name('quotes.show');
-    Route::get('quotes/{quote}/edit', [QuoteController::class, 'edit'])->middleware('can:manage-quotes')->name('quotes.edit');
-    Route::put('quotes/{quote}', [QuoteController::class, 'updateDocument'])->middleware('can:manage-quotes')->name('quotes.document.update');
-    Route::patch('quotes/{quote}/status', [QuoteController::class, 'updateStatus'])->middleware('can:manage-quotes')->name('quotes.status.update');
-    Route::post('quotes/{quote}/approval', [QuoteController::class, 'approve'])->middleware('can:approve-quotes')->name('quotes.approval.store');
-    Route::post('quotes/{quote}/project', [QuoteController::class, 'startProject'])->middleware('can:manage-installations')->name('quotes.project.store');
-    Route::delete('quotes/{quote}', [QuoteController::class, 'destroy'])->middleware('can:manage-quotes')->name('quotes.destroy');
-    Route::post('quotes/{quote}/send', [DocumentDeliveryController::class, 'sendQuote'])->middleware('can:manage-quotes')->name('quotes.send');
-    Route::get('quotes/{quote}/pdf', [SalesDocumentController::class, 'quotePdf'])->middleware('can:manage-quotes')->name('quotes.pdf');
-    Route::get('quotes/{quote}/pdf/without-watermark', [SalesDocumentController::class, 'quotePdfWithoutWatermark'])->middleware('can:manage-admin')->name('quotes.pdf.without-watermark');
-    Route::post('quotes/{quote}/convert', [SalesDocumentController::class, 'convert'])->middleware('can:manage-installations')->name('quotes.convert');
+    Route::middleware(RequireVerifiableQuoteAssignment::class)->group(function () {
+        Route::post('quote-templates', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.store');
+        Route::put('quote-templates/{quoteTemplate}', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.update');
+        Route::delete('quote-templates/{quoteTemplate}', [QuoteController::class, 'destroyTemplate'])->middleware('can:manage-quotes')->name('quote-templates.destroy');
+        Route::get('quotes/create', [QuoteController::class, 'create'])->middleware('can:manage-quotes')->name('quotes.create');
+        Route::post('quotes', [QuoteController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.store');
+        Route::get('quotes/{quote}', [QuoteController::class, 'show'])->middleware('can:manage-quotes')->name('quotes.show');
+        Route::get('quotes/{quote}/edit', [QuoteController::class, 'edit'])->middleware('can:manage-quotes')->name('quotes.edit');
+        Route::put('quotes/{quote}', [QuoteController::class, 'updateDocument'])->middleware('can:manage-quotes')->name('quotes.document.update');
+        Route::patch('quotes/{quote}/status', [QuoteController::class, 'updateStatus'])->middleware('can:manage-quotes')->name('quotes.status.update');
+        Route::post('quotes/{quote}/approval', [QuoteController::class, 'approve'])->middleware('can:approve-quotes')->name('quotes.approval.store');
+        Route::post('quotes/{quote}/project', [QuoteController::class, 'startProject'])->middleware('can:manage-installations')->name('quotes.project.store');
+        Route::delete('quotes/{quote}', [QuoteController::class, 'destroy'])->middleware('can:manage-quotes')->name('quotes.destroy');
+        Route::post('quotes/{quote}/duplicate', [QuoteController::class, 'duplicate'])->middleware('can:manage-quotes')->name('quotes.duplicate');
+        Route::get('quotes/{quote}/deliveries/{delivery}/pdf', [QuoteController::class, 'deliveryPdf'])->middleware('can:manage-quotes')->name('quotes.deliveries.pdf');
+        Route::post('quotes/{quote}/send', [DocumentDeliveryController::class, 'sendQuote'])->middleware('can:manage-quotes')->name('quotes.send');
+        Route::get('quotes/{quote}/pdf', [SalesDocumentController::class, 'quotePdf'])->middleware('can:manage-quotes')->name('quotes.pdf');
+        Route::get('quotes/{quote}/pdf/without-watermark', [SalesDocumentController::class, 'quotePdfWithoutWatermark'])->middleware('can:manage-admin')->name('quotes.pdf.without-watermark');
+        Route::post('quotes/{quote}/paper-acceptance', [QuotePaperAcceptanceController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance');
+        Route::get('quotes/{quote}/paper-acceptance/{history}', [QuotePaperAcceptanceController::class, 'download'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance.download');
+        Route::post('quotes/{quote}/convert', [SalesDocumentController::class, 'convert'])->middleware('can:manage-installations')->name('quotes.convert');
+    });
     Route::get('sales', [SalesDocumentController::class, 'index'])->middleware('can:manage-installations')->name('sales.index');
     Route::get('sales-workflow', [SalesOperationsController::class, 'index'])->middleware('can:manage-installations')->name('sales-workflow.index');
     Route::post('sales-workflow/{salesDocument}/reserve', [SalesOperationsController::class, 'reserve'])->middleware('can:manage-catalog')->name('sales-workflow.reserve');
     Route::post('sales-workflow/{salesDocument}/procure', [SalesOperationsController::class, 'procure'])->middleware('can:manage-catalog')->name('sales-workflow.procure');
     Route::get('sales/create', [SalesDocumentController::class, 'create'])->middleware('can:manage-installations')->name('sales-documents.create');
     Route::post('sales', [SalesDocumentController::class, 'store'])->middleware('can:manage-installations')->name('sales-documents.store');
+    Route::get('sales/{salesDocument}/edit-issued', [SalesDocumentController::class, 'editIssued'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.edit-issued');
+    Route::put('sales/{salesDocument}/issued', [SalesDocumentController::class, 'updateIssued'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.update-issued');
     Route::get('sales/{salesDocument}/edit', [SalesDocumentController::class, 'edit'])->middleware('can:manage-installations')->name('sales-documents.edit');
     Route::put('sales/{salesDocument}', [SalesDocumentController::class, 'update'])->middleware('can:manage-installations')->name('sales-documents.update');
     Route::get('sales/{salesDocument}', [SalesDocumentController::class, 'show'])->middleware('can:manage-installations')->name('sales-documents.show');
     Route::delete('sales/{salesDocument}', [SalesDocumentController::class, 'destroy'])->middleware('can:manage-installations')->name('sales-documents.destroy');
     Route::get('sales/{salesDocument}/pdf', [SalesDocumentController::class, 'pdf'])->middleware('can:manage-installations')->name('sales-documents.pdf');
+    Route::get('sales/{salesDocument}/informative-pdf', [SalesDocumentController::class, 'informativePdf'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.informative-pdf');
     Route::post('sales/{salesDocument}/send', [DocumentDeliveryController::class, 'sendSalesDocument'])->middleware('can:manage-installations')->name('sales-documents.send');
+    Route::put('sales/{salesDocument}/milestone', [SalesDocumentController::class, 'updateMilestone'])->middleware('can:manage-installations')->name('sales-documents.milestone');
     Route::post('sales/{salesDocument}/issue', [SalesDocumentController::class, 'issue'])->middleware('can:issue-invoices')->name('sales-documents.issue');
     Route::post('sales/{salesDocument}/convert', [SalesDocumentController::class, 'convertDocument'])->middleware('can:manage-installations')->name('sales-documents.convert');
     Route::post('sales/{salesDocument}/payments', [SalesDocumentController::class, 'storePayment'])->middleware('can:manage-installations')->name('sales-documents.payments.store');
+    Route::post('sales/{salesDocument}/payments/{payment}/cancel', [SalesDocumentController::class, 'cancelPayment'])->whereNumber('payment')->middleware(['can:manage-installations', 'can:manage-treasury', 'can:manage-admin'])->name('sales-documents.payments.cancel');
     Route::delete('sales/{salesDocument}/payments/{payment}', [SalesDocumentController::class, 'destroyPayment'])->middleware('can:manage-installations')->name('sales-documents.payments.destroy');
+    Route::post('sales/{salesDocument}/duplicate', [SalesDocumentController::class, 'duplicate'])->middleware('can:manage-installations')->name('sales-documents.duplicate');
     Route::post('sales/{salesDocument}/credit-note', [SalesDocumentController::class, 'creditNote'])->middleware('can:prepare-credit-notes')->name('sales-documents.credit-note');
     Route::post('sales/{salesDocument}/dispatch', [SalesDocumentController::class, 'dispatch'])->middleware('can:manage-installations')->name('sales-documents.dispatch');
     Route::get('admin', [AdminController::class, 'index'])->middleware('can:manage-admin')->name('admin.index');
@@ -571,6 +767,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('admin/audit', [AdminController::class, 'audit'])->middleware('can:export-audit')->name('admin.audit.index');
     Route::get('admin/audit/export', [AdminController::class, 'exportAudit'])->middleware('can:export-audit')->name('admin.audit.export');
     Route::get('admin/health', [AdminController::class, 'health'])->middleware('can:view-system-health')->name('admin.health.index');
+    Route::get('execution', [ProjectAreaController::class, 'dashboard'])->middleware('can:view-installations')->name('execution.dashboard');
+    Route::get('execution/projects', [ProjectAreaController::class, 'index'])->middleware('can:view-installations')->name('execution.projects.index');
+    Route::get('execution/projects/create', [ProjectAreaController::class, 'create'])->middleware(['can:view-installations', 'can:manage-installations', 'can:manage-quotes'])->name('execution.projects.create');
+    Route::post('installations/{installation}/dossier', [ProjectDossierController::class, 'update'])->middleware('can:manage-admin')->name('installations.dossier.update');
+    Route::get('execution/projects/{installation}', [ProjectAreaController::class, 'show'])->middleware('can:view-installations')->name('execution.projects.show');
+
     Route::post('installations/{installation}/ai/briefing', [InstallationAiController::class, 'briefing'])
         ->middleware(['can:use-ai', 'can:view-installations', 'throttle:arevia-briefings'])
         ->name('installations.ai.briefing');
@@ -613,3 +815,19 @@ Route::middleware(['auth'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
+
+// CTRL-01: preparatory register, authorized in every controller action.
+Route::middleware(['auth', 'verified', 'can:manage-admin'])->prefix('administration/economic-review')->name('economic-review.')->group(function () {
+    Route::get('/', [EconomicReviewController::class, 'index'])->name('index');
+    Route::get('/create', [EconomicReviewController::class, 'create'])->name('create');
+    Route::post('/', [EconomicReviewController::class, 'store'])->name('store');
+    Route::get('/cases', [EconomicReviewCaseController::class, 'index'])->name('cases.index');
+    Route::get('/cases/create', [EconomicReviewCaseController::class, 'create'])->name('cases.create');
+    Route::post('/cases', [EconomicReviewCaseController::class, 'store'])->name('cases.store');
+    Route::get('/cases/{economicReviewCase}', [EconomicReviewCaseController::class, 'show'])->name('cases.show');
+    Route::post('/cases/{economicReviewCase}', [EconomicReviewCaseController::class, 'action'])->name('cases.action');
+    Route::get('/cases/{economicReviewCase}/evidence/{evidence}', [EconomicReviewCaseController::class, 'download'])->name('cases.download');
+    Route::get('/{economicReview}', [EconomicReviewController::class, 'show'])->name('show');
+    Route::post('/{economicReview}', [EconomicReviewController::class, 'update'])->name('update');
+    Route::get('/{economicReview}/attachments/{attachment}', [EconomicReviewController::class, 'download'])->name('download');
+});

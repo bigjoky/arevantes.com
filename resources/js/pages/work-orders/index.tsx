@@ -33,6 +33,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    addCalendarDays,
+    addScheduleMinutes,
+    businessDateTimeInput,
+    BUSINESS_TIME_ZONE,
+    scheduleInput,
+} from '@/lib/business-time';
 type Installation = {
     id: number;
     project_reference: string | null;
@@ -63,9 +70,9 @@ type MaterialPlanRow = {
     planned_quantity: number;
     actual_quantity: number;
     quantity_variance: number;
-    planned_cost: number;
-    actual_cost: number;
-    cost_variance: number;
+    planned_cost: number | null;
+    actual_cost: number | null;
+    cost_variance: number | null;
     remaining_quantity: number;
     available_quantity: number;
     reserved_quantity: number;
@@ -74,9 +81,9 @@ type MaterialPlanRow = {
     is_unplanned: boolean;
 };
 type MaterialPlan = {
-    planned_cost: number;
-    actual_cost: number;
-    variance: number;
+    planned_cost: number | null;
+    actual_cost: number | null;
+    variance: number | null;
     shortage_items: number;
     shortage_quantity: number;
     rows: MaterialPlanRow[];
@@ -90,6 +97,9 @@ type PlanningReadiness = {
     shortage_items: number;
     shortage_quantity: number;
     personnel_ready: boolean;
+    vehicle_ready: boolean;
+    vehicle_status: 'available' | 'not_required' | 'unknown' | 'unavailable';
+    vehicle_issues: string[];
     required_skills: string[];
     qualified_technicians: { id: number; name: string }[];
     rows: (MaterialPlanRow & {
@@ -133,11 +143,11 @@ type Entry = {
     started_at: string;
     ended_at: string | null;
     duration_minutes: number | null;
-    hourly_cost: string;
+    hourly_cost?: string;
     travel_km: string;
-    mileage_rate: string;
+    mileage_rate?: string;
     notes: string | null;
-    cost: number;
+    cost?: number;
     user: User;
 };
 type Checklist = {
@@ -215,7 +225,7 @@ export default function WorkOrdersIndex({
     canManage: boolean;
     canPublishCustomerDocuments: boolean;
     currentUserId: number;
-    defaults: { hourlyCost: number; mileageRate: number };
+    defaults: { hourlyCost: number | null; mileageRate: number | null };
     planningMetrics: {
         scheduled: number;
         unscheduled: number;
@@ -234,7 +244,7 @@ export default function WorkOrdersIndex({
     return (
         <>
             <Head title="Work orders" />
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h1 className="text-xl font-semibold">Work orders</h1>
@@ -294,8 +304,8 @@ export default function WorkOrdersIndex({
                     />
                 </section>
                 <WeeklyPlanning orders={workOrders} />
-                <div className="grid gap-7 xl:grid-cols-[minmax(24rem,.75fr)_minmax(0,1.25fr)]">
-                    <section className="overflow-x-auto">
+                <div className="grid min-w-0 items-start gap-7 2xl:grid-cols-[minmax(0,.75fr)_minmax(0,1.25fr)]">
+                    <section className="min-w-0 overflow-x-auto">
                         <table className="w-full min-w-[38rem] text-sm">
                             <thead>
                                 <tr className="border-b text-left text-muted-foreground">
@@ -399,7 +409,7 @@ export default function WorkOrdersIndex({
                             <Empty text="No work orders yet." />
                         )}
                     </section>
-                    <section>
+                    <section className="min-w-0">
                         {selected ? (
                             <WorkOrderDetail
                                 order={selected}
@@ -445,22 +455,21 @@ function WorkOrderDetail({
     canManage: boolean;
     canPublishCustomerDocuments: boolean;
     currentUserId: number;
-    defaults: { hourlyCost: number; mileageRate: number };
+    defaults: { hourlyCost: number | null; mileageRate: number | null };
     warehouses: Warehouse[];
     products: Product[];
     suppliers: Supplier[];
 }) {
     const own = order.assigned_user?.id === currentUserId || canManage;
-    const labourCost = order.time_entries.reduce(
-        (sum, e) => sum + Number(e.cost),
-        0,
-    );
+    const labourCost = order.time_entries.every((entry) => entry.cost == null)
+        ? null
+        : order.time_entries.reduce((sum, e) => sum + Number(e.cost), 0);
 
     return (
-        <div className="grid gap-6">
-            <header className="flex items-start justify-between gap-3 border-t pt-4">
-                <div>
-                    <div className="flex items-center gap-2">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+            <header className="flex flex-wrap items-start justify-between gap-3 border-t pt-4">
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                         <h2 className="font-semibold">
                             {order.number} · {order.title}
                         </h2>
@@ -644,13 +653,11 @@ function WorkOrderDetail({
     );
 }
 function WeeklyPlanning({ orders }: { orders: Order[] }) {
-    const days = Array.from({ length: 7 }, (_, offset) => {
-        const value = new Date();
-        value.setHours(0, 0, 0, 0);
-        value.setDate(value.getDate() + offset);
-
-        return value;
-    });
+    const today = businessDateTimeInput(new Date()).slice(0, 10);
+    const days = Array.from(
+        { length: 7 },
+        (_, offset) => new Date(`${addCalendarDays(today, offset)}T12:00:00Z`),
+    );
 
     return (
         <section className="overflow-x-auto border-y py-4">
@@ -659,14 +666,17 @@ function WeeklyPlanning({ orders }: { orders: Order[] }) {
                     const scheduled = orders.filter(
                         (order) =>
                             order.scheduled_start &&
-                            new Date(order.scheduled_start).toDateString() ===
-                                day.toDateString(),
+                            businessDateTimeInput(order.scheduled_start).slice(
+                                0,
+                                10,
+                            ) === day.toISOString().slice(0, 10),
                     );
 
                     return (
                         <div key={day.toISOString()} className="min-h-32 px-2">
                             <div className="mb-2 text-xs font-medium text-muted-foreground">
                                 {new Intl.DateTimeFormat(undefined, {
+                                    timeZone: 'UTC',
                                     weekday: 'short',
                                     day: 'numeric',
                                     month: 'short',
@@ -683,6 +693,7 @@ function WeeklyPlanning({ orders }: { orders: Order[] }) {
                                             {new Date(
                                                 order.scheduled_start!,
                                             ).toLocaleTimeString([], {
+                                                timeZone: 'Europe/Madrid',
                                                 hour: '2-digit',
                                                 minute: '2-digit',
                                             })}{' '}
@@ -789,7 +800,7 @@ function ExecutionEvidence({
                                     <div
                                         className={
                                             complete
-                                                ? 'text-green-700'
+                                                ? 'text-green-700 dark:text-emerald-300'
                                                 : 'text-muted-foreground'
                                         }
                                     >
@@ -840,7 +851,7 @@ function ExecutionEvidence({
                                         </div>
                                         {current?.publication_status ===
                                             'published' && (
-                                            <PackageCheck className="size-4 text-green-700" />
+                                            <PackageCheck className="size-4 text-green-700 dark:text-emerald-300" />
                                         )}
                                     </div>
                                 );
@@ -1062,6 +1073,8 @@ function WorkOrderMaterials({
                     {order.planning_readiness.personnel_ready
                         ? 'qualified technician assigned'
                         : `${order.planning_readiness.qualified_technicians.length} qualified technician(s) available`}
+                    {' '}· Vehicle: {order.planning_readiness.vehicle_status === 'not_required' ? 'not required' : order.planning_readiness.vehicle_ready ? 'available' : order.planning_readiness.vehicle_status === 'unknown' ? 'availability unknown' : 'pending or unavailable'}
+                    {order.planning_readiness.vehicle_issues.length > 0 && <span> ({order.planning_readiness.vehicle_issues.join(' ')})</span>}
                 </div>
                 {!order.planning_readiness.material_ready &&
                     order.planning_readiness.material_ready_on && (
@@ -1259,7 +1272,7 @@ function MaterialMetric({
 }: {
     label: string;
     value: string;
-    variance?: number;
+    variance?: number | null;
     attention?: boolean;
 }) {
     return (
@@ -1271,7 +1284,7 @@ function MaterialMetric({
                         ? 'text-destructive'
                         : variance === undefined || variance === 0
                           ? ''
-                          : variance > 0
+                          : (variance ?? 0) > 0
                             ? 'text-destructive'
                             : 'text-emerald-700 dark:text-emerald-400'
                 }`}
@@ -1362,9 +1375,9 @@ function MaterialForecast({ plan }: { plan: MaterialPlan }) {
                             </td>
                             <td
                                 className={`px-3 text-right font-medium ${
-                                    row.cost_variance > 0
+                                    (row.cost_variance ?? 0) > 0
                                         ? 'text-destructive'
-                                        : row.cost_variance < 0
+                                        : (row.cost_variance ?? 0) < 0
                                           ? 'text-emerald-700 dark:text-emerald-400'
                                           : ''
                                 }`}
@@ -1543,6 +1556,7 @@ function ConsumeMaterialDialog({
     remaining: number;
 }) {
     const [open, setOpen] = useState(false);
+    const [operationKey, setOperationKey] = useState(() => crypto.randomUUID());
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -1560,11 +1574,19 @@ function ConsumeMaterialDialog({
                 <Form
                     action={`/work-orders/${order.id}/materials/${reservation.id}/consume`}
                     method="post"
-                    onSuccess={() => setOpen(false)}
+                    onSuccess={() => {
+                        setOpen(false);
+                        setOperationKey(crypto.randomUUID());
+                    }}
                     className="grid gap-4"
                 >
                     {({ errors, processing }) => (
                         <>
+                            <input
+                                type="hidden"
+                                name="operation_key"
+                                value={operationKey}
+                            />
                             <div className="text-sm text-muted-foreground">
                                 Remaining reservation: {number(remaining)}
                             </div>
@@ -1618,6 +1640,17 @@ function ScheduleDialog({ order, users }: { order: Selected; users: User[] }) {
                 </DialogHeader>
                 <Form
                     action={`/work-orders/${order.id}/schedule`}
+                    transform={(data) => ({
+                        ...data,
+                        scheduled_start: scheduleInput(
+                            String(data.scheduled_start ?? ''),
+                            order.scheduled_start,
+                        ),
+                        scheduled_end: scheduleInput(
+                            String(data.scheduled_end ?? ''),
+                            order.scheduled_end,
+                        ),
+                    })}
                     method="patch"
                     onSuccess={() => setOpen(false)}
                     className="grid gap-4"
@@ -1890,13 +1923,17 @@ function BulkRescheduleDialog({
             {
                 reason,
                 items: orders.map((order, index) => {
-                    const fallbackStart = new Date(`${date}T08:00:00`);
-                    fallbackStart.setMinutes(
-                        fallbackStart.getMinutes() + index * 60,
+                    const fallbackStart = addScheduleMinutes(
+                        `${date}T08:00`,
+                        index * 60,
                     );
-                    const start = order.scheduled_start
+                    const wallStart = order.scheduled_start
                         ? `${date}T${localDateTime(order.scheduled_start).slice(11)}:00`
-                        : localIso(fallbackStart);
+                        : fallbackStart;
+                    const start = scheduleInput(
+                        wallStart.slice(0, 16),
+                        order.scheduled_start,
+                    );
                     const duration =
                         order.scheduled_start && order.scheduled_end
                             ? new Date(order.scheduled_end).getTime() -
@@ -1907,8 +1944,9 @@ function BulkRescheduleDialog({
                         work_order_id: order.id,
                         assigned_user_id: order.assigned_user?.id || null,
                         scheduled_start: start,
-                        scheduled_end: localIso(
-                            new Date(new Date(start).getTime() + duration),
+                        scheduled_end: addScheduleMinutes(
+                            start,
+                            duration / 60000,
                         ),
                     };
                 }),
@@ -2055,7 +2093,7 @@ function SignaturePad({ orderId }: { orderId: number }) {
             <Field label="Customer name" name="signed_by_name" />
             <canvas
                 ref={canvas}
-                className="h-40 w-full touch-none border bg-white"
+                className="h-40 w-full touch-none border bg-white dark:bg-card"
                 onPointerDown={start}
                 onPointerMove={move}
                 onPointerUp={end}
@@ -2158,9 +2196,10 @@ function ManualTimeDialog({
 }: {
     order: Selected;
     users: User[];
-    defaults: { hourlyCost: number; mileageRate: number };
+    defaults: { hourlyCost: number | null; mileageRate: number | null };
 }) {
     const [open, setOpen] = useState(false);
+    const canViewFinance = Boolean(usePage().props.canViewFinance);
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -2195,24 +2234,28 @@ function ManualTimeDialog({
                             name="ended_at"
                             type="datetime-local"
                         />
-                        <Field
-                            label="Hourly cost"
-                            name="hourly_cost"
-                            type="number"
-                            value={String(defaults.hourlyCost)}
-                        />
+                        {canViewFinance && (
+                            <Field
+                                label="Hourly cost"
+                                name="hourly_cost"
+                                type="number"
+                                value={String(defaults.hourlyCost)}
+                            />
+                        )}
                         <Field
                             label="Travel km"
                             name="travel_km"
                             type="number"
                             value="0"
                         />
-                        <Field
-                            label="Mileage rate"
-                            name="mileage_rate"
-                            type="number"
-                            value={String(defaults.mileageRate)}
-                        />
+                        {canViewFinance && (
+                            <Field
+                                label="Mileage rate"
+                                name="mileage_rate"
+                                type="number"
+                                value={String(defaults.mileageRate)}
+                            />
+                        )}
                     </div>
                     <Button>Add entry</Button>
                 </Form>
@@ -2304,35 +2347,31 @@ const dateTime = (v: string) =>
     new Intl.DateTimeFormat(undefined, {
         dateStyle: 'short',
         timeStyle: 'short',
+        timeZone: BUSINESS_TIME_ZONE,
     }).format(new Date(v));
 const localDateTime = (value: string | null) => {
     if (!value) {
         return '';
     }
 
-    const date = new Date(value);
-    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-
-    return local.toISOString().slice(0, 16);
-};
-const localIso = (date: Date) => {
-    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-
-    return local.toISOString().slice(0, 19);
+    return businessDateTimeInput(value);
 };
 const minutes = (v: number) => `${Math.floor(v / 60)}h ${v % 60}m`;
-const money = (v: number) =>
-    new Intl.NumberFormat(undefined, {
-        style: 'currency',
-        currency: 'EUR',
-    }).format(v);
+const money = (v: number | null | undefined) =>
+    v == null
+        ? '—'
+        : new Intl.NumberFormat(undefined, {
+              style: 'currency',
+              currency: 'EUR',
+          }).format(v);
 const number = (value: number) =>
     new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 }).format(
         value,
     );
 const signedNumber = (value: number) =>
     `${value > 0 ? '+' : ''}${number(value)}`;
-const signedMoney = (value: number) => `${value > 0 ? '+' : ''}${money(value)}`;
+const signedMoney = (value: number | null) =>
+    value == null ? '—' : `${value > 0 ? '+' : ''}${money(value)}`;
 WorkOrdersIndex.layout = {
     breadcrumbs: [{ title: 'Work orders', href: '/work-orders' }],
 };

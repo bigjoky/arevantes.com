@@ -6,19 +6,26 @@ use App\Models\CrmActivity;
 use App\Models\CrmSetting;
 use App\Models\Installation;
 use App\Models\Opportunity;
+use App\Models\OpportunityEvent;
 use App\Models\Person;
+use App\Models\Quote;
 use App\Models\SavedCrmFilter;
 use App\Models\User;
 use App\Services\Crm\LeadResponseSla;
 use App\Services\Crm\OpportunityDossier;
 use App\Services\Crm\OpportunitySalesCycle;
 use App\Services\Customers\OpportunityCustomerResolver;
+use App\Services\Documents\OpportunityNumber;
+use App\Services\Projects\ProjectJourney;
 use App\Support\Crm\OpportunityCatalog;
 use App\Support\PhoneNormalizer;
+use App\Support\Time\BusinessTime;
+use App\Support\Time\InstantSql;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -27,26 +34,61 @@ use Inertia\Response;
 
 class OpportunityController extends Controller
 {
-    private const STAGES = ['new', 'qualified', 'survey', 'proposal', 'negotiation', 'won', 'lost'];
-
     public function index(Request $request): Response
     {
         $section = $request->input('section') === 'analysis' ? 'analysis' : 'pipeline';
-        $view = $request->input('view') === 'table' ? 'table' : 'kanban';
+        $canReadRelated = $request->user()->hasRole('admin');
+        $view = in_array($request->input('view'), ['table', 'calendar'], true) ? $request->input('view') : 'kanban';
         $settings = CrmSetting::current();
         $query = Opportunity::query()
+            ->when(! $request->user()->hasRole('admin'), fn ($query) => $query->where('owner_user_id', $request->user()->id))
             ->when($request->boolean('archived'), fn ($query) => $query->onlyTrashed())
             ->with([
-                'customer:id,first_name,last_name,company_name',
-                'installation:id,person_id,project_reference,site_name',
+                ...($canReadRelated ? ['customer:id,first_name,last_name,company_name,phone,email,do_not_contact', 'installation:id,person_id,project_reference,site_name', 'parentOpportunity:id,person_id,code,title,stage'] : []),
                 'owner:id,name',
-                'parentOpportunity:id,person_id,code,title,stage',
-                'quote:id,opportunity_id,number,status',
-                'nextActivity.assignedUser:id,name',
+                ...($request->user()->hasRole('admin') && $request->user()->can('manage-quotes') ? ['quote:id,opportunity_id,number,status'] : []),
+                ...($canReadRelated ? ['nextActivity.assignedUser:id,name'] : []),
                 'stageHistory.changedBy:id,name',
             ]);
         $this->applyFilters($query, $request, $settings->stale_after_days);
-        $opportunities = $query->latest()->get();
+        $filteredQuery = clone $query;
+        $stageTotals = (clone $query)->withoutEagerLoads()->reorder()->selectRaw('stage, COUNT(*) count, COALESCE(SUM(estimated_value), 0) amount, COALESCE(SUM(estimated_value * probability / 100.0), 0) weighted')->groupBy('stage')->get()->toBase()->keyBy('stage');
+        $pagination = null;
+        if ($section === 'pipeline' && $view === 'table') {
+            $sort = in_array($request->input('sort'), ['title', 'estimated_value', 'created_at'], true) ? $request->input('sort') : 'created_at';
+            $direction = $request->input('direction') === 'asc' ? 'asc' : 'desc';
+            $pagination = (clone $query)->orderBy($sort, $direction)->orderBy('id', $direction)->paginate(25)->withQueryString();
+            $opportunities = $pagination->getCollection();
+        } elseif ($section === 'pipeline') {
+            $stagePage = max(1, min(10000, $request->integer('stage_page', 1)));
+            $pageStage = $request->input('page_stage');
+            $createdEpoch = InstantSql::forModel(Opportunity::class, 'created_at');
+            $ranked = (clone $query)->withoutEagerLoads()->reorder()->selectRaw("id, stage, ROW_NUMBER() OVER (PARTITION BY stage ORDER BY $createdEpoch DESC, id DESC) as stage_row");
+            $ids = DB::query()->fromSub($ranked->toBase(), 'ranked')->where(fn ($rows) => $rows
+                ->where('stage_row', '<=', 8)
+                ->when(array_key_exists((string) $pageStage, OpportunityCatalog::STAGES), fn ($rows) => $rows->orWhere(fn ($stageRows) => $stageRows->where('stage', $pageStage)->whereBetween('stage_row', [($stagePage - 1) * 8 + 1, $stagePage * 8]))))
+                ->pluck('id');
+            if ($request->filled('opportunity')) {
+                $ids->push($request->integer('opportunity'));
+            }
+            $opportunities = $query->whereIn('id', $ids)->latest()->get();
+        } else {
+            $opportunities = $query->latest()->get();
+        }
+
+        if (! $canReadRelated && $opportunities->isNotEmpty()) {
+            $rankedActivities = CrmActivity::query()
+                ->whereIn('opportunity_id', $opportunities->pluck('id'))
+                ->where('assigned_user_id', $request->user()->id)
+                ->whereIn('status', ['pending', 'in_progress'])
+                ->whereNotNull('due_at')
+                ->selectRaw('id, ROW_NUMBER() OVER (PARTITION BY opportunity_id ORDER BY due_at, id) AS activity_rank');
+            $activityIds = DB::query()->fromSub($rankedActivities->toBase(), 'ranked_activities')->where('activity_rank', 1)->pluck('id');
+            $ownActivities = CrmActivity::query()->whereIn('id', $activityIds)
+                ->select(['id', 'opportunity_id', 'assigned_user_id', 'type', 'title', 'status', 'priority', 'due_at'])
+                ->with('assignedUser:id,name')->get()->keyBy('opportunity_id');
+            $opportunities->each(fn (Opportunity $item) => $item->setRelation('nextActivity', $ownActivities->get($item->id)));
+        }
 
         $open = $opportunities->whereNotIn('stage', ['won', 'lost']);
         $period = in_array($request->input('period'), ['30', '90', '365', 'all'], true)
@@ -106,15 +148,28 @@ class OpportunityController extends Controller
             ->sortByDesc('breached')
             ->values() : collect();
 
+        $request->validate(['calendar_month' => ['nullable', 'date_format:Y-m']]);
+        $calendarMonth = Carbon::parse(($request->input('calendar_month') ?: now()->format('Y-m')).'-01');
+        $activitiesQuery = CrmActivity::query()->whereIn('status', ['pending', 'in_progress'])->whereNotNull('due_at')->whereIn('opportunity_id', (clone $filteredQuery)->reorder()->select('id'))->when(! $canReadRelated, fn ($q) => $q->where('assigned_user_id', $request->user()->id)->select(['id', 'opportunity_id', 'assigned_user_id', 'type', 'title', 'status', 'priority', 'due_at']))->with('opportunity:id,title')->orderBy('due_at')->orderBy('id');
+        $calendar = $view === 'calendar' ? (clone $activitiesQuery)->whereBetween('due_at', [$calendarMonth->copy()->startOfMonth(), $calendarMonth->copy()->endOfMonth()])->paginate(25, ['*'], 'calendar_page')->withQueryString() : null;
+
         return Inertia::render('opportunities/index', [
-            'opportunities' => $opportunities->map(function (Opportunity $item) use ($salesCycle, $responseSla, $settings): array {
-                $scoreBreakdown = $salesCycle->scoreBreakdown($item);
+            'opportunities' => $opportunities->map(function (Opportunity $item) use ($salesCycle, $responseSla, $settings, $canReadRelated): array {
+                $scoreBreakdown = $canReadRelated ? $salesCycle->scoreBreakdown($item) : null;
                 $data = $item->toArray();
                 unset($data['stage_history']);
+                if (! $canReadRelated) {
+                    unset($data['person_id'], $data['installation_id'], $data['parent_opportunity_id'], $data['created_by'], $data['updated_by']);
+                    $data['customer'] = null;
+                    $data['installation'] = null;
+                    $data['parent_opportunity'] = null;
+                }
 
                 return [
                     ...$data,
-                    'commercial_score' => min(100, (int) collect($scoreBreakdown)->sum('points')),
+                    'stage_label' => OpportunityCatalog::STAGES[$item->stage] ?? $item->stage,
+                    'commercial_score' => $canReadRelated ? min(100, (int) collect($scoreBreakdown)->sum('points')) : null,
+                    'related_data_available' => $canReadRelated,
                     'expected_close_on' => $item->expected_close_on?->toDateString(),
                     'renewal_due_on' => $item->renewal_due_on?->toDateString(),
                     'available_stages' => $salesCycle->availableTransitions($item),
@@ -128,26 +183,36 @@ class OpportunityController extends Controller
                     'response_sla_status' => $responseSla->status($item),
                 ];
             }),
-            'customers' => Person::where('category', 'customer')->orderBy('company_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name', 'phone', 'email', 'preferred_contact_channel', 'do_not_contact']),
-            'installations' => Installation::orderBy('project_reference')->get(['id', 'person_id', 'project_reference', 'site_name']),
-            'users' => User::whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']),
+            'customers' => $request->user()->hasRole('admin') ? Person::where('category', 'customer')->orderBy('company_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name', 'phone', 'email', 'preferred_contact_channel', 'do_not_contact']) : [],
+            'installations' => $request->user()->hasRole('admin') ? Installation::orderBy('project_reference')->get(['id', 'person_id', 'project_reference', 'site_name']) : [],
+            'relatedOptionsAvailable' => $request->user()->hasRole('admin'),
+            'users' => User::whereIn('role', ['admin', 'commercial'])->when(! $canReadRelated, fn ($query) => $query->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name']),
             'sourceOptions' => OpportunityCatalog::SOURCES,
             'commercialKindOptions' => OpportunityCatalog::COMMERCIAL_KINDS,
             'recurrenceOptions' => OpportunityCatalog::RECURRENCE_INTERVALS,
             'lostReasonOptions' => OpportunityCatalog::LOST_REASONS,
             'wonOpportunities' => Opportunity::query()
+                ->when(! $request->user()->hasRole('admin'), fn ($query) => $query->where('owner_user_id', $request->user()->id))
                 ->where('stage', 'won')
                 ->orderByDesc('updated_at')
-                ->get(['id', 'person_id', 'code', 'title']),
+                ->get($canReadRelated ? ['id', 'person_id', 'code', 'title'] : ['id', 'code', 'title']),
             'filters' => [
-                ...$request->only(['search', 'stage', 'owner', 'source', 'commercial_kind', 'attention', 'archived']),
+                ...$request->only(['search', 'stage', 'owner', 'source', 'commercial_kind', 'attention', 'archived', 'status', 'from', 'to', 'sort', 'direction', 'page_stage', 'stage_page', 'calendar_month']),
                 'period' => $period,
                 'view' => $view,
             ],
             'section' => $section,
+            'stageOptions' => OpportunityCatalog::STAGES,
+            'stageTotals' => $stageTotals->map(fn ($row) => ['count' => (int) $row->count, 'amount' => (float) $row->amount]),
+            'pagination' => $pagination ? ['current_page' => $pagination->currentPage(), 'last_page' => $pagination->lastPage(), 'total' => $pagination->total(), 'prev' => $pagination->previousPageUrl(), 'next' => $pagination->nextPageUrl()] : null,
+            'crmTasks' => $calendar ? $calendar->items() : $activitiesQuery->limit(6)->get(),
+            'calendarPagination' => $calendar ? ['month' => $calendarMonth->format('Y-m'), 'prev_month' => $calendarMonth->copy()->subMonth()->format('Y-m'), 'next_month' => $calendarMonth->copy()->addMonth()->format('Y-m'), 'prev' => $calendar->previousPageUrl(), 'next' => $calendar->nextPageUrl(), 'total' => $calendar->total()] : null,
+            'crmEvents' => $canReadRelated ? OpportunityEvent::query()->whereIn('opportunity_id', (clone $filteredQuery)->reorder()->select('id'))->with(['opportunity:id,title', 'actor:id,name'])->latest('occurred_at')->limit(6)->get() : [],
+            'historyAvailable' => $canReadRelated,
+            'metricsScope' => $section === 'analysis' ? 'filtered_pipeline' : 'loaded_cards_with_aggregate_values',
             'metrics' => [
-                'pipeline_value' => round((float) $open->sum('estimated_value'), 2),
-                'weighted_forecast' => round((float) $open->sum(fn (Opportunity $item) => (float) $item->estimated_value * $item->probability / 100), 2),
+                'pipeline_value' => round((float) $stageTotals->except(['won', 'lost'])->sum('amount'), 2),
+                'weighted_forecast' => round((float) $stageTotals->except(['won', 'lost'])->sum('weighted'), 2),
                 'won_value' => round((float) $won->sum('estimated_value'), 2),
                 'new_leads' => $opportunities->filter(fn (Opportunity $item) => ! $periodStart || $item->created_at->greaterThanOrEqualTo($periodStart))->count(),
                 'won_count' => $won->count(),
@@ -155,7 +220,7 @@ class OpportunityController extends Controller
                 'conversion_rate' => $closedCount > 0 ? round($won->count() / $closedCount * 100, 1) : 0,
                 'average_cycle_days' => $averageCycleDays !== null ? round($averageCycleDays, 1) : null,
                 'overdue' => $open->filter(fn (Opportunity $item) => $item->expected_close_on?->isPast())->count(),
-                'without_next_action' => $open->whereNull('nextActivity')->count(),
+                'without_next_action' => $canReadRelated ? $open->whereNull('nextActivity')->count() : null,
                 'stale' => $open->filter(fn (Opportunity $item) => $this->stageEnteredAt($item)->lessThan(now()->subDays($settings->stale_after_days)))->count(),
                 'renewals_due' => $open->filter(fn (Opportunity $item) => in_array($item->commercial_kind, ['renewal', 'recurring'], true)
                     && $item->renewal_due_on?->lessThanOrEqualTo(today()->addDays(30)))->count(),
@@ -167,7 +232,7 @@ class OpportunityController extends Controller
                 'average_first_response_minutes' => $responseMinutes->isNotEmpty()
                     ? round((float) $responseMinutes->average(), 1)
                     : null,
-                'funnel' => collect(self::STAGES)->mapWithKeys(fn (string $stage) => [$stage => $opportunities->where('stage', $stage)->count()]),
+                'funnel' => collect(array_keys(OpportunityCatalog::STAGES))->mapWithKeys(fn (string $stage) => [$stage => $opportunities->where('stage', $stage)->count()]),
                 'stage_days' => $this->averageDaysByStage($opportunities),
             ],
             'forecast' => $section === 'analysis' && ! $request->boolean('archived') ? $this->forecast($open) : [],
@@ -178,8 +243,10 @@ class OpportunityController extends Controller
         ]);
     }
 
-    public function show(Opportunity $opportunity, OpportunityDossier $dossier, OpportunitySalesCycle $salesCycle): Response
+    public function show(Opportunity $opportunity, OpportunityDossier $dossier, OpportunitySalesCycle $salesCycle, LeadResponseSla $responseSla): Response
     {
+        $canReadRelated = request()->user()->hasRole('admin');
+        $canSeeQuotes = request()->user()->hasRole('admin') && request()->user()->can('manage-quotes');
         if ($opportunity->trashed()) {
             return Inertia::render('opportunities/archived', [
                 'opportunity' => $opportunity->only(['id', 'code', 'title', 'deleted_at']),
@@ -187,38 +254,53 @@ class OpportunityController extends Controller
         }
 
         $opportunity->load([
-            'customer',
-            'installation:id,person_id,project_reference,site_name,service_type,status',
+            ...($canReadRelated ? ['customer', 'installation:id,person_id,project_reference,site_name,service_type,status', 'parentOpportunity:id,code,title,stage', 'followUpOpportunities:id,parent_opportunity_id,code,title,stage,estimated_value', 'events.actor:id,name', 'stageHistory.changedBy:id,name'] : []),
             'owner:id,name',
-            'creator:id,name',
-            'updater:id,name',
-            'parentOpportunity:id,code,title,stage',
-            'followUpOpportunities:id,parent_opportunity_id,code,title,stage,estimated_value',
-            'events.actor:id,name',
-            'stageHistory.changedBy:id,name',
-            'activities' => fn ($query) => $query->with(['creator:id,name', 'assignedUser:id,name', 'completedBy:id,name'])->latest(),
-            'quote' => fn ($query) => $query->with([
+            ...($canReadRelated ? ['creator:id,name', 'updater:id,name'] : []),
+            'activities' => fn ($query) => $query->when(! $canReadRelated, fn ($q) => $q->where('assigned_user_id', request()->user()->id)->select(['id', 'opportunity_id', 'assigned_user_id', 'type', 'title', 'status', 'priority', 'due_at']))->with(['creator:id,name', 'assignedUser:id,name', 'completedBy:id,name'])->latest(),
+            ...($canSeeQuotes ? ['quote' => fn ($query) => $query->with([
                 'versions.createdBy:id,name',
                 'statusHistory.changedBy:id,name',
-            ]),
+            ])] : []),
         ]);
 
-        $timeline = $dossier->timeline($opportunity);
+        $currentQuote = $canSeeQuotes ? (Quote::where('opportunity_id', $opportunity->id)->where('status', 'accepted')->latest('id')->first() ?? Quote::where('opportunity_id', $opportunity->id)->latest('id')->first()) : null;
+        $currentQuote?->load(['versions.createdBy:id,name', 'statusHistory.changedBy:id,name']);
+        $opportunity->setRelation('quote', $currentQuote);
+
+        $timeline = $canReadRelated ? $dossier->timeline($opportunity) : [];
         $opportunity->unsetRelation('events')->unsetRelation('stageHistory');
         $opportunity->quote?->unsetRelation('statusHistory');
 
+        $opportunityData = $opportunity->toArray();
+        if (! $canReadRelated) {
+            unset($opportunityData['person_id'], $opportunityData['installation_id'], $opportunityData['parent_opportunity_id'], $opportunityData['created_by'], $opportunityData['updated_by']);
+            $opportunityData['customer'] = null;
+            $opportunityData['installation'] = null;
+            $opportunityData['parent_opportunity'] = null;
+            $opportunityData['follow_up_opportunities'] = [];
+            $opportunityData['creator'] = null;
+            $opportunityData['updater'] = null;
+        }
+
         return Inertia::render('opportunities/show', [
+            'stageOptions' => OpportunityCatalog::STAGES,
             'opportunity' => [
-                ...$opportunity->toArray(),
+                ...$opportunityData,
                 'expected_close_on' => $opportunity->expected_close_on?->toDateString(),
                 'renewal_due_on' => $opportunity->renewal_due_on?->toDateString(),
                 'available_stages' => $salesCycle->availableTransitions($opportunity),
-                'score_breakdown' => $salesCycle->scoreBreakdown($opportunity),
+                'commercial_score' => $canReadRelated ? $opportunity->commercial_score : null,
+                'score_breakdown' => $canReadRelated ? $salesCycle->scoreBreakdown($opportunity) : (object) [],
+                'related_data_available' => $canReadRelated,
+                'quotes_available' => $canSeeQuotes,
+                'response_sla_status' => $responseSla->status($opportunity),
             ],
             'timeline' => $timeline,
+            'journey' => $canReadRelated ? app(ProjectJourney::class)->for(request()->user(), opportunity: $opportunity) : null,
             'sourceOptions' => OpportunityCatalog::SOURCES,
             'commercialKindOptions' => OpportunityCatalog::COMMERCIAL_KINDS,
-            'users' => User::whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']),
+            'users' => User::whereIn('role', ['admin', 'commercial'])->when(! $canReadRelated, fn ($query) => $query->whereKey(request()->user()->id))->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -259,7 +341,7 @@ class OpportunityController extends Controller
             $this->ensureCommercialOrigin($data);
 
             $opportunity = Opportunity::create([...$data, 'created_by' => $request->user()->id, 'updated_by' => $request->user()->id]);
-            $opportunity->update(['code' => 'OPP-'.now()->format('Y').'-'.str_pad((string) $opportunity->id, 5, '0', STR_PAD_LEFT)]);
+            $opportunity->update(['code' => app(OpportunityNumber::class)->next($opportunity->id)]);
             $responseSla->start($opportunity);
             $salesCycle->ensureNextAction($opportunity, $request->user(), $nextActionInput);
             $salesCycle->refreshScore($opportunity);
@@ -275,6 +357,20 @@ class OpportunityController extends Controller
 
     public function update(Request $request, Opportunity $opportunity, OpportunitySalesCycle $salesCycle): RedirectResponse
     {
+        if (! $request->user()->hasRole('admin')) {
+            // Related records have no verified assignment rule yet. Do not
+            // silently accept them through this limited update.
+            abort_if(collect(array_keys($request->except(['_token', '_method', 'title', 'change_note'])))->isNotEmpty(), 403);
+            $data = $request->validate([
+                'title' => ['required', 'string', 'max:255'],
+                'change_note' => ['required', 'string', 'min:5', 'max:2000'],
+            ]);
+            $opportunity->stageChangeReason = $data['change_note'];
+            $opportunity->stageChangeActorId = $request->user()->id;
+            $opportunity->update(['title' => $data['title'], 'updated_by' => $request->user()->id]);
+
+            return back()->with('toast', ['type' => 'success', 'message' => __('Opportunity updated.')]);
+        }
         $changeNote = $request->validate([
             'change_note' => ['required', 'string', 'min:5', 'max:2000'],
         ])['change_note'] ?? null;
@@ -295,6 +391,28 @@ class OpportunityController extends Controller
             $opportunity->update([...$data, 'updated_by' => $request->user()->id]);
             $salesCycle->synchronizeStage($opportunity, $request->user());
             $salesCycle->refreshScore($opportunity);
+        });
+
+        return back()->with('toast', ['type' => 'success', 'message' => __('Opportunity updated.')]);
+    }
+
+    public function changeStage(Request $request, Opportunity $opportunity, OpportunitySalesCycle $salesCycle): RedirectResponse
+    {
+        $data = $request->validate(['stage' => ['required', Rule::in(array_keys(OpportunityCatalog::STAGES))], 'expected_stage' => ['required', 'string'], 'probability' => ['required', 'integer', 'between:0,100'], 'change_note' => ['required', 'string', 'min:5', 'max:2000']]);
+        DB::transaction(function () use ($opportunity, $request, $data, $salesCycle): void {
+            $locked = Opportunity::query()->lockForUpdate()->findOrFail($opportunity->id);
+            if ($locked->stage !== $data['expected_stage']) {
+                throw ValidationException::withMessages(['stage' => __('La oportunidad ha cambiado. Recarga el pipeline antes de moverla.')]);
+            }
+            if ($data['stage'] === 'lost') {
+                throw ValidationException::withMessages(['stage' => __('Indica el motivo de pérdida en el formulario de oportunidad.')]);
+            }
+            $salesCycle->assertCanTransition($locked, $data['stage']);
+            $locked->stageChangeReason = $data['change_note'];
+            $locked->stageChangeActorId = $request->user()->id;
+            $locked->update(['stage' => $data['stage'], 'probability' => $data['stage'] === 'won' ? 100 : $data['probability'], 'updated_by' => $request->user()->id]);
+            $salesCycle->synchronizeStage($locked, $request->user());
+            $salesCycle->refreshScore($locked);
         });
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Opportunity updated.')]);
@@ -451,7 +569,7 @@ class OpportunityController extends Controller
                 'nullable',
                 'date',
             ],
-            'stage' => ['required', Rule::in(self::STAGES)],
+            'stage' => ['required', Rule::in(array_keys(OpportunityCatalog::STAGES))],
             'probability' => ['required', 'integer', 'between:0,100'],
             'estimated_value' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
             'expected_close_on' => ['nullable', 'date'],
@@ -618,16 +736,22 @@ class OpportunityController extends Controller
 
     private function applyFilters(Builder $query, Request $request, int $staleAfterDays): void
     {
+        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from'], 'status' => ['nullable', Rule::in(['active', 'all', 'won', 'lost'])]]);
         $search = trim((string) $request->input('search'));
 
         $query
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                ->where('code', 'like', "%{$search}%")
-                ->orWhere('title', 'like', "%{$search}%")
-                ->orWhereHas('customer', fn ($customer) => $customer
-                    ->where('company_name', 'like', "%{$search}%")
-                    ->orWhere('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%"))))
+                ->whereLike('code', "%{$search}%")
+                ->orWhereLike('title', "%{$search}%")
+                ->when($request->user()->hasRole('admin'), fn ($query) => $query->orWhereHas('installation', fn ($installation) => $installation->whereLike('project_reference', "%{$search}%")->orWhereLike('site_name', "%{$search}%"))
+                    ->orWhereHas('customer', fn ($customer) => $customer
+                        ->whereLike('company_name', "%{$search}%")
+                        ->orWhereLike('first_name', "%{$search}%")
+                        ->orWhereLike('last_name', "%{$search}%")->orWhereLike('email', "%{$search}%")->orWhereLike('phone', "%{$search}%")))))
+            ->when($request->input('status') === 'active', fn ($query) => $query->whereNotIn('stage', ['won', 'lost']))
+            ->when(in_array($request->input('status'), ['won', 'lost']), fn ($query) => $query->where('stage', $request->input('status')))
+            ->when($request->filled('from'), fn ($query) => $query->whereDate('created_at', '>=', $request->input('from')))
+            ->when($request->filled('to'), fn ($query) => $query->whereDate('created_at', '<=', $request->input('to')))
             ->when($request->filled('stage'), fn ($query) => $query->where('stage', (string) $request->input('stage')))
             ->when($request->filled('owner'), fn ($query) => $query->where(
                 'owner_user_id',
@@ -641,19 +765,20 @@ class OpportunityController extends Controller
             ->when($request->input('attention') === 'no_action', fn ($query) => $query
                 ->whereNotIn('stage', ['won', 'lost'])
                 ->whereDoesntHave('activities', fn ($activities) => $activities
+                    ->when(! $request->user()->hasRole('admin'), fn ($q) => $q->where('assigned_user_id', $request->user()->id))
                     ->whereIn('status', ['pending', 'in_progress'])
                     ->whereNotNull('due_at')))
             ->when($request->input('attention') === 'stale', fn ($query) => $query
                 ->whereNotIn('stage', ['won', 'lost'])
                 ->whereRaw(
-                    'coalesce((select max(changed_at) from opportunity_stage_histories where opportunity_id = opportunities.id), opportunities.created_at) < ?',
-                    [now()->subDays($staleAfterDays)],
+                    'coalesce((select max('.InstantSql::legacyEpoch('changed_at').') from opportunity_stage_histories where opportunity_id = opportunities.id), '.InstantSql::forModel(Opportunity::class, 'opportunities.created_at').') < ?',
+                    [BusinessTime::now()->subDays($staleAfterDays)->timestamp],
                 ))
             ->when($request->input('attention') === 'response_sla', fn ($query) => $query
                 ->whereNotIn('stage', ['won', 'lost'])
                 ->whereNull('first_responded_at')
                 ->whereNotNull('first_response_due_at')
-                ->where('first_response_due_at', '<', now()))
+                ->whereInstant('first_response_due_at', '<', BusinessTime::now()))
             ->when($request->input('attention') === 'renewal_due', fn ($query) => $query
                 ->whereNotIn('stage', ['won', 'lost'])
                 ->whereIn('commercial_kind', ['renewal', 'recurring'])
@@ -669,7 +794,7 @@ class OpportunityController extends Controller
 
     private function averageDaysByStage($opportunities): array
     {
-        $durations = array_fill_keys(self::STAGES, []);
+        $durations = array_fill_keys(array_keys(OpportunityCatalog::STAGES), []);
 
         foreach ($opportunities as $opportunity) {
             $history = $opportunity->stageHistory->sortBy('changed_at')->values();

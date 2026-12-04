@@ -1,0 +1,202 @@
+[
+  {
+    "file": "resources/js/components/project-journey.tsx",
+    "value": "set_required_tasks",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/project-journey.tsx",
+    "value": "close",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/public/site-header.tsx",
+    "value": "/empresa",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/public/site-header.tsx",
+    "value": "/proceso",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/public/site-header.tsx",
+    "value": "/contacto",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/public/contact.tsx",
+    "value": "name",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/public/page.tsx",
+    "value": "servicios",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/public/page.tsx",
+    "value": "empresa",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/public/page.tsx",
+    "value": "proceso",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/public/page.tsx",
+    "value": "redes",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "no_erp_operation",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "no_bank_movement",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "amount_difference",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "reference_difference",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "possible_duplicate",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "voided_operation",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "already_reconciled",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "closed_period",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "bank_fee",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "accounted",
+    "reason": "Technical enum membership test only; visible discrepancy labels use the bilingual terms mapping."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "bank_match_confirmed",
+    "reason": "Technical audit event identifier in a conditional; the rendered label is a bilingual human-readable string."
+  },
+  {
+    "file": "resources/js/components/banking/reconciliation-workspace.tsx",
+    "value": "bank_match_corrected",
+    "reason": "Technical audit event identifier in a conditional; the rendered label is a bilingual human-readable string."
+  },
+  {
+    "file": "resources/js/components/accounting/operation-fields.tsx",
+    "value": "sale",
+    "reason": "Technical entity-kind identifier used in a membership condition; user-facing labels are translated separately."
+  },
+  {
+    "file": "resources/js/components/accounting/operation-fields.tsx",
+    "value": "purchase",
+    "reason": "Technical entity-kind identifier used in a membership condition; user-facing labels are translated separately."
+  },
+  {
+    "file": "resources/js/pages/accounting/control.tsx",
+    "value": "expense",
+    "reason": "Technical entity-kind identifier used in a membership condition; user-facing labels are translated separately."
+  },
+  {
+    "file": "resources/js/components/received-invoices/intake-dates.tsx",
+    "value": "accounting_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/intake-dates.tsx",
+    "value": "registered_on",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/billing/received-invoice.tsx",
+    "value": "csv",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "supplier_tax_id",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "supplier_number",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "issue_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "operation_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "received_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "due_date",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "vat_rate",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "vat_amount",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "withholding_rate",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "withholding_amount",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "total",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/received-invoices/csv-panel.tsx",
+    "value": "notes",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  }
+]

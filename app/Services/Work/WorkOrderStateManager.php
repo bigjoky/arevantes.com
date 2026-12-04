@@ -2,11 +2,14 @@
 
 namespace App\Services\Work;
 
+use App\Models\Installation;
 use App\Models\WorkOrder;
 use App\Services\AfterSales\ServiceCycleCompletionWorkflow;
+use App\Support\Time\BusinessTime;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class WorkOrderStateManager
 {
@@ -25,10 +28,13 @@ class WorkOrderStateManager
         ?string $blockedReason = null,
         ?string $expectedUpdatedAt = null,
         ?int $actorId = null,
+        ?\Closure $authorizeLocked = null,
     ): WorkOrder {
-        return DB::transaction(function () use ($order, $status, $completionNotes, $blockedReason, $expectedUpdatedAt, $actorId): WorkOrder {
+        return DB::transaction(function () use ($order, $status, $completionNotes, $blockedReason, $expectedUpdatedAt, $actorId, $authorizeLocked): WorkOrder {
             $serviceCycle = $status === 'completed' ? $this->serviceCycles->lockContext($order->id) : null;
+            Installation::whereKey($order->installation_id)->lockForUpdate()->firstOrFail();
             $locked = WorkOrder::query()->with(['template', 'installation'])->lockForUpdate()->findOrFail($order->id);
+            $authorizeLocked?->__invoke($locked);
             if ($expectedUpdatedAt !== null && ! $locked->updated_at->equalTo(Carbon::parse($expectedUpdatedAt))) {
                 $locked->loadMissing(['assignedUser:id,name', 'activities:id,work_order_id,priority']);
                 $planning = $this->readiness->for($locked);
@@ -55,6 +61,23 @@ class WorkOrderStateManager
                 ], 409));
             }
             $this->workflow->assertTransition($locked, $status);
+            if (in_array($status, ['in_progress', 'completed'], true) && in_array($locked->kind, ['installation', 'commissioning'], true)) {
+                if (! $locked->assigned_user_id) {
+                    throw ValidationException::withMessages(['status' => 'Asigna un técnico cualificado antes de iniciar o completar la instalación.']);
+                }
+                $start = $locked->scheduled_start ?: BusinessTime::now();
+                $end = $locked->scheduled_end ?: $start->copy()->addMinutes($locked->estimated_duration_minutes ?: 120);
+                app(TechnicianSchedule::class)->assertAvailable($locked->assigned_user_id, $start, $end, $locked->id, $locked->required_skills ?? [], $locked->service_zone);
+            }
+            $enteringExecution = $status === 'in_progress' || ($status === 'completed' && $locked->status === 'planned');
+            $reopening = $status === 'planned' && $locked->status === 'cancelled';
+            if (($enteringExecution || ($reopening && ($locked->vehicle_id || $locked->scheduled_start || $locked->scheduled_end))) && ($locked->vehicle_id || $locked->vehicle_required)) {
+                app(TechnicianSchedule::class)->lockTechnicians([$locked->assigned_user_id]);
+                app(TechnicianSchedule::class)->assertStaffRecord($locked->assigned_user_id);
+                $vehicles = app(VehicleAvailability::class);
+                $vehicles->lockVehicles([$locked->vehicle_id]);
+                $vehicles->assertAvailable($locked->vehicle_id, $locked->scheduled_start, $locked->scheduled_end, $locked->id, $locked->vehicle_required);
+            }
             if ($status === 'in_progress') {
                 $readiness = $this->readiness->for($locked);
                 abort_if(! $readiness['material_ready_now'], 422, __('Required materials are not physically available for this work yet.'));
@@ -67,7 +90,7 @@ class WorkOrderStateManager
 
             $updates = [
                 'status' => $status,
-                'completed_at' => $status === 'completed' ? ($locked->completed_at ?: now()) : null,
+                'completed_at' => $status === 'completed' ? ($locked->completed_at ?: BusinessTime::now()) : null,
             ];
             if ($completionNotes !== null || $status === 'completed') {
                 $updates['completion_notes'] = $completionNotes;

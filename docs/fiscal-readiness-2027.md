@@ -1,5 +1,11 @@
 # Revisión financiera y preparación fiscal 2027
 
+> **Actualización normativa 27/11/2026:** los plazos SIF indicados en las
+> referencias históricas de septiembre han quedado sustituidos. La AEAT indica
+> adaptación antes del 06/10/2028 tras el RDL 43/2026. El objetivo interno de
+> preparación para 2027 se mantiene, pero no es ese plazo legal. El plan vigente
+> y sus fuentes están en la última sección de [roadmap.md](roadmap.md).
+
 Actualización de planificación, 28/09/2026: el [plan de modelos 303, 390 y 347](fiscal-models-303-390-347.md)
 desarrolla FIN-02/03/05 del roadmap, con diagnóstico adicional de libros,
 dependencias, validaciones y calendario interno. Este documento conserva la
