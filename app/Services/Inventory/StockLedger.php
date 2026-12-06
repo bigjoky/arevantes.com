@@ -16,6 +16,9 @@ use Illuminate\Validation\ValidationException;
 
 class StockLedger
 {
+    /** Movements that leave one warehouse and enter another. */
+    private const TRANSFER_TYPES = ['transfer', 'delivery', 'internal_return', 'quarantine', 'quarantine_release'];
+
     public function __construct(private readonly SupplyNumber $numbers) {}
 
     public function post(array $data, int $userId): StockMovement
@@ -33,7 +36,7 @@ class StockLedger
                     return $existing;
                 }
             }
-            if (in_array($data['type'], ['transfer', 'delivery', 'internal_return'], true)) {
+            if (in_array($data['type'], self::TRANSFER_TYPES, true)) {
                 abort_if($data['source_warehouse_id'] === $data['destination_warehouse_id'], 422);
             }
             $balances = $this->lockBalances($data);
@@ -54,14 +57,18 @@ class StockLedger
                     throw ValidationException::withMessages(['lines' => __('Provide one serial number per unit for :product.', ['product' => $product->name])]);
                 }
 
-                if (in_array($data['type'], ['transfer', 'delivery', 'internal_return'], true)) {
+                if (in_array($data['type'], self::TRANSFER_TYPES, true)) {
                     $this->line($movement, $data['source_warehouse_id'], $product->id, -$quantity, $input['unit_cost'] ?? null);
                     $this->applyBalance($balances[$this->balanceKey($data['source_warehouse_id'], $product->id)], -$quantity);
                     $this->line($movement, $data['destination_warehouse_id'], $product->id, $quantity, $input['unit_cost'] ?? null);
                     $this->applyBalance($balances[$this->balanceKey($data['destination_warehouse_id'], $product->id)], $quantity);
                     $this->transferSerials($movement, $product->id, $data['source_warehouse_id'], $data['destination_warehouse_id'], $serials);
                 } else {
-                    $signed = $data['type'] === 'receipt' ? $quantity : ($data['type'] === 'issue' ? -$quantity : (float) $input['quantity']);
+                    $signed = match ($data['type']) {
+                        'receipt' => $quantity,
+                        'issue', 'write_off' => -$quantity,
+                        default => (float) $input['quantity'],
+                    };
                     $line = $this->line($movement, $data['warehouse_id'], $product->id, $signed, $input['unit_cost'] ?? null);
                     $this->applyBalance(
                         $balances[$this->balanceKey($data['warehouse_id'], $product->id)],
@@ -70,7 +77,9 @@ class StockLedger
                         $data['reservation_sales_document_id'] ?? null,
                     );
                     if ($signed < 0) {
-                        if ($data['type'] === 'purchase_return') {
+                        if ($data['type'] === 'write_off') {
+                            $this->writeOffSerials($movement, $product->id, $data['warehouse_id'], $serials, $line);
+                        } elseif ($data['type'] === 'purchase_return') {
                             $this->returnSerials($movement, $product->id, $data['warehouse_id'], $serials, $line);
                         } elseif ($data['type'] === 'adjustment' && $product->track_serials) {
                             $this->markMissingSerials($movement, $product->id, $data['warehouse_id'], $serials, $line);
@@ -96,14 +105,23 @@ class StockLedger
     /** @return Collection<string, StockBalance> */
     private function lockBalances(array $data): Collection
     {
-        $warehouseIds = in_array($data['type'], ['transfer', 'delivery', 'internal_return'], true) ? [$data['source_warehouse_id'], $data['destination_warehouse_id']] : [$data['warehouse_id']];
+        $warehouseIds = in_array($data['type'], self::TRANSFER_TYPES, true) ? [$data['source_warehouse_id'], $data['destination_warehouse_id']] : [$data['warehouse_id']];
         $warehouses = Warehouse::whereIn('id', $warehouseIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
         $source = $data['source_warehouse_id'] ?? $data['warehouse_id'] ?? null;
         if (in_array($data['type'], ['issue', 'transfer', 'delivery'], true) && ! $warehouses[$source]->is_usable) {
             throw ValidationException::withMessages(['lines' => __('Quarantined material cannot be delivered or consumed.')]);
         }
+        if ($data['type'] === 'quarantine' && ($warehouses[$data['destination_warehouse_id']]->is_usable || ! $warehouses[$source]->is_usable)) {
+            throw ValidationException::withMessages(['lines' => __('Quarantine moves material from a usable warehouse to a non-usable one.')]);
+        }
+        if ($data['type'] === 'quarantine_release' && ($warehouses[$source]->is_usable || ! $warehouses[$data['destination_warehouse_id']]->is_usable)) {
+            throw ValidationException::withMessages(['lines' => __('Released material must leave quarantine for a usable warehouse.')]);
+        }
+        if ($data['type'] === 'write_off' && $warehouses[$source]->is_usable) {
+            throw ValidationException::withMessages(['lines' => __('Only quarantined material can be written off.')]);
+        }
         $positions = collect($data['lines'])->flatMap(function (array $line) use ($data): array {
-            $warehouseIds = in_array($data['type'], ['transfer', 'delivery', 'internal_return'], true)
+            $warehouseIds = in_array($data['type'], self::TRANSFER_TYPES, true)
                 ? [$data['source_warehouse_id'], $data['destination_warehouse_id']]
                 : [$data['warehouse_id']];
 
@@ -186,6 +204,18 @@ class StockLedger
             }
             $item->update(['warehouse_id' => null, 'issued_line_id' => $line->id, 'status' => 'missing', 'issued_at' => now()]);
             $this->recordSerialEvent($item, $movement, 'missing', $warehouseId);
+        }
+    }
+
+    private function writeOffSerials(StockMovement $movement, int $productId, int $warehouseId, array $serials, StockMovementLine $line): void
+    {
+        foreach ($serials as $serial) {
+            $item = SerialNumber::where('product_id', $productId)->where('warehouse_id', $warehouseId)->where('serial_number', $serial)->where('status', 'available')->first();
+            if (! $item) {
+                throw ValidationException::withMessages(['lines' => __('Serial number :serial is not available in the selected warehouse.', ['serial' => $serial])]);
+            }
+            $item->update(['warehouse_id' => null, 'issued_line_id' => $line->id, 'status' => 'written_off', 'issued_at' => now()]);
+            $this->recordSerialEvent($item, $movement, 'written_off', $warehouseId);
         }
     }
 

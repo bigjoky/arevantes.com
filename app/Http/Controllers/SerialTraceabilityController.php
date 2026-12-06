@@ -14,7 +14,7 @@ class SerialTraceabilityController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', Rule::in(['available', 'installed', 'issued', 'returned', 'missing'])],
+            'status' => ['nullable', Rule::in(['available', 'installed', 'issued', 'returned', 'missing', 'written_off'])],
         ]);
 
         $serials = SerialNumber::query()

@@ -200,6 +200,7 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-catalog', fn () => $this->item('Configuration', route('catalog.settings', absolute: false))),
                 $this->when($user, 'view-purchases', fn () => $this->item('Serial traceability', route('inventory.serials.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Stock counts', route('stock-counts.index', absolute: false))),
+                $this->when($user, 'manage-catalog', fn () => $this->item('Write-offs', route('stock-write-offs.index', absolute: false))),
             ]),
             $this->section('AST', 'Assets', 'boxes', [
                 $this->when($user, 'manage-operations', fn () => $this->item('Installed equipment', route('assets.index', absolute: false))),

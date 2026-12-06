@@ -277,7 +277,7 @@ class AppServiceProvider extends ServiceProvider
             'use-ai', 'manage-operations', 'manage-catalog', 'view-finance', 'manage-treasury',
             'manage-accounting', 'approve-payments', 'approve-budgets', 'manage-tax', 'issue-invoices', 'prepare-credit-notes',
             'view-purchases', 'manage-purchases', 'receive-purchases', 'approve-purchase-invoices',
-            'approve-purchase-orders', 'manage-purchase-payments', 'manage-staff', 'view-sensitive-hr', 'manage-sensitive-hr',
+            'approve-purchase-orders', 'approve-stock-write-offs', 'manage-purchase-payments', 'manage-staff', 'view-sensitive-hr', 'manage-sensitive-hr',
             'view-analytics', 'view-analytics-executive', 'view-analytics-sales',
             'view-analytics-operations', 'view-analytics-supply', 'view-analytics-finance',
         ];

@@ -3,6 +3,31 @@
 Historial de COM-01A.2, CTRL-01, SYNC-LOCAL, REG-2026 y FIN-03.303 recuperado de
 la copia local de develop: [roadmap-historial-develop-20261204.md](roadmap-historial-develop-20261204.md).
 
+## INV-MERMAS — Registro de mermas y bajas de existencias, 04/12/2026
+
+Carencia detectada: una placa solar rota no tenía dónde registrarse. El ajuste
+manual restaba stock sin motivo, evidencias ni valor, y el almacén «no
+utilizable» apartaba el material sin forma de darlo de baja. Contablemente las
+compras se cargan a la cuenta 600 (método administrativo); por eso la rotura no
+exige un asiento inmediato y su efecto llega con la variación de existencias del
+cierre (ACC-PGC.04). Lo que faltaba era el justificante documental de cada merma.
+
+| ID | Alcance | Estado | Dependencias | Criterio de aceptación |
+| --- | --- | --- | --- | --- |
+| INV-MERMAS.01 | Registro: producto, cantidad, nº de serie, motivo, responsable, instalación, fecha, descripción y fotos/parte. El material pasa a un almacén no utilizable con el movimiento `quarantine` o, si ya está allí, se registra sin otro movimiento | Implementado en rama; pendiente publicación | `StockLedger`, almacenes `is_usable`, series | No se puede entregar ni consumir desde cuarentena; las mismas unidades no se asignan a dos mermas abiertas |
+| INV-MERMAS.02 | Decisión: baja definitiva (`write_off`, series en `written_off`, referencia del gestor RAEE) o devolución al stock (`quarantine_release`) con observaciones | Implementado en rama; pendiente publicación | INV-MERMAS.01 | Sin al menos una evidencia no hay baja; por encima de `purchase_settings.write_off_approval_threshold` (300 € por defecto) solo puede darla de baja quien tenga `approve-stock-write-offs`, y queda registrado quién la aprobó; la documentación de una merma resuelta no se borra |
+| INV-MERMAS.03 | Registro por periodo en Inventario › Mermas con filtros, totales por estado, recuperado por reclamaciones y exportación CSV para la asesoría | Implementado en rama; pendiente publicación | INV-MERMAS.01 | Valor al `cost_price` del producto en el momento del registro; sin coste se muestra «Sin coste», nunca 0 € |
+| INV-MERMAS.04 | Reclamación a proveedor, transportista o aseguradora: referencia, estado, importe reclamado y recuperado | Implementado en rama (solo datos) | — | El importe recuperado exige reclamación aceptada; no genera asiento |
+| INV-MERMAS.05 | Asientos: indemnización recibida (440/778), abono de proveedor, deterioro de material con valor residual (693/39x) e incorporación de las bajas a la variación de existencias | Pendiente | ACC-PGC.04, criterio de valoración UI-SUP-10 y validación de la asesoría | Asiento propuesto y revisable, nunca automático sin aprobación; el inventario final excluye las unidades dadas de baja |
+| INV-MERMAS.06 | Umbral de aprobación editable en la configuración de compras | Pendiente | Pantalla de configuración de compras | Cambio auditado; hoy solo se modifica en base de datos |
+
+Verificación: `StockWriteOffTest` (cuarentena, series, evidencia obligatoria,
+aprobación por umbral, devolución al stock, doble asignación, registro, CSV y
+reclamaciones) y regresión de inventario, recuentos y suministro; typecheck,
+lint, catálogo bilingüe y build. Requiere ejecutar la migración
+`2026_12_04_120000_create_stock_write_offs` en producción y crear al menos un
+almacén no utilizable («Material dañado»).
+
 ## RED-00 — Rediseño funcional, fase 0: medición de uso, 04/12/2026
 
 Auditoría funcional completa de producción (`main` tras PR #168): conviven dos

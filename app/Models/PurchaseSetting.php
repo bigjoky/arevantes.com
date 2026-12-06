@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class PurchaseSetting extends Model
 {
-    protected $fillable = ['matching_amount_tolerance', 'matching_percent_tolerance', 'shipping_tax_percent', 'order_approval_threshold'];
+    protected $fillable = ['matching_amount_tolerance', 'matching_percent_tolerance', 'shipping_tax_percent', 'order_approval_threshold', 'write_off_approval_threshold'];
 
     protected function casts(): array
     {
@@ -15,6 +15,7 @@ class PurchaseSetting extends Model
             'matching_percent_tolerance' => 'decimal:2',
             'shipping_tax_percent' => 'decimal:2',
             'order_approval_threshold' => 'decimal:2',
+            'write_off_approval_threshold' => 'decimal:2',
         ];
     }
 

@@ -92,6 +92,9 @@ export default function Inventory({
                                 </Button>
                             )}
                             <Button asChild variant="outline">
+                                <Link href="/inventory/write-offs">Mermas</Link>
+                            </Button>
+                            <Button asChild variant="outline">
                                 <Link href="/inventory/warehouses">
                                     Almacenes
                                 </Link>

@@ -489,3 +489,27 @@
     background: var(--dk-accent-surface);
     border-color: var(--dk-accent-muted);
 }
+.write-off-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.write-off-status {
+    display: inline-flex;
+    border-radius: 5px;
+    padding: 3px 7px;
+    font-size: 11px;
+    background: #fff5e0;
+    color: #8a5a00;
+}
+.write-off-status.written_off {
+    background: #fdecec;
+    color: #a12a2a;
+}
+.write-off-status.released {
+    background: #e4f7ee;
+    color: #007854;
+}
+@media (max-width: 900px) {
+    .write-off-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
