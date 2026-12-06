@@ -128,6 +128,7 @@ class WorkspaceNavigation
                 ['staff', 'Personal', ['/company/staff' => 'Personal', '/my-human-resources' => 'Mi RR. HH.', '/human-resources' => null, '/human-resources/employees' => null, '/human-resources/leave' => null, '/human-resources/tasks' => null, '/human-resources/departments' => null, '/staff' => null], null, []],
                 ['documents', 'Documentos', ['/company/documents' => 'Documentos', '/knowledge' => null], null, []],
                 ['settings', 'Configuración', ['/company/settings' => 'Configuración', '/company-fiscal' => null], null, []],
+                ['usage', 'Uso de la plataforma', ['/admin/usage' => 'Uso de la plataforma'], 'manage-admin', []],
             ], '/company'],
         ];
     }
