@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
 import { serviceLabel } from '@/lib/business-lines';
+import { formatCadastralReference } from '@/lib/cadastral-reference';
 import { operationsOrderUrl } from '@/lib/operations/navigation';
 import { projectEntityUrl, projectReturnUrl } from '@/lib/projects/navigation';
 import {
@@ -302,6 +303,12 @@ export default function ProjectDetail({
                                     ]
                                         .filter(Boolean)
                                         .join(', '),
+                                )}
+                                {info(
+                                    'Referencia catastral',
+                                    formatCadastralReference(
+                                        i.cadastral_reference,
+                                    ),
                                 )}
                                 {info('Comercial', i.commercial_name)}
                                 {info('Técnico', i.technician_name)}

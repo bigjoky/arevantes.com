@@ -7,6 +7,7 @@ use App\Models\Person;
 use App\Models\RemoteStation;
 use App\Models\SerialNumber;
 use App\Models\User;
+use App\Rules\ValidCadastralReference;
 use App\Services\Operations\ProjectProfitability;
 use App\Services\Projects\ProjectWorkspace;
 use App\Support\BusinessLineCatalog;
@@ -243,6 +244,7 @@ class InstallationController extends Controller
             'site_province_state' => ['nullable', 'string', 'max:255'],
             'site_postal_code' => ['nullable', 'string', 'max:255'],
             'site_country' => ['nullable', 'string', 'max:255'],
+            'cadastral_reference' => ['nullable', 'string', 'max:40', new ValidCadastralReference],
             'site_latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'site_longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'site_geocoding_provider' => ['nullable', 'string', Rule::in(['nominatim'])],
@@ -449,6 +451,7 @@ class InstallationController extends Controller
             'site_province_state' => $installation->site_province_state,
             'site_postal_code' => $installation->site_postal_code,
             'site_country' => $installation->site_country,
+            'cadastral_reference' => $installation->cadastral_reference,
             'site_latitude' => $installation->site_latitude,
             'site_longitude' => $installation->site_longitude,
             'site_geocoding_provider' => $installation->site_geocoding_provider,

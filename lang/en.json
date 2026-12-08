@@ -803,5 +803,6 @@
     "The draft has changed. Reload it before continuing.": "The draft has changed. Reload it before continuing.",
     "The period does not exist for this model.": "The period does not exist for this model.",
     "The value does not fit the official design of this field.": "The value does not fit the official design of this field.",
-    "This field cannot be typed in this declaration.": "This field cannot be typed in this declaration."
+    "This field cannot be typed in this declaration.": "This field cannot be typed in this declaration.",
+    "The cadastral reference must have 20 characters and valid control characters.": "The cadastral reference must have 20 characters and valid control characters."
 }

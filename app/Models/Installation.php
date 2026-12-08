@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\CadastralReference;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -63,6 +65,7 @@ class Installation extends Model
         'site_province_state',
         'site_postal_code',
         'site_country',
+        'cadastral_reference',
         'site_latitude',
         'site_longitude',
         'site_geocoding_provider',
@@ -96,6 +99,33 @@ class Installation extends Model
         'technical_notes',
         'extra_details',
     ];
+
+    protected function cadastralReference(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => CadastralReference::normalize($value));
+    }
+
+    /**
+     * Datos del emplazamiento que se congelan en los documentos de venta.
+     *
+     * @return array<string, string|null>
+     */
+    public function siteSnapshot(): array
+    {
+        return [
+            'project_reference' => $this->project_reference,
+            'site_name' => $this->site_name,
+            'address' => collect([
+                trim(($this->site_address_line_1 ?? '').' '.($this->site_street_number ?? '')),
+                $this->site_address_line_2,
+                $this->site_postal_code,
+                $this->site_locality && $this->site_locality !== $this->site_city ? $this->site_locality : null,
+                $this->site_city,
+                $this->site_province_state,
+            ])->filter(fn ($part) => filled($part))->join(', ') ?: null,
+            'cadastral_reference' => $this->cadastral_reference,
+        ];
+    }
 
     /**
      * Get the customer for this installation.
