@@ -1,5 +1,30 @@
 # Roadmap unificado de Arevantes
 
+## VEN-RC — Referencia catastral de la vivienda en instalaciones y facturas, 08/12/2026
+
+La referencia catastral es un dato del emplazamiento, no del cliente: se guarda
+en la instalación (`installations.cadastral_reference`), se introduce en la ficha
+de instalación (sección «Emplazamiento y geolocalización») y en el diálogo
+«Crear proyecto» del presupuesto aceptado, y se muestra en el resumen del
+proyecto. Se normaliza (mayúsculas, sin espacios ni guiones) y se valida con 20
+caracteres y los dos caracteres de control del Catastro; no se consulta la Sede
+Electrónica del Catastro.
+
+Los documentos de venta guardan `site_snapshot` (dirección del emplazamiento y
+referencia). Mientras el documento es borrador se toma de la instalación; al
+emitir queda congelado y se imprime en el PDF archivado. Una rectificativa copia
+la de la factura que corrige; la corrección administrativa de una factura
+emitida la vuelve a tomar de la instalación. Las facturas ya emitidas y
+archivadas no se modifican. La ficha de la factura muestra la referencia y avisa
+antes de emitir si la instalación vinculada no la tiene.
+
+| Elemento | Estado | Criterio de aceptación |
+| --- | --- | --- |
+| Campo, validación, formularios, PDF de factura, albarán y pedido | Implementado en rama; pendiente publicación y migración en producción | `CadastralReferenceTest`: referencia inválida rechazada, normalizada al guardar, impresa en borrador y emitida, congelada tras emitir y heredada por la rectificativa |
+| Referencia en el PDF del presupuesto | Pendiente; sin decisión | Solo si el presupuesto debe identificar el inmueble antes de crear el proyecto |
+| Campo en la app móvil y en la API v1 | Pendiente; depende de un contrato aditivo de la API | La app muestra y edita la referencia sin romper clientes antiguos |
+| Varias viviendas por instalación | No disponible; una referencia por instalación | Solo si aparece un caso real de instalación compartida |
+
 ## RED-00 — Rediseño funcional, fase 0: medición de uso, 04/12/2026
 
 Auditoría funcional completa de producción (`main` tras PR #168): conviven dos

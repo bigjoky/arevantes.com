@@ -210,6 +210,7 @@ class ProjectWorkspace
         $installation->load(['customer:id,first_name,last_name,company_name', 'technician:id,name', 'commercial:id,name', 'people:id,first_name,last_name,company_name']);
         $record = $this->row($installation);
         $record['site_notes'] = $installation->site_notes;
+        $record['cadastral_reference'] = $installation->cadastral_reference;
         $record['technical_notes'] = $installation->technical_notes;
         $record['commercial_name'] = $installation->commercial?->name;
         $record['people'] = $installation->people->map(fn ($p) => ['id' => $p->id, 'name' => trim($p->first_name.' '.$p->last_name), 'role' => $p->pivot->role, 'is_primary' => (bool) $p->pivot->is_primary])->all();

@@ -37,6 +37,7 @@ export type InstallationRow = {
     scheduled_date: string | null;
     completed_date: string | null;
     site_notes?: string | null;
+    cadastral_reference?: string | null;
     technical_notes?: string | null;
     service_state?: string;
     open_tickets?: number;

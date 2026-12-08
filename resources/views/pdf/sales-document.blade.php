@@ -10,6 +10,9 @@
     .parties { width: 100%; margin-bottom: 8mm; border-collapse: collapse; }
     .parties td { width: 50%; vertical-align: top; padding: 4mm; border: 1px solid #d8dfda; }
     .label { color: #66736b; font-size: 8pt; text-transform: uppercase; margin-bottom: 1mm; }
+    .site { width: 100%; margin: -4mm 0 8mm; border-collapse: collapse; }
+    .site td { vertical-align: top; padding: 3mm 4mm; border: 1px solid #d8dfda; }
+    .site .reference { width: 38%; font-family: DejaVu Sans Mono, monospace; font-size: 10pt; font-weight: bold; letter-spacing: .3pt; }
     .meta { width: 100%; margin-bottom: 7mm; border-collapse: collapse; background: #f3f6f4; }
     .meta td { padding: 3mm; border-right: 1px solid #d8dfda; }
     table.lines { width: 100%; border-collapse: collapse; }
@@ -29,6 +32,9 @@
     $titles = ['quote' => 'Presupuesto', 'order' => 'Pedido', 'delivery_note' => 'Albarán', 'invoice' => 'Factura', 'credit_note' => 'Factura rectificativa'];
     $customer = $document->customer_snapshot ?? [];
     $customerName = $customer['company_name'] ?? trim(($customer['first_name'] ?? '').' '.($customer['last_name'] ?? ''));
+    $site = $document instanceof \App\Models\SalesDocument ? $document->siteDetails() : [];
+    $siteAddress = $site['address'] ?? null;
+    $cadastralReference = \App\Support\CadastralReference::format($site['cadastral_reference'] ?? null);
 @endphp
 <header>@unless($isReconstruction ?? false)<img src="{{ $company['logo_data'] ?? app(\App\Support\CompanyBrand::class)->dataUri(null) }}" style="max-width:48mm;max-height:17mm">@endunless<div class="doc-title">{{ $titles[$kind] ?? $kind }}<br><span class="muted" style="font-size:9pt">{{ $document->number }}</span></div></header>
 @if($isReconstruction ?? false)<div style="position:fixed;top:30%;left:0;right:0;font-size:23pt;color:#c4c4c4;text-align:center;z-index:-1">RECONSTRUCCIÓN INFORMATIVA<br>NO ES EL ORIGINAL</div><p><strong>RECONSTRUCCIÓN INFORMATIVA — NO ES EL DOCUMENTO ORIGINAL.</strong> Representación de los datos disponibles. No acredita el contenido exacto emitido ni sustituye al original fiscal.</p>@endif
@@ -37,6 +43,11 @@
 
 <table class="parties"><tr><td><div class="label">Emisor</div><div class="strong">{{ $company['legal_name'] }}</div>@if($company['tax_id'])<div>{{ $company['tax_id'] }}</div>@endif<div>{{ collect([$company['address'], $company['postal_code'], $company['city'], $company['province']])->filter()->join(', ') }}</div><div>{{ $company['email'] }} @if($company['phone']) · {{ $company['phone'] }} @endif</div></td>
 <td><div class="label">Cliente</div><div class="strong">{{ $customerName ?: 'Cliente no especificado' }}</div><div>{{ $customer['tax_id'] ?? $customer['document_number'] ?? '' }}</div><div>{{ collect([$customer['address_line_1'] ?? null, $customer['address_line_2'] ?? null, $customer['postal_code'] ?? null, $customer['city'] ?? null, $customer['province_state'] ?? null, $customer['country'] ?? null])->filter()->join(', ') }}</div><div>{{ $customer['billing_email'] ?? $customer['email'] ?? '' }}</div></td></tr></table>
+
+@if($siteAddress || $cadastralReference)
+<table class="site"><tr><td><div class="label">Lugar de la instalación</div>@if($site['project_reference'] ?? null)<div class="muted">{{ $site['project_reference'] }}@if($site['site_name'] ?? null) · {{ $site['site_name'] }}@endif</div>@endif<div>{{ $siteAddress ?: '—' }}</div></td>
+<td class="reference"><div class="label" style="font-family: DejaVu Sans, sans-serif; font-weight: normal; letter-spacing: 0">Referencia catastral</div>{{ $cadastralReference ?: '—' }}</td></tr></table>
+@endif
 
 <table class="meta">
     <tr>
