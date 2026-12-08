@@ -20,7 +20,7 @@ class ActivityController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $activities = CrmActivity::query()
-            ->with('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude')
+            ->with('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference')
             ->where('assigned_user_id', $request->user()->id)
             ->whereNotNull('installation_id')
             ->whereNull('work_order_id')
@@ -44,7 +44,7 @@ class ActivityController extends Controller
     {
         $this->ensureAccess($request, $activity);
         abort_if($activity->work_order_id !== null || $activity->installation_id === null, 404);
-        $activity->load('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude');
+        $activity->load('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference');
 
         return response()->json(['data' => [...$this->summary($activity), 'notes' => $activity->notes]]);
     }
@@ -73,7 +73,7 @@ class ActivityController extends Controller
 
             return $locked;
         });
-        $activity->load('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude');
+        $activity->load('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference');
 
         return response()->json(['data' => $this->summary($activity)]);
     }
@@ -103,6 +103,7 @@ class ActivityController extends Controller
                 'address' => $activity->installation->site_address_line_1,
                 'city' => $activity->installation->site_city,
                 'postal_code' => $activity->installation->site_postal_code,
+                'cadastral_reference' => $activity->installation->cadastral_reference,
                 'latitude' => $activity->installation->site_latitude !== null ? (float) $activity->installation->site_latitude : null,
                 'longitude' => $activity->installation->site_longitude !== null ? (float) $activity->installation->site_longitude : null,
             ] : null,

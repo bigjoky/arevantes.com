@@ -177,6 +177,7 @@ type ProjectDefaults = {
     site_province_state: string | null;
     site_postal_code: string | null;
     site_country: string;
+    cadastral_reference: string | null;
 };
 type BillingPlan = {
     allocated_percentage: number;
@@ -341,6 +342,7 @@ export default function QuoteShow({
         site_province_state: projectDefaults.site_province_state || '',
         site_postal_code: projectDefaults.site_postal_code || '',
         site_country: projectDefaults.site_country || 'Spain',
+        cadastral_reference: projectDefaults.cadastral_reference || '',
     });
     const snapshotName =
         quote.customer_snapshot?.company_name ||
@@ -1131,7 +1133,9 @@ export default function QuoteShow({
                                     )}
                                     % · {money(line.total)}
                                 </span>
-                                <span>Descuento: {Number(line.discount_percent)}%</span>
+                                <span>
+                                    Descuento: {Number(line.discount_percent)}%
+                                </span>
                                 <small>
                                     {line.selection_mode === 'included' ||
                                     line.is_selected
@@ -1718,6 +1722,25 @@ export default function QuoteShow({
                                     onChange={(event) =>
                                         projectForm.setData(
                                             'site_country',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </ProjectField>
+                            <ProjectField
+                                label="Cadastral reference"
+                                error={projectForm.errors.cadastral_reference}
+                            >
+                                <Input
+                                    value={projectForm.data.cadastral_reference}
+                                    maxLength={40}
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    className="font-mono uppercase"
+                                    placeholder="9872023VH5797S0001WX"
+                                    onChange={(event) =>
+                                        projectForm.setData(
+                                            'cadastral_reference',
                                             event.target.value,
                                         )
                                     }

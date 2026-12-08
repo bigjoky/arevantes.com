@@ -73,6 +73,7 @@ export type InstallationFormValue = {
     site_province_state?: string | null;
     site_postal_code?: string | null;
     site_country?: string | null;
+    cadastral_reference?: string | null;
     site_latitude?: string | null;
     site_longitude?: string | null;
     site_geocoding_provider?: string | null;
@@ -468,6 +469,39 @@ export default function InstallationForm({
                                 postalCode: installation?.site_postal_code,
                             }}
                         />
+
+                        <div className="grid gap-4 md:grid-cols-2">
+                            <div className={fieldClassName}>
+                                <Label htmlFor="cadastral_reference">
+                                    {translate('Cadastral reference', locale)}
+                                </Label>
+                                <Input
+                                    id="cadastral_reference"
+                                    name="cadastral_reference"
+                                    maxLength={40}
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    className="font-mono uppercase"
+                                    placeholder="9872023VH5797S0001WX"
+                                    defaultValue={
+                                        installation?.cadastral_reference ?? ''
+                                    }
+                                    aria-describedby="cadastral_reference_hint"
+                                />
+                                <p
+                                    id="cadastral_reference_hint"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    {translate(
+                                        '20 characters of the dwelling where the work is done. It is printed on the invoices of this installation.',
+                                        locale,
+                                    )}
+                                </p>
+                                <InputError
+                                    message={errors.cadastral_reference}
+                                />
+                            </div>
+                        </div>
 
                         <GeocodingFields
                             installation={installation}

@@ -577,6 +577,26 @@ class MobileV1Test extends TestCase
         $this->mobileAs($technician)->getJson("/api/mobile/v1/work-orders/{$hidden->id}")->assertForbidden();
     }
 
+    public function test_mobile_work_orders_and_activities_expose_the_cadastral_reference(): void
+    {
+        $technician = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['user_id' => $technician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
+        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Sol 1', 'cadastral_reference' => '9872023VH5797S0001WX']);
+        $order = WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $technician->id, 'number' => 'WO-RC', 'title' => 'Con referencia']);
+        CrmActivity::create(['installation_id' => $installation->id, 'assigned_user_id' => $technician->id, 'type' => 'visit', 'title' => 'Visita', 'priority' => 'normal', 'status' => 'pending']);
+        $withoutReference = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Luna 2']);
+        $plain = WorkOrder::create(['installation_id' => $withoutReference->id, 'assigned_user_id' => $technician->id, 'number' => 'WO-PLAIN', 'title' => 'Sin referencia']);
+
+        $this->mobileAs($technician)->getJson('/api/mobile/v1/work-orders')->assertOk()
+            ->assertJsonPath('data.0.installation.cadastral_reference', fn ($value) => in_array($value, ['9872023VH5797S0001WX', null], true));
+        $this->mobileAs($technician)->getJson("/api/mobile/v1/work-orders/{$order->id}")->assertOk()
+            ->assertJsonPath('data.installation.cadastral_reference', '9872023VH5797S0001WX');
+        $this->mobileAs($technician)->getJson("/api/mobile/v1/work-orders/{$plain->id}")->assertOk()
+            ->assertJsonPath('data.installation.cadastral_reference', null);
+        $this->mobileAs($technician)->getJson('/api/mobile/v1/activities')->assertOk()
+            ->assertJsonPath('data.0.installation.cadastral_reference', '9872023VH5797S0001WX');
+    }
+
     public function test_mobile_sync_uses_a_stable_cursor_and_exposes_a_snapshot_checkpoint(): void
     {
         $technician = User::factory()->create(['role' => 'technician']);

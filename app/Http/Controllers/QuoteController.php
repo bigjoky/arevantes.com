@@ -15,6 +15,7 @@ use App\Models\QuoteTemplate;
 use App\Models\SalesDocument;
 use App\Models\TaxRate;
 use App\Models\User;
+use App\Rules\ValidCadastralReference;
 use App\Services\Catalog\ProductCompositionResolver;
 use App\Services\Crm\OpportunitySalesCycle;
 use App\Services\Documents\DocumentNumber;
@@ -73,7 +74,7 @@ class QuoteController extends Controller
 
     public function show(Quote $quote, QuoteBillingPlan $billing, ProjectProfitability $profitability, QuoteMaterialReadiness $materials): Response
     {
-        $quote->load(['customer:id,first_name,last_name,company_name,email,billing_email,address_line_1,address_line_2,city,locality,province_state,postal_code,country,do_not_contact', 'installation:id,project_reference,site_name,service_type,status,estimated_budget', 'opportunity:id,code,title', 'creator:id,name', 'approver:id,name', 'lines.components.unit:id,symbol', 'versions' => fn ($q) => $q->with('createdBy:id,name')->limit(3), 'statusHistory' => fn ($q) => $q->with('changedBy:id,name')->limit(5), 'deliveries' => fn ($q) => $q->select('id', 'quote_id', 'recipient_email', 'status', 'document_version', 'document_hash', 'sent_by', 'sent_at', 'first_viewed_at', 'responded_at', 'revoked_at')->limit(5)]);
+        $quote->load(['customer:id,first_name,last_name,company_name,email,billing_email,address_line_1,address_line_2,city,locality,province_state,postal_code,country,do_not_contact', 'installation:id,project_reference,site_name,service_type,status,estimated_budget,cadastral_reference', 'opportunity:id,code,title', 'creator:id,name', 'approver:id,name', 'lines.components.unit:id,symbol', 'versions' => fn ($q) => $q->with('createdBy:id,name')->limit(3), 'statusHistory' => fn ($q) => $q->with('changedBy:id,name')->limit(5), 'deliveries' => fn ($q) => $q->select('id', 'quote_id', 'recipient_email', 'status', 'document_version', 'document_hash', 'sent_by', 'sent_at', 'first_viewed_at', 'responded_at', 'revoked_at')->limit(5)]);
         $quote->setAttribute('effective_status', $quote->status === 'sent' && $quote->valid_until?->lt(today()) ? 'expired' : $quote->status);
         $tab = request()->query('tab', 'summary');
         abort_unless(in_array($tab, ['summary', 'versions', 'customer', 'opportunity', 'installation', 'billing', 'documents', 'activity', 'workflow'], true), 422);
@@ -167,6 +168,7 @@ class QuoteController extends Controller
                 'site_province_state' => $quote->customer?->province_state,
                 'site_postal_code' => $quote->customer?->postal_code,
                 'site_country' => $quote->customer?->country ?: 'Spain',
+                'cadastral_reference' => null,
             ],
         ]);
     }
@@ -308,6 +310,7 @@ class QuoteController extends Controller
             'site_province_state' => ['nullable', 'string', 'max:255'],
             'site_postal_code' => ['nullable', 'string', 'max:20'],
             'site_country' => ['required', 'string', 'max:255'],
+            'cadastral_reference' => ['nullable', 'string', 'max:40', new ValidCadastralReference],
         ]);
         if (array_key_exists('technical_validation_required', $data) && ! $data['technical_validation_required']) {
             abort_unless(Gate::allows('manage-admin'), 403, 'Solo administración puede dispensar la validación técnica con motivo.');
@@ -339,7 +342,7 @@ class QuoteController extends Controller
                 abort_if($existing->dossier_closed_at || in_array($existing->status, ['cancelled', 'completed'], true), 422, 'El proyecto existente está finalizado o cancelado. Revisa su reapertura antes de vincular la propuesta.');
                 abort_unless($existing->person_id === $lockedQuote->person_id && $existing->service_type === $data['service_type'], 422, 'El proyecto existente no corresponde al cliente o servicio del presupuesto.');
                 abort_if($existing->quotes()->where('status', 'accepted')->whereKeyNot($lockedQuote->id)->exists(), 422, 'El proyecto ya tiene otro presupuesto aceptado. Revisa la vinculación antes de continuar.');
-                $existing->update(['project_reference' => $existing->project_reference ?: 'PRJ-'.now()->format('Y').'-'.str_pad((string) $existing->id, 5, '0', STR_PAD_LEFT), 'financial_status' => $lockedQuote->financial_status, 'financially_cleared_at' => $lockedQuote->financially_cleared_at]);
+                $existing->update(['cadastral_reference' => $existing->cadastral_reference ?: ($data['cadastral_reference'] ?? null), 'project_reference' => $existing->project_reference ?: 'PRJ-'.now()->format('Y').'-'.str_pad((string) $existing->id, 5, '0', STR_PAD_LEFT), 'financial_status' => $lockedQuote->financial_status, 'financially_cleared_at' => $lockedQuote->financially_cleared_at]);
                 $opportunity?->update(['installation_id' => $existing->id]);
                 if ($existing->technical_validation_required === null) {
                     $existing->update(['technical_validation_required' => $data['technical_validation_required'] ?? true]);
@@ -368,6 +371,7 @@ class QuoteController extends Controller
                 'site_province_state' => $data['site_province_state'] ?? null,
                 'site_postal_code' => $data['site_postal_code'] ?? null,
                 'site_country' => $data['site_country'],
+                'cadastral_reference' => $data['cadastral_reference'] ?? null,
                 'survey_date' => $scheduledAt?->toDateString(),
                 'estimated_budget' => $lockedQuote->amount,
                 'financial_status' => $lockedQuote->financial_status,
