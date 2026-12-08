@@ -207,6 +207,33 @@ class SalesDocumentTest extends TestCase
         $this->assertSame(today()->addDays(45)->toDateString(), $proposalInvoice->due_date->toDateString());
     }
 
+    public function test_issuing_a_proposal_invoice_uses_the_customer_fiscal_data_current_at_issue(): void
+    {
+        $user = User::factory()->create(['role' => 'commercial']);
+        $customer = Person::create(['category' => 'customer', 'first_name' => 'Sergio', 'last_name' => 'Fiscal', 'address_line_1' => 'Calle Vieja 5']);
+        $quote = Quote::create([
+            'person_id' => $customer->id, 'created_by' => $user->id, 'number' => 'PRE-FISCAL-1', 'status' => 'accepted', 'issue_date' => today(),
+            'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'customer_snapshot' => $customer->customerSnapshot(),
+        ]);
+        $quote->lines()->create([
+            'position' => 1, 'description' => 'Proposal service', 'quantity' => 1, 'unit_price' => 100, 'discount_percent' => 0,
+            'tax_percent' => 21, 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'total' => 121, 'is_selected' => true,
+        ]);
+        $this->actingAs($user)->post(route('quotes.convert', $quote), ['type' => 'invoice'])->assertRedirect();
+        $invoice = SalesDocument::where('quote_id', $quote->id)->sole();
+        $this->assertNull($invoice->customer_snapshot['tax_id']);
+        $invoice->update(['collect_before_invoice' => false]);
+
+        $customer->update(['tax_id' => '41000400W', 'billing_address_line_1' => 'Calle Nueva 5']);
+        $this->post(route('sales-documents.issue', $invoice), ['issue_date' => '2026-07-14', 'due_date' => '2026-08-13'])->assertRedirect()->assertSessionHasNoErrors();
+
+        $invoice->refresh();
+        $this->assertSame('issued', $invoice->status);
+        $this->assertSame('41000400W', $invoice->customer_snapshot['tax_id']);
+        $this->assertSame('Calle Nueva 5', $invoice->customer_snapshot['address_line_1']);
+        $this->assertNull($quote->fresh()->customer_snapshot['tax_id']);
+    }
+
     public function test_a_direct_draft_can_be_deleted_and_installation_must_match_customer(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
