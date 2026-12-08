@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Installation;
 use App\Models\Person;
+use App\Models\Quote;
 use App\Models\SalesDocument;
 use App\Models\User;
 use App\Support\CadastralReference;
@@ -89,6 +90,19 @@ class CadastralReferenceTest extends TestCase
 
         $this->assertNull($invoice->site_snapshot);
         $this->assertStringNotContainsString('Referencia catastral', $this->html($invoice));
+    }
+
+    public function test_quote_pdf_shows_the_reference_of_its_installation(): void
+    {
+        $installation = new Installation(['project_reference' => 'PRJ-2026-00012', 'cadastral_reference' => self::VALID]);
+        $quote = (new Quote(['number' => 'PRE-2026-0001', 'status' => 'sent', 'issue_date' => today(), 'customer_snapshot' => [], 'subtotal' => 0, 'discount_amount' => 0, 'tax_amount' => 0, 'amount' => 0]))
+            ->setRelation('lines', collect())->setRelation('opportunity', null)->setRelation('installation', $installation);
+        $render = fn () => view('pdf.quote', ['document' => $quote, 'company' => ['legal_name' => 'Arevantes', 'logo_data' => null], 'isDraft' => false])->render();
+
+        $this->assertStringContainsString('9872023VH5797S 0001 WX', $render());
+
+        $installation->cadastral_reference = null;
+        $this->assertStringNotContainsString('Referencia catastral', $render());
     }
 
     private function html(SalesDocument $document): string
