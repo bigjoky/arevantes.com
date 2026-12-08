@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.3.0
+  version: 1.4.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -527,6 +527,7 @@ components:
             address: { type: [string, 'null'] }
             city: { type: [string, 'null'] }
             postal_code: { type: [string, 'null'] }
+            cadastral_reference: { type: [string, 'null'], description: "Referencia catastral de 20 caracteres, sin espacios; null si no consta" }
             latitude: { type: [number, 'null'] }
             longitude: { type: [number, 'null'] }
     WorkOrder:
@@ -557,5 +558,6 @@ components:
             address: { type: [string, 'null'] }
             city: { type: [string, 'null'] }
             postal_code: { type: [string, 'null'] }
+            cadastral_reference: { type: [string, 'null'], description: "Referencia catastral de 20 caracteres, sin espacios; null si no consta" }
             latitude: { type: [number, 'null'] }
             longitude: { type: [number, 'null'] }
