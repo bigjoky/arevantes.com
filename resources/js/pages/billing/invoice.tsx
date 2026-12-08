@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useDocumentCreation } from '@/hooks/use-document-creation';
+import { formatCadastralReference } from '@/lib/cadastral-reference';
 import { financeReturn } from '@/lib/finance/navigation';
 type Detail = {
     collect_before_invoice?: boolean;
@@ -48,6 +49,10 @@ type Detail = {
     issued_at?: string | null;
     created_at: string;
     quote?: { id: number; number: string } | null;
+    type?: string;
+    locked_at?: string | null;
+    site_snapshot?: { cadastral_reference?: string | null } | null;
+    installation?: { id: number; cadastral_reference?: string | null } | null;
     source_document?: { id: number; number: string; type?: string } | null;
     accounting_entry?: { id: number; number: string; status: string } | null;
     lines?: {
@@ -338,6 +343,11 @@ export default function InvoiceDetail({
 }) {
     const [tab, setTab] = useState('summary');
     const customer = invoice.kind === 'customer';
+    // Issued documents and credit notes keep the frozen reference; drafts follow the installation.
+    const cadastralReference =
+        detail.locked_at || detail.type === 'credit_note'
+            ? detail.site_snapshot?.cadastral_reference
+            : detail.installation?.cadastral_reference;
     const canPay =
         Number(invoice.balance) > 0 &&
         (customer
@@ -499,7 +509,13 @@ export default function InvoiceDetail({
                                             }
                                             action={`/sales/${invoice.id}/credit-note`}
                                         >
-                                            <input type="hidden" name="issue_date" value={new Date().toLocaleDateString('en-CA')} />
+                                            <input
+                                                type="hidden"
+                                                name="issue_date"
+                                                value={new Date().toLocaleDateString(
+                                                    'en-CA',
+                                                )}
+                                            />
                                             <p>
                                                 La rectificativa se prepara como
                                                 borrador vinculado a esta
@@ -620,6 +636,14 @@ export default function InvoiceDetail({
                                             {invoice.project ||
                                                 'Instalación vinculada'}
                                         </p>
+                                        <p>
+                                            Referencia catastral:{' '}
+                                            <strong className="font-mono">
+                                                {formatCadastralReference(
+                                                    cadastralReference,
+                                                ) || 'sin registrar'}
+                                            </strong>
+                                        </p>
                                         <Link
                                             href={`/installations/${invoice.installation_id}`}
                                         >
@@ -668,6 +692,26 @@ export default function InvoiceDetail({
                                     Asigna la numeración de la serie fiscal
                                     existente y bloquea la factura.
                                 </p>
+                                {detail.type === 'invoice' &&
+                                    detail.installation &&
+                                    !detail.installation
+                                        .cadastral_reference && (
+                                        <p
+                                            role="status"
+                                            className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+                                        >
+                                            La instalación vinculada no tiene
+                                            referencia catastral. Si se emite
+                                            así, la factura se imprimirá sin
+                                            ella.{' '}
+                                            <Link
+                                                className="font-medium underline"
+                                                href={`/installations/${detail.installation.id}/edit`}
+                                            >
+                                                Añadir referencia catastral
+                                            </Link>
+                                        </p>
+                                    )}
                                 <ActionDialog
                                     title="Emitir y bloquear"
                                     trigger="Emitir factura"
