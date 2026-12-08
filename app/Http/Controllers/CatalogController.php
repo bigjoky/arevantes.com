@@ -9,7 +9,9 @@ use App\Models\Supplier;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Services\Accounting\AccountingAccountPolicy;
+use App\Services\SupplierCreation;
 use App\Support\BusinessLineCatalog;
+use App\Support\DecimalInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,9 +74,9 @@ class CatalogController extends Controller
 
     public function storeSupplier(Request $request): RedirectResponse
     {
-        $result = app(\App\Services\SupplierCreation::class)->create($this->validateSupplier($request));
+        $result = app(SupplierCreation::class)->create($this->validateSupplier($request));
         if ($result['existing']) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['tax_id' => 'Ya existe un proveedor con este identificador y país.']);
+            throw ValidationException::withMessages(['tax_id' => 'Ya existe un proveedor con este identificador y país.']);
         }
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Supplier created.')]);
@@ -96,6 +98,10 @@ class CatalogController extends Controller
 
     private function validateProduct(Request $request, ?Product $product = null): array
     {
+        $request->merge(collect(['sale_price', 'cost_price'])
+            ->filter(fn (string $field) => $request->has($field))
+            ->mapWithKeys(fn (string $field) => [$field => DecimalInput::normalize($request->input($field))])
+            ->all());
         $data = $request->validate([
             'type' => ['required', Rule::in(['product', 'service'])],
             'sku' => ['nullable', 'string', 'max:60', Rule::unique('products')->ignore($product)],
