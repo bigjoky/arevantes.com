@@ -22,7 +22,8 @@ antes de emitir si la instalación vinculada no la tiene.
 | --- | --- | --- |
 | Campo, validación, formularios, PDF de factura, albarán y pedido | Implementado en rama; pendiente publicación y migración en producción | `CadastralReferenceTest`: referencia inválida rechazada, normalizada al guardar, impresa en borrador y emitida, congelada tras emitir y heredada por la rectificativa |
 | Referencia en el PDF del presupuesto | Implementado en rama; pendiente publicación | Se toma de la instalación vinculada al generar el PDF (el presupuesto no se archiva ni su huella de envío la incluye); sin instalación o sin referencia no se imprime. `CadastralReferenceTest::test_quote_pdf_shows_the_reference_of_its_installation` |
-| Campo en la app móvil y en la API v1 | Pendiente; depende de un contrato aditivo de la API | La app muestra y edita la referencia sin romper clientes antiguos |
+| Consulta en la app móvil y en la API v1 | Implementado: API en esta rama (contrato `mobile-v1` 1.4.0, campo aditivo `installation.cadastral_reference` en órdenes y actividades); app en `feature/cadastral-reference` del repositorio Arevantes Campo, commit local sin remoto; pendiente publicación y nueva versión de la app | `MobileV1Test::test_mobile_work_orders_and_activities_expose_the_cadastral_reference`; la app la muestra en la tarjeta de ubicación y los datos offline anteriores sin el campo siguen funcionando |
+| Edición desde la app móvil | No disponible; no hay endpoint de escritura de instalaciones en la API móvil | Endpoint idempotente y autorizado para técnicos asignados, con la misma validación del Catastro; mientras tanto se edita desde la web |
 | Varias viviendas por instalación | No disponible; una referencia por instalación | Solo si aparece un caso real de instalación compartida |
 
 ## RED-00 — Rediseño funcional, fase 0: medición de uso, 04/12/2026
