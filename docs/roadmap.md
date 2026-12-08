@@ -21,7 +21,7 @@ antes de emitir si la instalación vinculada no la tiene.
 | Elemento | Estado | Criterio de aceptación |
 | --- | --- | --- |
 | Campo, validación, formularios, PDF de factura, albarán y pedido | Implementado en rama; pendiente publicación y migración en producción | `CadastralReferenceTest`: referencia inválida rechazada, normalizada al guardar, impresa en borrador y emitida, congelada tras emitir y heredada por la rectificativa |
-| Referencia en el PDF del presupuesto | Pendiente; sin decisión | Solo si el presupuesto debe identificar el inmueble antes de crear el proyecto |
+| Referencia en el PDF del presupuesto | Implementado en rama; pendiente publicación | Se toma de la instalación vinculada al generar el PDF (el presupuesto no se archiva ni su huella de envío la incluye); sin instalación o sin referencia no se imprime. `CadastralReferenceTest::test_quote_pdf_shows_the_reference_of_its_installation` |
 | Campo en la app móvil y en la API v1 | Pendiente; depende de un contrato aditivo de la API | La app muestra y edita la referencia sin romper clientes antiguos |
 | Varias viviendas por instalación | No disponible; una referencia por instalación | Solo si aparece un caso real de instalación compartida |
 

@@ -83,7 +83,7 @@ class DocumentPdf
     private function generate(object $document, string $kind, bool $final, bool $reconstruction = false): string
     {
         $kind === 'quote'
-            ? $document->loadMissing(['lines.components.unit', 'opportunity:id,code,title', 'installation:id,project_reference,site_name'])
+            ? $document->loadMissing(['lines.components.unit', 'opportunity:id,code,title', 'installation:id,project_reference,site_name,cadastral_reference'])
             : $document->loadMissing('lines');
         $options = new Options;
         $options->set('defaultFont', 'DejaVu Sans');
