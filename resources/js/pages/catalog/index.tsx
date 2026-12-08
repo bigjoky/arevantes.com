@@ -597,16 +597,14 @@ export function ProductDialog({
                                         label="Cost price"
                                         name="cost_price"
                                         value={product?.cost_price ?? '0'}
-                                        type="number"
-                                        step="0.01"
+                                        inputMode="decimal"
                                         error={errors.cost_price}
                                     />
                                     <Field
                                         label="Sale price"
                                         name="sale_price"
                                         value={product?.sale_price ?? '0'}
-                                        type="number"
-                                        step="0.01"
+                                        inputMode="decimal"
                                         error={errors.sale_price}
                                     />
                                     <SelectField
@@ -1149,6 +1147,7 @@ function Field({
     value,
     error,
     type = 'text',
+    inputMode,
     step,
     min,
     max,
@@ -1159,6 +1158,7 @@ function Field({
     value?: string | null;
     error?: string;
     type?: string;
+    inputMode?: 'decimal' | 'numeric' | 'text';
     step?: string;
     min?: string;
     max?: string;
@@ -1171,6 +1171,7 @@ function Field({
                 id={name}
                 name={name}
                 type={type}
+                inputMode={inputMode}
                 step={step}
                 min={min}
                 max={max}
