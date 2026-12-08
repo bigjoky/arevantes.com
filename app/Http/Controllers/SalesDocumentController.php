@@ -318,6 +318,11 @@ class SalesDocumentController extends Controller
                 if ($salesDocument->collect_before_invoice && round((float) $salesDocument->payments()->sum('amount'), 2) < (float) $salesDocument->amount) {
                     throw ValidationException::withMessages(['issue_date' => __('Collect the full milestone amount before issuing its invoice.')]);
                 }
+                // The fiscal identity is frozen when the invoice is issued, not when its quote or draft was prepared;
+                // payment terms above keep the conditions agreed in the quote.
+                if ($salesDocument->type === 'invoice' && $salesDocument->person_id) {
+                    $salesDocument->customer_snapshot = Person::findOrFail($salesDocument->person_id)->customerSnapshot();
+                }
                 $issued = app(DocumentNumber::class)->next($salesDocument->type, $data['issue_date']);
                 $salesDocument->issuer_snapshot = CompanyProfile::firstOrFail()->documentSnapshot();
                 $salesDocument->update([...$data, 'document_series_id' => $issued['series']->id, 'number' => $issued['number'], 'status' => 'issued', 'issued_at' => now(), 'locked_at' => now()]);
