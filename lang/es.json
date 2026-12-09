@@ -1954,5 +1954,8 @@
     "The registration date cannot precede the invoice date.": "La fecha de registro no puede ser anterior a la fecha de factura.",
     "This supplier invoice is already registered in purchases or expenses.": "Esta factura del proveedor ya está registrada en compras o gastos.",
     "The invoice date cannot be later than its accounting or registration date.": "La fecha de factura no puede ser posterior a su fecha de contabilización o de registro.",
-    "The cadastral reference must have 20 characters and valid control characters.": "La referencia catastral debe tener 20 caracteres y caracteres de control válidos."
+    "The cadastral reference must have 20 characters and valid control characters.": "La referencia catastral debe tener 20 caracteres y caracteres de control válidos.",
+    "This installation has no monitoring station.": "Esta instalación no tiene estación de monitorización.",
+    "The monitoring provider is limiting requests. Try again in a few minutes.": "El proveedor de monitorización está limitando las peticiones. Inténtalo de nuevo en unos minutos.",
+    "The monitoring provider could not be synchronized.": "No se ha podido sincronizar con el proveedor de monitorización."
 }

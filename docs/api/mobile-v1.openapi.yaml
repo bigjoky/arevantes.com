@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.4.0
+  version: 1.5.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -479,12 +479,99 @@ paths:
         '201': { description: Arrival stored or a previous response replayed }
         '403': { description: Work order is not accessible to the technician }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /installations/{installation}:
+    get:
+      operationId: getInstallationSheet
+      description: >-
+        Ficha de instalación. Acceso: admin; técnico o comercial de la instalación; usuario con una
+        orden de trabajo asignada en ella (si viene de un ciclo de servicio, con agenda confirmada);
+        o usuario con una actividad asignada en ella.
+      parameters: [{ $ref: '#/components/parameters/InstallationId' }]
+      responses:
+        '200':
+          description: Installation sheet
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InstallationSheet' }
+        '403': { description: "Installation is not accessible to the current user" }
+        '404': { description: "Installation not found" }
+  /installations/{installation}/briefing:
+    post:
+      operationId: requestInstallationBriefing
+      description: Encola un resumen con IA. Requiere use-ai y acceso a la instalación. Limitado por arevia-briefings.
+      parameters: [{ $ref: '#/components/parameters/InstallationId' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [quick, operational], default: quick }
+      responses:
+        '202':
+          description: Briefing queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InstallationBriefing' }
+        '403': { description: "Missing use-ai or installation access" }
+        '422': { description: "AI provider not configured (message) or invalid mode" }
+        '429': { description: "Too many briefing requests" }
+  /installations/{installation}/briefing/{uuid}:
+    get:
+      operationId: getInstallationBriefing
+      parameters:
+        - { $ref: '#/components/parameters/InstallationId' }
+        - { name: uuid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Briefing status; result is present once completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InstallationBriefing' }
+        '403': { description: "Missing use-ai or installation access" }
+        '404': { description: "Briefing does not belong to this installation" }
+  /installations/{installation}/monitoring/refresh:
+    post:
+      operationId: refreshInstallationMonitoring
+      description: >-
+        Sincroniza la estación Huawei FusionSolar o Deye Cloud de la instalación (Huawei si tiene
+        ambas). Requiere sync-installations y acceso a la instalación. 6 peticiones por minuto y usuario.
+      parameters: [{ $ref: '#/components/parameters/InstallationId' }]
+      responses:
+        '200':
+          description: Monitoring and open alerts after synchronization
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [monitoring, alerts]
+                    properties:
+                      monitoring: { $ref: '#/components/schemas/InstallationMonitoring' }
+                      alerts: { type: array, items: { $ref: '#/components/schemas/MonitoringAlert' } }
+        '403': { description: "Missing sync-installations or installation access" }
+        '422': { description: "Installation has no monitoring station" }
+        '429': { description: "Too many refreshes, or the provider is rate limiting (message, detail)" }
+        '502': { description: "Provider synchronization failed (message, detail)" }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
   parameters:
     ActivityId: { name: activity, in: path, required: true, schema: { type: integer } }
     WorkOrderId: { name: workOrder, in: path, required: true, schema: { type: integer } }
+    InstallationId: { name: installation, in: path, required: true, schema: { type: integer } }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -561,3 +648,151 @@ components:
             cadastral_reference: { type: [string, 'null'], description: "Referencia catastral de 20 caracteres, sin espacios; null si no consta" }
             latitude: { type: [number, 'null'] }
             longitude: { type: [number, 'null'] }
+    InstallationMonitoring:
+      type: [object, 'null']
+      description: null si la instalación no tiene estación Deye ni Huawei
+      required: [provider, can_refresh]
+      properties:
+        provider: { type: string, enum: [huawei, deye] }
+        station_name: { type: [string, 'null'] }
+        status: { type: [string, 'null'] }
+        status_message: { type: [string, 'null'] }
+        current_power_kw: { type: [number, 'null'] }
+        today_energy_kwh: { type: [number, 'null'] }
+        synced_at: { type: [string, 'null'], format: date-time }
+        connection_status: { type: [string, 'null'], description: "De la estación remota descubierta, si existe" }
+        last_seen_at: { type: [string, 'null'], format: date-time }
+        can_refresh: { type: boolean, description: "Permiso sync-installations" }
+    MonitoringAlert:
+      type: object
+      required: [id, provider, status, message]
+      properties:
+        id: { type: integer }
+        provider: { type: string }
+        status: { type: string }
+        message: { type: [string, 'null'] }
+        occurrences: { type: integer }
+        started_at: { type: [string, 'null'], format: date-time }
+        last_seen_at: { type: [string, 'null'], format: date-time }
+    InstallationBriefing:
+      type: object
+      required: [uuid, status, mode]
+      properties:
+        uuid: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, completed, failed] }
+        mode: { type: string, enum: [quick, operational] }
+        result: { type: [object, 'null'], description: "Respuesta estructurada del agente al completarse" }
+        message: { type: [string, 'null'], description: "Mensaje para el usuario si ha fallado" }
+        created_at: { type: [string, 'null'], format: date-time }
+        completed_at: { type: [string, 'null'], format: date-time }
+    InstallationSheet:
+      type: object
+      required: [id, service_type, address, system, alerts, assets, service_tickets, history, can_request_briefing]
+      properties:
+        id: { type: integer }
+        project_reference: { type: [string, 'null'] }
+        site_name: { type: [string, 'null'] }
+        service_type: { type: string }
+        status: { type: [string, 'null'] }
+        address:
+          type: object
+          properties:
+            line_1: { type: [string, 'null'] }
+            street_number: { type: [string, 'null'] }
+            line_2: { type: [string, 'null'] }
+            city: { type: [string, 'null'] }
+            locality: { type: [string, 'null'] }
+            province: { type: [string, 'null'] }
+            postal_code: { type: [string, 'null'] }
+            country: { type: [string, 'null'] }
+        latitude: { type: [number, 'null'] }
+        longitude: { type: [number, 'null'] }
+        cadastral_reference: { type: [string, 'null'] }
+        customer:
+          type: [object, 'null']
+          properties:
+            name: { type: [string, 'null'] }
+            phone: { type: [string, 'null'] }
+            email: { type: [string, 'null'] }
+        technician: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        commercial: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        system:
+          type: object
+          description: Solo los campos con valor; los vacíos se omiten
+          properties:
+            system_power_kw: { type: number }
+            panel_count: { type: integer }
+            inverter_brand: { type: string }
+            battery_capacity_kwh: { type: number }
+            charger_power_kw: { type: number }
+            charger_connector_type: { type: string }
+            contracted_power_kw: { type: number }
+            electrical_phase: { type: string }
+            electrical_voltage_v: { type: integer }
+            hvac_system_type: { type: string }
+            security_system_type: { type: string }
+        site_notes: { type: [string, 'null'] }
+        technical_notes: { type: [string, 'null'] }
+        monitoring: { $ref: '#/components/schemas/InstallationMonitoring' }
+        alerts:
+          type: array
+          description: Alertas sin resolver, más recientes primero
+          items: { $ref: '#/components/schemas/MonitoringAlert' }
+        assets:
+          type: array
+          description: Equipos activos primero, luego retirados
+          items:
+            type: object
+            required: [id, asset_tag, name, category, status]
+            properties:
+              id: { type: integer }
+              asset_tag: { type: string }
+              name: { type: string }
+              category: { type: string }
+              manufacturer: { type: [string, 'null'] }
+              model: { type: [string, 'null'] }
+              serial_number: { type: [string, 'null'] }
+              status: { type: string }
+              commissioned_at: { type: [string, 'null'], format: date-time }
+              removed_at: { type: [string, 'null'], format: date-time }
+              warranty_starts_on: { type: [string, 'null'], format: date }
+              warranty_ends_on: { type: [string, 'null'], format: date }
+              last_serviced_at: { type: [string, 'null'], format: date-time }
+              service_count: { type: integer }
+              open_rma:
+                type: [object, 'null']
+                properties:
+                  number: { type: string }
+                  status: { type: string, enum: [requested, approved, shipped, received] }
+        service_tickets:
+          type: array
+          description: Incidencias sin resolver
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              number: { type: string }
+              kind: { type: string }
+              priority: { type: string }
+              status: { type: string }
+              title: { type: string }
+              resolution_due_at: { type: [string, 'null'], format: date-time }
+        history:
+          type: array
+          description: Hasta 20 entradas, más recientes primero; órdenes cerradas y eventos de equipos
+          items:
+            type: object
+            required: [type, title]
+            properties:
+              type: { type: string, enum: [work_order, asset_event] }
+              occurred_at: { type: [string, 'null'], format: date-time }
+              title: { type: string }
+              summary: { type: [string, 'null'] }
+              work_order_id: { type: [integer, 'null'] }
+        briefing:
+          oneOf:
+            - { $ref: '#/components/schemas/InstallationBriefing' }
+            - { type: 'null' }
+          description: Último resumen completado o en curso; null si no hay
+        can_request_briefing: { type: boolean, description: "Permiso use-ai" }
+        updated_at: { type: [string, 'null'], format: date-time }

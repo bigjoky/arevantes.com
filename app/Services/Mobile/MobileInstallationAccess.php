@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Services\Mobile;
+
+use App\Models\CrmActivity;
+use App\Models\Installation;
+use App\Models\User;
+use App\Models\WorkOrder;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Regla única de acceso a la ficha de instalación desde la API móvil.
+ */
+class MobileInstallationAccess
+{
+    /**
+     * Las órdenes que vienen de un ciclo de servicio solo son visibles en móvil
+     * con la agenda confirmada.
+     *
+     * @param  Builder<WorkOrder>  $query
+     * @return Builder<WorkOrder>
+     */
+    public static function withConfirmedSchedule(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $query) => $query
+            ->whereDoesntHave('serviceTicket.serviceCycleCommitment')
+            ->orWhereHas('serviceTicket.serviceCycleCommitment', fn (Builder $query) => $query->where('schedule_status', 'confirmed')));
+    }
+
+    public function allows(User $user, Installation $installation): bool
+    {
+        if ($user->hasRole('admin')
+            || $installation->technician_user_id === $user->id
+            || $installation->commercial_user_id === $user->id) {
+            return true;
+        }
+
+        return self::withConfirmedSchedule(WorkOrder::query())
+            ->where('installation_id', $installation->id)
+            ->where('assigned_user_id', $user->id)
+            ->exists()
+            || CrmActivity::query()
+                ->where('installation_id', $installation->id)
+                ->where('assigned_user_id', $user->id)
+                ->exists();
+    }
+
+    public function authorize(User $user, Installation $installation): void
+    {
+        abort_unless($this->allows($user, $installation), 403);
+    }
+}
