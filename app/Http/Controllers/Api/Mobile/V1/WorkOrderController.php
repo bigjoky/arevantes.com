@@ -10,6 +10,7 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderChecklistItem;
 use App\Rules\SafeUpload;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
+use App\Services\Mobile\MobileInstallationAccess;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderStateManager;
@@ -307,10 +308,7 @@ class WorkOrderController extends Controller
 
     private function accessible(Request $request): Builder
     {
-        return WorkOrder::query()
-            ->where(fn (Builder $query) => $query
-                ->whereDoesntHave('serviceTicket.serviceCycleCommitment')
-                ->orWhereHas('serviceTicket.serviceCycleCommitment', fn (Builder $query) => $query->where('schedule_status', 'confirmed')))
+        return MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())
             ->when($request->user()->hasRole('technician'), fn (Builder $query) => $query->where('assigned_user_id', $request->user()->id));
     }
 

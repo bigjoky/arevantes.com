@@ -297,6 +297,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('arevia-messages', fn (Request $request) => Limit::perMinute(config('arevia.rate_limits.messages_per_minute', 8))->by($key($request)));
         RateLimiter::for('arevia-briefings', fn (Request $request) => Limit::perMinute(config('arevia.rate_limits.briefings_per_minute', 4))->by($key($request)));
         RateLimiter::for('arevia-actions', fn (Request $request) => Limit::perMinute(config('arevia.rate_limits.actions_per_minute', 12))->by($key($request)));
+        RateLimiter::for('mobile-monitoring-refresh', fn (Request $request) => Limit::perMinute(6)->by($key($request)));
     }
 
     /**
