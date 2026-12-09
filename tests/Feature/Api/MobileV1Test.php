@@ -64,6 +64,17 @@ class MobileV1Test extends TestCase
         $this->withToken($token)->getJson('/api/mobile/v1/me')->assertUnauthorized();
     }
 
+    public function test_login_matches_the_email_case_insensitively(): void
+    {
+        $user = User::factory()->create(['role' => 'technician', 'email' => 'Tecnico.Mixto@example.com', 'password' => 'secret-password']);
+
+        $this->postJson('/api/mobile/v1/auth/login', [
+            'email' => '  TECNICO.mixto@EXAMPLE.com ',
+            'password' => 'secret-password',
+            'device_name' => 'iPhone test',
+        ])->assertOk()->assertJsonPath('data.user.id', $user->id);
+    }
+
     public function test_login_rejects_invalid_credentials(): void
     {
         $user = User::factory()->create(['password' => 'correct-password']);
