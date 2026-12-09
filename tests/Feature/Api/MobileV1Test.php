@@ -173,6 +173,26 @@ class MobileV1Test extends TestCase
         $this->withToken($token)->getJson('/api/mobile/v1/me')->assertUnauthorized();
     }
 
+    public function test_login_matches_the_email_case_insensitively(): void
+    {
+        $user = User::factory()->create(['role' => 'technician', 'email' => 'Tecnico.Mixto@example.com', 'password' => 'secret-password']);
+
+        $this->postJson('/api/mobile/v1/auth/login', [
+            'email' => '  TECNICO.mixto@EXAMPLE.com ',
+            'password' => 'secret-password',
+            'device_name' => 'iPhone test',
+        ])->assertOk()->assertJsonPath('data.user.id', $user->id);
+    }
+
+    public function test_login_prefers_the_exact_email_when_two_accounts_differ_only_in_case(): void
+    {
+        User::factory()->create(['role' => 'technician', 'email' => 'Ana@example.com', 'password' => 'first-password']);
+        $exact = User::factory()->create(['role' => 'technician', 'email' => 'ana@example.com', 'password' => 'second-password']);
+
+        $this->postJson('/api/mobile/v1/auth/login', ['email' => 'ana@example.com', 'password' => 'second-password', 'device_name' => 'iPhone test'])
+            ->assertOk()->assertJsonPath('data.user.id', $exact->id);
+    }
+
     public function test_login_rejects_invalid_credentials(): void
     {
         $user = User::factory()->create(['password' => 'correct-password']);

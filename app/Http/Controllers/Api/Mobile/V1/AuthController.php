@@ -25,7 +25,10 @@ class AuthController extends Controller
             'device_name' => ['required', 'string', 'max:120'],
             'two_factor_code' => ['nullable', 'string', 'digits:6'],
         ]);
-        $user = User::where('email', $data['email'])->first();
+        // Sin distinguir mayúsculas; si dos cuentas solo se diferencian en eso, la que coincide exactamente.
+        $email = trim($data['email']);
+        $user = User::whereRaw('lower(email) = ?', [mb_strtolower($email)])
+            ->orderByRaw('case when email = ? then 0 else 1 end', [$email])->orderBy('id')->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             $events->record('mobile_login_failed', $user, ['device_name' => $data['device_name']], 'warning');

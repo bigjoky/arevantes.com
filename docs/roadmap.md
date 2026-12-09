@@ -800,8 +800,18 @@ sesión, material no reservado y retirada de material, también en PostgreSQL.
 Pendiente:
 - Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman el
   contrato 1.18.0.
-- Correo sin distinguir mayúsculas al entrar en la app y avisos push con identificadores
-  largos (`9f377b00`) → siguen solo en `main`. Aceptado cuando se traigan.
+
+Entrada y avisos push de la API móvil (25/12/2026, traído de `main`, `9f377b00`; en la
+copia local, sin publicar). Contrato 1.19.0. Sin migraciones.
+- Se entra en la app sin distinguir mayúsculas en el correo. Diferencia con `main`: si dos
+  cuentas solo se distinguen en eso, vale la que coincide exactamente.
+- El registro del dispositivo admite identificadores de avisos de 32 a 100 bytes, no solo
+  de 32, y el error nombra bien el campo.
+Verificación: suite Laravel de 2.169 pruebas sin fallos (115 omitidas) e interfaz 129/129; las de
+entrada y avisos push, también en PostgreSQL.
+Pendiente:
+- Recibir un aviso en un iPhone real → depende de las claves de Apple y de activar los
+  avisos (`automation.approved.push`). Aceptado cuando llegue uno.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
