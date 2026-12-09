@@ -598,7 +598,7 @@ return Arr::undot([
     'attributes.published' => 'publicado',
     'attributes.purchase_account_code' => 'código de cuenta de compra',
     'attributes.purchase_order_id' => 'orden de compra id',
-    'attributes.push_token' => 'Rápido.',
+    'attributes.push_token' => 'token de notificaciones',
     'attributes.quantities' => 'cantidades',
     'attributes.quantities.*' => 'cantidades',
     'attributes.quantity' => 'cantidad',

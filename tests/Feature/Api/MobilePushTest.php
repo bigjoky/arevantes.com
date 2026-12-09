@@ -43,6 +43,32 @@ class MobilePushTest extends TestCase
         $this->assertDatabaseCount('mobile_devices', 0);
     }
 
+    public function test_device_registration_accepts_longer_apns_tokens(): void
+    {
+        $user = User::factory()->create(['role' => 'technician']);
+        $deviceId = (string) Str::uuid();
+        $token = str_repeat('ef', 80);
+
+        $this->mobileAs($user)->putJson("/api/mobile/v1/devices/{$deviceId}", [
+            'push_token' => $token,
+            'environment' => 'development',
+        ])->assertOk();
+        $this->assertDatabaseHas('mobile_devices', ['user_id' => $user->id, 'push_token' => $token]);
+    }
+
+    public function test_device_registration_rejects_malformed_push_tokens(): void
+    {
+        $user = User::factory()->create(['role' => 'technician']);
+
+        foreach ([str_repeat('a', 65), str_repeat('ab', 101), str_repeat('ab', 31), str_repeat('zz', 32)] as $token) {
+            $this->mobileAs($user)->putJson('/api/mobile/v1/devices/'.Str::uuid(), [
+                'push_token' => $token,
+                'environment' => 'development',
+            ])->assertUnprocessable()->assertJsonValidationErrors('push_token');
+        }
+        $this->assertDatabaseCount('mobile_devices', 0);
+    }
+
     public function test_work_order_assignment_and_relevant_changes_dispatch_push_jobs(): void
     {
         config(['automation.approved.push' => true]);

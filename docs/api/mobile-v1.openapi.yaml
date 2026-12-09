@@ -190,7 +190,7 @@ paths:
               type: object
               required: [push_token, environment]
               properties:
-                push_token: { type: string, pattern: '^[a-fA-F0-9]{64}$' }
+                push_token: { type: string, pattern: '^(?:[a-fA-F0-9]{2}){32,100}$', minLength: 64, maxLength: 200 }
                 environment: { type: string, enum: [development, production] }
                 app_version: { type: [string, 'null'], maxLength: 40 }
       responses:
