@@ -83,6 +83,9 @@ class CheckSystemHealth extends Command
 
     private function areviaChecks(): array
     {
+        if (! config('ai.enabled')) {
+            return [['arevia:text-provider', 'healthy', 'Server AI is disabled (AI_ENABLED=false).', ['enabled' => false]]];
+        }
         $checks = [];
         $textProvider = config('ai.default');
         $textConfiguration = config("ai.providers.{$textProvider}", []);
