@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceControlle
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
 use App\Http\Controllers\Api\Mobile\V1\PasskeyController as MobilePasskeyController;
+use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
 use App\Http\Controllers\CommercialFieldController;
 use App\Http\Controllers\LocationController;
@@ -80,10 +81,12 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::post('installations/{installation}/assets/{asset}/replace', [MobileInstallationRecordController::class, 'replaceAsset'])->whereNumber(['installation', 'asset'])->middleware(['can:manage-installation-assets', EnsureMobileIdempotency::class])->name('installations.assets.replace');
         Route::post('installations/{installation}/assets/{asset}/rma', [MobileInstallationRecordController::class, 'storeRma'])->whereNumber(['installation', 'asset'])->middleware(['can:manage-installation-assets', EnsureMobileIdempotency::class])->name('installations.assets.rma.store');
         Route::post('installations/{installation}/service-tickets', [MobileInstallationRecordController::class, 'storeServiceTicket'])->whereNumber('installation')->middleware(['can:manage-operations', EnsureMobileIdempotency::class])->name('installations.service-tickets.store');
+        Route::get('stock/available', [MobileStockController::class, 'available'])->name('stock.available');
         Route::get('work-orders', [MobileWorkOrderController::class, 'index'])->name('work-orders.index');
         Route::get('work-orders/{workOrder}', [MobileWorkOrderController::class, 'show'])->name('work-orders.show');
         Route::patch('work-orders/{workOrder}/status', [MobileWorkOrderController::class, 'changeStatus'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.status.update');
         Route::patch('work-orders/{workOrder}/complete', [MobileWorkOrderController::class, 'complete'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.complete');
+        Route::post('work-orders/{workOrder}/materials/unplanned', [MobileWorkOrderController::class, 'consumeUnplannedMaterial'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.materials.unplanned');
         Route::post('work-orders/{workOrder}/materials/{reservation}/consume', [MobileWorkOrderController::class, 'consumeMaterial'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.materials.consume');
         Route::post('work-orders/{workOrder}/timer', [MobileWorkOrderController::class, 'startTimer'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.timer.start');
         Route::patch('time-entries/{timeEntry}/stop', [MobileWorkOrderController::class, 'stopTimer'])->whereNumber('timeEntry')->middleware(EnsureMobileIdempotency::class)->name('time-entries.stop');

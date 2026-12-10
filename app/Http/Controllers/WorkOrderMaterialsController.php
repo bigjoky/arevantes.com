@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
-use App\Models\StockMovementLine;
 use App\Models\StockReservation;
 use App\Models\Warehouse;
 use App\Models\WorkOrder;
 use App\Services\Inventory\ProjectProcurement;
+use App\Services\Inventory\StockAvailability;
 use App\Services\Inventory\WorkOrderKitAllocator;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
 use App\Services\Operations\FinancialClearanceGuard;
@@ -58,9 +58,7 @@ class WorkOrderMaterialsController extends Controller
             if ($product->track_serials && floor((float) $data['quantity']) !== (float) $data['quantity']) {
                 throw ValidationException::withMessages(['quantity' => __('Serialized products must be reserved in whole units.')]);
             }
-            $onHand = (float) StockMovementLine::where('warehouse_id', $data['warehouse_id'])->where('product_id', $data['product_id'])->sum('quantity');
-            $reserved = (float) StockReservation::where('warehouse_id', $data['warehouse_id'])->where('product_id', $data['product_id'])->where('status', 'active')->selectRaw('coalesce(sum(quantity - consumed_quantity), 0) total')->value('total');
-            if ($onHand - $reserved < (float) $data['quantity']) {
+            if (app(StockAvailability::class)->available((int) $data['warehouse_id'], (int) $data['product_id']) < (float) $data['quantity']) {
                 throw ValidationException::withMessages(['quantity' => __('The requested quantity is not available.')]);
             }
 
