@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.8.0
+  version: 1.9.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -284,6 +284,76 @@ paths:
       responses:
         '204': { description: Passkey eliminada }
         '404': { description: "No existe o no es del usuario" }
+  /stock/available:
+    get:
+      operationId: availableStock
+      description: >-
+        Stock disponible (existencias menos reservas activas) por producto y almacén utilizable, solo
+        filas con disponible > 0. Los almacenes no están vinculados a técnicos ni furgonetas: la app
+        elige almacén (warehouses incluye is_default para preseleccionar). No hay código de barras de
+        producto; q busca en SKU y nombre.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: warehouse_id, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        '200':
+          description: Available stock
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [product, warehouse_id, available_quantity]
+                      properties:
+                        product:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            sku: { type: [string, 'null'] }
+                            name: { type: string }
+                            track_serials: { type: boolean }
+                        warehouse_id: { type: integer }
+                        available_quantity: { type: number }
+                  warehouses:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        code: { type: string }
+                        name: { type: string }
+                        is_default: { type: boolean }
+  /work-orders/{workOrder}/materials/unplanned:
+    post:
+      operationId: consumeUnplannedMaterial
+      description: >-
+        Material no reservado: reserva y consume en una sola operación (mismas reglas que la web:
+        bloqueo financiero de la instalación, disponible suficiente, unidades enteras si lleva números
+        de serie). Requiere Idempotency-Key. Devuelve la línea de material ya consumida.
+      parameters:
+        - { name: workOrder, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warehouse_id, product_id, quantity]
+              properties:
+                warehouse_id: { type: integer }
+                product_id: { type: integer }
+                quantity: { type: number, exclusiveMinimum: 0 }
+                serials: { type: [string, 'null'], description: "Números de serie separados por coma, punto y coma o salto de línea" }
+      responses:
+        '201': { description: "Material consumido; data con la misma forma que los materiales de la orden" }
+        '403': { description: "Orden no accesible o instalación con bloqueo financiero" }
+        '422': { description: "Cantidad no disponible, fracción en producto con serie, o series no válidas" }
   /me:
     get:
       operationId: currentUser
