@@ -2524,5 +2524,11 @@
     "The BOE has published the holidays of :year. Review and accept them.": "El BOE ha publicado los festivos de :year. Revísalos y acéptalos.",
     "The local holidays of :town for :year are available. Review and accept them.": "Ya están los festivos locales de :town para :year. Revísalos y acéptalos.",
     "Local holiday in :town on :date: :name.": "Festivo local en :town el :date: :name.",
-    "Possible local holiday in :town on :date: :name. Check it.": "Posible festivo local en :town el :date: :name. Confírmalo."
+    "Possible local holiday in :town on :date: :name. Check it.": "Posible festivo local en :town el :date: :name. Confírmalo.",
+    "The passkey challenge has expired. Please try again.": "El reto de la passkey ha caducado. Inténtalo de nuevo.",
+    "The provided password is incorrect.": "La contraseña no es correcta.",
+    "Unable to sign in with this account.": "No se puede iniciar sesión con esta cuenta.",
+    "Invalid credential format.": "El formato de la credencial no es válido.",
+    "Passkey not recognized. It may have been removed from your account.": "No se reconoce la passkey. Puede que se haya eliminado de tu cuenta.",
+    "Unable to verify passkey. Please try again.": "No se ha podido verificar la passkey. Inténtalo de nuevo."
 }
