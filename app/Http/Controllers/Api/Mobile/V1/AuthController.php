@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Mobile\MobileTokenLifetime;
 use App\Services\Security\SecurityEventRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Fortify;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -37,7 +39,7 @@ class AuthController extends Controller
 
         abort_unless(Gate::forUser($user)->allows('manage-operations'), 403);
         $user->tokens()->where('name', $data['device_name'])->delete();
-        $expiresAt = now()->addMinutes((int) config('security.mobile.token_expiration_minutes', 43200));
+        $expiresAt = MobileTokenLifetime::expiresAt();
         $token = $user->createToken($data['device_name'], ['mobile'], $expiresAt);
         $events->record('mobile_login_succeeded', $user, [
             'device_name' => $data['device_name'],
@@ -51,7 +53,12 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->user($request->user())]);
+        $token = $request->user()->currentAccessToken();
+
+        return response()->json(['data' => [
+            ...$this->user($request->user()),
+            'token_expires_at' => $token instanceof PersonalAccessToken && $token->exists ? $token->expires_at?->toIso8601String() : null,
+        ]]);
     }
 
     public function logout(Request $request): JsonResponse

@@ -13,6 +13,7 @@ return [
     ],
     'access_review_months' => (int) env('ACCESS_REVIEW_MONTHS', 3),
     'mobile' => [
-        'token_expiration_minutes' => (int) env('MOBILE_TOKEN_EXPIRATION_MINUTES', 43200),
+        // Caducidad por inactividad: cada uso del token la aplaza (como mucho una escritura al día).
+        'token_idle_days' => (int) env('MOBILE_TOKEN_IDLE_DAYS', 90),
     ],
 ];

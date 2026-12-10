@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.6.0
+  version: 1.7.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -132,6 +132,10 @@ paths:
     post:
       security: []
       operationId: login
+      description: >-
+        Crea el token del dispositivo. Caduca tras MOBILE_TOKEN_IDLE_DAYS (90 por defecto) sin usarse:
+        cada petición autenticada a la API móvil aplaza la caducidad (se guarda como mucho una vez al
+        día) y la devuelve en la cabecera X-Token-Expires-At. Cerrar sesión revoca el token.
       requestBody:
         required: true
         content:
@@ -156,7 +160,7 @@ paths:
                     type: object
                     properties:
                       token: { type: string }
-                      expires_at: { type: string, format: date-time }
+                      expires_at: { type: string, format: date-time, description: "Caducidad inicial; se aplaza con cada uso" }
                       user: { $ref: '#/components/schemas/User' }
         '403': { description: User lacks the manage-operations permission }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -170,13 +174,20 @@ paths:
       operationId: currentUser
       responses:
         '200':
-          description: Current user
+          description: Current user and current token expiry
+          headers:
+            X-Token-Expires-At: { schema: { type: string, format: date-time }, description: "Presente en todas las respuestas autenticadas de la API móvil" }
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  data: { $ref: '#/components/schemas/User' }
+                  data:
+                    allOf:
+                      - { $ref: '#/components/schemas/User' }
+                      - type: object
+                        properties:
+                          token_expires_at: { type: [string, 'null'], format: date-time }
   /devices/{deviceId}:
     put:
       operationId: registerMobileDevice
