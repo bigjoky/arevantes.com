@@ -6,7 +6,7 @@ Los accesos se conceden mediante perfiles separados de Administración, Finanzas
 
 Las rutas de negocio sensibles usan una habilidad explícita (`can:*`). Los enlaces de navegación se generan a partir de las mismas habilidades, pero la autorización efectiva siempre se comprueba en el servidor. Nunca se debe usar la visibilidad de la interfaz como control de acceso.
 
-La API móvil exige `manage-operations` además de la capacidad `mobile` del token. Los perfiles técnicos solo pueden operar sobre órdenes asignadas. Los tokens de dispositivo caducan a los 30 días por defecto mediante `MOBILE_TOKEN_EXPIRATION_MINUTES`.
+La API móvil exige `manage-operations` además de la capacidad `mobile` del token. Los perfiles técnicos solo pueden operar sobre órdenes asignadas. Los tokens de dispositivo caducan tras 90 días sin usarse por defecto (`MOBILE_TOKEN_IDLE_DAYS`); cada uso aplaza la caducidad y cerrar sesión los revoca al momento.
 
 ## Auditoría y alertas
 

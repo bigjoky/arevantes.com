@@ -9,7 +9,7 @@ return [
     ))))),
     'allowed_origins_patterns' => [],
     'allowed_headers' => ['Accept', 'Authorization', 'Content-Type', 'Idempotency-Key'],
-    'exposed_headers' => ['Idempotency-In-Progress', 'Idempotency-Replayed', 'Retry-After', 'X-Correlation-ID'],
+    'exposed_headers' => ['Idempotency-In-Progress', 'Idempotency-Replayed', 'Retry-After', 'X-Correlation-ID', 'X-Token-Expires-At'],
     'max_age' => 600,
     'supports_credentials' => false,
 ];
