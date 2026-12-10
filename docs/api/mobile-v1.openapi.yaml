@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.7.0
+  version: 1.8.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -169,6 +169,121 @@ paths:
       operationId: logout
       responses:
         '204': { description: Token revoked }
+  /auth/passkeys/options:
+    post:
+      security: []
+      operationId: passkeyLoginOptions
+      description: >-
+        Reto para iniciar sesión con passkey (rpId arevantes.com, credenciales detectables: sin
+        allowCredentials, userVerification required). challenge_id es de un solo uso y caduca a los
+        ~2 minutos. Mismas passkeys que la web. 20 por minuto.
+      responses:
+        '200':
+          description: Challenge
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [challenge_id, public_key]
+                    properties:
+                      challenge_id: { type: string, format: uuid }
+                      public_key: { type: object, description: "PublicKeyCredentialRequestOptions en JSON (binarios en base64url)" }
+  /auth/passkeys/login:
+    post:
+      security: []
+      operationId: passkeyLogin
+      description: >-
+        Inicia sesión con passkey. Respuesta idéntica a /auth/login. La passkey cuenta como segundo
+        factor (no pide two_factor_code). 10 por minuto.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_id, device_name, credential]
+              properties:
+                challenge_id: { type: string, format: uuid }
+                device_name: { type: string, maxLength: 120 }
+                credential: { $ref: '#/components/schemas/PasskeyAssertion' }
+      responses:
+        '200': { description: "Igual que /auth/login: token, expires_at, user" }
+        '403': { description: User lacks the manage-operations permission }
+        '422': { description: "challenge_id caducado o usado (errors.challenge_id), o passkey no reconocida o no válida (errors.credential)" }
+        '429': { description: Too many attempts }
+  /passkeys:
+    get:
+      operationId: listPasskeys
+      responses:
+        '200':
+          description: Passkeys del usuario, más recientes primero
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Passkey' } }
+    post:
+      operationId: registerPasskey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_id, name, credential]
+              properties:
+                challenge_id: { type: string, format: uuid, description: "De POST /passkeys/options" }
+                name: { type: string, maxLength: 255 }
+                credential: { $ref: '#/components/schemas/PasskeyAttestation' }
+      responses:
+        '201':
+          description: Passkey registrada
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Passkey' } } }
+        '422': { description: "challenge_id caducado o usado, o credencial no válida o ya registrada" }
+  /passkeys/options:
+    post:
+      operationId: passkeyRegistrationOptions
+      description: >-
+        Reto para registrar una passkey. Exige la contraseña del usuario (como la web, que pide
+        confirmarla), para que un token robado no baste para añadir una passkey. Incluye
+        excludeCredentials con las passkeys ya registradas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: Challenge
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [challenge_id, public_key]
+                    properties:
+                      challenge_id: { type: string, format: uuid }
+                      public_key: { type: object, description: "PublicKeyCredentialCreationOptions en JSON (binarios en base64url)" }
+        '422': { description: "Contraseña incorrecta (errors.password)" }
+  /passkeys/{passkey}:
+    delete:
+      operationId: deletePasskey
+      parameters: [{ name: passkey, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '204': { description: Passkey eliminada }
+        '404': { description: "No existe o no es del usuario" }
   /me:
     get:
       operationId: currentUser
@@ -751,6 +866,46 @@ components:
   responses:
     ValidationError: { description: Invalid input }
   schemas:
+    Passkey:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        authenticator: { type: [string, 'null'], description: "Nombre del autenticador según su AAGUID (p. ej. iCloud Keychain)" }
+        created_at: { type: [string, 'null'], format: date-time }
+        last_used_at: { type: [string, 'null'], format: date-time }
+    PasskeyAssertion:
+      type: object
+      description: "Admite también el JSON estándar de WebAuthn (rawId, clientDataJSON, authenticatorData, userHandle). Binarios en base64url."
+      required: [id, raw_id, type, response]
+      properties:
+        id: { type: string }
+        raw_id: { type: string }
+        type: { type: string, enum: [public-key] }
+        response:
+          type: object
+          required: [client_data_json, authenticator_data, signature]
+          properties:
+            client_data_json: { type: string }
+            authenticator_data: { type: string }
+            signature: { type: string }
+            user_handle: { type: [string, 'null'] }
+    PasskeyAttestation:
+      type: object
+      description: "Admite también el JSON estándar de WebAuthn (rawId, clientDataJSON, attestationObject). Binarios en base64url."
+      required: [id, raw_id, type, response]
+      properties:
+        id: { type: string }
+        raw_id: { type: string }
+        type: { type: string, enum: [public-key] }
+        response:
+          type: object
+          required: [client_data_json, attestation_object]
+          properties:
+            client_data_json: { type: string }
+            attestation_object: { type: string }
+            transports: { type: array, items: { type: string } }
     User:
       type: object
       required: [id, name, email, role]

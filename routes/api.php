@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommer
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
+use App\Http\Controllers\Api\Mobile\V1\PasskeyController as MobilePasskeyController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
 use App\Http\Controllers\CommercialFieldController;
 use App\Http\Controllers\LocationController;
@@ -27,7 +28,14 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         ->middleware('throttle:10,1')
         ->name('auth.login');
 
+    Route::post('auth/passkeys/options', [MobilePasskeyController::class, 'loginOptions'])->middleware('throttle:20,1')->name('auth.passkeys.options');
+    Route::post('auth/passkeys/login', [MobilePasskeyController::class, 'login'])->middleware('throttle:10,1')->name('auth.passkeys.login');
+
     Route::middleware(['auth:sanctum', EnsureMobileAccess::class])->group(function () {
+        Route::get('passkeys', [MobilePasskeyController::class, 'index'])->name('passkeys.index');
+        Route::post('passkeys/options', [MobilePasskeyController::class, 'registrationOptions'])->middleware('throttle:10,1')->name('passkeys.options');
+        Route::post('passkeys', [MobilePasskeyController::class, 'store'])->middleware('throttle:10,1')->name('passkeys.store');
+        Route::delete('passkeys/{passkey}', [MobilePasskeyController::class, 'destroy'])->whereNumber('passkey')->name('passkeys.destroy');
         Route::get('me', [MobileAuthController::class, 'me'])->name('me');
         Route::delete('auth/token', [MobileAuthController::class, 'logout'])->name('auth.logout');
         Route::put('devices/{deviceId}', [MobileDeviceController::class, 'update'])->whereUuid('deviceId')->name('devices.update');

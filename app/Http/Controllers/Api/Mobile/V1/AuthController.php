@@ -37,12 +37,19 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['two_factor_code' => [__('A valid two-factor authentication code is required.')]]);
         }
 
+        return $this->issueToken($user, $data['device_name'], $events, 'password');
+    }
+
+    /** Emite el token del dispositivo; misma respuesta para contraseña y passkey. */
+    public function issueToken(User $user, string $deviceName, SecurityEventRecorder $events, string $method): JsonResponse
+    {
         abort_unless(Gate::forUser($user)->allows('manage-operations'), 403);
-        $user->tokens()->where('name', $data['device_name'])->delete();
+        $user->tokens()->where('name', $deviceName)->delete();
         $expiresAt = MobileTokenLifetime::expiresAt();
-        $token = $user->createToken($data['device_name'], ['mobile'], $expiresAt);
+        $token = $user->createToken($deviceName, ['mobile'], $expiresAt);
         $events->record('mobile_login_succeeded', $user, [
-            'device_name' => $data['device_name'],
+            'device_name' => $deviceName,
+            'method' => $method,
             'token_expires_at' => $expiresAt->toIso8601String(),
         ]);
 

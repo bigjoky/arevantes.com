@@ -1967,5 +1967,11 @@
     "Urgent": "Urgente",
     "This asset has already been removed or replaced.": "Este equipo ya se ha retirado o sustituido.",
     "An active asset with this serial number is already registered at this installation.": "Ya hay un equipo activo con este número de serie en esta instalación.",
-    "This record was already registered from the app.": "Este registro ya se había enviado desde la app."
+    "This record was already registered from the app.": "Este registro ya se había enviado desde la app.",
+    "The passkey challenge has expired. Please try again.": "El reto de la passkey ha caducado. Inténtalo de nuevo.",
+    "The provided password is incorrect.": "La contraseña no es correcta.",
+    "Unable to sign in with this account.": "No se puede iniciar sesión con esta cuenta.",
+    "Invalid credential format.": "El formato de la credencial no es válido.",
+    "Passkey not recognized. It may have been removed from your account.": "No se reconoce la passkey. Puede que se haya eliminado de tu cuenta.",
+    "Unable to verify passkey. Please try again.": "No se ha podido verificar la passkey. Inténtalo de nuevo."
 }
