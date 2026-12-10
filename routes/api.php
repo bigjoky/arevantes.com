@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Mobile\V1\CommercialLeadController as MobileCommerc
 use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommercialRouteController;
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
+use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
 use App\Http\Controllers\CommercialFieldController;
 use App\Http\Controllers\LocationController;
@@ -67,6 +68,10 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::post('installations/{installation}/briefing', [MobileInstallationController::class, 'requestBriefing'])->whereNumber('installation')->middleware(['can:use-ai', 'throttle:arevia-briefings'])->name('installations.briefing.store');
         Route::get('installations/{installation}/briefing/{aiGeneration:uuid}', [MobileInstallationController::class, 'briefingStatus'])->whereNumber('installation')->middleware('can:use-ai')->name('installations.briefing.show');
         Route::post('installations/{installation}/monitoring/refresh', [MobileInstallationController::class, 'refreshMonitoring'])->whereNumber('installation')->middleware(['can:sync-installations', 'throttle:mobile-monitoring-refresh'])->name('installations.monitoring.refresh');
+        Route::post('installations/{installation}/assets', [MobileInstallationRecordController::class, 'storeAsset'])->whereNumber('installation')->middleware(['can:manage-installations', EnsureMobileIdempotency::class])->name('installations.assets.store');
+        Route::post('installations/{installation}/assets/{asset}/replace', [MobileInstallationRecordController::class, 'replaceAsset'])->whereNumber(['installation', 'asset'])->middleware(['can:manage-installations', EnsureMobileIdempotency::class])->name('installations.assets.replace');
+        Route::post('installations/{installation}/assets/{asset}/rma', [MobileInstallationRecordController::class, 'storeRma'])->whereNumber(['installation', 'asset'])->middleware(['can:manage-installations', EnsureMobileIdempotency::class])->name('installations.assets.rma.store');
+        Route::post('installations/{installation}/service-tickets', [MobileInstallationRecordController::class, 'storeServiceTicket'])->whereNumber('installation')->middleware(['can:manage-operations', EnsureMobileIdempotency::class])->name('installations.service-tickets.store');
         Route::get('work-orders', [MobileWorkOrderController::class, 'index'])->name('work-orders.index');
         Route::get('work-orders/{workOrder}', [MobileWorkOrderController::class, 'show'])->name('work-orders.show');
         Route::patch('work-orders/{workOrder}/status', [MobileWorkOrderController::class, 'changeStatus'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.status.update');
