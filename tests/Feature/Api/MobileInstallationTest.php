@@ -196,6 +196,15 @@ class MobileInstallationTest extends TestCase
             ->json('data.uuid');
         Queue::assertPushed(GenerateInstallationBriefing::class);
 
+        AiGeneration::where('uuid', $uuid)->update(['status' => 'processing', 'started_at' => now()]);
+        $this->getJson("/api/mobile/v1/installations/{$installation->id}/briefing/{$uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'running');
+        $this->getJson("/api/mobile/v1/installations/{$installation->id}")
+            ->assertOk()
+            ->assertJsonPath('data.briefing.uuid', $uuid)
+            ->assertJsonPath('data.briefing.status', 'running');
+
         AiGeneration::where('uuid', $uuid)->update(['status' => 'completed', 'structured_response' => ['summary' => 'Listo'], 'completed_at' => now()]);
         $this->getJson("/api/mobile/v1/installations/{$installation->id}/briefing/{$uuid}")
             ->assertOk()
