@@ -92,9 +92,9 @@ class InstallationController extends Controller
                 ->latest('id')
                 ->first()),
             'can_request_briefing' => Gate::forUser($request->user())->allows('use-ai'),
-            'can_manage_assets' => Gate::forUser($request->user())->allows('manage-installations'),
+            'can_manage_assets' => Gate::forUser($request->user())->allows('manage-installation-assets'),
             'can_open_tickets' => Gate::forUser($request->user())->allows('manage-operations'),
-            'can_request_rma' => Gate::forUser($request->user())->allows('manage-installations'),
+            'can_request_rma' => Gate::forUser($request->user())->allows('manage-installation-assets'),
             'options' => $this->options(),
             'updated_at' => $installation->updated_at?->toISOString(),
         ]]);

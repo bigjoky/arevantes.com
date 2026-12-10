@@ -94,7 +94,7 @@ class InstallationController extends Controller
                 'purchases' => $installation->purchaseDocuments()->latest()->get(['id', 'number']),
             ],
             'profitability' => $request->user()->can('view-finance') ? $profitability->for($installation) : null,
-            'canManageAssets' => $request->user()->can('manage-installations'),
+            'canManageAssets' => $request->user()->can('manage-installation-assets'),
             'latestAiGeneration' => InstallationAiController::payload($installation->aiGenerations()->latest()->first()),
             'customers' => $this->customerOptions(),
         ]);

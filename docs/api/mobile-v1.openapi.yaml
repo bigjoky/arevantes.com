@@ -569,7 +569,7 @@ paths:
     post:
       operationId: registerInstallationAsset
       description: >-
-        Alta de un equipo. Requiere manage-installations (admin y comercial; los técnicos no lo tienen)
+        Alta de un equipo. Requiere manage-installation-assets (admin, comercial y técnico)
         y acceso a la instalación. 422 en serial_number si ya hay un equipo activo con ese número de
         serie en la instalación (se compara en mayúsculas, sin espacios ni guiones). Registra un evento
         commissioned (aparece en history), con notes como detalle.
@@ -607,9 +607,9 @@ paths:
     post:
       operationId: replaceInstallationAsset
       description: >-
-        Sustitución de un equipo. Requiere manage-installations. El retirado pasa a replaced con
+        Sustitución de un equipo. El retirado pasa a replaced con
         removed_at = occurred_at; el nuevo hereda nombre y categoría. Registra un evento replacement
-        en el retirado (detalle = reason) y uno commissioned en el nuevo. 422 si el equipo ya estaba
+        en el retirado (detalle = reason) y uno commissioned en el nuevo. Requiere manage-installation-assets. 422 si el equipo ya estaba
         retirado o sustituido, o si el número de serie nuevo ya está activo en la instalación.
       parameters:
         - { $ref: '#/components/parameters/InstallationId' }
@@ -658,7 +658,7 @@ paths:
       operationId: requestInstallationAssetRma
       description: >-
         Abre una RMA (estado requested, número RMA-AAAA-NNNNN) y pone el equipo en estado rma.
-        Requiere manage-installations. reason y fault_description se guardan juntos como motivo.
+        Requiere manage-installation-assets. reason y fault_description se guardan juntos como motivo.
         422 (message) si el equipo ya tiene una RMA activa o está retirado o sustituido.
       parameters:
         - { $ref: '#/components/parameters/InstallationId' }
@@ -965,9 +965,9 @@ components:
             - { type: 'null' }
           description: Último resumen completado o en curso; null si no hay
         can_request_briefing: { type: boolean, description: "Permiso use-ai" }
-        can_manage_assets: { type: boolean, description: "Permiso manage-installations: alta y sustitución de equipos" }
+        can_manage_assets: { type: boolean, description: "Permiso manage-installation-assets: alta y sustitución de equipos" }
         can_open_tickets: { type: boolean, description: "Permiso manage-operations: abrir incidencias" }
-        can_request_rma: { type: boolean, description: "Permiso manage-installations: abrir RMA" }
+        can_request_rma: { type: boolean, description: "Permiso manage-installation-assets: abrir RMA" }
         options:
           type: object
           required: [asset_categories, ticket_kinds, ticket_priorities]

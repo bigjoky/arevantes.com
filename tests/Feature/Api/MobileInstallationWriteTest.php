@@ -5,6 +5,8 @@ namespace Tests\Feature\Api;
 use App\Models\AssetRma;
 use App\Models\Installation;
 use App\Models\InstallationAsset;
+use App\Models\Permission;
+use App\Models\PermissionProfile;
 use App\Models\ServiceTicket;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -66,12 +68,17 @@ class MobileInstallationWriteTest extends TestCase
 
         $technician = User::factory()->create(['role' => 'technician']);
         $installation->update(['technician_user_id' => $technician->id]);
-        $this->send($technician, "installations/{$installation->id}/assets", $this->assetBody())->assertForbidden();
+        $this->send($technician, "installations/{$installation->id}/assets", $this->assetBody())->assertCreated();
 
         $commercial = User::factory()->create(['role' => 'commercial']);
         $installation->update(['commercial_user_id' => $commercial->id]);
-        $this->send($commercial, "installations/{$installation->id}/assets", $this->assetBody())->assertCreated();
-        $this->assertDatabaseCount('installation_assets', 1);
+        $this->send($commercial, "installations/{$installation->id}/assets", $this->assetBody(['serial_number' => 'BYD-0002']))->assertCreated();
+
+        $denied = User::factory()->create(['role' => 'technician', 'permission_profile_id' => PermissionProfile::where('slug', 'technician')->value('id')]);
+        $denied->permissionOverrides()->attach(Permission::where('key', 'manage-installation-assets')->firstOrFail(), ['allowed' => false]);
+        $installation->update(['technician_user_id' => $denied->id]);
+        $this->send($denied, "installations/{$installation->id}/assets", $this->assetBody(['serial_number' => 'BYD-0003']))->assertForbidden();
+        $this->assertDatabaseCount('installation_assets', 2);
     }
 
     public function test_asset_is_registered_idempotently_and_appears_in_the_sheet(): void
@@ -186,8 +193,8 @@ class MobileInstallationWriteTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.service_tickets.0.client_uuid', $body['client_uuid'])
             ->assertJsonPath('data.can_open_tickets', true)
-            ->assertJsonPath('data.can_manage_assets', false)
-            ->assertJsonPath('data.can_request_rma', false)
+            ->assertJsonPath('data.can_manage_assets', true)
+            ->assertJsonPath('data.can_request_rma', true)
             ->assertJsonPath('data.options.ticket_kinds.0', ['value' => 'incident', 'label' => 'Incidencia'])
             ->assertJsonPath('data.options.asset_categories.0.value', 'inverter');
     }
@@ -241,6 +248,22 @@ class MobileInstallationWriteTest extends TestCase
 
         $technician = User::factory()->create(['role' => 'technician']);
         $installation->update(['technician_user_id' => $technician->id]);
-        $this->send($technician, "installations/{$installation->id}/assets/{$asset->id}/rma", $body)->assertForbidden();
+        $this->send($technician, "installations/{$installation->id}/assets/{$asset->id}/rma", [...$body, 'client_uuid' => (string) Str::uuid()])
+            ->assertUnprocessable();
+    }
+
+    public function test_technician_profile_gets_the_asset_permission(): void
+    {
+        $technician = User::factory()->create(['role' => 'technician', 'permission_profile_id' => PermissionProfile::where('slug', 'technician')->value('id')]);
+        $installation = $this->installation(['technician_user_id' => $technician->id]);
+        $asset = $this->asset($installation);
+
+        $this->assertTrue($technician->can('manage-installation-assets'));
+        $this->assertFalse($technician->can('manage-installations'));
+        $this->send($technician, "installations/{$installation->id}/assets/{$asset->id}/rma", ['client_uuid' => (string) Str::uuid(), 'reason' => 'No arranca', 'reported_at' => now()->toISOString()])
+            ->assertCreated();
+        $this->getJson("/api/mobile/v1/installations/{$installation->id}")
+            ->assertJsonPath('data.can_manage_assets', true)
+            ->assertJsonPath('data.can_request_rma', true);
     }
 }
