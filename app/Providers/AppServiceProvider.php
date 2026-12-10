@@ -288,6 +288,8 @@ class AppServiceProvider extends ServiceProvider
         foreach ($permissions as $permission) {
             Gate::define($permission, fn (User $user) => app(PermissionResolver::class)->allows($user, $permission));
         }
+        // Con la IA del servidor apagada nadie usa IA, ni siquiera un admin.
+        Gate::define('use-ai', fn (User $user) => config('ai.enabled') && app(PermissionResolver::class)->allows($user, 'use-ai'));
     }
 
     private function configureAreviaRateLimits(): void
