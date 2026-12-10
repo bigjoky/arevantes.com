@@ -152,6 +152,9 @@ Route::get('servicios/{service}', PublicServiceController::class)
     ->whereIn('service', ['energia', 'electricidad', 'seguridad'])
     ->name('services.show');
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('.well-known/apple-app-site-association', fn () => response()->json([
+    'webcredentials' => ['apps' => config('services.apple.webcredentials_apps')],
+]))->name('apple-app-site-association');
 Route::post('contact', WebsiteContactController::class)->middleware('throttle:5,1')->name('website.contact');
 Route::post('performance/web-vitals', [WebVitalController::class, 'store'])
     ->middleware('throttle:20,1')
