@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AssetRma;
 use App\Models\Installation;
 use App\Models\InstallationAsset;
+use App\Services\AfterSales\AssetRmaOpener;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class AssetRmaController extends Controller
         'received' => ['resolved'],
     ];
 
-    public function store(Request $request, Installation $installation, InstallationAsset $asset): RedirectResponse
+    public function store(Request $request, Installation $installation, InstallationAsset $asset, AssetRmaOpener $opener): RedirectResponse
     {
         $this->ensureInstallation($installation, $asset);
         $data = $request->validate([
@@ -30,31 +31,7 @@ class AssetRmaController extends Controller
             'reason' => ['required', 'string'],
         ]);
 
-        $rma = DB::transaction(function () use ($asset, $data, $request): AssetRma {
-            $lockedAsset = InstallationAsset::lockForUpdate()->findOrFail($asset->id);
-            abort_if(in_array($lockedAsset->status, ['removed', 'replaced'], true), 422, __('Removed or replaced assets cannot start an RMA.'));
-            abort_if($lockedAsset->rmas()->whereIn('status', AssetRma::ACTIVE_STATUSES)->exists(), 422, __('This asset already has an active RMA.'));
-
-            $rma = $lockedAsset->rmas()->create([
-                ...$data,
-                'opened_by' => $request->user()->id,
-                'status' => 'requested',
-                'requested_at' => now(),
-            ]);
-            $rma->update(['number' => 'RMA-'.now()->format('Y').'-'.str_pad((string) $rma->id, 5, '0', STR_PAD_LEFT)]);
-            $lockedAsset->update(['status' => 'rma']);
-            $lockedAsset->events()->create([
-                'work_order_id' => $data['work_order_id'] ?? null,
-                'service_ticket_id' => $data['service_ticket_id'] ?? null,
-                'recorded_by' => $request->user()->id,
-                'type' => 'rma',
-                'summary' => __('RMA :number requested', ['number' => $rma->number]),
-                'details' => $data['reason'],
-                'occurred_at' => now(),
-            ]);
-
-            return $rma;
-        });
+        $rma = $opener->open($asset, $data, $request->user()->id);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('RMA :number opened.', ['number' => $rma->number])]);
     }

@@ -74,8 +74,8 @@ class PermissionResolver
         if ($user->hasRole('admin')) {
             return true;
         }
-        $technician = ['view-installations', 'sync-installations', 'use-ai', 'manage-operations', 'view-purchases', 'receive-purchases', 'view-analytics', 'view-analytics-operations'];
-        $commercial = ['record-commercial-field', 'manage-customers', 'manage-quotes', 'view-installations', 'manage-installations', 'use-ai', 'manage-operations', 'manage-catalog', 'view-finance', 'manage-treasury', 'manage-accounting', 'view-purchases', 'manage-purchases', 'receive-purchases', 'approve-purchase-invoices', 'view-analytics', 'view-analytics-sales'];
+        $technician = ['view-installations', 'manage-installation-assets', 'sync-installations', 'use-ai', 'manage-operations', 'view-purchases', 'receive-purchases', 'view-analytics', 'view-analytics-operations'];
+        $commercial = ['record-commercial-field', 'manage-customers', 'manage-quotes', 'view-installations', 'manage-installations', 'manage-installation-assets', 'use-ai', 'manage-operations', 'manage-catalog', 'view-finance', 'manage-treasury', 'manage-accounting', 'view-purchases', 'manage-purchases', 'receive-purchases', 'approve-purchase-invoices', 'view-analytics', 'view-analytics-sales'];
 
         return in_array($permission, $user->hasRole('technician') ? $technician : $commercial, true);
     }

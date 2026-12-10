@@ -12,8 +12,10 @@ use App\Models\InstallationAsset;
 use App\Models\MonitoringAlert;
 use App\Models\ServiceTicket;
 use App\Models\WorkOrder;
+use App\Services\AfterSales\ServiceTicketIntake;
 use App\Services\Deye\DeyeCloudClient;
 use App\Services\Huawei\FusionSolarClient;
+use App\Services\Mobile\InstallationSheetPresenter;
 use App\Services\Mobile\MobileInstallationAccess;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
@@ -82,18 +84,18 @@ class InstallationController extends Controller
                 ->whereNull('resolved_at')
                 ->orderByRaw('case when resolution_due_at is null then 1 else 0 end')
                 ->orderBy('resolution_due_at')
-                ->get(['id', 'number', 'kind', 'priority', 'status', 'title', 'resolution_due_at'])
-                ->map(fn (ServiceTicket $ticket) => [
-                    'id' => $ticket->id, 'number' => $ticket->number, 'kind' => $ticket->kind,
-                    'priority' => $ticket->priority, 'status' => $ticket->status, 'title' => $ticket->title,
-                    'resolution_due_at' => $ticket->resolution_due_at?->toISOString(),
-                ])->all(),
+                ->get(['id', 'client_uuid', 'number', 'kind', 'priority', 'status', 'title', 'resolution_due_at'])
+                ->map(fn (ServiceTicket $ticket) => InstallationSheetPresenter::ticket($ticket))->all(),
             'history' => $this->history($installation),
             'briefing' => $this->briefing($installation->aiGenerations()
                 ->whereIn('status', ['queued', 'processing', 'completed'])
                 ->latest('id')
                 ->first()),
             'can_request_briefing' => Gate::forUser($request->user())->allows('use-ai'),
+            'can_manage_assets' => Gate::forUser($request->user())->allows('manage-installation-assets'),
+            'can_open_tickets' => Gate::forUser($request->user())->allows('manage-operations'),
+            'can_request_rma' => Gate::forUser($request->user())->allows('manage-installation-assets'),
+            'options' => $this->options(),
             'updated_at' => $installation->updated_at?->toISOString(),
         ]]);
     }
@@ -235,21 +237,22 @@ class InstallationController extends Controller
             ->orderBy('category')
             ->orderBy('id')
             ->get()
-            ->map(function (InstallationAsset $asset): array {
-                $rma = $asset->rmas->first();
+            ->map(fn (InstallationAsset $asset) => InstallationSheetPresenter::asset($asset))
+            ->all();
+    }
 
-                return [
-                    'id' => $asset->id, 'asset_tag' => $asset->asset_tag, 'name' => $asset->name,
-                    'category' => $asset->category, 'manufacturer' => $asset->manufacturer, 'model' => $asset->model,
-                    'serial_number' => $asset->serial_number, 'status' => $asset->status,
-                    'commissioned_at' => $asset->commissioned_at?->toISOString(), 'removed_at' => $asset->removed_at?->toISOString(),
-                    'warranty_starts_on' => $asset->warranty_starts_on?->toDateString(),
-                    'warranty_ends_on' => $asset->warranty_ends_on?->toDateString(),
-                    'last_serviced_at' => $asset->last_serviced_at?->toISOString(),
-                    'service_count' => (int) $asset->service_count,
-                    'open_rma' => $rma ? ['number' => $rma->number, 'status' => $rma->status] : null,
-                ];
-            })->all();
+    /** @return array<string, list<array{value: string, label: string}>> */
+    private function options(): array
+    {
+        $labels = fn (array $values) => array_map(fn (string $value) => ['value' => $value, 'label' => __(ucfirst($value))], $values);
+
+        return [
+            // Categorías ya usadas en equipos: la web admite texto libre, la app puede proponer estas.
+            'asset_categories' => InstallationAsset::query()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')
+                ->map(fn (string $category) => ['value' => $category, 'label' => $category])->values()->all(),
+            'ticket_kinds' => $labels(ServiceTicketIntake::KINDS),
+            'ticket_priorities' => $labels(ServiceTicketIntake::PRIORITIES),
+        ];
     }
 
     /** @return list<array<string, mixed>> */

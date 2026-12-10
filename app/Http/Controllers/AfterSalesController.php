@@ -12,9 +12,8 @@ use App\Models\ServiceTicket;
 use App\Models\User;
 use App\Models\WorkOrderTemplate;
 use App\Services\AfterSales\MaintenancePlanLifecycle;
-use App\Services\AfterSales\ServiceTicketFactory;
+use App\Services\AfterSales\ServiceTicketIntake;
 use App\Services\AfterSales\ServiceWorkGenerator;
-use App\Services\AfterSales\SlaManager;
 use App\Services\Analytics\RecurringServiceEconomics;
 use App\Services\Planning\RecurringServiceCapacityForecast;
 use App\Services\Projects\ProjectWorkspace;
@@ -173,15 +172,10 @@ class AfterSalesController extends Controller
         ]);
     }
 
-    public function storeTicket(Request $request, SlaManager $sla, ServiceWorkGenerator $work, ServiceTicketFactory $tickets): RedirectResponse
+    public function storeTicket(Request $request, ServiceTicketIntake $intake): RedirectResponse
     {
-        $data = $request->validate(['installation_id' => ['required', 'exists:installations,id'], 'assigned_user_id' => ['nullable', Rule::exists('users', 'id')->where(fn ($query) => $query->whereIn('role', ['technician', 'admin']))], 'kind' => ['required', Rule::in(['incident', 'maintenance', 'warranty', 'inspection'])], 'priority' => ['required', Rule::in(['low', 'normal', 'high', 'urgent'])], 'title' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string']]);
-        if ($request->user()->hasRole('technician')) {
-            $data['assigned_user_id'] = $request->user()->id;
-        }
-        $ticket = $tickets->create([...$data, 'status' => 'open'], $request->user()->id);
-        $sla->apply($ticket);
-        $work->createForTicket($ticket, $request->user()->id);
+        $data = $request->validate(['installation_id' => ['required', 'exists:installations,id'], 'assigned_user_id' => ['nullable', Rule::exists('users', 'id')->where(fn ($query) => $query->whereIn('role', ['technician', 'admin']))], 'kind' => ['required', Rule::in(ServiceTicketIntake::KINDS)], 'priority' => ['required', Rule::in(ServiceTicketIntake::PRIORITIES)], 'title' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string']]);
+        $intake->open($data, $request->user());
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Service ticket created.')]);
     }
