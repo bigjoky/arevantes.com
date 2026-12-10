@@ -90,7 +90,7 @@ class InstallationController extends Controller
                 ])->all(),
             'history' => $this->history($installation),
             'briefing' => $this->briefing($installation->aiGenerations()
-                ->whereIn('status', ['queued', 'running', 'completed'])
+                ->whereIn('status', ['queued', 'processing', 'completed'])
                 ->latest('id')
                 ->first()),
             'can_request_briefing' => Gate::forUser($request->user())->allows('use-ai'),
@@ -307,7 +307,8 @@ class InstallationController extends Controller
 
         return $payload === null ? null : [
             'uuid' => $payload['uuid'],
-            'status' => $payload['status'],
+            // El job guarda «processing»; el contrato móvil lo expone como «running».
+            'status' => $payload['status'] === 'processing' ? 'running' : $payload['status'],
             'mode' => $payload['mode'],
             'result' => $payload['result'],
             'message' => $payload['message'],
