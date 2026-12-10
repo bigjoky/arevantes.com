@@ -63,7 +63,7 @@ class KnowledgeIndexer
         $vectors = [];
         $embeddingFallback = false;
 
-        if ($withEmbeddings && $chunks !== []) {
+        if ($withEmbeddings && config('ai.enabled') && $chunks !== []) {
             try {
                 $response = Embeddings::for($chunks)
                     ->timeout(120)

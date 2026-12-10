@@ -45,6 +45,11 @@ class GenerateAreviaReply implements ShouldQueue
 
     public function handle(KnowledgeRetriever $retriever, BusinessContextBuilder $businessContext, RelevantBusinessContext $relevantContext, AreviaResponseEvaluator $evaluator, AreviaCitationValidator $citations, KnowledgeSourceLoader $sourceLoader, KnowledgeSafetyScanner $safetyScanner): void
     {
+        if (! config('ai.enabled')) {
+            AiMessage::whereKey($this->messageId)->whereIn('status', ['queued', 'processing'])->update(['status' => 'failed', 'error' => 'AI is disabled.']);
+
+            return;
+        }
         app(ControlledJob::class)->run('arevia', AiMessage::class, $this->messageId, $this->queuedAtEpoch, $this->expectedSnapshot,
             fn (AiMessage $message) => JobSnapshot::arevia($message),
             fn () => $this->generate($retriever, $businessContext, $relevantContext, $evaluator, $citations, $sourceLoader, $safetyScanner));

@@ -31,6 +31,11 @@ class GenerateInstallationBriefing implements ShouldQueue
             'installation.quotes',
             'user',
         ])->findOrFail($this->generationId);
+        if (! config('ai.enabled')) {
+            $generation->update(['status' => 'failed', 'error' => 'AI is disabled.', 'completed_at' => now()]);
+
+            return;
+        }
         $generation->update(['status' => 'processing', 'started_at' => now(), 'error' => null]);
         $started = hrtime(true);
 
