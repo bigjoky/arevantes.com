@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CrmActivity;
 use App\Services\Crm\LeadResponseSla;
 use App\Services\Crm\OpportunitySalesCycle;
+use App\Services\Mobile\CustomerContact;
 use App\Support\Time\BusinessTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class ActivityController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $activities = CrmActivity::query()
-            ->with('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference')
+            ->with(['installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference'])
             ->where('assigned_user_id', $request->user()->id)
             ->whereNotNull('installation_id')
             ->whereNull('work_order_id')
@@ -106,6 +107,7 @@ class ActivityController extends Controller
                 'cadastral_reference' => $activity->installation->cadastral_reference,
                 'latitude' => $activity->installation->site_latitude !== null ? (float) $activity->installation->site_latitude : null,
                 'longitude' => $activity->installation->site_longitude !== null ? (float) $activity->installation->site_longitude : null,
+                ...CustomerContact::forInstallation($activity->installation),
             ] : null,
         ];
     }

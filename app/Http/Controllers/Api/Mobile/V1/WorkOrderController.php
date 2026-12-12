@@ -13,6 +13,7 @@ use App\Models\WorkOrderChecklistItem;
 use App\Rules\SafeUpload;
 use App\Services\Inventory\StockAvailability;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
+use App\Services\Mobile\CustomerContact;
 use App\Services\Mobile\MobileInstallationAccess;
 use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Work\WorkOrderEvidenceRequirements;
@@ -45,7 +46,7 @@ class WorkOrderController extends Controller
             ? CarbonImmutable::parse($validated['updated_after'])->setTimezone(config('app.timezone'))
             : null;
         $query = $this->accessible($request)
-            ->with(['installation:id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference', 'assignedUser:id,name', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
+            ->with(['installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference', 'assignedUser:id,name', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
             ->when($updatedAfter, fn (Builder $query, CarbonImmutable $date) => $query->where('updated_at', '>', $date))
             ->when($validated['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status));
         $perPage = $validated['per_page'] ?? 30;
@@ -400,7 +401,8 @@ class WorkOrderController extends Controller
                 'city' => $order->installation->site_city, 'postal_code' => $order->installation->site_postal_code,
                 'cadastral_reference' => $order->installation->cadastral_reference,
                 'latitude' => $order->installation->site_latitude !== null ? (float) $order->installation->site_latitude : null,
-                'longitude' => $order->installation->site_longitude !== null ? (float) $order->installation->site_longitude : null] : null,
+                'longitude' => $order->installation->site_longitude !== null ? (float) $order->installation->site_longitude : null,
+                ...CustomerContact::forInstallation($order->installation)] : null,
             'checklist' => $order->relationLoaded('checklistItems') ? $order->checklistItems->map(fn ($item) => [
                 'id' => $item->id, 'position' => $item->position, 'label' => $item->label, 'is_required' => $item->is_required,
                 'completed_at' => $item->completed_at?->toISOString(), 'notes' => $item->notes,

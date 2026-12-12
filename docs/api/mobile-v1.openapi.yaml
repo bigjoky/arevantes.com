@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.9.0
+  version: 1.10.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -354,6 +354,65 @@ paths:
         '201': { description: "Material consumido; data con la misma forma que los materiales de la orden" }
         '403': { description: "Orden no accesible o instalación con bloqueo financiero" }
         '422': { description: "Cantidad no disponible, fracción en producto con serie, o series no válidas" }
+  /today:
+    get:
+      operationId: today
+      description: >-
+        Avisos de la pantalla «Hoy», filtrados por el acceso del usuario. Solo lectura. Máximo 30,
+        primero critical y luego occurred_at (más antiguo primero, null al final). El id es estable
+        entre llamadas.
+        Kinds:
+        monitoring (incidencias sin resolver de instalaciones accesibles; fault = critical);
+        schedule_conflict (solapes entre sus órdenes abiertas de hoy a 14 días; critical);
+        overdue_work_order (asignadas sin completar con fin, o inicio, pasado; critical si > 2 días);
+        material_not_ready (sus órdenes de los próximos 3 días sin material listo; subtitle con el retraso del pedido de compra si lo hay; critical hoy o mañana);
+        overdue_activity (actividades asignadas pendientes o en curso con due_at pasado);
+        commercial_follow_up (oportunidades propias abiertas: primera respuesta fuera de SLA = critical; cierre previsto vencido = warning; target opportunity).
+      responses:
+        '200':
+          description: Today
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [generated_at, unread_notifications, alerts]
+                    properties:
+                      generated_at: { type: string, format: date-time }
+                      unread_notifications: { type: integer }
+                      alerts: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/TodayAlert' } }
+  /notifications:
+    get:
+      operationId: listNotifications
+      description: Bandeja (notificaciones database del usuario), más recientes primero. Sin URLs de la web.
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AppNotification' } }
+                  next_cursor: { type: [string, 'null'] }
+                  unread_count: { type: integer }
+  /notifications/{notification}/read:
+    post:
+      operationId: readNotification
+      parameters: [{ name: notification, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '204': { description: Marcada como leída (idempotente) }
+        '404': { description: No existe o no es del usuario }
+  /notifications/read-all:
+    post:
+      operationId: readAllNotifications
+      responses:
+        '204': { description: Todas marcadas como leídas }
   /me:
     get:
       operationId: currentUser
@@ -976,6 +1035,31 @@ components:
             client_data_json: { type: string }
             attestation_object: { type: string }
             transports: { type: array, items: { type: string } }
+    Target:
+      type: [object, 'null']
+      properties:
+        type: { type: string, enum: [installation, work_order, activity, opportunity, lead] }
+        id: { type: integer }
+    TodayAlert:
+      type: object
+      required: [id, kind, severity, title]
+      properties:
+        id: { type: string, example: monitoring-412 }
+        kind: { type: string, enum: [monitoring, schedule_conflict, overdue_work_order, material_not_ready, overdue_activity, commercial_follow_up] }
+        severity: { type: string, enum: [critical, warning, info] }
+        title: { type: string }
+        subtitle: { type: [string, 'null'] }
+        occurred_at: { type: [string, 'null'], format: date-time }
+        target: { $ref: '#/components/schemas/Target' }
+    AppNotification:
+      type: object
+      required: [id, message, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        message: { type: string }
+        created_at: { type: string, format: date-time }
+        read_at: { type: [string, 'null'], format: date-time }
+        target: { $ref: '#/components/schemas/Target', description: "Solo si el usuario tiene acceso al destino" }
     User:
       type: object
       required: [id, name, email, role]
@@ -1012,6 +1096,8 @@ components:
             cadastral_reference: { type: [string, 'null'], description: "Referencia catastral de 20 caracteres, sin espacios; null si no consta" }
             latitude: { type: [number, 'null'] }
             longitude: { type: [number, 'null'] }
+            customer_name: { type: [string, 'null'] }
+            customer_phone: { type: [string, 'null'], description: "null si el cliente pidió no ser contactado (do_not_contact) o no tiene teléfono" }
     WorkOrder:
       type: object
       required: [id, number, title, status, updated_at]
@@ -1043,6 +1129,8 @@ components:
             cadastral_reference: { type: [string, 'null'], description: "Referencia catastral de 20 caracteres, sin espacios; null si no consta" }
             latitude: { type: [number, 'null'] }
             longitude: { type: [number, 'null'] }
+            customer_name: { type: [string, 'null'] }
+            customer_phone: { type: [string, 'null'], description: "null si el cliente pidió no ser contactado (do_not_contact) o no tiene teléfono" }
     InstallationMonitoring:
       type: [object, 'null']
       description: null si la instalación no tiene estación Deye ni Huawei

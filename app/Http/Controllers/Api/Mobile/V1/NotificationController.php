@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Http\Controllers\Api\Mobile\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\CrmActivity;
+use App\Models\Installation;
+use App\Models\Opportunity;
+use App\Models\User;
+use App\Models\WorkOrder;
+use App\Services\Mobile\MobileInstallationAccess;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Gate;
+
+/** Bandeja de notificaciones (canal database) para la app: sin URLs de la web, destino solo si hay acceso. */
+class NotificationController extends Controller
+{
+    public function index(Request $request, MobileInstallationAccess $access): JsonResponse
+    {
+        $data = $request->validate([
+            'cursor' => ['nullable', 'string', 'max:2048'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+        $user = $request->user();
+        $page = $user->notifications()->reorder()->orderByDesc('created_at')->orderByDesc('id')
+            ->cursorPaginate($data['limit'] ?? 30, ['*'], 'cursor', $data['cursor'] ?? null);
+
+        return response()->json([
+            'data' => collect($page->items())->map(fn (DatabaseNotification $notification) => [
+                'id' => $notification->id,
+                'message' => $notification->data['message'] ?? __('New notification'),
+                'created_at' => $notification->created_at?->toIso8601String(),
+                'read_at' => $notification->read_at?->toIso8601String(),
+                'target' => $this->target($user, (array) $notification->data, $access),
+            ])->all(),
+            'next_cursor' => $page->nextCursor()?->encode(),
+            'unread_count' => $user->unreadNotifications()->count(),
+        ]);
+    }
+
+    public function read(Request $request, string $notification): JsonResponse
+    {
+        $request->user()->notifications()->whereKey($notification)->firstOrFail()->markAsRead();
+
+        return response()->json(status: 204);
+    }
+
+    public function readAll(Request $request): JsonResponse
+    {
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
+
+        return response()->json(status: 204);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{type: string, id: int}|null
+     */
+    private function target(User $user, array $data, MobileInstallationAccess $access): ?array
+    {
+        if (isset($data['work_order_id']) && ($order = WorkOrder::find($data['work_order_id']))) {
+            $visible = MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())->whereKey($order->id)
+                ->when($user->hasRole('technician'), fn ($query) => $query->where('assigned_user_id', $user->id))->exists();
+
+            return $visible ? ['type' => 'work_order', 'id' => $order->id] : null;
+        }
+        if (isset($data['activity_id']) && ($activity = CrmActivity::find($data['activity_id']))) {
+            return $activity->assigned_user_id === $user->id ? ['type' => 'activity', 'id' => $activity->id] : null;
+        }
+        if (isset($data['opportunity_id']) && ($opportunity = Opportunity::find($data['opportunity_id']))) {
+            // Cada comercial gestiona sus propias oportunidades.
+            $owns = $user->hasRole('admin') || $opportunity->owner_user_id === $user->id;
+
+            return $owns && Gate::forUser($user)->allows('manage-customers') ? ['type' => 'opportunity', 'id' => $opportunity->id] : null;
+        }
+        if (isset($data['installation_id']) && ($installation = Installation::find($data['installation_id']))) {
+            return $access->allows($user, $installation) ? ['type' => 'installation', 'id' => $installation->id] : null;
+        }
+
+        return null;
+    }
+}

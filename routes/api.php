@@ -7,8 +7,10 @@ use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommer
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
+use App\Http\Controllers\Api\Mobile\V1\NotificationController as MobileNotificationController;
 use App\Http\Controllers\Api\Mobile\V1\PasskeyController as MobilePasskeyController;
 use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
+use App\Http\Controllers\Api\Mobile\V1\TodayController as MobileTodayController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
 use App\Http\Controllers\CommercialFieldController;
 use App\Http\Controllers\LocationController;
@@ -81,6 +83,10 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::post('installations/{installation}/assets/{asset}/replace', [MobileInstallationRecordController::class, 'replaceAsset'])->whereNumber(['installation', 'asset'])->middleware(['can:manage-installation-assets', EnsureMobileIdempotency::class])->name('installations.assets.replace');
         Route::post('installations/{installation}/assets/{asset}/rma', [MobileInstallationRecordController::class, 'storeRma'])->whereNumber(['installation', 'asset'])->middleware(['can:manage-installation-assets', EnsureMobileIdempotency::class])->name('installations.assets.rma.store');
         Route::post('installations/{installation}/service-tickets', [MobileInstallationRecordController::class, 'storeServiceTicket'])->whereNumber('installation')->middleware(['can:manage-operations', EnsureMobileIdempotency::class])->name('installations.service-tickets.store');
+        Route::get('today', [MobileTodayController::class, 'show'])->name('today');
+        Route::get('notifications', [MobileNotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read-all', [MobileNotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{notification}/read', [MobileNotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
         Route::get('stock/available', [MobileStockController::class, 'available'])->name('stock.available');
         Route::get('work-orders', [MobileWorkOrderController::class, 'index'])->name('work-orders.index');
         Route::get('work-orders/{workOrder}', [MobileWorkOrderController::class, 'show'])->name('work-orders.show');
