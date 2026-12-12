@@ -1973,5 +1973,13 @@
     "Unable to sign in with this account.": "No se puede iniciar sesión con esta cuenta.",
     "Invalid credential format.": "El formato de la credencial no es válido.",
     "Passkey not recognized. It may have been removed from your account.": "No se reconoce la passkey. Puede que se haya eliminado de tu cuenta.",
-    "Unable to verify passkey. Please try again.": "No se ha podido verificar la passkey. Inténtalo de nuevo."
+    "Unable to verify passkey. Please try again.": "No se ha podido verificar la passkey. Inténtalo de nuevo.",
+    "Overlaps another of your work orders": "Se solapa con otra de tus órdenes",
+    "Scheduled for :date and not completed": "Programada para el :date y sin completar",
+    "Material is not ready": "El material no está listo",
+    "Delivery from :supplier is :days day(s) late": "La entrega de :supplier lleva :days día(s) de retraso",
+    "First response outside the SLA": "Primera respuesta fuera de plazo",
+    "Expected close date has passed": "La fecha prevista de cierre ha pasado",
+    "New work order assigned: :number · :title": "Nueva orden asignada: :number · :title",
+    "Work order updated: :number · :title": "Orden reprogramada: :number · :title"
 }
