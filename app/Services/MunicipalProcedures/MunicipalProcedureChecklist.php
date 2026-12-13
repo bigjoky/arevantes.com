@@ -94,12 +94,21 @@ class MunicipalProcedureChecklist
             $p->value('safo') ? 'edificación en situación de asimilado a fuera de ordenación' : null,
         ])->filter()->values();
         $pem = $p->value('pem_amount');
+        // Sin respuesta expresa a cada condición no se puede afirmar que baste la declaración.
+        $unanswered = $soil === null || collect(['protected_building', 'heritage_environment', 'archaeology_zone', 'safo'])
+            ->contains(fn (string $key) => $p->value($key) === null);
+        $titleStatus = $licenceReasons->isNotEmpty() ? 'blocked' : ($unanswered ? 'missing' : 'ok');
 
         return [
             $this->item('soil_class', 'Clase de suelo', $soil === null ? 'missing' : 'ok', $soil, 'procedure'),
-            $this->item('title', 'Declaración responsable admisible', $licenceReasons->isEmpty() ? 'ok' : 'blocked',
-                $licenceReasons->isEmpty() ? null : 'Requiere licencia urbanística: '.$licenceReasons->join(', '), 'procedure'),
-            $this->item('heritage_environment', 'Entorno de BIC o conjunto histórico', $p->value('heritage_environment') ? 'warning' : 'ok',
+            $this->item('title', 'Declaración responsable admisible', $titleStatus, match ($titleStatus) {
+                'blocked' => 'Requiere licencia urbanística: '.$licenceReasons->join(', '),
+                'missing' => 'Indica la clase de suelo y si el edificio está protegido, en entorno de BIC, en zona arqueológica o en SAFO',
+                default => null,
+            }, 'procedure'),
+            $this->item('heritage_environment', 'Entorno de BIC o conjunto histórico', match ($p->value('heritage_environment')) {
+                null => 'missing', true => 'warning', default => 'ok',
+            },
                 $p->value('heritage_environment') ? 'Hay que aportar el CSV de la autorización o comunicación a la Consejería de Cultura' : null, 'procedure'),
             $this->item('property_kind', 'Ubicación de las obras', $p->value('property_kind') ? 'ok' : 'missing', $p->value('property_kind'), 'procedure'),
             $this->item('works_description', 'Descripción de la actuación', filled($p->value('works_description')) ? 'ok' : 'missing', null, 'procedure'),

@@ -66,7 +66,7 @@
 </footer>
 
 <div class="notice">
-    Documento preparatorio elaborado por {{ $company['legal_name'] ?? 'Arevantes' }}. No sustituye al impreso oficial:
+    Documento preparatorio elaborado por {{ rtrim($company['legal_name'] ?? 'Arevantes', '.') }}. No sustituye al impreso oficial:
     la presentación se realiza con «{{ $definition['official_form'] }}» ante {{ $definition['authority'] }}.
     Los campos con «—» no constan en la ficha y deben completarse antes de presentar.
 </div>
