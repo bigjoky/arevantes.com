@@ -6,9 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\CrmActivity;
 use App\Models\Installation;
 use App\Models\Opportunity;
+use App\Models\Person;
+use App\Models\Quote;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Mobile\CommercialAccess;
 use App\Services\Mobile\MobileInstallationAccess;
+use App\Services\Notifications\NotificationText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -24,19 +28,19 @@ class NotificationController extends Controller
             'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $user = $request->user();
-        $page = $user->notifications()->reorder()->orderByDesc('created_at')->orderByDesc('id')
+        $page = NotificationText::visible($user->notifications())->reorder()->orderByDesc('created_at')->orderByDesc('id')
             ->cursorPaginate($data['limit'] ?? 30, ['*'], 'cursor', $data['cursor'] ?? null);
 
         return response()->json([
             'data' => collect($page->items())->map(fn (DatabaseNotification $notification) => [
                 'id' => $notification->id,
-                'message' => $notification->data['message'] ?? __('New notification'),
+                'message' => isset($notification->data['message']) ? NotificationText::localize((string) $notification->data['message']) : __('New notification'),
                 'created_at' => $notification->created_at?->toIso8601String(),
                 'read_at' => $notification->read_at?->toIso8601String(),
                 'target' => $this->target($user, (array) $notification->data, $access),
             ])->all(),
             'next_cursor' => $page->nextCursor()?->encode(),
-            'unread_count' => $user->unreadNotifications()->count(),
+            'unread_count' => NotificationText::visible($user->unreadNotifications())->count(),
         ]);
     }
 
@@ -69,11 +73,17 @@ class NotificationController extends Controller
         if (isset($data['activity_id']) && ($activity = CrmActivity::find($data['activity_id']))) {
             return $activity->assigned_user_id === $user->id ? ['type' => 'activity', 'id' => $activity->id] : null;
         }
+        if (isset($data['quote_id']) && ($quote = Quote::find($data['quote_id']))) {
+            return Gate::forUser($user)->allows('manage-quotes') && app(CommercialAccess::class)->ownsQuote($user, $quote) ? ['type' => 'quote', 'id' => $quote->id] : null;
+        }
         if (isset($data['opportunity_id']) && ($opportunity = Opportunity::find($data['opportunity_id']))) {
             // Cada comercial gestiona sus propias oportunidades.
             $owns = $user->hasRole('admin') || $opportunity->owner_user_id === $user->id;
 
             return $owns && Gate::forUser($user)->allows('manage-customers') ? ['type' => 'opportunity', 'id' => $opportunity->id] : null;
+        }
+        if (isset($data['person_id']) && ($person = Person::find($data['person_id']))) {
+            return Gate::forUser($user)->allows('manage-customers') && app(CommercialAccess::class)->ownsCustomer($user, $person) ? ['type' => 'customer', 'id' => $person->id] : null;
         }
         if (isset($data['installation_id']) && ($installation = Installation::find($data['installation_id']))) {
             return $access->allows($user, $installation) ? ['type' => 'installation', 'id' => $installation->id] : null;

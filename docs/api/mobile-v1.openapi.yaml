@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.10.0
+  version: 1.11.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -284,6 +284,186 @@ paths:
       responses:
         '204': { description: Passkey eliminada }
         '404': { description: "No existe o no es del usuario" }
+  /customers:
+    get:
+      operationId: searchCustomers
+      description: >-
+        Busca entre los clientes del comercial (admin: todos). Un cliente es del comercial si es
+        dueño de alguna de sus oportunidades, comercial de alguna de sus instalaciones o creador de
+        alguno de sus presupuestos. Busca por nombre, empresa, email, NIF o teléfono (normalizado,
+        también en personas de contacto). Requiere manage-customers.
+      parameters:
+        - { name: search, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 120 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Matching customers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/CustomerIdentity'
+                        - type: object
+                          properties:
+                            open_opportunities: { type: integer }
+        '422': { description: "search missing or shorter than 2 characters" }
+  /customers/{person}:
+    get:
+      operationId: showCustomer
+      description: >-
+        Ficha del cliente: datos, personas de contacto, oportunidades y presupuestos del comercial,
+        instalaciones e historial (máx. 30). Si do_not_contact es true, teléfonos y emails van a null.
+        404 si el cliente no es del comercial.
+      parameters:
+        - { name: person, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Customer card
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      customer:
+                        allOf:
+                          - $ref: '#/components/schemas/CustomerIdentity'
+                          - type: object
+                            properties:
+                              first_name: { type: [string, 'null'] }
+                              last_name: { type: [string, 'null'] }
+                              tax_id: { type: [string, 'null'] }
+                              address: { type: [string, 'null'] }
+                              postal_code: { type: [string, 'null'] }
+                              lifecycle_status: { type: [string, 'null'] }
+                              contacts:
+                                type: array
+                                items:
+                                  type: object
+                                  properties:
+                                    name: { type: string }
+                                    role: { type: [string, 'null'] }
+                                    phone: { type: [string, 'null'] }
+                                    email: { type: [string, 'null'] }
+                                    is_primary: { type: boolean }
+                                    is_authorized_signatory: { type: boolean }
+                      opportunities:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            code: { type: [string, 'null'] }
+                            title: { type: string }
+                            stage: { type: string }
+                            estimated_value: { type: number }
+                            expected_close_on: { type: [string, 'null'], format: date }
+                      quotes:
+                        type: array
+                        items: { $ref: '#/components/schemas/QuoteSummary' }
+                      installations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            name: { type: [string, 'null'] }
+                            project_reference: { type: [string, 'null'] }
+                            city: { type: [string, 'null'] }
+                            status: { type: [string, 'null'] }
+                      timeline:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            type: { type: string, description: 'quote, document, activity, work_order, opportunity, portal, payment, ticket, communication' }
+                            title: { type: string }
+                            subtitle: { type: [string, 'null'] }
+                            occurred_at: { type: [string, 'null'], format: date-time }
+                            target: { $ref: '#/components/schemas/Target' }
+        '404': { description: "Not one of the commercial's customers" }
+  /quotes/{quote}:
+    get:
+      operationId: showQuote
+      description: >-
+        Detalle del presupuesto con líneas, totales con desglose de IVA y datos para aceptarlo. Un
+        presupuesto es del comercial si lo creó o es dueño de su oportunidad (admin: todos). status
+        devuelve expired si está enviado y valid_until ya pasó. Requiere manage-quotes.
+      parameters:
+        - { name: quote, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Quote detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/QuoteDetail' }
+        '404': { description: "Not one of the commercial's quotes" }
+  /quotes/{quote}/pdf:
+    get:
+      operationId: quotePdf
+      description: PDF del presupuesto, el mismo que genera la web. Requiere manage-quotes.
+      parameters:
+        - { name: quote, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '404': { description: "Not one of the commercial's quotes" }
+  /quotes/{quote}/acceptance:
+    post:
+      operationId: acceptQuoteInPerson
+      description: >-
+        El cliente acepta y firma el presupuesto delante del comercial. Solo presupuestos enviados,
+        vigentes y con aprobación no requerida o concedida (los borradores no). expected_version y
+        expected_hash salen de GET /quotes/{quote} (acceptance) y deben coincidir con la versión
+        actual: si el presupuesto cambió, 409 y la app debe recargar y volver a firmar. Guarda la
+        firma como justificante privado, la aceptación (canal in_person) y un evento en el historial
+        del cliente; la oportunidad pasa a ganada. Requiere Idempotency-Key. Reenviar la misma
+        aceptación ya registrada (misma versión, canal in_person) devuelve 200 sin duplicar; si ya se
+        aceptó por otro canal (portal, papel, interno), 409. No envía email al cliente.
+      parameters:
+        - { name: quote, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [expected_version, expected_hash, signed_by_name, accepted_at, signature]
+              properties:
+                expected_version: { type: string, maxLength: 80 }
+                expected_hash: { type: string, minLength: 64, maxLength: 64 }
+                signed_by_name: { type: string, maxLength: 255 }
+                signed_by_tax_id: { type: [string, 'null'], maxLength: 40 }
+                accepted_at: { type: string, format: date-time, description: 'Momento de la firma (cola sin conexión). No futuro (+5 min), no anterior a issue_date.' }
+                signature: { type: string, format: binary, description: "PNG, máx. 1 MB" }
+                latitude: { type: [number, 'null'], minimum: -90, maximum: 90 }
+                longitude: { type: [number, 'null'], minimum: -180, maximum: 180 }
+      responses:
+        '200':
+          description: Accepted quote
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/QuoteDetail' }
+        '404': { description: "Not one of the commercial's quotes" }
+        '409': { description: "Document changed since it was shown, or already accepted through another channel" }
+        '422': { description: "Not acceptable (draft, expired, pending approval) or invalid fields" }
   /stock/available:
     get:
       operationId: availableStock
@@ -1035,10 +1215,103 @@ components:
             client_data_json: { type: string }
             attestation_object: { type: string }
             transports: { type: array, items: { type: string } }
+    CustomerIdentity:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        company_name: { type: [string, 'null'] }
+        phone: { type: [string, 'null'], description: null si do_not_contact }
+        email: { type: [string, 'null'], description: null si do_not_contact }
+        city: { type: [string, 'null'] }
+        do_not_contact: { type: boolean }
+        preferred_contact_channel: { type: [string, 'null'] }
+    QuoteSummary:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        title: { type: string }
+        status: { type: string, enum: [draft, sent, accepted, rejected, expired] }
+        approval_status: { type: [string, 'null'] }
+        total: { type: number }
+        currency: { type: string, example: EUR }
+        issue_date: { type: [string, 'null'], format: date }
+        valid_until: { type: [string, 'null'], format: date }
+        opportunity_id: { type: [integer, 'null'] }
+        can_accept: { type: boolean }
+    QuoteDetail:
+      allOf:
+        - $ref: '#/components/schemas/QuoteSummary'
+        - type: object
+          properties:
+            version: { type: integer }
+            notes: { type: [string, 'null'] }
+            customer:
+              type: [object, 'null']
+              properties:
+                id: { type: integer }
+                customer_name: { type: [string, 'null'] }
+                customer_phone: { type: [string, 'null'] }
+            opportunity:
+              type: [object, 'null']
+              properties:
+                id: { type: integer }
+                code: { type: [string, 'null'] }
+                title: { type: string }
+            lines:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  parent_id: { type: [integer, 'null'] }
+                  depth: { type: integer }
+                  position: { type: integer }
+                  description: { type: string }
+                  quantity: { type: number }
+                  unit: { type: [string, 'null'] }
+                  unit_price: { type: number }
+                  discount_percent: { type: number }
+                  tax_percent: { type: number }
+                  subtotal: { type: number }
+                  tax_amount: { type: number }
+                  total: { type: number }
+                  selection_mode: { type: string, enum: [included, optional, alternative] }
+                  option_group: { type: [string, 'null'] }
+                  is_selected: { type: boolean }
+            totals:
+              type: object
+              properties:
+                subtotal: { type: number }
+                discount: { type: number }
+                taxes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      rate: { type: number }
+                      base: { type: number }
+                      amount: { type: number }
+                tax: { type: number }
+                total: { type: number }
+            acceptance:
+              type: object
+              properties:
+                can_accept: { type: boolean }
+                reason_if_not: { type: [string, 'null'] }
+                expected_version: { type: string }
+                expected_hash: { type: string }
+            accepted:
+              type: [object, 'null']
+              properties:
+                accepted_at: { type: [string, 'null'], format: date-time }
+                channel: { type: string, description: 'in_person, customer_portal, paper, internal…' }
+                signed_by_name: { type: [string, 'null'] }
     Target:
       type: [object, 'null']
       properties:
-        type: { type: string, enum: [installation, work_order, activity, opportunity, lead] }
+        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer] }
         id: { type: integer }
     TodayAlert:
       type: object
