@@ -42,6 +42,24 @@ class MobileNotificationLanguageTest extends TestCase
         $this->assertSame(collect($cases)->values()->sort()->values()->all(), $served);
     }
 
+    public function test_old_login_succeeded_notices_are_left_out_of_the_inbox_and_counters(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $this->stored($user, 'Login succeeded');
+        $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'legacy', 'data' => ['message' => 'Login succeeded', 'title' => 'Alerta'], 'read_at' => now()]);
+        $this->stored($user, 'Password reset');
+        Sanctum::actingAs($user, ['mobile']);
+
+        $this->getJson('/api/mobile/v1/notifications')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.message', 'Contraseña restablecida')
+            ->assertJsonPath('unread_count', 1);
+        $this->getJson('/api/mobile/v1/today')->assertJsonPath('data.unread_notifications', 1);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->get(route('notifications.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('notifications.total', 1)->where('notifications.data.0.message', 'Contraseña restablecida'));
+    }
+
     public function test_new_security_alerts_are_stored_in_spanish(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
