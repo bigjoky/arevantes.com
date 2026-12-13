@@ -3,6 +3,7 @@ import {
     ArrowLeft,
     CalendarDays,
     CheckCircle2,
+    Landmark,
     Pencil,
     Settings2,
 } from 'lucide-react';
@@ -225,6 +226,18 @@ export default function ProjectDetail({
                                     </Link>
                                 </Button>
                             )}
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={
+                                        '/installations/' +
+                                        i.id +
+                                        '/municipal-procedures'
+                                    }
+                                >
+                                    <Landmark />
+                                    Trámites municipales
+                                </Link>
+                            </Button>
                             <Button variant="outline" asChild>
                                 <Link
                                     href={

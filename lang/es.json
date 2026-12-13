@@ -2129,5 +2129,8 @@
     "Released material must leave quarantine for a usable warehouse.": "El material recuperado debe salir de cuarentena hacia un almacén utilizable.",
     "Only quarantined material can be written off.": "Solo se puede dar de baja material en cuarentena.",
     "This quote has expired. Duplicate it with a new validity date before continuing.": "Este presupuesto ha caducado. Duplícalo con una nueva fecha de validez antes de continuar.",
-    "The cadastral reference must have 20 characters and valid control characters.": "La referencia catastral debe tener 20 caracteres y caracteres de control válidos."
+    "The cadastral reference must have 20 characters and valid control characters.": "La referencia catastral debe tener 20 caracteres y caracteres de control válidos.",
+    "Municipal procedure created.": "Trámite municipal creado.",
+    "Municipal procedure saved.": "Datos del trámite municipal guardados.",
+    "Municipal procedure updated.": "Trámite municipal actualizado."
 }

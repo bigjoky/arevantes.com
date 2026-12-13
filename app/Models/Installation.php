@@ -184,6 +184,11 @@ class Installation extends Model
         return $this->hasMany(EngineeringDossier::class);
     }
 
+    public function municipalProcedures(): HasMany
+    {
+        return $this->hasMany(MunicipalProcedure::class);
+    }
+
     public function serviceTickets(): HasMany
     {
         return $this->hasMany(ServiceTicket::class);
