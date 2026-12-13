@@ -52,6 +52,11 @@ class Opportunity extends Model
         return $this->belongsTo(Person::class, 'person_id')->withTrashed();
     }
 
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class);
+    }
+
     public function installation(): BelongsTo
     {
         return $this->belongsTo(Installation::class);

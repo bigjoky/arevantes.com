@@ -1996,5 +1996,11 @@
     "{1} :count supplier payment is due or overdue|[2,*] :count supplier payments are due or overdue": "{1} :count pago a proveedor vence o está vencido|[2,*] :count pagos a proveedores vencen o están vencidos",
     "{1} :count bank movement is pending reconciliation|[2,*] :count bank movements are pending reconciliation": "{1} :count movimiento bancario pendiente de conciliar|[2,*] :count movimientos bancarios pendientes de conciliar",
     "{1} :count financial alert requires attention|[2,*] :count financial alerts require attention": "{1} :count alerta financiera requiere atención|[2,*] :count alertas financieras requieren atención",
-    "{1} :count action requires attention|[2,*] :count actions require attention": "{1} :count acción requiere atención|[2,*] :count acciones requieren atención"
+    "{1} :count action requires attention|[2,*] :count actions require attention": "{1} :count acción requiere atención|[2,*] :count acciones requieren atención",
+    "The quote is already accepted.": "El presupuesto ya está aceptado.",
+    "Only a sent quote can be accepted.": "Solo se puede aceptar un presupuesto enviado al cliente.",
+    "The quote has no customer.": "El presupuesto no tiene cliente.",
+    "Accepted and signed in person in the mobile app.": "Aceptado y firmado en persona en la app.",
+    "Type at least 2 characters.": "Escribe al menos 2 caracteres.",
+    "Quote :number signed in person by :name": "Presupuesto :number firmado en persona por :name"
 }

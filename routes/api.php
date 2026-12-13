@@ -4,11 +4,13 @@ use App\Http\Controllers\Api\Mobile\V1\ActivityController as MobileActivityContr
 use App\Http\Controllers\Api\Mobile\V1\AuthController as MobileAuthController;
 use App\Http\Controllers\Api\Mobile\V1\CommercialLeadController as MobileCommercialLeadController;
 use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommercialRouteController;
+use App\Http\Controllers\Api\Mobile\V1\CustomerController as MobileCustomerController;
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
 use App\Http\Controllers\Api\Mobile\V1\NotificationController as MobileNotificationController;
 use App\Http\Controllers\Api\Mobile\V1\PasskeyController as MobilePasskeyController;
+use App\Http\Controllers\Api\Mobile\V1\QuoteController as MobileQuoteController;
 use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
 use App\Http\Controllers\Api\Mobile\V1\TodayController as MobileTodayController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
@@ -87,6 +89,11 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::get('notifications', [MobileNotificationController::class, 'index'])->name('notifications.index');
         Route::post('notifications/read-all', [MobileNotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::post('notifications/{notification}/read', [MobileNotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
+        Route::get('customers', [MobileCustomerController::class, 'index'])->middleware(['can:manage-customers', 'throttle:60,1'])->name('customers.index');
+        Route::get('customers/{person}', [MobileCustomerController::class, 'show'])->whereNumber('person')->middleware('can:manage-customers')->name('customers.show');
+        Route::get('quotes/{quote}', [MobileQuoteController::class, 'show'])->whereNumber('quote')->middleware('can:manage-quotes')->name('quotes.show');
+        Route::get('quotes/{quote}/pdf', [MobileQuoteController::class, 'pdf'])->whereNumber('quote')->middleware(['can:manage-quotes', 'throttle:30,1'])->name('quotes.pdf');
+        Route::post('quotes/{quote}/acceptance', [MobileQuoteController::class, 'accept'])->whereNumber('quote')->middleware(['can:manage-quotes', EnsureMobileIdempotency::class])->name('quotes.acceptance');
         Route::get('stock/available', [MobileStockController::class, 'available'])->name('stock.available');
         Route::get('work-orders', [MobileWorkOrderController::class, 'index'])->name('work-orders.index');
         Route::get('work-orders/{workOrder}', [MobileWorkOrderController::class, 'show'])->name('work-orders.show');
