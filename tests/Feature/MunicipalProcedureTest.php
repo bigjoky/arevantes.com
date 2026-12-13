@@ -74,6 +74,9 @@ class MunicipalProcedureTest extends TestCase
         ])->assertRedirect();
         $procedure = MunicipalProcedure::sole();
         $this->assertSame('draft', $procedure->status);
+        // Sin contestar las condiciones urbanísticas no se da por admisible la declaración.
+        $title = collect(app(MunicipalProcedureChecklist::class)->for($procedure))->firstWhere('key', 'title');
+        $this->assertSame('missing', $title['status']);
 
         // Sin datos no puede marcarse como lista.
         $this->patch(route('installations.municipal-procedures.transition', [$installation, $procedure]), ['action' => 'prepare'])
