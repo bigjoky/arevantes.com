@@ -127,6 +127,10 @@ const statusVariant: Record<
     denied: 'destructive',
     archived: 'outline',
 };
+// Fechas del expediente (AAAA-MM-DD) en formato dd/mm/aaaa, sin desfase horario.
+const formatDay = (value: string) =>
+    value.slice(0, 10).split('-').reverse().join('/');
+
 const activeStatuses = [
     'draft',
     'ready',
@@ -445,13 +449,14 @@ function ProcedureCard({
                             ' · Registro ' +
                                 procedure.registry_number +
                                 ' (' +
-                                procedure.submitted_on +
+                                formatDay(procedure.submitted_on ?? '') +
                                 ')'}
                         {procedure.requirement_due_on &&
                             ' · Contestar antes del ' +
-                                procedure.requirement_due_on}
+                                formatDay(procedure.requirement_due_on)}
                         {procedure.resolved_on &&
-                            ' · Resuelto el ' + procedure.resolved_on}
+                            ' · Resuelto el ' +
+                                formatDay(procedure.resolved_on)}
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
