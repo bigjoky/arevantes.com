@@ -8,6 +8,26 @@ namespace App\Services\Notifications;
  */
 class NotificationText
 {
+    /** Avisos antiguos que ya no se generan y no aportan nada en la bandeja (el registro de seguridad los conserva). */
+    private const HIDDEN_MESSAGES = ['Login succeeded'];
+
+    /**
+     * Excluye de la bandeja los avisos ocultos.
+     *
+     * @template TQuery of \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Eloquent\Relations\Relation
+     *
+     * @param  TQuery  $query
+     * @return TQuery
+     */
+    public static function visible($query)
+    {
+        foreach (self::HIDDEN_MESSAGES as $message) {
+            $query->where('data', 'not like', '%'.substr(json_encode(['message' => $message]), 1, -1).'%');
+        }
+
+        return $query;
+    }
+
     /** Plantillas con parámetros que se guardaron en inglés. */
     private const TEMPLATES = [
         'Opportunity :code is outside the first-response SLA.',

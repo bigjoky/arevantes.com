@@ -12,7 +12,7 @@ class NotificationHistoryController extends Controller
 {
     public function index(Request $request): Response
     {
-        $notifications = $request->user()->notifications()->latest()->paginate(25)->through(fn ($item) => [
+        $notifications = NotificationText::visible($request->user()->notifications())->latest()->paginate(25)->through(fn ($item) => [
             'id' => $item->id,
             'message' => isset($item->data['message']) ? NotificationText::localize((string) $item->data['message']) : 'Nueva notificación',
             'url' => $this->safeUrl($request, $item->data),
