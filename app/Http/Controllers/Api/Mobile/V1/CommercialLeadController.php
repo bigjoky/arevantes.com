@@ -8,12 +8,14 @@ use App\Models\CommercialVisit;
 use App\Models\CrmActivity;
 use App\Models\Opportunity;
 use App\Models\Person;
+use App\Models\Quote;
 use App\Services\Analytics\CommercialConversionAnalytics;
 use App\Services\Crm\LeadResponseSla;
 use App\Services\Crm\OpportunitySalesCycle;
 use App\Services\Customers\OpportunityCustomerResolver;
 use App\Services\Documents\OpportunityNumber;
 use App\Services\Geocoding\NominatimGeocoder;
+use App\Services\Mobile\QuotePresenter;
 use App\Support\BusinessLineCatalog;
 use App\Support\Crm\CommercialRoutePayload;
 use App\Support\Crm\OpportunityCatalog;
@@ -62,6 +64,7 @@ class CommercialLeadController extends Controller
             ->with([
                 'customer:id,first_name,last_name,company_name,phone,email,address_line_1,city,postal_code,preferred_contact_channel,do_not_contact',
                 'nextActivity',
+                'quotes' => fn ($query) => $query->when(! $request->user()->can('manage-quotes'), fn ($none) => $none->whereRaw('1 = 0'))->latest('issue_date')->latest('id'),
             ])
             ->orderByDesc('commercial_score')
             ->orderByDesc('updated_at')
@@ -114,6 +117,7 @@ class CommercialLeadController extends Controller
                 'updated_at' => $opportunity->updated_at->toISOString(),
                 'customer' => $opportunity->customer ? $this->customerSummary($opportunity->customer) : null,
                 'next_action' => $opportunity->nextActivity ? $this->activitySummary($opportunity->nextActivity) : null,
+                'quotes' => $opportunity->quotes->each->setRelation('opportunity', $opportunity)->map(fn (Quote $quote) => QuotePresenter::summary($quote))->values(),
                 'last_visit' => ($visit = $lastVisits->get($opportunity->id)) ? [
                     'visited_at' => $visit->visited_at->toISOString(),
                     'latitude' => $visit->latitude,
