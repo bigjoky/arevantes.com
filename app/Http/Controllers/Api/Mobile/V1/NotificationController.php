@@ -9,6 +9,7 @@ use App\Models\Opportunity;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Mobile\MobileInstallationAccess;
+use App\Services\Notifications\NotificationText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -30,7 +31,7 @@ class NotificationController extends Controller
         return response()->json([
             'data' => collect($page->items())->map(fn (DatabaseNotification $notification) => [
                 'id' => $notification->id,
-                'message' => $notification->data['message'] ?? __('New notification'),
+                'message' => isset($notification->data['message']) ? NotificationText::localize((string) $notification->data['message']) : __('New notification'),
                 'created_at' => $notification->created_at?->toIso8601String(),
                 'read_at' => $notification->read_at?->toIso8601String(),
                 'target' => $this->target($user, (array) $notification->data, $access),

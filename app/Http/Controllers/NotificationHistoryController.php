@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Notifications\NotificationText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,7 +14,7 @@ class NotificationHistoryController extends Controller
     {
         $notifications = $request->user()->notifications()->latest()->paginate(25)->through(fn ($item) => [
             'id' => $item->id,
-            'message' => $item->data['message'] ?? 'Nueva notificación',
+            'message' => isset($item->data['message']) ? NotificationText::localize((string) $item->data['message']) : 'Nueva notificación',
             'url' => $this->safeUrl($request, $item->data),
             'created_at' => $item->created_at?->toIso8601String(),
             'read_at' => $item->read_at?->toIso8601String(),
