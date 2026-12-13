@@ -25,7 +25,7 @@ class NotificationController extends Controller
             'limit' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $user = $request->user();
-        $page = $user->notifications()->reorder()->orderByDesc('created_at')->orderByDesc('id')
+        $page = NotificationText::visible($user->notifications())->reorder()->orderByDesc('created_at')->orderByDesc('id')
             ->cursorPaginate($data['limit'] ?? 30, ['*'], 'cursor', $data['cursor'] ?? null);
 
         return response()->json([
@@ -37,7 +37,7 @@ class NotificationController extends Controller
                 'target' => $this->target($user, (array) $notification->data, $access),
             ])->all(),
             'next_cursor' => $page->nextCursor()?->encode(),
-            'unread_count' => $user->unreadNotifications()->count(),
+            'unread_count' => NotificationText::visible($user->unreadNotifications())->count(),
         ]);
     }
 

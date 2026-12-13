@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\CompanyProfile;
 use App\Services\Accounting\AccountingContext;
 use App\Services\Accounting\AccountingOperationInput;
+use App\Services\Notifications\NotificationText;
 use App\Support\CompanyBrand;
 use App\Support\WorkspaceNavigation;
 use App\Support\WorkspaceShortcuts;
@@ -104,9 +105,9 @@ class HandleInertiaRequests extends Middleware
                 'navigation' => fn () => $sharesWorkspace
                     ? app(WorkspaceNavigation::class)->for($user)
                     : [],
-                'notifications' => fn () => $sharesWorkspace ? $user->unreadNotifications()->latest()->limit(5)->get()->map(fn ($notification) => [
+                'notifications' => fn () => $sharesWorkspace ? NotificationText::visible($user->unreadNotifications())->latest()->limit(5)->get()->map(fn ($notification) => [
                     'id' => $notification->id,
-                    'message' => $notification->data['message'] ?? __('New notification'),
+                    'message' => isset($notification->data['message']) ? NotificationText::localize((string) $notification->data['message']) : __('New notification'),
                     'url' => $notification->data['url'] ?? route('dashboard'),
                 ]) : [],
             ],
