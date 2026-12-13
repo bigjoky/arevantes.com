@@ -1,5 +1,50 @@
 # Roadmap unificado de Arevantes
 
+## TRM-01 — Trámites municipales de instalaciones: Ayuntamiento de Málaga, 13/12/2026
+
+Módulo para preparar y seguir la documentación que se presenta ante los
+ayuntamientos, empezando por Málaga. Se accede desde la ficha del proyecto o
+instalación («Trámites municipales», `/installations/{id}/municipal-procedures`).
+Cada trámite (`municipal_procedures`, con historial en
+`municipal_procedure_events`) pasa por borrador → listo → presentado →
+requerimiento → concedido/denegado, o se archiva. La app **no presenta** ante el
+ayuntamiento: «presentado» registra el número y la fecha de entrada que obtiene
+el usuario en la sede electrónica.
+
+Impresos y normas consultados el 13/12/2026 en fuentes oficiales y citados en
+`App\Support\MunicipalProcedures\MunicipalityCatalog`:
+
+- Declaración responsable de obra: formulario GMU2089 (DROBRAS 1.1) de la
+  Gerencia de Urbanismo; Anexo I.1 de la ordenanza de licencias, epígrafe 6.
+- Bonificación del ICIO: Ordenanza Fiscal n.º 4, artículo 8.1.b (BOP
+  08/04/2025), 95 % para fotovoltaica conectada a red, antes de finalizar la obra.
+- Bonificación del IBI: Ordenanza Fiscal n.º 1, artículo 14; modelo 339 v.13;
+  15 % durante 3 años, solo uso vivienda, tope anual del 33 % del coste; lo
+  presentado después del 31 de enero cuenta para el ejercicio siguiente.
+
+La comprobación distingue datos disponibles, datos que faltan en la app,
+impedimentos (licencia en lugar de declaración, plazo vencido, uso no vivienda,
+instalación obligatoria, municipio distinto), avisos y documentos que se aportan
+fuera de la app. Solo se precargan datos reales: base sin IVA del presupuesto
+aceptado y fecha de finalización de la instalación. El PDF es un expediente
+preparatorio (datos para el impreso, memoria técnica descriptiva e índice de
+documentación) con aviso expreso de que no sustituye al impreso oficial.
+
+| Elemento | Estado | Criterio de aceptación |
+| --- | --- | --- |
+| Catálogo de Málaga, trámites, comprobación, estados e historial | Implementado en rama `claude/modulo-documentacion-ayuntamientos-266fbe`; migración no aplicada en localhost ni en producción; pendiente publicación | `MunicipalProcedureTest`: flujo completo con registro de entrada, duplicado rechazado, edificio protegido bloquea la declaración, ICIO bloqueado tras finalizar, regla del 31 de enero y límite de 3 años del IBI, municipio distinto bloqueado, trámite de otra instalación devuelve 404 |
+| Expediente PDF preparatorio | Implementado en rama; acceso con `manage-installations` | El PDF se genera; los campos sin dato se imprimen «—», nunca se inventan |
+| Permisos | Consulta con `view-installations`; crear, editar, cambiar estado y PDF con `manage-installations` | Un usuario sin gestión recibe 403 al modificar |
+| Textos ES/EN | Catálogo actualizado para la página y las comprobaciones | `npm run i18n:check` sin cadenas pendientes de esta página |
+| Rellenar el impreso oficial (GMU2089, modelo 339, solicitud general) | No disponible: el GMU2089 solo se admite por la sede electrónica y los impresos de GESTRISAM son PDF con campos que no se han mapeado | Mapear los campos AcroForm del modelo 339 y de la solicitud general con un lector de PDF; la declaración responsable seguirá presentándose en la sede |
+| Presentación telemática | No disponible; no hay integración con la sede electrónica de Málaga | Requiere certificado de representante y una vía de presentación autorizada; fuera de alcance |
+| Adjuntar justificantes y resoluciones al trámite | No disponible | Subida privada con hash, ligada al trámite y al evento (registro, requerimiento, resolución) |
+| Clase de suelo y protección por consulta automática | No disponible; se declaran a mano | Consulta al planeamiento o informe urbanístico; mientras tanto la declara el usuario y bloquea si exige licencia |
+| CIE, puesta en funcionamiento y CAU/CUPS como datos de la instalación | No disponible; se introducen en el trámite o se aportan como documento | Campos propios en la instalación cuando se modele la legalización ante la Junta |
+| IBAN para la domiciliación del IBI | No se guarda deliberadamente | Se rellena directamente en el modelo 339 |
+| Otros ayuntamientos | No disponible | Añadir la entrada en `MunicipalityCatalog` con sus impresos y normas revisados en fuente oficial |
+| Tasa urbanística y epígrafe de la declaración | No disponible; el PDF no calcula tasas | Confirmar con la GMU el epígrafe y la tasa aplicables a autoconsumo antes de automatizarlos |
+
 ## VEN-RC — Referencia catastral de la vivienda en instalaciones y facturas, 08/12/2026
 
 La referencia catastral es un dato del emplazamiento, no del cliente: se guarda

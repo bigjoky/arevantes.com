@@ -1981,5 +1981,8 @@
     "First response outside the SLA": "Primera respuesta fuera de plazo",
     "Expected close date has passed": "La fecha prevista de cierre ha pasado",
     "New work order assigned: :number · :title": "Nueva orden asignada: :number · :title",
-    "Work order updated: :number · :title": "Orden reprogramada: :number · :title"
+    "Work order updated: :number · :title": "Orden reprogramada: :number · :title",
+    "Municipal procedure created.": "Trámite municipal creado.",
+    "Municipal procedure saved.": "Datos del trámite municipal guardados.",
+    "Municipal procedure updated.": "Trámite municipal actualizado."
 }
