@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Mobile\V1\CommercialLeadController as MobileCommerc
 use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommercialRouteController;
 use App\Http\Controllers\Api\Mobile\V1\CustomerController as MobileCustomerController;
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
+use App\Http\Controllers\Api\Mobile\V1\HumanResourcesController as MobileHumanResourcesController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
 use App\Http\Controllers\Api\Mobile\V1\NotificationController as MobileNotificationController;
@@ -94,6 +95,13 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::get('quotes/{quote}', [MobileQuoteController::class, 'show'])->whereNumber('quote')->middleware('can:manage-quotes')->name('quotes.show');
         Route::get('quotes/{quote}/pdf', [MobileQuoteController::class, 'pdf'])->whereNumber('quote')->middleware(['can:manage-quotes', 'throttle:30,1'])->name('quotes.pdf');
         Route::post('quotes/{quote}/acceptance', [MobileQuoteController::class, 'accept'])->whereNumber('quote')->middleware(['can:manage-quotes', EnsureMobileIdempotency::class])->name('quotes.acceptance');
+        Route::prefix('hr')->name('hr.')->group(function () {
+            Route::get('me', [MobileHumanResourcesController::class, 'show'])->name('me');
+            Route::post('leave', [MobileHumanResourcesController::class, 'storeLeave'])->middleware(EnsureMobileIdempotency::class)->name('leave.store');
+            Route::post('leave/{leave}/cancel', [MobileHumanResourcesController::class, 'cancelLeave'])->whereNumber('leave')->middleware(EnsureMobileIdempotency::class)->name('leave.cancel');
+            Route::post('tasks/{task}/complete', [MobileHumanResourcesController::class, 'completeTask'])->whereNumber('task')->middleware(EnsureMobileIdempotency::class)->name('tasks.complete');
+            Route::get('documents/{document}/download', [MobileHumanResourcesController::class, 'downloadDocument'])->whereNumber('document')->middleware('throttle:30,1')->name('documents.download');
+        });
         Route::get('stock/available', [MobileStockController::class, 'available'])->name('stock.available');
         Route::get('work-orders', [MobileWorkOrderController::class, 'index'])->name('work-orders.index');
         Route::get('work-orders/{workOrder}', [MobileWorkOrderController::class, 'show'])->name('work-orders.show');
