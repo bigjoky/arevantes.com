@@ -200,6 +200,7 @@ class SupplyWorkspaceController extends Controller
             ],
             'lines' => $lines,
             'receipts' => $purchaseDocument->receipts->map(fn ($row) => ['id' => $row->id, 'warehouse_id' => $row->warehouse_id, 'number' => $row->number, 'received_at' => $row->received_at, 'supplier_delivery_note' => $row->supplier_delivery_note, 'movement' => $this->movement($row->movement)]),
+            'photos' => $purchaseDocument->receiptPhotos()->oldest('id')->get(['id', 'goods_receipt_id', 'name']),
             'events' => $purchaseDocument->events->map(fn ($row) => $row->only(['id', 'event', 'created_at', 'user'])),
             'related' => $purchaseDocument->derivedDocuments,
             'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'is_usable']),

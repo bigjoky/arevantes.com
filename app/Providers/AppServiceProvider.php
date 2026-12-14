@@ -287,6 +287,7 @@ class AppServiceProvider extends ServiceProvider
             'view-analytics', 'view-analytics-executive', 'view-analytics-sales',
             'view-analytics-operations', 'view-analytics-supply', 'view-analytics-finance',
         ];
+        Gate::define('review-material-requests', fn (User $user) => Gate::forUser($user)->any(['manage-purchases', 'manage-catalog']));
         Gate::define('manage-ledger-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
         Gate::define('assign-accounting-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
         Gate::define('configure-accounting', fn (User $user) => $user->hasRole('admin') && $user->can('manage-accounting') && $user->can('view-finance'));

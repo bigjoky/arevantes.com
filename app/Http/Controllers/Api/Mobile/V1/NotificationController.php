@@ -8,11 +8,13 @@ use App\Models\ExpenseClaim;
 use App\Models\HrEmployeeTask;
 use App\Models\HrLeaveRequest;
 use App\Models\Installation;
+use App\Models\MaterialRequest;
 use App\Models\OperationalVehicleBlock;
 use App\Models\Opportunity;
 use App\Models\Person;
 use App\Models\Quote;
 use App\Models\StockLoss;
+use App\Models\UnexpectedReceipt;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Mobile\CommercialAccess;
@@ -87,6 +89,17 @@ class NotificationController extends Controller
             $own = StockLoss::whereKey($data['stock_loss_id'])->where('user_id', $user->id)->exists();
 
             return $own ? ['type' => 'stock_loss', 'id' => (int) $data['stock_loss_id']] : null;
+        }
+        if (isset($data['material_request_id'])) {
+            $visible = MaterialRequest::whereKey($data['material_request_id'])
+                ->when(! Gate::forUser($user)->allows('review-material-requests'), fn ($query) => $query->where('user_id', $user->id))->exists();
+
+            return $visible ? ['type' => 'material_request', 'id' => (int) $data['material_request_id']] : null;
+        }
+        if (isset($data['unexpected_receipt_id'])) {
+            $own = UnexpectedReceipt::whereKey($data['unexpected_receipt_id'])->where('user_id', $user->id)->exists();
+
+            return $own ? ['type' => 'unexpected_receipt', 'id' => (int) $data['unexpected_receipt_id']] : null;
         }
         if (isset($data['vehicle_reservation_id'])) {
             $own = OperationalVehicleBlock::whereKey($data['vehicle_reservation_id'])->where('reserved_by', $user->id)->exists();

@@ -5,14 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Installation;
 use App\Models\Product;
 use App\Models\SerialNumber;
-use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\StockMovementLine;
 use App\Models\StockReservation;
 use App\Models\Warehouse;
 use App\Services\Inventory\StockLedger;
 use App\Services\Inventory\StockPositionService;
-use App\Services\Operations\FinancialClearanceGuard;
+use App\Services\Inventory\StockReservations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -93,7 +92,7 @@ class InventoryController extends Controller
 
     public function storeMovement(Request $request, StockLedger $ledger): RedirectResponse
     {
-        $data = $request->validate(['type' => ['required', Rule::in(['receipt', 'issue', 'transfer', 'adjustment'])], 'warehouse_id' => ['nullable', 'exists:warehouses,id'], 'source_warehouse_id' => ['nullable', 'exists:warehouses,id'], 'destination_warehouse_id' => ['nullable', 'different:source_warehouse_id', 'exists:warehouses,id'], 'reference' => ['nullable', 'string', 'max:255'], 'notes' => ['nullable', 'string'], 'lines' => ['required', 'array', 'min:1'], 'lines.*.product_id' => ['required', 'exists:products,id'], 'lines.*.quantity' => ['required', 'numeric', 'not_in:0'], 'lines.*.unit_cost' => ['nullable', 'numeric', 'min:0'], 'lines.*.serials' => ['nullable', 'string']]);
+        $data = $request->validate(['operation_key' => ['nullable', 'uuid'], 'type' => ['required', Rule::in(['receipt', 'issue', 'transfer', 'adjustment'])], 'warehouse_id' => ['nullable', 'exists:warehouses,id'], 'source_warehouse_id' => ['nullable', 'exists:warehouses,id'], 'destination_warehouse_id' => ['nullable', 'different:source_warehouse_id', 'exists:warehouses,id'], 'reference' => ['nullable', 'string', 'max:255'], 'notes' => ['nullable', 'string'], 'lines' => ['required', 'array', 'min:1'], 'lines.*.product_id' => ['required', 'exists:products,id'], 'lines.*.quantity' => ['required', 'numeric', 'not_in:0'], 'lines.*.unit_cost' => ['nullable', 'numeric', 'min:0'], 'lines.*.serials' => ['nullable', 'string']]);
         $data['type'] === 'transfer' ? $request->validate(['source_warehouse_id' => ['required'], 'destination_warehouse_id' => ['required']]) : $request->validate(['warehouse_id' => ['required']]);
         if (! Gate::allows('view-finance')) {
             foreach ($data['lines'] as &$line) {
@@ -106,34 +105,10 @@ class InventoryController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Stock movement posted.')]);
     }
 
-    public function storeReservation(Request $request, FinancialClearanceGuard $financialClearance): RedirectResponse
+    public function storeReservation(Request $request, StockReservations $reservations): RedirectResponse
     {
         $data = $request->validate(['installation_id' => ['required', 'exists:installations,id'], 'warehouse_id' => ['required', Rule::exists('warehouses', 'id')->where('is_usable', true)], 'product_id' => ['required', 'exists:products,id'], 'quantity' => ['required', 'numeric', 'gt:0'], 'reserved_until' => ['nullable', 'date', 'after:now']]);
-        $financialClearance->assertAllows(Installation::findOrFail($data['installation_id']), 'reserve');
-        DB::transaction(function () use ($data): void {
-            abort_unless(Warehouse::whereKey($data['warehouse_id'])->lockForUpdate()->firstOrFail()->is_usable, 422);
-            $ledgerQuantity = (float) StockMovementLine::where('warehouse_id', $data['warehouse_id'])->where('product_id', $data['product_id'])->sum('quantity');
-            StockBalance::query()->insertOrIgnore([
-                'warehouse_id' => $data['warehouse_id'],
-                'product_id' => $data['product_id'],
-                'quantity' => $ledgerQuantity,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $balance = StockBalance::where('warehouse_id', $data['warehouse_id'])
-                ->where('product_id', $data['product_id'])
-                ->lockForUpdate()
-                ->firstOrFail();
-            $ledgerQuantity = (float) StockMovementLine::where('warehouse_id', $data['warehouse_id'])->where('product_id', $data['product_id'])->sum('quantity');
-            if (abs((float) $balance->quantity - $ledgerQuantity) > 0.0005) {
-                $balance->update(['quantity' => $ledgerQuantity]);
-            }
-            $reserved = (float) StockReservation::where('warehouse_id', $data['warehouse_id'])->where('product_id', $data['product_id'])->where('status', 'active')->selectRaw('coalesce(sum(quantity - consumed_quantity), 0) total')->value('total');
-            if ($ledgerQuantity - $reserved < (float) $data['quantity']) {
-                throw ValidationException::withMessages(['quantity' => __('The requested quantity is not available.')]);
-            }
-            StockReservation::create([...$data, 'status' => 'active']);
-        });
+        $reservations->reserve($data);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Stock reserved.')]);
     }
