@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.11.0
+  version: 1.12.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -464,6 +464,147 @@ paths:
         '404': { description: "Not one of the commercial's quotes" }
         '409': { description: "Document changed since it was shown, or already accepted through another channel" }
         '422': { description: "Not acceptable (draft, expired, pending approval) or invalid fields" }
+  /hr/me:
+    get:
+      operationId: myHumanResources
+      description: >-
+        «Mi espacio» de RRHH: solo los datos del propio empleado. 403 con mensaje si el usuario no está
+        vinculado a una ficha de personal. Respuesta no-store.
+      responses:
+        '200':
+          description: Own HR space
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [balances, requests, tasks, documents, holidays]
+                    properties:
+                      balances:
+                        type: array
+                        description: Políticas activas. Solo se puede pedir un tipo que aparezca aquí.
+                        items:
+                          type: object
+                          properties:
+                            type: { type: string, enum: [vacation, sick, personal, other] }
+                            name: { type: string }
+                            year: { type: integer }
+                            limited: { type: boolean, description: "false = sin saldo que comprobar; no mostrar available ni requestable como límite" }
+                            entitlement: { type: number }
+                            used: { type: number }
+                            pending: { type: number }
+                            available: { type: number }
+                            requestable: { type: number, description: "available menos lo pendiente de aprobar" }
+                            requires_attachment: { type: boolean }
+                            day_count_method: { type: string, description: "calendar_days cuenta todos los días; cualquier otro valor, laborables sin festivos" }
+                      requests: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/LeaveRequest' } }
+                      tasks: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/HrTask' } }
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            title: { type: string }
+                            category: { type: string }
+                            original_name: { type: string }
+                            mime_type: { type: string }
+                            size: { type: integer }
+                            expires_at: { type: [string, 'null'], format: date }
+                            is_expired: { type: boolean }
+                      holidays:
+                        type: array
+                        description: Festivos del año en curso y del siguiente
+                        items:
+                          type: object
+                          properties:
+                            date: { type: string, format: date }
+                            name: { type: string }
+        '403': { description: User not linked to an employee record }
+  /hr/leave:
+    post:
+      operationId: requestLeave
+      description: Pide una ausencia propia y avisa a RRHH. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [type, start_date, end_date]
+              properties:
+                type: { type: string, enum: [vacation, sick, personal, other] }
+                start_date: { type: string, format: date }
+                end_date: { type: string, format: date }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                attachment: { type: string, format: binary, description: "pdf, jpg o png, máx. 12 MB; obligatorio si requires_attachment" }
+      responses:
+        '201':
+          description: Pending request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/LeaveRequest' }
+        '403': { description: User not linked to an employee record }
+        '422': { description: "Overlap or insufficient balance (start_date), missing evidence (attachment) or inactive policy (type)" }
+  /hr/leave/{leave}/cancel:
+    post:
+      operationId: cancelLeave
+      description: Cancela una solicitud propia pendiente. Repetirlo sobre una ya cancelada devuelve 200. Requiere Idempotency-Key.
+      parameters:
+        - { name: leave, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/LeaveRequest' }
+        '404': { description: Not an own request }
+        '422': { description: Already approved or rejected }
+  /hr/tasks/{task}/complete:
+    post:
+      operationId: completeHrTask
+      description: >-
+        Completa una tarea propia y avisa a RRHH. Repetirlo sobre una que completó el mismo usuario
+        devuelve 200 sin volver a avisar. Requiere Idempotency-Key.
+      parameters:
+        - { name: task, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Completed task
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/HrTask' }
+        '403': { description: Task not actionable by the employee }
+        '404': { description: Not an own visible task }
+        '422': { description: Already completed by someone else }
+  /hr/documents/{document}/download:
+    get:
+      operationId: downloadHrDocument
+      description: Descarga un documento laboral propio. Queda registrada. No guardar en caché (no-store).
+      parameters:
+        - { name: document, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: File
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '404': { description: Not an own visible document }
   /stock/available:
     get:
       operationId: availableStock
@@ -1308,10 +1449,35 @@ components:
                 accepted_at: { type: [string, 'null'], format: date-time }
                 channel: { type: string, description: 'in_person, customer_portal, paper, internal…' }
                 signed_by_name: { type: [string, 'null'] }
+    LeaveRequest:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [vacation, sick, personal, other] }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        requested_days: { type: [number, 'null'] }
+        status: { type: string, enum: [pending, approved, rejected, cancelled] }
+        notes: { type: [string, 'null'] }
+        decision_notes: { type: [string, 'null'] }
+        reviewer_name: { type: [string, 'null'] }
+        can_cancel: { type: boolean }
+    HrTask:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        category: { type: [string, 'null'] }
+        priority: { type: [string, 'null'] }
+        due_date: { type: [string, 'null'], format: date }
+        status: { type: string }
+        employee_actionable: { type: boolean }
+        notes: { type: [string, 'null'] }
+        completed_at: { type: [string, 'null'], format: date-time }
     Target:
       type: [object, 'null']
       properties:
-        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer] }
+        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer, hr_leave, hr_task] }
         id: { type: integer }
     TodayAlert:
       type: object
