@@ -29,11 +29,22 @@ const tabs = [
     ['needs', 'Necesidades'],
     ['reservations', 'Reservas'],
     ['movements', 'Movimientos'],
-    ['receipts', 'Recepciones'],
-    ['deliveries', 'Entregas'],
-    ['consumption', 'Consumos'],
-    ['returns', 'Devoluciones'],
 ] as const;
+const movementTypes = [
+    ['receipt', 'Entradas'],
+    ['issue', 'Salidas y consumos'],
+    ['transfer', 'Traslados'],
+    ['delivery', 'Entregas'],
+    ['returns', 'Devoluciones'],
+    ['adjustment', 'Ajustes'],
+];
+/** Las direcciones antiguas abren el listado único con su tipo elegido. */
+const legacyViews: Record<string, string> = {
+    receipts: 'receipt',
+    deliveries: 'delivery',
+    consumption: 'issue',
+    returns: 'returns',
+};
 type Reservation = {
     id: number;
     quantity: string;
@@ -72,8 +83,10 @@ export default function Inventory({
         context,
         'https://supply.invalid',
     ).searchParams.get('return_to');
-    const isDelivery = view === 'deliveries';
-    const isReturn = view === 'returns';
+    const type = filters.type ?? legacyViews[view] ?? '';
+    const activeTab = legacyViews[view] ? 'movements' : view;
+    const isDelivery = type === 'delivery';
+    const isReturn = type === 'returns';
 
     return (
         <>
@@ -88,6 +101,18 @@ export default function Inventory({
                                 <Button asChild variant="outline">
                                     <Link href={supplyReturnUrl(returnTo)}>
                                         Volver al origen
+                                    </Link>
+                                </Button>
+                            )}
+                            {movements && (
+                                <Button asChild variant="outline">
+                                    <Link
+                                        href={supplyEntityUrl(
+                                            '/inventory/transport',
+                                            context,
+                                        )}
+                                    >
+                                        Entrega o devolución
                                     </Link>
                                 </Button>
                             )}
@@ -132,7 +157,7 @@ export default function Inventory({
                         <Link
                             key={id}
                             href={supplyViewUrl(context, id)}
-                            aria-current={view === id ? 'page' : undefined}
+                            aria-current={activeTab === id ? 'page' : undefined}
                         >
                             {label}
                         </Link>
@@ -140,11 +165,24 @@ export default function Inventory({
                 </nav>
                 <Filters
                     url="/inventory"
-                    clearUrl={`/inventory?view=${view}`}
+                    clearUrl={`/inventory?view=${activeTab}`}
                     filters={filters}
                     placeholder="Buscar material..."
                 >
-                    <input type="hidden" name="view" value={view} />
+                    <input type="hidden" name="view" value={activeTab} />
+                    {movements && (
+                        <label>
+                            Tipo
+                            <select key={type} name="type" defaultValue={type}>
+                                <option value="">Todos</option>
+                                {movementTypes.map(([id, label]) => (
+                                    <option key={id} value={id}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
                     {!needs && (
                         <label>
                             Almacén

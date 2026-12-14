@@ -3,18 +3,15 @@
 namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Installation;
 use App\Models\MaterialRequest;
-use App\Models\WorkOrder;
 use App\Services\Inventory\MaterialRequestPresenter;
 use App\Services\Inventory\MaterialRequestRules;
 use App\Services\Inventory\MaterialRequests;
-use App\Services\Mobile\MobileInstallationAccess;
+use App\Services\Mobile\MobileWorkContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /** Solicitudes de material. Cada uno ve las suyas; quien las aprueba, todas. */
 class MaterialRequestController extends Controller
@@ -53,23 +50,11 @@ class MaterialRequestController extends Controller
         return $this->respond($request, $materialRequest);
     }
 
-    public function store(Request $request, MobileInstallationAccess $access): JsonResponse
+    public function store(Request $request, MobileWorkContext $context): JsonResponse
     {
         $data = MaterialRequestRules::create($request);
         $user = $request->user();
-        if ($data['work_order_id'] ?? null) {
-            $order = MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())->whereKey($data['work_order_id'])
-                ->when($user->hasRole('technician'), fn ($query) => $query->where('assigned_user_id', $user->id))->first();
-            if (! $order) {
-                throw ValidationException::withMessages(['work_order_id' => __('You cannot use this work order.')]);
-            }
-            $data['installation_id'] = $order->installation_id;
-        } elseif ($data['installation_id'] ?? null) {
-            $installation = Installation::find($data['installation_id']);
-            if (! $installation || ! $access->allows($user, $installation)) {
-                throw ValidationException::withMessages(['installation_id' => __('You cannot use this installation.')]);
-            }
-        }
+        $data = $context->resolve($user, $data);
         $lines = $data['lines'];
         unset($data['lines']);
 

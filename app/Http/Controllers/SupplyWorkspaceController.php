@@ -103,6 +103,7 @@ class SupplyWorkspaceController extends Controller
         return Inertia::render('supply/product', [
             'product' => [...$this->product($product), 'description' => $product->description, 'track_serials' => $product->track_serials, 'lead_days' => $product->preferred_lead_time_days],
             'positions' => $stock->positions()->filter(fn ($row) => $row['product']['id'] === $product->id)->values(),
+            'barcodes' => $product->barcodes()->get(['id', 'code', 'source']),
             'suppliers' => $supplierRows,
             'movements' => $this->movements()->whereHas('lines', fn ($q) => $q->where('product_id', $product->id))->paginate(15)->withQueryString()->through(fn ($row) => $this->movement($row)),
             'capabilities' => $this->capabilities(),
@@ -114,9 +115,9 @@ class SupplyWorkspaceController extends Controller
     public function inventory(Request $request, StockPositionService $stock): Response
     {
         if ($request->filled('planning_request')) {
-            return app(InventoryController::class)->index($request, $stock);
+            return app()->call([app(InventoryController::class), 'index'], ['request' => $request, 'positions' => $stock]);
         }
-        $filters = $request->validate(['view' => 'nullable|in:stock,needs,reservations,movements,receipts,deliveries,consumption,returns', 'search' => 'nullable|string|max:100', 'warehouse' => 'nullable|integer|exists:warehouses,id', 'installation' => 'nullable|integer|exists:installations,id', 'page' => 'nullable|integer|min:1']);
+        $filters = $request->validate(['view' => 'nullable|in:stock,needs,reservations,movements,receipts,deliveries,consumption,returns', 'search' => 'nullable|string|max:100', 'warehouse' => 'nullable|integer|exists:warehouses,id', 'installation' => 'nullable|integer|exists:installations,id', 'type' => 'nullable|in:receipt,issue,transfer,delivery,returns,adjustment', 'page' => 'nullable|integer|min:1']);
         $view = $filters['view'] ?? match ($request->route()->getName()) {
             'inventory.reservations.index' => 'reservations', 'inventory.movements.index' => 'movements', default => 'stock',
         };
@@ -125,6 +126,7 @@ class SupplyWorkspaceController extends Controller
         $movements = $this->movements()->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('number', 'like', "%{$search}%")->orWhere('reference', 'like', "%{$search}%")))
             ->when($filters['warehouse'] ?? null, fn ($q, $id) => $q->whereHas('lines', fn ($q) => $q->where('warehouse_id', $id)))
             ->when($filters['installation'] ?? null, fn ($q, $id) => $q->where('installation_id', $id))
+            ->when($filters['type'] ?? null, fn ($q, $type) => $type === 'returns' ? $q->whereIn('type', ['purchase_return', 'internal_return']) : $q->where('type', $type))
             ->when($view === 'receipts', fn ($q) => $q->where('type', 'receipt'))
             ->when($view === 'deliveries', fn ($q) => $q->where('type', 'delivery'))
             ->when($view === 'consumption', fn ($q) => $q->where('type', 'issue')->whereNotNull('installation_id'))

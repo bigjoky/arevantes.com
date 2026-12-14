@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
 use App\Http\Controllers\Api\Mobile\V1\StockLossController as MobileStockLossController;
 use App\Http\Controllers\Api\Mobile\V1\TodayController as MobileTodayController;
 use App\Http\Controllers\Api\Mobile\V1\VehicleController as MobileVehicleController;
+use App\Http\Controllers\Api\Mobile\V1\WarehouseController as MobileWarehouseController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
 use App\Http\Controllers\CommercialFieldController;
 use App\Http\Controllers\LocationController;
@@ -136,6 +137,14 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
             Route::get('purchase-orders/{purchaseDocument}', [MobilePurchaseReceiptController::class, 'show'])->whereNumber('purchaseDocument')->name('purchase-orders.show');
             Route::post('purchase-orders/{purchaseDocument}/receipts', [MobilePurchaseReceiptController::class, 'receive'])->whereNumber('purchaseDocument')->middleware(EnsureMobileIdempotency::class)->name('purchase-orders.receive');
         });
+        Route::middleware('can:manage-operations')->group(function () {
+            Route::get('warehouses', [MobileWarehouseController::class, 'index'])->name('warehouses.index');
+            Route::get('warehouses/{warehouse}/stock', [MobileWarehouseController::class, 'stock'])->whereNumber('warehouse')->name('warehouses.stock');
+            Route::get('stock/scan', [MobileStockController::class, 'scan'])->name('stock.scan');
+            Route::get('stock/transfers', [MobileWarehouseController::class, 'transfers'])->name('stock.transfers.index');
+            Route::post('stock/transfers', [MobileWarehouseController::class, 'transfer'])->middleware(EnsureMobileIdempotency::class)->name('stock.transfers.store');
+        });
+        Route::post('products/{product}/barcodes', [MobileStockController::class, 'linkBarcode'])->whereNumber('product')->middleware(['can:manage-catalog', EnsureMobileIdempotency::class])->name('products.barcodes.store');
         Route::get('stock/losses', [MobileStockLossController::class, 'index'])->name('stock-losses.index');
         Route::post('stock/losses', [MobileStockLossController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('stock-losses.store');
         Route::get('stock/losses/{loss}', [MobileStockLossController::class, 'show'])->whereNumber('loss')->name('stock-losses.show');

@@ -2060,5 +2060,16 @@
     "Select the warehouse the material comes from.": "Selecciona el almacén del que sale el material.",
     "The material is already in the requested warehouse. Choose another source or buy it.": "El material ya está en el almacén solicitado. Elige otro origen o cómpralo.",
     "Select an active supplier for :product.": "Selecciona un proveedor activo para :product.",
-    "This report has already been closed.": "Este aviso ya está cerrado."
+    "This report has already been closed.": "Este aviso ya está cerrado.",
+    "Select an active and usable warehouse.": "Selecciona un almacén activo y utilizable.",
+    "You can only move material between your van and a warehouse.": "Solo puedes mover material entre tu furgoneta y un almacén.",
+    "Only :quantity of :product can be moved.": "Solo se pueden mover :quantity de :product.",
+    ":product does not use serial numbers.": ":product no lleva números de serie.",
+    "This code already belongs to :product.": "Este código ya pertenece a :product.",
+    "The work order belongs to another installation.": "La orden de trabajo pertenece a otra instalación.",
+    "No product matches this code.": "Ningún producto coincide con este código.",
+    "Barcode added.": "Código de barras añadido.",
+    "Barcode removed.": "Código de barras eliminado.",
+    "This person already has a van.": "Esta persona ya tiene una furgoneta.",
+    "This vehicle is already linked to another van.": "Este vehículo ya está enlazado a otra furgoneta."
 }
