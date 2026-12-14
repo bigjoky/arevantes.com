@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Mobile\V1\ActivityController as MobileActivityController;
+use App\Http\Controllers\Api\Mobile\V1\AreviaController as MobileAreviaController;
 use App\Http\Controllers\Api\Mobile\V1\AuthController as MobileAuthController;
 use App\Http\Controllers\Api\Mobile\V1\CommercialLeadController as MobileCommercialLeadController;
 use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommercialRouteController;
@@ -98,6 +99,13 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::get('quotes/{quote}', [MobileQuoteController::class, 'show'])->whereNumber('quote')->middleware('can:manage-quotes')->name('quotes.show');
         Route::get('quotes/{quote}/pdf', [MobileQuoteController::class, 'pdf'])->whereNumber('quote')->middleware(['can:manage-quotes', 'throttle:30,1'])->name('quotes.pdf');
         Route::post('quotes/{quote}/acceptance', [MobileQuoteController::class, 'accept'])->whereNumber('quote')->middleware(['can:manage-quotes', EnsureMobileIdempotency::class])->name('quotes.acceptance');
+        Route::prefix('arevia')->name('arevia.')->middleware('can:use-ai')->group(function () {
+            Route::get('/', [MobileAreviaController::class, 'index'])->name('index');
+            Route::post('messages', [MobileAreviaController::class, 'store'])->middleware(['throttle:arevia-messages', EnsureMobileIdempotency::class])->name('messages.store');
+            Route::get('messages/{message}', [MobileAreviaController::class, 'show'])->whereNumber('message')->name('messages.show');
+            Route::post('messages/{message}/feedback', [MobileAreviaController::class, 'feedback'])->whereNumber('message')->middleware(EnsureMobileIdempotency::class)->name('messages.feedback');
+            Route::get('sources/{document}/versions/{version}', [MobileAreviaController::class, 'source'])->whereNumber(['document', 'version'])->name('sources.show');
+        });
         Route::get('expense-claims', [MobileExpenseClaimController::class, 'index'])->name('expense-claims.index');
         Route::post('expense-claims', [MobileExpenseClaimController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('expense-claims.store');
         Route::get('expense-claims/{claim}', [MobileExpenseClaimController::class, 'show'])->whereNumber('claim')->name('expense-claims.show');

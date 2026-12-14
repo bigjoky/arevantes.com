@@ -27,6 +27,25 @@ class MobileInstallationAccess
             ->orWhereHas('serviceTicket.serviceCycleCommitment', fn (Builder $query) => $query->where('schedule_status', 'confirmed')));
     }
 
+    /**
+     * Instalaciones cuya ficha puede abrir el usuario en el móvil; la misma regla que allows().
+     *
+     * @return Builder<Installation>
+     */
+    public function visible(User $user): Builder
+    {
+        $query = Installation::query();
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $visible) => $visible
+            ->where('technician_user_id', $user->id)
+            ->orWhere('commercial_user_id', $user->id)
+            ->orWhereIn('id', self::withConfirmedSchedule(WorkOrder::query())->where('assigned_user_id', $user->id)->whereNotNull('installation_id')->select('installation_id'))
+            ->orWhereIn('id', CrmActivity::query()->where('assigned_user_id', $user->id)->whereNotNull('installation_id')->select('installation_id')));
+    }
+
     public function allows(User $user, Installation $installation): bool
     {
         if ($user->hasRole('admin')
