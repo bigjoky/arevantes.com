@@ -128,19 +128,41 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Expose toasts sent with `->with('toast', [...])` as Inertia flash data,
-     * the only channel the interface listens to. Only a toast flashed during
-     * this request is copied: earlier ones were already copied on their own
-     * redirect, so chained redirects keep the most recent toast.
+     * Expose notices sent with `->with('toast', [...])`, `->with('success', '...')`
+     * or `->with('error', '...')` as Inertia flash data, the only channel the
+     * interface listens to. Only notices flashed during this request are copied:
+     * earlier ones were already copied on their own redirect, so chained
+     * redirects keep the most recent one.
      */
     protected function reflash(Request $request): void
     {
-        $session = $request->hasSession() ? $request->session() : null;
-
-        if ($session?->has('toast') && in_array('toast', $session->get('_flash.new', []), true)) {
-            Inertia::flash('toast', $session->get('toast'));
+        if ($toast = $this->newlyFlashedToast($request)) {
+            Inertia::flash('toast', $toast);
         }
 
         parent::reflash($request);
+    }
+
+    /** @return array{type: string, message: string}|null */
+    private function newlyFlashedToast(Request $request): ?array
+    {
+        if (! $request->hasSession()) {
+            return null;
+        }
+
+        $session = $request->session();
+        $flashed = $session->get('_flash.new', []);
+
+        foreach (['toast', 'error', 'success'] as $key) {
+            if (! in_array($key, $flashed, true) || ! $session->has($key)) {
+                continue;
+            }
+
+            $value = $session->get($key);
+
+            return $key === 'toast' ? $value : ['type' => $key, 'message' => (string) $value];
+        }
+
+        return null;
     }
 }
