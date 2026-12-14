@@ -194,15 +194,16 @@ class MobileRemoveMaterialTest extends TestCase
     public function test_a_line_can_be_removed_from_a_pending_request(): void
     {
         $product = $this->product(10);
-        $lines = $this->send('material-requests', ['warehouse_id' => $this->van->id, 'lines' => [['product_id' => $product->id, 'quantity' => 1], ['free_text' => 'Bridas', 'quantity' => 2]]])->assertCreated()->json('data.lines');
+        $lines = $this->send('material-requests', ['warehouse_id' => $this->van->id, 'lines' => [['product_id' => $product->id, 'quantity' => 1], ['free_text' => 'Bridas', 'quantity' => 2]]])->assertCreated()->assertJsonPath('data.can_cancel_lines', true)->json('data.lines');
         $request = MaterialRequest::sole();
         $path = "material-requests/{$request->id}/lines/";
         Sanctum::actingAs($this->office, ['mobile']);
+        $this->getJson("/api/mobile/v1/material-requests/{$request->id}")->assertOk()->assertJsonPath('data.can_cancel_lines', false);
         $this->send($path.$lines[0]['id'].'/cancel')->assertNotFound();
         Sanctum::actingAs($this->technician, ['mobile']);
         $this->send($path.$lines[0]['id'].'/cancel')->assertOk()->assertJsonPath('data.status', 'pending')->assertJsonCount(1, 'data.lines');
         $this->send($path.$lines[0]['id'].'/cancel')->assertNotFound();
-        $this->send($path.$lines[1]['id'].'/cancel')->assertOk()->assertJsonPath('data.status', 'cancelled')->assertJsonCount(1, 'data.lines');
+        $this->send($path.$lines[1]['id'].'/cancel')->assertOk()->assertJsonPath('data.status', 'cancelled')->assertJsonPath('data.can_cancel_lines', false)->assertJsonCount(1, 'data.lines');
         $this->send($path.$lines[1]['id'].'/cancel')->assertUnprocessable();
     }
 

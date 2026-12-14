@@ -2822,6 +2822,7 @@ components:
                   status: { type: string }
                   expected_on: { type: [string, 'null'], format: date }
         can_cancel: { type: boolean }
+        can_cancel_lines: { type: boolean, description: Quien la pidió puede quitar líneas mientras esté pending }
         can_review: { type: boolean }
         created_at: { type: string, format: date-time }
         reviewed_at: { type: [string, 'null'], format: date-time }
