@@ -33,8 +33,10 @@ class MunicipalOfficialFormTest extends TestCase
     /** Valor escrito en un campo, o null si sigue en blanco. */
     private function value(string $pdf, string $field): ?string
     {
-        preg_match_all('/\d+ 0 obj\n<<(?:(?!endobj).)*?\/T \('.preg_quote(mb_convert_encoding($field, 'Windows-1252', 'UTF-8'), '/').'\)(?:(?!endobj).)*endobj/s', $pdf, $matches);
-        $object = end($matches[0]);
+        // Se busca por objetos: una sola expresión sobre todo el PDF agota la pila del JIT de PCRE.
+        $name = '/T ('.mb_convert_encoding($field, 'Windows-1252', 'UTF-8').')';
+        $objects = array_filter(explode('endobj', $pdf), fn (string $object) => str_contains($object, $name));
+        $object = end($objects);
         $this->assertNotFalse($object, $field);
 
         return preg_match('/\/V <FEFF([0-9A-F]*)>/', $object, $value) ? mb_convert_encoding(hex2bin($value[1]), 'UTF-8', 'UTF-16BE') : (preg_match('/\/V \/(\S+)/', $object, $state) ? $state[1] : null);
