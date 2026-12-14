@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Installation;
+use App\Models\MunicipalProcedureAttachment;
 use App\Models\Person;
 use App\Models\RemoteStation;
 use App\Models\SerialNumber;
@@ -14,6 +15,7 @@ use App\Support\BusinessLineCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -155,8 +157,10 @@ class InstallationController extends Controller
     public function destroy(Installation $installation): RedirectResponse
     {
         $person = $installation->customer;
+        $municipalFiles = MunicipalProcedureAttachment::whereIn('municipal_procedure_id', $installation->municipalProcedures()->select('id'))->pluck('path')->all();
 
         $installation->delete();
+        Storage::disk(config('filesystems.private'))->delete($municipalFiles);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Installation deleted.')]);
 

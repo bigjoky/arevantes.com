@@ -27730,5 +27730,149 @@
     "deny": {
         "en": "deny",
         "es": "deny"
+    },
+    "Días restantes:": {
+        "en": "Days left:",
+        "es": "Días restantes:"
+    },
+    "Adjuntar": {
+        "en": "Attach",
+        "es": "Adjuntar"
+    },
+    "Archivo (PDF o imagen)": {
+        "en": "File (PDF or image)",
+        "es": "Archivo (PDF o imagen)"
+    },
+    "Documentos del trámite": {
+        "en": "Procedure documents",
+        "es": "Documentos del trámite"
+    },
+    "Selecciona el tipo": {
+        "en": "Select the type",
+        "es": "Selecciona el tipo"
+    },
+    "Tipo de documento": {
+        "en": "Document type",
+        "es": "Tipo de documento"
+    },
+    "Todavía no hay documentos adjuntos.": {
+        "en": "No documents attached yet.",
+        "es": "Todavía no hay documentos adjuntos."
+    },
+    "El teléfono, el correo, los datos bancarios, la fecha y la firma quedan en blanco para que los complete quien firma.": {
+        "en": "Phone, email, bank details, date and signature are left blank for the signatory to complete.",
+        "es": "El teléfono, el correo, los datos bancarios, la fecha y la firma quedan en blanco para que los complete quien firma."
+    },
+    "Impreso oficial relleno": {
+        "en": "Filled official form",
+        "es": "Impreso oficial relleno"
+    },
+    "Con plazo próximo o vencido": {
+        "en": "With a deadline approaching or overdue",
+        "es": "Con plazo próximo o vencido"
+    },
+    "Datos pendientes:": {
+        "en": "Missing data:",
+        "es": "Datos pendientes:"
+    },
+    "Documentos por aportar:": {
+        "en": "Documents to provide:",
+        "es": "Documentos por aportar:"
+    },
+    "En curso": {
+        "en": "In progress",
+        "es": "En curso"
+    },
+    "Instalación, dirección o n.º de registro": {
+        "en": "Installation, address or registry number",
+        "es": "Instalación, dirección o n.º de registro"
+    },
+    "No hay trámites con estos filtros. Los trámites se inician desde la ficha de cada instalación.": {
+        "en": "No procedures match these filters. Procedures are started from each installation's page.",
+        "es": "No hay trámites con estos filtros. Los trámites se inician desde la ficha de cada instalación."
+    },
+    "Trámite": {
+        "en": "Procedure",
+        "es": "Trámite"
+    },
+    "Trámites con plazo próximo o vencido:": {
+        "en": "Procedures with a deadline approaching or overdue:",
+        "es": "Trámites con plazo próximo o vencido:"
+    },
+    "Trámites de todas las instalaciones, con los plazos más próximos primero.": {
+        "en": "Procedures for all installations, with the closest deadlines first.",
+        "es": "Trámites de todas las instalaciones, con los plazos más próximos primero."
+    },
+    "Documento añadido": {
+        "en": "Document added",
+        "es": "Documento añadido"
+    },
+    "Documento eliminado": {
+        "en": "Document deleted",
+        "es": "Documento eliminado"
+    },
+    "Presenta la empresa como representante": {
+        "en": "The company files as representative",
+        "es": "Presenta la empresa como representante"
+    },
+    "La empresa presenta en nombre del titular": {
+        "en": "The company files on behalf of the owner",
+        "es": "La empresa presenta en nombre del titular"
+    },
+    "No hace falta: presenta el propio titular": {
+        "en": "Not needed: the owner files it",
+        "es": "No hace falta: presenta el propio titular"
+    },
+    "Solicitud general firmada por el dueño de la obra": {
+        "en": "General request signed by the owner of the works",
+        "es": "Solicitud general firmada por el dueño de la obra"
+    },
+    "Modelo 339 firmado": {
+        "en": "Signed form 339",
+        "es": "Modelo 339 firmado"
+    },
+    "Justificante de pago de la instalación": {
+        "en": "Proof of payment for the installation",
+        "es": "Justificante de pago de la instalación"
+    },
+    "Solicitud de puesta en funcionamiento presentada ante la Junta": {
+        "en": "Commissioning request filed with the Junta",
+        "es": "Solicitud de puesta en funcionamiento presentada ante la Junta"
+    },
+    "Justificante de registro de entrada": {
+        "en": "Entry registration receipt",
+        "es": "Justificante de registro de entrada"
+    },
+    "Requerimiento del ayuntamiento": {
+        "en": "Requirement from the town council",
+        "es": "Requerimiento del ayuntamiento"
+    },
+    "Contestación al requerimiento": {
+        "en": "Answer to the requirement",
+        "es": "Contestación al requerimiento"
+    },
+    "Resolución": {
+        "en": "Resolution",
+        "es": "Resolución"
+    },
+    "Otro documento": {
+        "en": "Other document",
+        "es": "Otro documento"
+    },
+    "Contestar el requerimiento": {
+        "en": "Answer the requirement",
+        "es": "Contestar el requerimiento"
+    },
+    "Fuera de plazo: la instalación consta finalizada": {
+        "en": "Out of time: the installation is recorded as finished",
+        "es": "Fuera de plazo: la instalación consta finalizada"
+    },
+    "Solicitar antes de terminar la obra (fecha programada)": {
+        "en": "Request before the works finish (scheduled date)",
+        "es": "Solicitar antes de terminar la obra (fecha programada)"
+    },
+    "attention": {
+        "en": "attention",
+        "es": "attention"
     }
 }

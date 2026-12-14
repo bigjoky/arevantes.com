@@ -14,6 +14,17 @@ import {
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FormErrorSummary, FormSection } from '@/components/forms/form-layout';
+import {
+    DeadlineText,
+    formatDay,
+} from '@/components/municipal-procedures/deadline';
+import type { ProcedureDeadline } from '@/components/municipal-procedures/deadline';
+import { ProcedureDocuments } from '@/components/municipal-procedures/documents';
+import type { ProcedureAttachment } from '@/components/municipal-procedures/documents';
+import {
+    statusLabels,
+    statusVariant,
+} from '@/components/municipal-procedures/status';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -71,6 +82,10 @@ type Procedure = {
     creator: { id: number; name: string } | null;
     checklist: CheckItem[];
     events: ProcedureEvent[];
+    deadline: ProcedureDeadline | null;
+    has_official_form: boolean;
+    document_kinds: Record<string, string>;
+    attachments: ProcedureAttachment[];
 };
 type CatalogProcedure = {
     type: string;
@@ -106,31 +121,6 @@ type Props = {
     canManage: boolean;
 };
 
-const statusLabels: Record<string, string> = {
-    draft: 'Borrador',
-    ready: 'Listo para presentar',
-    submitted: 'Presentado',
-    requirement: 'Requerimiento',
-    granted: 'Concedido',
-    denied: 'Denegado',
-    archived: 'Archivado',
-};
-const statusVariant: Record<
-    string,
-    'default' | 'secondary' | 'destructive' | 'outline'
-> = {
-    draft: 'outline',
-    ready: 'secondary',
-    submitted: 'secondary',
-    requirement: 'destructive',
-    granted: 'default',
-    denied: 'destructive',
-    archived: 'outline',
-};
-// Fechas del expediente (AAAA-MM-DD) en formato dd/mm/aaaa, sin desfase horario.
-const formatDay = (value: string) =>
-    value.slice(0, 10).split('-').reverse().join('/');
-
 const activeStatuses = [
     'draft',
     'ready',
@@ -163,8 +153,11 @@ const eventLabels: Record<string, string> = {
     grant: 'Concedido',
     deny: 'Denegado',
     archive: 'Archivado',
+    attached: 'Documento añadido',
+    detached: 'Documento eliminado',
 };
 const fieldLabels: Record<string, string> = {
+    filed_by_representative: 'Presenta la empresa como representante',
     property_kind: 'Ubicación de las obras',
     soil_class: 'Clase de suelo',
     protected_building: 'Edificio protegido',
@@ -432,7 +425,10 @@ function ProcedureCard({
     const shared = Boolean(form.data.data.shared_horizontal_property);
 
     return (
-        <section className="rounded-lg border bg-card">
+        <section
+            id={'tramite-' + procedure.id}
+            className="scroll-mt-20 rounded-lg border bg-card"
+        >
             <header className="flex flex-wrap items-start justify-between gap-3 border-b p-4">
                 <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -451,13 +447,13 @@ function ProcedureCard({
                                 ' (' +
                                 formatDay(procedure.submitted_on ?? '') +
                                 ')'}
-                        {procedure.requirement_due_on &&
-                            ' · Contestar antes del ' +
-                                formatDay(procedure.requirement_due_on)}
                         {procedure.resolved_on &&
                             ' · Resuelto el ' +
                                 formatDay(procedure.resolved_on)}
                     </p>
+                    {procedure.deadline && (
+                        <DeadlineText deadline={procedure.deadline} />
+                    )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {canManage && (
@@ -469,6 +465,19 @@ function ProcedureCard({
                             >
                                 <FileDown />
                                 Expediente PDF
+                            </a>
+                        </Button>
+                    )}
+                    {canManage && procedure.has_official_form && (
+                        <Button variant="outline" size="sm" asChild>
+                            <a
+                                href={url + '/form'}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="El teléfono, el correo, los datos bancarios, la fecha y la firma quedan en blanco para que los complete quien firma."
+                            >
+                                <FileText />
+                                Impreso oficial relleno
                             </a>
                         </Button>
                     )}
@@ -650,6 +659,15 @@ function ProcedureCard({
                     )}
                 </form>
             </div>
+
+            <ProcedureDocuments
+                procedureId={procedure.id}
+                url={url + '/attachments'}
+                kinds={procedure.document_kinds}
+                attachments={procedure.attachments}
+                canManage={canManage}
+                archived={procedure.status === 'archived'}
+            />
 
             {procedure.events.length > 0 && (
                 <details className="border-t p-4 text-sm">

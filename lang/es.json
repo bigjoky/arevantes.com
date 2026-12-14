@@ -2005,5 +2005,9 @@
     "The quote has no customer.": "El presupuesto no tiene cliente.",
     "Accepted and signed in person in the mobile app.": "Aceptado y firmado en persona en la app.",
     "Type at least 2 characters.": "Escribe al menos 2 caracteres.",
-    "Quote :number signed in person by :name": "Presupuesto :number firmado en persona por :name"
+    "Quote :number signed in person by :name": "Presupuesto :number firmado en persona por :name",
+    "Municipal procedures": "Trámites municipales",
+    "Municipal procedure document added.": "Documento añadido al trámite.",
+    "Municipal procedure document removed.": "Documento retirado del trámite.",
+    "{1} :count municipal procedure has a deadline approaching or overdue|[2,*] :count municipal procedures have a deadline approaching or overdue": "{1} :count trámite municipal con plazo próximo o vencido|[2,*] :count trámites municipales con plazo próximo o vencido"
 }

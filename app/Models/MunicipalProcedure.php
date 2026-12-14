@@ -35,6 +35,11 @@ class MunicipalProcedure extends Model
         return $this->hasMany(MunicipalProcedureEvent::class)->latest('occurred_at')->latest('id');
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(MunicipalProcedureAttachment::class)->oldest('id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
