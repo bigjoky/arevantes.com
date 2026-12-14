@@ -95,6 +95,7 @@ use App\Http\Controllers\PurchaseFiscalReviewController;
 use App\Http\Controllers\ReceivedInvoiceController;
 use App\Http\Controllers\PurchaseInboxController;
 use App\Http\Controllers\PurchaseMailboxController;
+use App\Http\Controllers\ProductBarcodeController;
 use App\Http\Controllers\PurchaseReceiptController;
 use App\Http\Controllers\PurchaseSettingsController;
 use App\Http\Controllers\PurchaseWorkflowController;
@@ -665,6 +666,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('inventory/reservations/{reservation}', [InventoryController::class, 'releaseReservation'])->middleware('can:manage-catalog')->name('inventory.reservations.release');
     Route::post('catalog/products', [CatalogController::class, 'storeProduct'])->middleware('can:manage-catalog')->name('catalog.products.store');
     Route::post('catalog/products/{product}/replenishment-targets', [ReplenishmentTargetController::class, 'store'])->middleware('can:manage-catalog')->name('replenishment-targets.store');
+    Route::post('catalog/products/{product}/barcodes', [ProductBarcodeController::class, 'store'])->middleware('can:manage-catalog')->name('catalog.products.barcodes.store');
+    Route::delete('catalog/products/{product}/barcodes/{barcode}', [ProductBarcodeController::class, 'destroy'])->middleware('can:manage-catalog')->name('catalog.products.barcodes.destroy');
     Route::patch('catalog/products/{product}', [CatalogController::class, 'updateProduct'])->middleware('can:manage-catalog')->name('catalog.products.update');
     Route::delete('catalog/products/{product}', [CatalogController::class, 'destroyProduct'])->middleware('can:manage-catalog')->name('catalog.products.destroy');
     Route::post('catalog/suppliers/quick-lookup', [\App\Http\Controllers\QuickSupplierController::class, 'lookup'])->middleware(['can:manage-catalog', 'throttle:20,1']);

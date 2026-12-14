@@ -30,6 +30,11 @@ class Product extends Model
         return $this->hasMany(SupplierProduct::class);
     }
 
+    public function barcodes(): HasMany
+    {
+        return $this->hasMany(ProductBarcode::class)->orderBy('code');
+    }
+
     public function components(): HasMany
     {
         return $this->hasMany(ProductComponent::class, 'parent_product_id')->orderBy('position');

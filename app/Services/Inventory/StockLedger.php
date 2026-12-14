@@ -224,7 +224,10 @@ class StockLedger
     private function transferSerials(StockMovement $movement, int $productId, int $source, int $destination, array $serials): void
     {
         foreach ($serials as $serial) {
-            $item = SerialNumber::where('product_id', $productId)->where('warehouse_id', $source)->where('serial_number', $serial)->where('status', 'available')->firstOrFail();
+            $item = SerialNumber::where('product_id', $productId)->where('warehouse_id', $source)->where('serial_number', $serial)->where('status', 'available')->first();
+            if (! $item) {
+                throw ValidationException::withMessages(['lines' => __('Serial number :serial is not available in the selected warehouse.', ['serial' => $serial])]);
+            }
             $item->update(['warehouse_id' => $destination]);
             $this->recordSerialEvent($item, $movement, 'transferred', $source, $destination);
         }

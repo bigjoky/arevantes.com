@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.16.0
+  version: 1.17.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -467,7 +467,7 @@ paths:
   /stock/products:
     get:
       operationId: listStockProducts
-      description: Catálogo para pedir material. Incluye los productos agotados. Sin precios. La búsqueda por código de barras llegará en una versión posterior.
+      description: Catálogo para pedir material. Incluye los productos agotados. Sin precios. Para buscar por un código leído, usa /stock/scan.
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 120 } }
         - { name: warehouse_id, in: query, schema: { type: integer }, description: Limita available_total y by_warehouse a ese almacén }
@@ -779,6 +779,181 @@ paths:
                       order: { $ref: '#/components/schemas/ReceivableOrder' }
         '409': { description: Idempotency-Key already used with different data }
         '422': { description: "Quantities above what is pending (someone may have received it already), changed order, or invalid serials" }
+  /warehouses:
+    get:
+      operationId: listWarehouses
+      description: Almacenes y furgonetas activos; la furgoneta propia, primero.
+      responses:
+        '200':
+          description: Active warehouses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Warehouse' } }
+                  meta:
+                    type: object
+                    properties:
+                      can_link_barcodes: { type: boolean }
+                      can_transfer_any: { type: boolean, description: "Con manage-catalog: entre cualesquiera. Si es falso, uno de los dos extremos debe ser la furgoneta propia" }
+  /warehouses/{warehouse}/stock:
+    get:
+      operationId: showWarehouseStock
+      description: Productos con existencias o reservas activas en el almacén. Sin precios.
+      parameters:
+        - { name: warehouse, in: path, required: true, schema: { type: integer } }
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+      responses:
+        '200':
+          description: Warehouse stock
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/WarehouseStockItem' } }
+                  meta:
+                    type: object
+                    properties:
+                      total: { type: integer, description: "Productos que coinciden, aunque superen limit" }
+        '404': { description: Unknown or inactive warehouse }
+  /stock/scan:
+    get:
+      operationId: scanStockCode
+      description: Identifica un código leído. Busca, por este orden, serie exacta, código de barras y SKU exacto sin distinguir mayúsculas.
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string, maxLength: 255 } }
+      responses:
+        '200':
+          description: Matching product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      match: { type: string, enum: [serial, barcode, sku] }
+                      product: { $ref: '#/components/schemas/StockProduct' }
+                      serial:
+                        type: [object, 'null']
+                        properties:
+                          serial_number: { type: string }
+                          status: { type: string, enum: [available, issued, installed, returned, missing] }
+                          warehouse:
+                            type: [object, 'null']
+                            properties:
+                              id: { type: integer }
+                              name: { type: string }
+                          installation:
+                            type: [object, 'null']
+                            description: Nulo también si el usuario no puede acceder a ella
+                            properties:
+                              id: { type: integer }
+                              reference: { type: string }
+        '404':
+          description: Nothing matches the code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  code: { type: string, enum: [code_not_found] }
+  /products/{product}/barcodes:
+    post:
+      operationId: linkProductBarcode
+      description: Enlaza un código de barras con un producto. Se guarda sin espacios. Repetirlo en el mismo producto devuelve 201. Requiere manage-catalog e Idempotency-Key.
+      parameters:
+        - { name: product, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, maxLength: 120 }
+                source: { type: [string, 'null'], enum: [manufacturer, supplier, internal, null], default: manufacturer }
+      responses:
+        '201':
+          description: Linked barcode
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      product_id: { type: integer }
+                      code: { type: string }
+                      source: { type: string, enum: [manufacturer, supplier, internal] }
+        '403': { description: Without manage-catalog }
+        '422': { description: The code belongs to another product }
+  /stock/transfers:
+    get:
+      operationId: listStockTransfers
+      description: Últimos traslados hechos por el usuario o de su furgoneta. Con manage-catalog, todos.
+      parameters:
+        - { name: warehouse_id, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Latest transfers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StockTransfer' } }
+    post:
+      operationId: createStockTransfer
+      description: Mueve material entre almacenes; se aplica todo o nada. El responsable de una furgoneta, entre ella y cualquier almacén que no sea la furgoneta de otra persona; con manage-catalog, entre cualesquiera. Con instalación u orden, sus reservas viajan con el material, primero las de la orden. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_warehouse_id, destination_warehouse_id, lines]
+              properties:
+                source_warehouse_id: { type: integer }
+                destination_warehouse_id: { type: integer }
+                installation_id: { type: [integer, 'null'], description: "Con work_order_id sobra; si se envían las dos, deben coincidir" }
+                work_order_id: { type: [integer, 'null'] }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [product_id, quantity]
+                    properties:
+                      product_id: { type: integer, description: No se puede repetir en otra línea }
+                      quantity: { type: number, exclusiveMinimum: 0 }
+                      serials: { type: [string, 'null'], description: "Obligatorio si track_serials, una por unidad, separadas por saltos de línea" }
+      responses:
+        '201':
+          description: Posted transfer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockTransfer' }
+        '403': { description: The user cannot move material between these warehouses }
+        '409': { description: Idempotency-Key already used for another operation }
+        '422': { description: "Errors in lines.N.quantity or lines.N.serials, inactive or unusable warehouse, or inaccessible work order or installation" }
   /stock/losses:
     get:
       operationId: listStockLosses
@@ -2152,6 +2327,98 @@ components:
                 accepted_at: { type: [string, 'null'], format: date-time }
                 channel: { type: string, description: 'in_person, customer_portal, paper, internal…' }
                 signed_by_name: { type: [string, 'null'] }
+    Warehouse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [warehouse, van] }
+        is_default: { type: boolean }
+        is_usable: { type: boolean, description: Falso en cuarentena }
+        is_mine: { type: boolean, description: Es la furgoneta del usuario }
+        responsible:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        vehicle:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            registration: { type: string }
+        can_transfer_from: { type: boolean }
+        can_transfer_to: { type: boolean }
+    WarehouseStockItem:
+      type: object
+      properties:
+        product:
+          type: object
+          properties:
+            id: { type: integer }
+            sku: { type: [string, 'null'] }
+            name: { type: string }
+            unit: { type: [string, 'null'] }
+            track_serials: { type: boolean }
+        on_hand: { type: number }
+        reserved: { type: number }
+        available: { type: number, description: "Puede ser negativo si hay más reservado que existencias; cero en almacenes no utilizables" }
+        minimum: { type: [number, 'null'], description: Punto de reposición del producto en este almacén }
+        reserved_for:
+          type: array
+          description: Solo instalaciones a las que el usuario puede acceder; el resto cuenta en reserved
+          items:
+            type: object
+            properties:
+              installation:
+                type: object
+                properties:
+                  id: { type: integer }
+                  reference: { type: string }
+              work_order:
+                type: [object, 'null']
+                properties:
+                  id: { type: integer }
+                  number: { type: string }
+              quantity: { type: number }
+        serials: { type: array, items: { type: string } }
+    StockTransfer:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        posted_at: { type: string, format: date-time }
+        notes: { type: [string, 'null'] }
+        created_by:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        source:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        destination:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              product:
+                type: object
+                properties:
+                  id: { type: integer }
+                  sku: { type: [string, 'null'] }
+                  name: { type: string }
+                  unit: { type: [string, 'null'] }
+              quantity: { type: number }
+              serials: { type: array, items: { type: string } }
     WarehouseOption:
       type: object
       properties:
@@ -2164,7 +2431,7 @@ components:
       type: object
       properties:
         id: { type: integer }
-        sku: { type: string }
+        sku: { type: [string, 'null'] }
         name: { type: string }
         unit: { type: [string, 'null'] }
         track_serials: { type: boolean }
@@ -2219,7 +2486,7 @@ components:
                 type: [object, 'null']
                 properties:
                   id: { type: integer }
-                  sku: { type: string }
+                  sku: { type: [string, 'null'] }
                   name: { type: string }
                   unit: { type: [string, 'null'] }
                   track_serials: { type: boolean }
@@ -2285,7 +2552,7 @@ components:
                     type: [object, 'null']
                     properties:
                       id: { type: integer }
-                      sku: { type: string }
+                      sku: { type: [string, 'null'] }
                       name: { type: string }
                       unit: { type: [string, 'null'] }
                   track_serials: { type: boolean }
@@ -2326,7 +2593,7 @@ components:
           type: object
           properties:
             id: { type: integer }
-            sku: { type: string }
+            sku: { type: [string, 'null'] }
             name: { type: string }
         warehouse:
           type: object

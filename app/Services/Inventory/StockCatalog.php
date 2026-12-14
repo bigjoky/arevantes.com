@@ -21,6 +21,17 @@ class StockCatalog
                 $query->where(fn ($inner) => $inner->whereRaw('lower(sku) like ?', [$like])->orWhereRaw('lower(name) like ?', [$like]));
             })
             ->orderBy('name')->orderBy('id')->limit($limit)->get(['id', 'sku', 'name', 'unit_id', 'track_serials']);
+
+        return $this->present($products, $warehouseId);
+    }
+
+    /**
+     * @param  Collection<int, Product>  $products
+     * @return list<array<string, mixed>>
+     */
+    public function present(Collection $products, ?int $warehouseId = null): array
+    {
+        $products->each->loadMissing('unit:id,symbol');
         $available = $this->availability($products->pluck('id'));
         $onOrder = PurchaseDocumentLine::whereIn('product_id', $products->pluck('id'))
             ->whereHas('document', fn ($query) => $query->where('type', 'purchase_order')->whereIn('status', ['ordered', 'partially_received']))
