@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\CrmActivity;
+use App\Models\ExpenseClaim;
 use App\Models\HrEmployeeTask;
 use App\Models\HrLeaveRequest;
 use App\Models\Installation;
@@ -74,6 +75,11 @@ class NotificationController extends Controller
         }
         if (isset($data['activity_id']) && ($activity = CrmActivity::find($data['activity_id']))) {
             return $activity->assigned_user_id === $user->id ? ['type' => 'activity', 'id' => $activity->id] : null;
+        }
+        if (isset($data['expense_claim_id'])) {
+            $own = ExpenseClaim::whereKey($data['expense_claim_id'])->where('user_id', $user->id)->exists();
+
+            return $own ? ['type' => 'expense_claim', 'id' => (int) $data['expense_claim_id']] : null;
         }
         if (isset($data['leave_request_id'])) {
             $own = $user->person_id && HrLeaveRequest::whereKey($data['leave_request_id'])->where('person_id', $user->person_id)->exists();

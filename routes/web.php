@@ -34,6 +34,7 @@ use App\Http\Controllers\CustomerTagController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentDeliveryController;
 use App\Http\Controllers\EngineeringDossierController;
+use App\Http\Controllers\ExpenseClaimController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseFiscalReviewController;
 use App\Http\Controllers\ExpenseIssuerLookupController;
@@ -438,6 +439,13 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('purchase-inbox/{inboxDocument}', [PurchaseInboxController::class, 'update'])->middleware('can:manage-purchases')->name('purchase-inbox.update');
     Route::post('purchase-inbox/{inboxDocument}/convert', [PurchaseInboxController::class, 'convert'])->middleware('can:manage-purchases')->name('purchase-inbox.convert');
     Route::post('purchase-inbox/{inboxDocument}/reject', [PurchaseInboxController::class, 'reject'])->middleware('can:manage-purchases')->name('purchase-inbox.reject');
+    // Solo administradores: lo comprueba el controlador.
+    Route::get('expense-claims', [ExpenseClaimController::class, 'index'])->name('expense-claims.index');
+    Route::get('expense-claims/{claim}', [ExpenseClaimController::class, 'show'])->whereNumber('claim')->name('expense-claims.show');
+    Route::get('expense-claims/{claim}/receipt', [ExpenseClaimController::class, 'receipt'])->whereNumber('claim')->name('expense-claims.receipt');
+    Route::post('expense-claims/{claim}/approve', [ExpenseClaimController::class, 'approve'])->whereNumber('claim')->name('expense-claims.approve');
+    Route::post('expense-claims/{claim}/reject', [ExpenseClaimController::class, 'reject'])->whereNumber('claim')->name('expense-claims.reject');
+    Route::post('expense-claims/{claim}/reimburse', [ExpenseClaimController::class, 'reimburse'])->whereNumber('claim')->name('expense-claims.reimburse');
     Route::get('expenses', [ExpenseController::class, 'index'])->middleware('can:view-finance')->name('expenses.index');
     Route::get('finance', [FinanceController::class, 'index'])->middleware('can:view-finance')->name('finance.index');
     Route::post('finance/forecast-items', [FinanceController::class, 'storeForecast'])->middleware('can:manage-treasury')->name('finance.forecast-items.store');

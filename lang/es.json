@@ -2005,5 +2005,19 @@
     "Quote :number signed in person by :name": "Presupuesto :number firmado en persona por :name",
     "Your user is not linked to an employee record.": "Tu usuario no está vinculado a una ficha de personal.",
     "Only pending leave requests can be cancelled.": "Solo se pueden cancelar las solicitudes pendientes.",
-    "This task was already completed by someone else.": "Otra persona ya completó esta tarea."
+    "This task was already completed by someone else.": "Otra persona ya completó esta tarea.",
+    "This receipt has already been submitted.": "Ese ticket ya está comunicado.",
+    ":name submitted an expense of :amount.": ":name ha comunicado un gasto de :amount.",
+    "Your expense of :amount has been approved.": "Tu gasto de :amount se ha aprobado.",
+    "Your expense of :amount has been rejected.": "Tu gasto de :amount se ha rechazado.",
+    "Your expense of :amount has been reimbursed.": "Te han reembolsado el gasto de :amount.",
+    "Only approved expenses paid by the employee can be reimbursed.": "Solo se reembolsan los gastos aprobados que pagó el empleado.",
+    "This expense has already been reviewed or cancelled.": "Este gasto ya se ha revisado o cancelado.",
+    "You cannot use this work order.": "No puedes usar esta orden de trabajo.",
+    "You cannot use this installation.": "No puedes usar esta instalación.",
+    "The expense total must be greater than zero.": "El total del gasto debe ser mayor que cero.",
+    "Expense rejected.": "Gasto rechazado.",
+    "Expense marked as reimbursed.": "Gasto marcado como reembolsado.",
+    "Expense awaiting review": "Gasto pendiente de revisar",
+    "Submitted expenses": "Gastos comunicados"
 }

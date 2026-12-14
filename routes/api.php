@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Mobile\V1\CommercialLeadController as MobileCommerc
 use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommercialRouteController;
 use App\Http\Controllers\Api\Mobile\V1\CustomerController as MobileCustomerController;
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
+use App\Http\Controllers\Api\Mobile\V1\ExpenseClaimController as MobileExpenseClaimController;
 use App\Http\Controllers\Api\Mobile\V1\HumanResourcesController as MobileHumanResourcesController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
@@ -95,6 +96,10 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::get('quotes/{quote}', [MobileQuoteController::class, 'show'])->whereNumber('quote')->middleware('can:manage-quotes')->name('quotes.show');
         Route::get('quotes/{quote}/pdf', [MobileQuoteController::class, 'pdf'])->whereNumber('quote')->middleware(['can:manage-quotes', 'throttle:30,1'])->name('quotes.pdf');
         Route::post('quotes/{quote}/acceptance', [MobileQuoteController::class, 'accept'])->whereNumber('quote')->middleware(['can:manage-quotes', EnsureMobileIdempotency::class])->name('quotes.acceptance');
+        Route::get('expense-claims', [MobileExpenseClaimController::class, 'index'])->name('expense-claims.index');
+        Route::post('expense-claims', [MobileExpenseClaimController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('expense-claims.store');
+        Route::get('expense-claims/{claim}', [MobileExpenseClaimController::class, 'show'])->whereNumber('claim')->name('expense-claims.show');
+        Route::post('expense-claims/{claim}/cancel', [MobileExpenseClaimController::class, 'cancel'])->whereNumber('claim')->middleware(EnsureMobileIdempotency::class)->name('expense-claims.cancel');
         Route::prefix('hr')->name('hr.')->group(function () {
             Route::get('me', [MobileHumanResourcesController::class, 'show'])->name('me');
             Route::post('leave', [MobileHumanResourcesController::class, 'storeLeave'])->middleware(EnsureMobileIdempotency::class)->name('leave.store');
