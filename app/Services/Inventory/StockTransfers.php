@@ -39,9 +39,11 @@ class StockTransfers
 
             $reservations = StockReservation::where('warehouse_id', $ids[0])->whereIn('product_id', array_column($data['lines'], 'product_id'))
                 ->where('status', 'active')->orderBy('id')->lockForUpdate()->get();
+            // Con orden viajan sus reservas y las de la instalación sin orden; las de otras órdenes siguen comprometidas.
             $own = $movement['installation_id']
                 ? $reservations->where('installation_id', $movement['installation_id'])
-                    ->sortBy(fn (StockReservation $row) => [$row->work_order_id === $movement['work_order_id'] ? 0 : ($row->work_order_id === null ? 1 : 2), $row->id])
+                    ->filter(fn (StockReservation $row) => ! $movement['work_order_id'] || in_array($row->work_order_id, [$movement['work_order_id'], null], true))
+                    ->sortBy(fn (StockReservation $row) => [$row->work_order_id === $movement['work_order_id'] ? 0 : 1, $row->id])
                 : new Collection;
             $this->validateLines($data['lines'], $ids[0], $reservations->diff($own));
 

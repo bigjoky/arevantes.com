@@ -177,6 +177,28 @@ class MobileWarehouseTransfersTest extends TestCase
         $this->transfer([['product_id' => $product->id, 'quantity' => 1]], ['installation_id' => $foreign->id, 'work_order_id' => $today->id])->assertUnprocessable()->assertJsonValidationErrors('installation_id');
     }
 
+    public function test_loading_one_order_leaves_the_reservations_of_other_orders(): void
+    {
+        $product = $this->product(10);
+        $installation = $this->installation($this->technician);
+        [$a, $b] = [$this->order($installation), $this->order($installation)];
+        $this->reserve($installation, $product, 2, $a);
+        $other = $this->reserve($installation, $product, 3, $b);
+        $loose = $this->reserve($installation, $product, 1);
+        $this->asMobile();
+
+        // 10 menos las 3 de la otra orden.
+        $this->transfer([['product_id' => $product->id, 'quantity' => 8]], ['work_order_id' => $a->id])->assertUnprocessable()->assertJsonValidationErrors('lines.0.quantity');
+        $this->transfer([['product_id' => $product->id, 'quantity' => 7]], ['work_order_id' => $a->id])->assertCreated();
+        $this->assertSame([$this->main->id, 3.0, 'active'], [$other->fresh()->warehouse_id, (float) $other->fresh()->quantity, $other->fresh()->status]);
+        $this->assertSame('released', $loose->fresh()->status);
+        $this->assertSame([0.0, 4.0], [$this->available($this->main, $product), $this->available($this->van, $product)]);
+
+        // Sin orden, viajan todas las de la instalación.
+        $this->transfer([['product_id' => $product->id, 'quantity' => 3]], ['installation_id' => $installation->id])->assertCreated();
+        $this->assertSame(3.0, (float) StockReservation::where('warehouse_id', $this->van->id)->where('work_order_id', $b->id)->sole()->quantity);
+    }
+
     public function test_scanning_finds_serials_barcodes_and_references(): void
     {
         $product = $this->product(1, 'SER-1', ['sku' => 'Cam-01']);

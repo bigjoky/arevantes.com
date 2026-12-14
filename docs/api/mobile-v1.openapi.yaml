@@ -915,7 +915,7 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/StockTransfer' } }
     post:
       operationId: createStockTransfer
-      description: Mueve material entre almacenes; se aplica todo o nada. El responsable de una furgoneta, entre ella y cualquier almacén que no sea la furgoneta de otra persona; con manage-catalog, entre cualesquiera. Con instalación u orden, sus reservas viajan con el material, primero las de la orden. Requiere Idempotency-Key.
+      description: Mueve material entre almacenes; se aplica todo o nada. El responsable de una furgoneta, entre ella y cualquier almacén que no sea la furgoneta de otra persona; con manage-catalog, entre cualesquiera. Con orden viajan sus reservas y después las de la instalación sin orden; las de otras órdenes siguen comprometidas y no se pueden mover. Con instalación y sin orden viajan todas las suyas. Requiere Idempotency-Key.
       parameters:
         - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
       requestBody:
