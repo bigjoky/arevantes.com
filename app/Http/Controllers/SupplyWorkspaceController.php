@@ -40,7 +40,7 @@ class SupplyWorkspaceController extends Controller
         $positions = $catalog ? $stock->positions() : collect();
         $low = $catalog ? $today->low($positions)->count() : 0;
         $pending = $this->pendingOrders();
-        $consumption = StockMovement::where('type', 'issue')->whereNotNull('installation_id')->where('posted_at', '>=', $from);
+        $consumption = StockMovement::where('type', 'issue')->whereHas('lines', fn ($q) => $q->where('quantity', '<', 0))->whereNotNull('installation_id')->where('posted_at', '>=', $from);
         $stockGroups = $positions->groupBy('product.id');
         $series = $catalog ? StockMovementLine::query()->join('stock_movements', 'stock_movements.id', '=', 'stock_movement_lines.stock_movement_id')
             ->where('posted_at', '>=', $from)->selectRaw('stock_movements.posted_at, stock_movement_lines.quantity')->get()
@@ -290,6 +290,7 @@ class SupplyWorkspaceController extends Controller
     private function movement(StockMovement $row): array
     {
         return [...$row->only(['id', 'number', 'type', 'reference', 'posted_at', 'material_condition', 'recipient', 'sourceMovement', 'creator', 'installation', 'workOrder', 'purchaseDocument']),
+            'type' => $row->type === 'issue' && $row->lines->contains(fn ($line) => (float) $line->quantity > 0) ? 'work_return' : $row->type,
             'lines' => $row->lines->map(fn ($line) => [...$line->only(['id', 'quantity', 'product', 'warehouse']), 'unit_cost' => Gate::allows('view-finance') ? $line->unit_cost : null])];
     }
 

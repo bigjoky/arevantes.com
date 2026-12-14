@@ -21,7 +21,9 @@ import type { MaterialOptions } from '@/components/supply/order-materials';
 import {
     ReserveOrderMaterial,
     ConsumeOrderMaterial,
+    RemoveOrderMaterial,
 } from '@/components/supply/order-materials';
+import { qty } from '@/components/supply/workspace';
 import { Button } from '@/components/ui/button';
 import {
     operationsOrderUrl,
@@ -36,7 +38,7 @@ type Item = {
     size?: number;
     event?: string;
     created_at?: string;
-    product?: { name: string; sku: string };
+    product?: { name: string; sku: string; track_serials?: boolean };
     warehouse?: { name: string };
     quantity?: string;
     consumed_quantity?: string;
@@ -94,6 +96,7 @@ const tabs = [
 ];
 export default function Detail(data: Props) {
     const o = data.order;
+    const open = !['completed', 'cancelled'].includes(o.status);
     const { url } = usePage();
     const returnTo = operationsReturnUrl(
         new URL(url, 'https://operations.invalid').searchParams.get(
@@ -391,13 +394,24 @@ export default function Detail(data: Props) {
                             ) : item.product &&
                               data.tab === tabs[3][0] &&
                               item.status === 'active' ? (
-                                <ConsumeOrderMaterial
-                                    orderId={o.id}
-                                    row={{
-                                        ...item,
-                                        quantity: item.quantity ?? '0',
-                                    }}
-                                />
+                                <div className="grid w-full gap-3">
+                                    <ConsumeOrderMaterial
+                                        orderId={o.id}
+                                        row={{
+                                            ...item,
+                                            quantity: item.quantity ?? '0',
+                                        }}
+                                    />
+                                    {open && (
+                                        <RemoveOrderMaterial
+                                            orderId={o.id}
+                                            row={{
+                                                ...item,
+                                                quantity: item.quantity ?? '0',
+                                            }}
+                                        />
+                                    )}
+                                </div>
                             ) : item.product ? (
                                 <>
                                     <span>
@@ -405,8 +419,18 @@ export default function Detail(data: Props) {
                                         <small>{item.warehouse?.name}</small>
                                     </span>
                                     <span>
-                                        {item.quantity} · {item.status}
+                                        Usado:{' '}
+                                        {qty(item.consumed_quantity ?? 0)}
                                     </span>
+                                    {open && (
+                                        <RemoveOrderMaterial
+                                            orderId={o.id}
+                                            row={{
+                                                ...item,
+                                                quantity: item.quantity ?? '0',
+                                            }}
+                                        />
+                                    )}
                                 </>
                             ) : item.event ? (
                                 <>

@@ -2095,5 +2095,13 @@
     "Count schedule saved.": "Periodicidad guardada.",
     "There is nothing to count today.": "Hoy no toca contar nada.",
     ":count stock count prepared.|:count stock counts prepared.": ":count recuento preparado.|:count recuentos preparados.",
-    "Recount requested.": "Se ha pedido repetir el recuento."
+    "Recount requested.": "Se ha pedido repetir el recuento.",
+    "This material is no longer reserved.": "Este material ya no está reservado.",
+    "The returned quantity exceeds the quantity used in this work order.": "La cantidad devuelta supera la que se usó en esta orden.",
+    "Material returned from work order :number.": "Material devuelto de la orden :number.",
+    "The work order is closed, so its material can no longer be changed.": "La orden está cerrada y su material ya no se puede cambiar.",
+    "Serial number :serial was not used with this material.": "La serie :serial no se usó con este material.",
+    "Serial number :serial is registered as equipment of the installation. Ask the office to remove it first.": "La serie :serial está registrada como equipo de la instalación. Pide a la oficina que la quite antes.",
+    "Material returned to the warehouse.": "Material devuelto al almacén.",
+    "Returned to stock": "Devuelto al almacén"
 }

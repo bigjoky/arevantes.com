@@ -387,7 +387,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('work-orders/{workOrder}/materials', [WorkOrderMaterialsController::class, 'reserve'])->middleware('can:manage-catalog')->name('work-orders.materials.reserve');
     Route::post('work-orders/{workOrder}/materials/reserve-kit', [WorkOrderMaterialsController::class, 'reserveKit'])->middleware('can:manage-catalog')->name('work-orders.materials.reserve-kit');
     Route::post('work-orders/{workOrder}/materials/{reservation}/consume', [WorkOrderMaterialsController::class, 'consume'])->middleware('can:manage-operations')->name('work-orders.materials.consume');
-    Route::delete('work-orders/{workOrder}/materials/{reservation}', [WorkOrderMaterialsController::class, 'release'])->middleware('can:manage-catalog')->name('work-orders.materials.release');
+    Route::delete('work-orders/{workOrder}/materials/{reservation}', [WorkOrderMaterialsController::class, 'release'])->name('work-orders.materials.release');
+    Route::post('work-orders/{workOrder}/materials/{reservation}/return', [WorkOrderMaterialsController::class, 'giveBack'])->middleware('can:manage-operations')->name('work-orders.materials.return');
     Route::post('work-orders/{workOrder}/timer', [WorkOrderController::class, 'start'])->middleware('can:manage-operations')->name('work-orders.timer.start');
     Route::patch('time-entries/{timeEntry}/stop', [WorkOrderController::class, 'stop'])->middleware('can:manage-operations')->name('time-entries.stop');
     Route::post('work-orders/{workOrder}/time-entries', [WorkOrderController::class, 'storeTime'])->middleware('can:manage-installations')->name('work-orders.time-entries.store');

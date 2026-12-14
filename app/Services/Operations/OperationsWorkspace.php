@@ -150,7 +150,7 @@ class OperationsWorkspace
         $order->makeHidden(['signature_path']);
         $content = match ($tab) {
             'tasks' => $order->checklistItems()->paginate(20)->withQueryString(),
-            'materials' => $order->stockReservations()->with(['product:id,name,sku,unit_id', 'product.unit:id,symbol', 'warehouse:id,name'])->paginate(15)->withQueryString(),
+            'materials' => $order->stockReservations()->listed()->with(['product:id,name,sku,unit_id,track_serials', 'product.unit:id,symbol', 'warehouse:id,name'])->paginate(15)->withQueryString(),
             'documents','photos' => $order->attachments()->where('kind', $tab === 'photos' ? 'photo' : 'document')->select(['id', 'work_order_id', 'kind', 'original_name', 'mime_type', 'size', 'created_at'])->paginate(15)->withQueryString(),
             'reports' => $order->timeEntries()->with('user:id,name')->select(['id', 'work_order_id', 'user_id', 'started_at', 'ended_at', 'duration_minutes', 'notes'])->paginate(15)->withQueryString()->through(fn ($entry) => $entry->setAppends([])),
             'activity' => AuditLog::query()->where('auditable_type', WorkOrder::class)->where('auditable_id', $order->id)->latest()->paginate(15, ['id', 'user_id', 'event', 'created_at'])->withQueryString(),

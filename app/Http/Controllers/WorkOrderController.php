@@ -52,7 +52,7 @@ class WorkOrderController extends Controller
             $order->setAttribute('time_variance_minutes', $order->duration_minutes !== null && $order->estimated_duration_minutes !== null ? (int) $order->duration_minutes - $order->estimated_duration_minutes : null);
         });
         $selectedId = (int) $request->integer('work_order');
-        $selected = $selectedId ? WorkOrder::with(['installation', 'assignedUser:id,name', 'timeEntries.user:id,name', 'checklistItems', 'attachments.reviewer:id,name', 'attachments.publisher:id,name', 'stockReservations.product:id,sku,name,track_serials', 'stockReservations.warehouse:id,code,name', 'purchaseDocuments.supplier:id,legal_name,trade_name'])->find($selectedId) : null;
+        $selected = $selectedId ? WorkOrder::with(['installation', 'assignedUser:id,name', 'timeEntries.user:id,name', 'checklistItems', 'attachments.reviewer:id,name', 'attachments.publisher:id,name', 'stockReservations' => fn ($query) => $query->listed(), 'stockReservations.product:id,sku,name,track_serials', 'stockReservations.warehouse:id,code,name', 'purchaseDocuments.supplier:id,legal_name,trade_name'])->find($selectedId) : null;
         if ($selected) {
             $this->ensureAccess($request, $selected);
             $selected->setAttribute('planning_issues', $planningIssues[$selected->id] ?? []);
