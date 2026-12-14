@@ -11,6 +11,7 @@ use App\Support\WorkspaceNavigation;
 use App\Support\WorkspaceShortcuts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -124,5 +125,22 @@ class HandleInertiaRequests extends Middleware
             },
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Expose toasts sent with `->with('toast', [...])` as Inertia flash data,
+     * the only channel the interface listens to. Only a toast flashed during
+     * this request is copied: earlier ones were already copied on their own
+     * redirect, so chained redirects keep the most recent toast.
+     */
+    protected function reflash(Request $request): void
+    {
+        $session = $request->hasSession() ? $request->session() : null;
+
+        if ($session?->has('toast') && in_array('toast', $session->get('_flash.new', []), true)) {
+            Inertia::flash('toast', $session->get('toast'));
+        }
+
+        parent::reflash($request);
     }
 }
