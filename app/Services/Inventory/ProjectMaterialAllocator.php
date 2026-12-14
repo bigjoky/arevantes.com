@@ -39,12 +39,11 @@ class ProjectMaterialAllocator
                 continue;
             }
 
-            $consumed = abs((float) StockMovementLine::query()
+            $consumed = max(0, -(float) StockMovementLine::query()
                 ->join('stock_movements', 'stock_movements.id', '=', 'stock_movement_lines.stock_movement_id')
                 ->where('stock_movements.installation_id', $document->installation_id)
                 ->where('stock_movements.type', 'issue')
                 ->where('stock_movement_lines.product_id', $productId)
-                ->where('stock_movement_lines.quantity', '<', 0)
                 ->sum('stock_movement_lines.quantity'));
             $reserved = (float) StockReservation::query()
                 ->where('installation_id', $document->installation_id)

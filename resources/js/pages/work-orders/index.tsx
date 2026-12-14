@@ -1072,9 +1072,23 @@ function WorkOrderMaterials({
                     · Personnel:{' '}
                     {order.planning_readiness.personnel_ready
                         ? 'qualified technician assigned'
-                        : `${order.planning_readiness.qualified_technicians.length} qualified technician(s) available`}
-                    {' '}· Vehicle: {order.planning_readiness.vehicle_status === 'not_required' ? 'not required' : order.planning_readiness.vehicle_ready ? 'available' : order.planning_readiness.vehicle_status === 'unknown' ? 'availability unknown' : 'pending or unavailable'}
-                    {order.planning_readiness.vehicle_issues.length > 0 && <span> ({order.planning_readiness.vehicle_issues.join(' ')})</span>}
+                        : `${order.planning_readiness.qualified_technicians.length} qualified technician(s) available`}{' '}
+                    · Vehicle:{' '}
+                    {order.planning_readiness.vehicle_status === 'not_required'
+                        ? 'not required'
+                        : order.planning_readiness.vehicle_ready
+                          ? 'available'
+                          : order.planning_readiness.vehicle_status ===
+                              'unknown'
+                            ? 'availability unknown'
+                            : 'pending or unavailable'}
+                    {order.planning_readiness.vehicle_issues.length > 0 && (
+                        <span>
+                            {' '}
+                            ({order.planning_readiness.vehicle_issues.join(' ')}
+                            )
+                        </span>
+                    )}
                 </div>
                 {!order.planning_readiness.material_ready &&
                     order.planning_readiness.material_ready_on && (
@@ -1235,7 +1249,12 @@ function WorkOrderMaterials({
                                                     />
                                                 )}
                                             {reservation.status === 'active' &&
-                                                canManage && (
+                                                canConsume &&
+                                                [
+                                                    'planned',
+                                                    'in_progress',
+                                                    'blocked',
+                                                ].includes(order.status) && (
                                                     <Form
                                                         action={`/work-orders/${order.id}/materials/${reservation.id}`}
                                                         method="delete"

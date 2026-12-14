@@ -5,6 +5,7 @@ return [
     'approved' => [
         'push' => (bool) env('OPS_PUSH_APPROVED', false),
         'arevia' => (bool) env('OPS_AREVIA_APPROVED', false),
+        'stock_counts' => (bool) env('OPS_STOCK_COUNTS_APPROVED', false),
         'geocode' => (bool) env('OPS_GEOCODE_APPROVED', false),
     ],
     'max_age_seconds' => ['push' => 600, 'arevia' => 900, 'geocode' => 3600],

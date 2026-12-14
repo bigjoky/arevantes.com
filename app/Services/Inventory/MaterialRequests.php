@@ -71,6 +71,23 @@ class MaterialRequests
         });
     }
 
+    /** Quita una línea antes de que la oficina decida. Sin líneas, la solicitud se cancela y conserva la última. */
+    public function cancelLine(MaterialRequest $request, MaterialRequestLine $line): MaterialRequest
+    {
+        return DB::transaction(function () use ($request, $line): MaterialRequest {
+            $locked = MaterialRequest::lockForUpdate()->findOrFail($request->id);
+            $this->assertPending($locked);
+            if ($locked->lines()->whereKeyNot($line->id)->exists()) {
+                $locked->lines()->findOrFail($line->id)->delete();
+                $locked->touch();
+            } else {
+                $locked->update(['status' => 'cancelled']);
+            }
+
+            return $locked;
+        });
+    }
+
     public function reject(MaterialRequest $request, User $reviewer, string $reason): MaterialRequest
     {
         $rejected = DB::transaction(function () use ($request, $reviewer, $reason): MaterialRequest {

@@ -7,7 +7,6 @@ use App\Models\InstallationMaterialRequirement;
 use App\Models\LedgerAccount;
 use App\Models\Product;
 use App\Models\PurchaseDocument;
-use App\Models\ReplenishmentPolicy;
 use App\Models\StockMovement;
 use App\Models\StockMovementLine;
 use App\Models\StockReservation;
@@ -20,6 +19,7 @@ use App\Services\Accounting\SupplierPaymentSourceResolver;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\PurchaseInvoiceMatcher;
 use App\Services\Inventory\StockPositionService;
+use App\Services\Supply\SupplyToday;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
@@ -30,7 +30,7 @@ use Inertia\Response;
 
 class SupplyWorkspaceController extends Controller
 {
-    public function dashboard(Request $request, StockPositionService $stock): Response
+    public function dashboard(Request $request, StockPositionService $stock, SupplyToday $today): Response
     {
         abort_unless(Gate::any(['manage-catalog', 'view-purchases']), 403);
         $request->validate(['period' => 'nullable|in:month,year']);
@@ -38,14 +38,9 @@ class SupplyWorkspaceController extends Controller
         $catalog = Gate::allows('manage-catalog');
         $purchases = Gate::allows('view-purchases');
         $positions = $catalog ? $stock->positions() : collect();
-        $policies = $catalog ? ReplenishmentPolicy::where('is_active', true)->get() : collect();
-        $low = $policies->filter(function ($policy) use ($positions) {
-            $position = $positions->first(fn ($row) => $row['warehouse']['id'] === $policy->warehouse_id && $row['product']['id'] === $policy->product_id);
-
-            return ($position['available'] ?? 0) <= (float) $policy->reorder_point;
-        })->count();
+        $low = $catalog ? $today->low($positions)->count() : 0;
         $pending = $this->pendingOrders();
-        $consumption = StockMovement::where('type', 'issue')->whereNotNull('installation_id')->where('posted_at', '>=', $from);
+        $consumption = StockMovement::where('type', 'issue')->whereHas('lines', fn ($q) => $q->where('quantity', '<', 0))->whereNotNull('installation_id')->where('posted_at', '>=', $from);
         $stockGroups = $positions->groupBy('product.id');
         $series = $catalog ? StockMovementLine::query()->join('stock_movements', 'stock_movements.id', '=', 'stock_movement_lines.stock_movement_id')
             ->where('posted_at', '>=', $from)->selectRaw('stock_movements.posted_at, stock_movement_lines.quantity')->get()
@@ -53,6 +48,7 @@ class SupplyWorkspaceController extends Controller
 
         return Inertia::render('supply/dashboard', [
             'period' => $request->input('period', 'year'),
+            'today' => $today->for($positions),
             'metrics' => [
                 'in_stock' => $catalog ? $stockGroups->filter(fn ($rows) => $rows->sum('on_hand') > 0)->count() : null,
                 'low_stock' => $catalog ? $low : null,
@@ -112,16 +108,16 @@ class SupplyWorkspaceController extends Controller
         ]);
     }
 
-    public function inventory(Request $request, StockPositionService $stock): Response
+    public function inventory(Request $request, StockPositionService $stock, SupplyToday $today): Response
     {
         if ($request->filled('planning_request')) {
             return app()->call([app(InventoryController::class), 'index'], ['request' => $request, 'positions' => $stock]);
         }
-        $filters = $request->validate(['view' => 'nullable|in:stock,needs,reservations,movements,receipts,deliveries,consumption,returns', 'search' => 'nullable|string|max:100', 'warehouse' => 'nullable|integer|exists:warehouses,id', 'installation' => 'nullable|integer|exists:installations,id', 'type' => 'nullable|in:receipt,issue,transfer,delivery,returns,adjustment', 'page' => 'nullable|integer|min:1']);
+        $filters = $request->validate(['view' => 'nullable|in:stock,needs,reservations,movements,receipts,deliveries,consumption,returns', 'search' => 'nullable|string|max:100', 'warehouse' => 'nullable|integer|exists:warehouses,id', 'installation' => 'nullable|integer|exists:installations,id', 'type' => 'nullable|in:receipt,issue,transfer,delivery,returns,adjustment', 'low' => 'nullable|boolean', 'page' => 'nullable|integer|min:1']);
         $view = $filters['view'] ?? match ($request->route()->getName()) {
             'inventory.reservations.index' => 'reservations', 'inventory.movements.index' => 'movements', default => 'stock',
         };
-        $positions = $stock->positions()->filter(fn ($row) => (! isset($filters['warehouse']) || $row['warehouse']['id'] === (int) $filters['warehouse']) && (! ($filters['search'] ?? '') || str_contains(mb_strtolower($row['product']['name'].' '.$row['product']['sku']), mb_strtolower($filters['search']))));
+        $positions = $stock->positions()->pipe(fn ($rows) => ($filters['low'] ?? false) ? $today->low($rows) : $rows)->filter(fn ($row) => (! isset($filters['warehouse']) || $row['warehouse']['id'] === (int) $filters['warehouse']) && (! ($filters['search'] ?? '') || str_contains(mb_strtolower($row['product']['name'].' '.$row['product']['sku']), mb_strtolower($filters['search']))));
         $positionPage = new LengthAwarePaginator($positions->forPage((int) $request->input('page', 1), 15)->values(), $positions->count(), 15, (int) $request->input('page', 1), ['path' => $request->url(), 'query' => $request->query()]);
         $movements = $this->movements()->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('number', 'like', "%{$search}%")->orWhere('reference', 'like', "%{$search}%")))
             ->when($filters['warehouse'] ?? null, fn ($q, $id) => $q->whereHas('lines', fn ($q) => $q->where('warehouse_id', $id)))
@@ -294,6 +290,7 @@ class SupplyWorkspaceController extends Controller
     private function movement(StockMovement $row): array
     {
         return [...$row->only(['id', 'number', 'type', 'reference', 'posted_at', 'material_condition', 'recipient', 'sourceMovement', 'creator', 'installation', 'workOrder', 'purchaseDocument']),
+            'type' => $row->type === 'issue' && $row->lines->contains(fn ($line) => (float) $line->quantity > 0) ? 'work_return' : $row->type,
             'lines' => $row->lines->map(fn ($line) => [...$line->only(['id', 'quantity', 'product', 'warehouse']), 'unit_cost' => Gate::allows('view-finance') ? $line->unit_cost : null])];
     }
 

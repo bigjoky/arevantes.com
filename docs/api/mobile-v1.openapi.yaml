@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.17.0
+  version: 1.18.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -577,6 +577,25 @@ paths:
                   data: { $ref: '#/components/schemas/MaterialRequest' }
         '404': { description: Request of another user }
         '422': { description: Already reviewed }
+  /material-requests/{materialRequest}/lines/{line}/cancel:
+    post:
+      operationId: cancelMaterialRequestLine
+      description: Quita una línea de una solicitud propia pendiente. Si era la última, la solicitud queda cancelled y conserva la línea. Sin cuerpo. Requiere Idempotency-Key.
+      parameters:
+        - { name: materialRequest, in: path, required: true, schema: { type: integer } }
+        - { name: line, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Updated material request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MaterialRequest' }
+        '404': { description: Request of another user or line already removed }
+        '422': { description: Already reviewed or cancelled }
   /material-requests/{materialRequest}/approve:
     post:
       operationId: approveMaterialRequest
@@ -954,6 +973,166 @@ paths:
         '403': { description: The user cannot move material between these warehouses }
         '409': { description: Idempotency-Key already used for another operation }
         '422': { description: "Errors in lines.N.quantity or lines.N.serials, inactive or unusable warehouse, or inaccessible work order or installation" }
+  /stock/counts:
+    get:
+      operationId: listStockCounts
+      description: "Recuentos cortos. mine: los asignados al usuario, los de su furgoneta y los que envió; con manage-catalog, también los que no tienen a nadie asignado. review: los pendientes de confirmar, solo con manage-catalog. Primero los que están por contar."
+      parameters:
+        - { name: scope, in: query, schema: { type: string, enum: [mine, review], default: mine } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, recount, review, posted, cancelled] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Stock counts and schedule
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StockCount' } }
+                  meta:
+                    type: object
+                    properties:
+                      can_review: { type: boolean }
+                      schedule:
+                        type: array
+                        description: Periodicidades activas de lo que cuenta el usuario. Con manage-catalog, todas.
+                        items: { $ref: '#/components/schemas/StockCountSchedule' }
+        '403': { description: Review scope without manage-catalog }
+    post:
+      operationId: createStockCount
+      description: Recuento por iniciativa propia, en la furgoneta del usuario o, con manage-catalog, en cualquier almacén. Queda asignado a quien lo crea. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warehouse_id]
+              properties:
+                warehouse_id: { type: integer }
+                product_ids: { type: [array, 'null'], items: { type: integer }, maxItems: 200, description: "Nulo: todo lo que hay y no está ya en otro recuento abierto, hasta 200 productos, primero los nunca contados" }
+      responses:
+        '201':
+          description: Created stock count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '403': { description: Not the van of the user }
+        '422': { description: "A product is already in another open count of the warehouse, or there is nothing to count" }
+  /stock/counts/{count}:
+    get:
+      operationId: showStockCount
+      parameters:
+        - { name: count, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Stock count with lines
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '404': { description: Unknown or inaccessible stock count }
+  /stock/counts/{count}/submit:
+    post:
+      operationId: submitStockCount
+      description: "Envía lo contado. Deben venir todas las líneas con needs_count; se admiten productos que no estaban en la lista. Si el primer envío tiene diferencias pasa a recount, con needs_count solo en lo que no cuadra; los siguientes pasan a review o, si todo cuadra, a posted. Los errores nunca dicen lo esperado. Requiere Idempotency-Key."
+      parameters:
+        - { name: count, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lines]
+              properties:
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 400
+                  items:
+                    type: object
+                    required: [product_id, quantity, counted_at]
+                    properties:
+                      product_id: { type: integer, description: No se puede repetir en otra línea }
+                      quantity: { type: number, minimum: 0, description: "Con series, el número de series" }
+                      serials: { type: [array, 'null'], items: { type: string, maxLength: 255 } }
+                      counted_at: { type: string, format: date-time, description: "Hora en que se contó este producto. Se compara con las existencias de ese momento. Margen de 5 minutos respecto a la creación del recuento y a la hora del servidor" }
+      responses:
+        '200':
+          description: Updated stock count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '403': { description: The user cannot count it }
+        '422': { description: "Missing lines in lines; errors in lines.N.product_id, lines.N.serials or lines.N.counted_at; status if it can no longer be sent" }
+  /stock/counts/{count}/approve:
+    post:
+      operationId: approveStockCount
+      description: Aplica las diferencias a las existencias actuales. Todo o nada. Requiere manage-catalog e Idempotency-Key.
+      parameters:
+        - { name: count, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Posted stock count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '403': { description: Without manage-catalog }
+        '422': { description: "errors.lines lleva un texto por producto que lo impide: una serie que ya se movió, existencias corregidas después de contar (por ejemplo, una merma confirmada), existencias insuficientes o reservadas. Se resuelve o se pide repetir" }
+  /stock/counts/{count}/recount:
+    post:
+      operationId: requestStockRecount
+      description: Devuelve el recuento a quien cuenta con esos productos. Requiere manage-catalog e Idempotency-Key.
+      parameters:
+        - { name: count, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_ids, notes]
+              properties:
+                product_ids: { type: array, minItems: 1, items: { type: integer } }
+                notes: { type: string, minLength: 3, maxLength: 2000, description: Lo lee quien cuenta }
+      responses:
+        '200':
+          description: Stock count back to recount
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '403': { description: Without manage-catalog }
+        '422': { description: Not waiting for review or products outside the count }
   /stock/losses:
     get:
       operationId: listStockLosses
@@ -1821,6 +2000,65 @@ paths:
                 serials: { type: [string, 'null'], maxLength: 10000 }
       responses:
         '200': { description: Material consumption stored or a previous response replayed }
+  /work-orders/{workOrder}/materials/{reservation}/release:
+    post:
+      operationId: releaseWorkOrderMaterial
+      description: "Quita lo que no se ha usado. No mueve existencias. Sin nada usado queda released y desaparece del detalle de la orden; con algo usado, quantity baja a consumed_quantity y queda consumed. Requiere Idempotency-Key."
+      parameters:
+        - { $ref: '#/components/parameters/WorkOrderId' }
+        - { name: reservation, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: Updated material
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/WorkOrderMaterial' }
+        '403': { description: Work order not accessible }
+        '404': { description: The material does not belong to the work order }
+        '422': { description: "errors.status: ya no está reservado o la orden está cerrada" }
+  /work-orders/{workOrder}/materials/{reservation}/return:
+    post:
+      operationId: returnWorkOrderMaterial
+      description: "Devuelve al mismo almacén lo que se apuntó como usado. Baja consumed_quantity y quantity; a cero queda released. Requiere Idempotency-Key."
+      parameters:
+        - { $ref: '#/components/parameters/WorkOrderId' }
+        - { name: reservation, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: number, exclusiveMinimum: 0, description: Hasta tres decimales }
+                serials: { type: [string, 'null'], maxLength: 10000, description: "Obligatorio si el producto lleva series: tantas como quantity, de consumed_serials" }
+                reason: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: Updated material
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/WorkOrderMaterial' }
+        '403': { description: Work order not accessible }
+        '404': { description: The material does not belong to the work order }
+        '422': { description: "errors.quantity: más de lo usado. errors.serials: series que no salieron con este material, que faltan o que ya son equipo de la instalación. errors.status: orden cerrada" }
   /work-orders/{workOrder}/checklist/{item}:
     patch:
       operationId: updateChecklist
@@ -2419,6 +2657,85 @@ components:
                   unit: { type: [string, 'null'] }
               quantity: { type: number }
               serials: { type: array, items: { type: string } }
+    WorkOrderMaterial:
+      type: object
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [active, consumed, released] }
+        quantity: { type: number }
+        consumed_quantity: { type: number }
+        remaining_quantity: { type: number, description: "Lo que queda por usar; 0 si no está active" }
+        consumed_serials: { type: array, items: { type: string }, description: Series que salieron con este material y no se han devuelto }
+        can_release: { type: boolean }
+        can_return: { type: boolean }
+        product:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            sku: { type: [string, 'null'] }
+            name: { type: string }
+            track_serials: { type: boolean }
+        warehouse:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            code: { type: string }
+            name: { type: string }
+    StockCount:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        origin: { type: string, enum: [scheduled, manual] }
+        status: { type: string, enum: [pending, recount, review, posted, cancelled] }
+        warehouse: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        assigned: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        due_on: { type: [string, 'null'], format: date, description: Nulo en los recuentos por iniciativa propia }
+        created_at: { type: string, format: date-time }
+        submitted_at: { type: [string, 'null'], format: date-time }
+        submitted_by: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        notes: { type: [string, 'null'] }
+        review_notes: { type: [string, 'null'] }
+        lines_count: { type: integer }
+        differences_count: { type: [integer, 'null'], description: "Nulo salvo con manage-catalog y en review o posted" }
+        can_count: { type: boolean }
+        can_review: { type: boolean }
+    StockCountDetail:
+      allOf:
+        - $ref: '#/components/schemas/StockCount'
+        - type: object
+          properties:
+            lines: { type: array, items: { $ref: '#/components/schemas/StockCountLine' } }
+    StockCountLine:
+      type: object
+      description: "Recuento ciego: expected_quantity, difference, missing_serials y unexpected_serials van a null o vacíos salvo con manage-catalog y el recuento en review o posted"
+      properties:
+        product:
+          type: object
+          properties:
+            id: { type: integer }
+            sku: { type: [string, 'null'] }
+            name: { type: string }
+            unit: { type: [string, 'null'] }
+            track_serials: { type: boolean }
+        barcodes: { type: array, items: { type: string } }
+        needs_count: { type: boolean }
+        counted_at: { type: [string, 'null'], format: date-time }
+        counted_quantity: { type: [number, 'null'] }
+        counted_serials: { type: array, items: { type: string } }
+        expected_quantity: { type: [number, 'null'] }
+        difference: { type: [number, 'null'] }
+        missing_serials: { type: array, items: { type: string } }
+        unexpected_serials: { type: array, items: { type: string } }
+    StockCountSchedule:
+      type: object
+      properties:
+        warehouse: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        every_days: { type: integer }
+        assigned: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        last_counted_on: { type: [string, 'null'], format: date }
+        next_on: { type: [string, 'null'], format: date, description: "Hoy si ya toca algo; nulo si el almacén está vacío" }
+        products_due: { type: integer, description: "Productos que tocan hoy, incluidos los de un recuento abierto" }
     WarehouseOption:
       type: object
       properties:
@@ -2505,6 +2822,7 @@ components:
                   status: { type: string }
                   expected_on: { type: [string, 'null'], format: date }
         can_cancel: { type: boolean }
+        can_cancel_lines: { type: boolean, description: Quien la pidió puede quitar líneas mientras esté pending }
         can_review: { type: boolean }
         created_at: { type: string, format: date-time }
         reviewed_at: { type: [string, 'null'], format: date-time }
@@ -2692,14 +3010,14 @@ components:
     Target:
       type: [object, 'null']
       properties:
-        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer, hr_leave, hr_task, expense_claim, stock_loss, material_request, unexpected_receipt, vehicle_reservation] }
+        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer, hr_leave, hr_task, expense_claim, stock_loss, material_request, unexpected_receipt, vehicle_reservation, stock_count] }
         id: { type: integer }
     TodayAlert:
       type: object
       required: [id, kind, severity, title]
       properties:
         id: { type: string, example: monitoring-412 }
-        kind: { type: string, enum: [monitoring, schedule_conflict, overdue_work_order, material_not_ready, overdue_activity, commercial_follow_up] }
+        kind: { type: string, enum: [monitoring, schedule_conflict, overdue_work_order, material_not_ready, overdue_activity, commercial_follow_up, stock_count_due] }
         severity: { type: string, enum: [critical, warning, info] }
         title: { type: string }
         subtitle: { type: [string, 'null'] }
@@ -2779,6 +3097,10 @@ components:
             name: { type: string }
             registration: { type: string }
         updated_at: { type: string, format: date-time }
+        materials:
+          type: array
+          description: "Solo en el detalle. Sin las reservas liberadas de las que no se usó nada"
+          items: { $ref: '#/components/schemas/WorkOrderMaterial' }
         instructions: { type: [string, 'null'] }
         completion_notes: { type: [string, 'null'] }
         signed_by_name: { type: [string, 'null'] }

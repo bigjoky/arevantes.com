@@ -72,7 +72,7 @@ class ProjectMaterialPlanner
             ->join('products', 'products.id', '=', 'stock_movement_lines.product_id')
             ->where('stock_movements.installation_id', $installation->id)
             ->where('stock_movements.type', 'issue')
-            ->where('stock_movement_lines.quantity', '<', 0)
+            ->havingRaw('sum(-stock_movement_lines.quantity) > 0')
             ->groupBy('stock_movement_lines.product_id', 'products.sku', 'products.name', 'products.cost_price')
             ->selectRaw('stock_movement_lines.product_id, products.sku, products.name, sum(-stock_movement_lines.quantity) as actual_quantity, sum(-stock_movement_lines.quantity * coalesce(stock_movement_lines.unit_cost, products.cost_price, 0)) as actual_cost')
             ->get()

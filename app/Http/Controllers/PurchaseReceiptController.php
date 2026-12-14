@@ -21,7 +21,7 @@ class PurchaseReceiptController extends Controller
 {
     public function index(Request $request, ExpectedReceipts $expected): Response
     {
-        $filters = $request->validate(['view' => ['nullable', Rule::in(['expected', 'unexpected'])], 'search' => ['nullable', 'string', 'max:100']]);
+        $filters = $request->validate(['view' => ['nullable', Rule::in(['expected', 'unexpected'])], 'search' => ['nullable', 'string', 'max:100'], 'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from']]);
         $canManage = Gate::allows('manage-purchases');
         $view = $canManage ? ($filters['view'] ?? 'expected') : 'expected';
 
@@ -29,7 +29,8 @@ class PurchaseReceiptController extends Controller
             'view' => $view,
             'search' => $filters['search'] ?? '',
             'today' => today()->toDateString(),
-            'orders' => $view === 'expected' ? $expected->query(['q' => $filters['search'] ?? null])->paginate(50)->withQueryString()->through($expected->present(...)) : null,
+            'dates' => ['from' => $filters['from'] ?? null, 'to' => $filters['to'] ?? null],
+            'orders' => $view === 'expected' ? $expected->query(['q' => $filters['search'] ?? null, 'from' => $filters['from'] ?? null, 'to' => $filters['to'] ?? null])->paginate(50)->withQueryString()->through($expected->present(...)) : null,
             'unexpected' => $view === 'unexpected' ? UnexpectedReceipt::with(['user:id,name', 'warehouse:id,code,name', 'reviewer:id,name', 'purchaseDocument:id,number'])
                 ->orderByRaw("case when status = 'pending' then 0 else 1 end")->latest()->latest('id')->paginate(20)->withQueryString() : null,
             'pendingUnexpected' => $canManage ? UnexpectedReceipt::where('status', 'pending')->count() : 0,

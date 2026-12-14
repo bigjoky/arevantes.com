@@ -1,211 +1,240 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ClipboardList, Plus } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { ClipboardList } from 'lucide-react';
+import CountSchedule from '@/components/supply/count-schedule';
+import type {
+    CountWarehouse,
+    Schedule,
+} from '@/components/supply/count-schedule';
 import { Button } from '@/components/ui/button';
 
-type Warehouse = { id: number; code: string; name: string };
+type Person = { id: number; name: string } | null;
 type Count = {
     id: number;
     number: string;
-    mode: 'quantity' | 'serial';
-    status: 'draft' | 'posted';
-    notes: string | null;
+    origin: 'scheduled' | 'manual' | null;
+    status: string;
     started_at: string;
-    posted_at: string | null;
+    due_on: string | null;
     lines_count: number;
-    discrepancy_lines_count: number;
-    warehouse: Warehouse;
-    creator: { id: number; name: string } | null;
-    poster: { id: number; name: string } | null;
-    movement: { id: number; number: string } | null;
+    /** Null mientras se cuenta: el recuento es ciego. */
+    discrepancy_lines_count: number | null;
+    warehouse: { name: string };
+    creator: Person;
+    assignee: Person;
+    submitter: Person;
+    movement: { number: string } | null;
+};
+type Props = {
+    tab: 'review' | 'open' | 'history' | 'schedule';
+    overdue: boolean;
+    totals: Record<string, number>;
+    counts: {
+        data: Count[];
+        prev_page_url: string | null;
+        next_page_url: string | null;
+    } | null;
+    warehouses: CountWarehouse[];
+    schedule: Schedule | null;
 };
 
-export default function StockCountsIndex({
-    counts,
-    warehouses,
-}: {
-    counts: Count[];
-    warehouses: Warehouse[];
-}) {
-    const open = counts.filter((count) => count.status === 'draft').length;
-    const posted = counts.filter((count) => count.status === 'posted').length;
+const tabs = [
+    ['review', 'Por confirmar'],
+    ['open', 'Abiertos'],
+    ['history', 'Historial'],
+    ['schedule', 'Periodicidad'],
+] as const;
+const statuses: Record<string, string> = {
+    draft: 'Completo, en la web',
+    pending: 'Por contar',
+    recount: 'Se está repasando',
+    review: 'Por confirmar',
+    posted: 'Cerrado',
+    cancelled: 'Cancelado',
+};
+const origins: Record<string, string> = {
+    scheduled: 'Programado',
+    manual: 'Por iniciativa propia',
+};
+const day = (value: string) => new Date(value).toLocaleDateString('es-ES');
+
+export default function StockCountsIndex(props: Props) {
+    const { tab, totals, counts, overdue } = props;
 
     return (
         <>
-            <Head title="Stock counts" />
+            <Head title="Recuentos" />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <header>
-                    <h1 className="text-xl font-semibold">Stock counts</h1>
+                    <h1 className="text-xl font-semibold">Recuentos</h1>
                     <p className="text-sm text-muted-foreground">
-                        Reconcile physical quantities with the immutable stock
-                        ledger.
+                        Quien cuenta no ve lo esperado. Las existencias no
+                        cambian hasta que confirmas las diferencias.
                     </p>
                 </header>
-                <section className="grid border-y sm:grid-cols-3">
-                    <Metric label="Open counts" value={open} />
-                    <Metric label="Posted counts" value={posted} />
-                    <Metric
-                        label="Discrepancies posted"
-                        value={counts.reduce(
-                            (total, count) =>
-                                total + count.discrepancy_lines_count,
-                            0,
-                        )}
+                <nav
+                    className="flex flex-wrap gap-x-6 border-b text-sm"
+                    aria-label="Recuentos"
+                >
+                    {tabs.map(([key, label]) => (
+                        <Link
+                            key={key}
+                            href={`/inventory/counts?tab=${key}`}
+                            aria-current={tab === key ? 'page' : undefined}
+                            className={`-mb-px border-b-2 py-2 ${tab === key ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground'}`}
+                        >
+                            {label}
+                            {key in totals &&
+                                key !== 'history' &&
+                                ` (${totals[key]})`}
+                        </Link>
+                    ))}
+                </nav>
+                {props.schedule ? (
+                    <CountSchedule
+                        schedule={props.schedule}
+                        warehouses={props.warehouses}
                     />
-                </section>
-                <details className="border p-4">
-                    <summary className="cursor-pointer font-medium">
-                        Start stock count
-                    </summary>
-                    <Form
-                        action="/inventory/counts"
-                        method="post"
-                        className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_2fr_auto]"
-                    >
-                        <div className="grid gap-2">
-                            <label className="text-sm font-medium">
-                                Warehouse
-                            </label>
-                            <select
-                                name="warehouse_id"
-                                required
-                                className="h-9 border bg-transparent px-3 text-sm"
-                            >
-                                {warehouses.map((warehouse) => (
-                                    <option
-                                        key={warehouse.id}
-                                        value={warehouse.id}
-                                    >
-                                        {warehouse.name} ({warehouse.code})
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="grid gap-2">
-                            <label className="text-sm font-medium">
-                                Count type
-                            </label>
-                            <select
-                                name="mode"
-                                required
-                                defaultValue="quantity"
-                                className="h-9 border bg-transparent px-3 text-sm"
-                            >
-                                <option value="quantity">Quantities</option>
-                                <option value="serial">Serial numbers</option>
-                            </select>
-                        </div>
-                        <div className="grid gap-2">
-                            <label className="text-sm font-medium">Notes</label>
-                            <input
-                                name="notes"
-                                className="h-9 border bg-transparent px-3 text-sm"
-                                placeholder="Area, shelf or count instructions"
-                            />
-                        </div>
-                        <Button className="self-end">
-                            <Plus /> Start count
-                        </Button>
-                    </Form>
-                    <p className="mt-3 text-xs text-muted-foreground">
-                        Use separate sessions for quantity-tracked and
-                        serial-number-tracked products.
-                    </p>
-                </details>
-                <section className="overflow-x-auto">
-                    <table className="w-full min-w-[58rem] text-sm">
-                        <thead>
-                            <tr className="border-b text-left text-muted-foreground">
-                                <th className="py-2">Count</th>
-                                <th>Warehouse</th>
-                                <th>Type</th>
-                                <th>Started</th>
-                                <th>Status</th>
-                                <th>Products</th>
-                                <th>Discrepancies</th>
-                                <th>Movement</th>
-                                <th />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {counts.map((count) => (
-                                <tr key={count.id} className="border-b">
-                                    <td className="py-3 font-medium">
-                                        {count.number}
-                                    </td>
-                                    <td>
-                                        {count.warehouse.name}{' '}
-                                        <span className="text-xs text-muted-foreground">
-                                            ({count.warehouse.code})
-                                        </span>
-                                    </td>
-                                    <td>
-                                        {count.mode === 'serial'
-                                            ? 'Serial audit'
-                                            : 'Quantity count'}
-                                    </td>
-                                    <td>{dateTime(count.started_at)}</td>
-                                    <td>
-                                        <Badge
-                                            variant={
-                                                count.status === 'posted'
-                                                    ? 'secondary'
-                                                    : 'outline'
-                                            }
-                                        >
-                                            {count.status === 'posted'
-                                                ? 'Posted'
-                                                : 'Open'}
-                                        </Badge>
-                                    </td>
-                                    <td>{count.lines_count}</td>
-                                    <td>{count.discrepancy_lines_count}</td>
-                                    <td>{count.movement?.number || '—'}</td>
-                                    <td className="text-right">
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link
-                                                href={`/inventory/counts/${count.id}`}
-                                            >
-                                                {count.status === 'draft'
-                                                    ? 'Count'
-                                                    : 'Review'}
-                                            </Link>
-                                        </Button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                    {counts.length === 0 && (
-                        <div className="flex flex-col items-center gap-2 py-12 text-sm text-muted-foreground">
-                            <ClipboardList className="size-6" />
-                            No stock counts yet.
-                        </div>
-                    )}
-                </section>
+                ) : (
+                    <>
+                        {tab === 'open' && !overdue && (
+                            <FullCount warehouses={props.warehouses} />
+                        )}
+                        {overdue && (
+                            <p className="text-sm">
+                                Solo los que han pasado de fecha.{' '}
+                                <Link
+                                    href="/inventory/counts?tab=open"
+                                    className="underline"
+                                >
+                                    Ver todos los abiertos
+                                </Link>
+                            </p>
+                        )}
+                        <CountList rows={counts?.data ?? []} />
+                        {(counts?.prev_page_url || counts?.next_page_url) && (
+                            <div className="flex gap-2">
+                                {counts.prev_page_url && (
+                                    <Button variant="outline" asChild>
+                                        <Link href={counts.prev_page_url}>
+                                            Anteriores
+                                        </Link>
+                                    </Button>
+                                )}
+                                {counts.next_page_url && (
+                                    <Button variant="outline" asChild>
+                                        <Link href={counts.next_page_url}>
+                                            Siguientes
+                                        </Link>
+                                    </Button>
+                                )}
+                            </div>
+                        )}
+                    </>
+                )}
             </div>
         </>
     );
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
+function CountList({ rows }: { rows: Count[] }) {
+    if (rows.length === 0) {
+        return (
+            <div className="flex flex-col items-center gap-2 border-y py-14 text-sm text-muted-foreground">
+                <ClipboardList className="size-6" />
+                No hay recuentos aquí.
+            </div>
+        );
+    }
+
     return (
-        <div className="border-r p-4 last:border-0">
-            <div className="text-sm text-muted-foreground">{label}</div>
-            <div className="mt-1 text-2xl font-semibold">{value}</div>
-        </div>
+        <ul className="divide-y border-y">
+            {rows.map((count) => {
+                const person =
+                    count.submitter ?? count.assignee ?? count.creator;
+
+                return (
+                    <li key={count.id}>
+                        <Link
+                            href={`/inventory/counts/${count.id}`}
+                            className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm hover:bg-muted"
+                        >
+                            <span>
+                                <span className="font-medium">
+                                    {count.warehouse.name} · {count.number}
+                                </span>
+                                <span className="block text-muted-foreground">
+                                    {[
+                                        count.origin && origins[count.origin],
+                                        person?.name ?? 'Sin asignar',
+                                        day(count.started_at),
+                                        count.due_on &&
+                                            `vence el ${day(count.due_on)}`,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </span>
+                            </span>
+                            <span className="text-right">
+                                {statuses[count.status] ?? count.status}
+                                <span className="block text-muted-foreground">
+                                    {count.lines_count} productos
+                                    {count.discrepancy_lines_count !== null &&
+                                        count.status !== 'draft' &&
+                                        ` · ${count.discrepancy_lines_count} con diferencias`}
+                                </span>
+                            </span>
+                        </Link>
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
 
-const dateTime = (value: string) =>
-    new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(new Date(value));
+/** El recuento completo de siempre, que se rellena en la web. */
+function FullCount({ warehouses }: { warehouses: CountWarehouse[] }) {
+    const field = 'h-9 rounded-md border bg-transparent px-3';
+
+    return (
+        <details className="text-sm">
+            <summary className="cursor-pointer font-medium">
+                Hacer un recuento completo en la web
+            </summary>
+            <Form
+                action="/inventory/counts"
+                method="post"
+                className="mt-4 flex flex-wrap items-end gap-3"
+            >
+                <label className="grid gap-1">
+                    Almacén
+                    <select name="warehouse_id" required className={field}>
+                        {warehouses.map((warehouse) => (
+                            <option key={warehouse.id} value={warehouse.id}>
+                                {warehouse.name} ({warehouse.code})
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <label className="grid gap-1">
+                    Qué se cuenta
+                    <select name="mode" required className={field}>
+                        <option value="quantity">Cantidades</option>
+                        <option value="serial">Números de serie</option>
+                    </select>
+                </label>
+                <label className="grid gap-1">
+                    Notas
+                    <input name="notes" className={field} />
+                </label>
+                <Button variant="outline">Empezar</Button>
+            </Form>
+            <p className="mt-2 text-muted-foreground">
+                Incluye todos los productos y muestra lo esperado. Si las
+                existencias cambian antes de cerrarlo, hay que empezar otro.
+            </p>
+        </details>
+    );
+}
 
 StockCountsIndex.layout = {
     breadcrumbs: [
