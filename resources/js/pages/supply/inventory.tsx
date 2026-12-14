@@ -117,6 +117,9 @@ export default function Inventory({
                                 </Button>
                             )}
                             <Button asChild variant="outline">
+                                <Link href="/inventory/counts">Recuentos</Link>
+                            </Button>
+                            <Button asChild variant="outline">
                                 <Link href="/inventory/warehouses">
                                     Almacenes
                                 </Link>
@@ -180,6 +183,17 @@ export default function Inventory({
                                         {label}
                                     </option>
                                 ))}
+                            </select>
+                        </label>
+                    )}
+                    {view === 'stock' && (
+                        <label>
+                            Nivel
+                            <select name="low" defaultValue={filters.low ?? ''}>
+                                <option value="">Todos</option>
+                                <option value="1">
+                                    En mínimos o por debajo
+                                </option>
                             </select>
                         </label>
                     )}

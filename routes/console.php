@@ -14,6 +14,7 @@ use App\Services\Accounting\RecurringEntryProcessor;
 use App\Services\Accounting\SupplierMasterRecovery;
 use App\Services\AfterSales\ServiceWorkGenerator;
 use App\Services\AfterSales\SlaManager;
+use App\Services\Inventory\StockCounts;
 use App\Services\Website\WebsiteContactOutbox;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -81,6 +82,14 @@ Artisan::command('performance:web-vitals-report {--days=7} {--minimum=5}', funct
 
     $this->table(['Route', 'Metric', 'Device', 'Samples', 'p50', 'p75', 'p95', 'Good'], $rows);
 })->purpose('Summarize privacy-safe Core Web Vitals by route and device');
+
+Artisan::command('stock:prepare-counts', function (StockCounts $counts) {
+    $this->info($counts->prepare()->count().' recuentos preparados.');
+})->purpose('Preparar los recuentos de existencias que tocan según la periodicidad de cada almacén');
+
+if (config('automation.approved.stock_counts')) {
+    Schedule::command('stock:prepare-counts')->dailyAt('06:15')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
+}
 
 // Full legacy automation requires a separate, explicit review.
 if (config('automation.scheduler_profile') === 'approved_full') {

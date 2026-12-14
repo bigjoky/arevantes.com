@@ -13,6 +13,7 @@ use App\Models\OperationalVehicleBlock;
 use App\Models\Opportunity;
 use App\Models\Person;
 use App\Models\Quote;
+use App\Models\StockCount;
 use App\Models\StockLoss;
 use App\Models\UnexpectedReceipt;
 use App\Models\User;
@@ -89,6 +90,11 @@ class NotificationController extends Controller
             $own = StockLoss::whereKey($data['stock_loss_id'])->where('user_id', $user->id)->exists();
 
             return $own ? ['type' => 'stock_loss', 'id' => (int) $data['stock_loss_id']] : null;
+        }
+        if (isset($data['stock_count_id']) && ($count = StockCount::with('warehouse')->find($data['stock_count_id']))) {
+            $visible = Gate::forUser($user)->allows('manage-catalog') || in_array($user->id, [$count->assigned_user_id, $count->submitted_by], true) || $count->warehouse->isVanOf($user);
+
+            return $visible ? ['type' => 'stock_count', 'id' => $count->id] : null;
         }
         if (isset($data['material_request_id'])) {
             $visible = MaterialRequest::whereKey($data['material_request_id'])
