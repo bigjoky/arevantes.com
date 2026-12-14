@@ -323,6 +323,33 @@ export default function ProjectDetail({
                                         i.cadastral_reference,
                                     ),
                                 )}
+                                {i.legalisation?.cups &&
+                                    info('CUPS', i.legalisation.cups)}
+                                {i.legalisation?.cau &&
+                                    info(
+                                        'Código de autoconsumo (CAU)',
+                                        i.legalisation.cau,
+                                    )}
+                                {i.legalisation?.cie_number &&
+                                    info(
+                                        'Número del CIE',
+                                        i.legalisation.cie_number,
+                                    )}
+                                {i.legalisation?.cie_date &&
+                                    info(
+                                        'Fecha del CIE',
+                                        date(i.legalisation.cie_date),
+                                    )}
+                                {i.legalisation?.commissioning_reference &&
+                                    info(
+                                        'Registro de puesta en funcionamiento (Junta)',
+                                        i.legalisation.commissioning_reference,
+                                    )}
+                                {i.legalisation?.commissioning_date &&
+                                    info(
+                                        'Fecha de puesta en funcionamiento',
+                                        date(i.legalisation.commissioning_date),
+                                    )}
                                 {info('Comercial', i.commercial_name)}
                                 {info('Técnico', i.technician_name)}
                                 {info(

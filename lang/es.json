@@ -2009,5 +2009,8 @@
     "Municipal procedures": "Trámites municipales",
     "Municipal procedure document added.": "Documento añadido al trámite.",
     "Municipal procedure document removed.": "Documento retirado del trámite.",
-    "{1} :count municipal procedure has a deadline approaching or overdue|[2,*] :count municipal procedures have a deadline approaching or overdue": "{1} :count trámite municipal con plazo próximo o vencido|[2,*] :count trámites municipales con plazo próximo o vencido"
+    "{1} :count municipal procedure has a deadline approaching or overdue|[2,*] :count municipal procedures have a deadline approaching or overdue": "{1} :count trámite municipal con plazo próximo o vencido|[2,*] :count trámites municipales con plazo próximo o vencido",
+    "The CUPS must start with ES and have valid control letters.": "El CUPS debe empezar por ES y tener unas letras de control válidas.",
+    "The CAU must be a valid CUPS followed by A and 3 digits.": "El CAU debe ser un CUPS válido seguido de A y 3 dígitos.",
+    "The package was not created: the file \":name\" is not in storage. Attach it again.": "No se ha creado el paquete: el archivo «:name» no está en el almacenamiento. Vuelve a adjuntarlo."
 }

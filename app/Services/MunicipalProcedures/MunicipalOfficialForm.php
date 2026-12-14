@@ -23,6 +23,15 @@ class MunicipalOfficialForm
         ],
     ];
 
+    /** Modelos oficiales para que el titular otorgue la representación a la empresa. */
+    private const REPRESENTATION = [
+        'malaga' => [
+            MunicipalityCatalog::WORKS_DECLARATION => ['file' => 'malaga/representacion-gmu-010.pdf', 'name' => 'representacion-urbanismo'],
+            MunicipalityCatalog::ICIO_BONUS => ['file' => 'malaga/representacion-500-v15.pdf', 'name' => 'representacion-gestion-tributaria'],
+            MunicipalityCatalog::IBI_BONUS => ['file' => 'malaga/representacion-500-v15.pdf', 'name' => 'representacion-gestion-tributaria'],
+        ],
+    ];
+
     public function available(string $municipality, string $type): bool
     {
         return isset(self::FORMS[$municipality][$type]);
@@ -40,9 +49,80 @@ class MunicipalOfficialForm
 
     public function filename(MunicipalProcedure $procedure): string
     {
+        return $this->name(self::FORMS, $procedure);
+    }
+
+    /** Solo tiene sentido cuando el trámite indica que presenta la empresa. */
+    public function representationAvailable(MunicipalProcedure $procedure): bool
+    {
+        return isset(self::REPRESENTATION[$procedure->municipality][$procedure->type]) && $procedure->value('filed_by_representative') === true;
+    }
+
+    public function renderRepresentation(MunicipalProcedure $procedure): string
+    {
+        $procedure->loadMissing('installation.customer');
+
+        return (new AcroFormFiller(resource_path('forms/'.self::REPRESENTATION[$procedure->municipality][$procedure->type]['file'])))->fill(
+            $procedure->type === MunicipalityCatalog::WORKS_DECLARATION ? $this->planningRepresentation($procedure) : $this->taxRepresentation($procedure),
+        );
+    }
+
+    public function representationFilename(MunicipalProcedure $procedure): string
+    {
+        return $this->name(self::REPRESENTATION, $procedure);
+    }
+
+    /** @param array<string, array<string, array{file: string, name: string}>> $forms */
+    private function name(array $forms, MunicipalProcedure $procedure): string
+    {
         $reference = $procedure->installation->project_reference ?: 'instalacion-'.$procedure->installation_id;
 
-        return str(self::FORMS[$procedure->municipality][$procedure->type]['name'].'-'.$reference)->slug().'.pdf';
+        return str($forms[$procedure->municipality][$procedure->type]['name'].'-'.$reference)->slug().'.pdf';
+    }
+
+    /**
+     * Mod. 010 de la Gerencia de Urbanismo. Si el titular es una empresa, quien
+     * la representa legalmente no consta en la ficha y se deja en blanco.
+     *
+     * @return array<string, string|null>
+     */
+    private function planningRepresentation(MunicipalProcedure $procedure): array
+    {
+        $applicant = $this->applicant($procedure);
+        $representative = $this->representative($procedure);
+
+        return [
+            'TITULAR' => trim($applicant['name'].' '.$applicant['surname']),
+            'DNI o CIF' => $applicant['tax_id'],
+            'PERSONA AUTORIZADA' => $representative['surname'],
+            'DNI o CIF AUTORIZADO' => $representative['tax_id'],
+        ];
+    }
+
+    /** Mod. 500 de Gestión Tributaria. @return array<string, string|null> */
+    private function taxRepresentation(MunicipalProcedure $procedure): array
+    {
+        $applicant = $this->applicant($procedure);
+        $representative = $this->representative($procedure);
+        $site = $procedure->installation->siteSnapshot();
+
+        return [
+            'DNI' => $applicant['tax_id'],
+            'APELLIDOS' => $applicant['surname'],
+            'NOMBRE' => $applicant['name'],
+            'NOMBRE VIA' => $applicant['address'],
+            'MUNICIPIO' => $applicant['city'],
+            'PROVINCIA' => $applicant['province'],
+            'COD POSTAL' => $applicant['postal_code'],
+            'DNI R' => $representative['tax_id'],
+            'APELLIDO R' => $representative['surname'],
+            'NOMBRE VIA R' => $representative['address'],
+            'MUNICIPIO R' => $representative['city'],
+            'PROVINCIA R' => $representative['province'],
+            'COD POSTAL R' => $representative['postal_code'],
+            'CONCEPTO' => ($procedure->type === MunicipalityCatalog::IBI_BONUS ? 'Bonificación del IBI' : 'Bonificación del ICIO').' por energía solar'
+                .($site['cadastral_reference'] ? ', ref. catastral '.$site['cadastral_reference'] : ''),
+        ];
     }
 
     /** @return array<string, string|bool|null> */

@@ -110,7 +110,7 @@ class MunicipalProcedureChecklist
                 $isSolar ? null : 'La bonificación solo alcanza a instalaciones de aprovechamiento de la energía solar', 'installation'),
             $this->item('representation', 'Acreditación de la representación', $procedure->value('filed_by_representative') === false ? 'ok' : 'manual',
                 match ($procedure->value('filed_by_representative')) {
-                    true => 'La empresa presenta en nombre del titular',
+                    true => 'La empresa presenta en nombre del titular: modelo firmado por ambos y copia del DNI del titular',
                     false => 'No hace falta: presenta el propio titular',
                     default => 'Necesaria si un representante presenta en nombre del titular',
                 }, 'document'),
@@ -197,6 +197,9 @@ class MunicipalProcedureChecklist
                 $years === null ? null : ($years['years'] === []
                     ? 'Fuera de plazo: los ejercicios bonificables eran '.$years['first'].'–'.$years['last']
                     : 'Ejercicios bonificables si se presenta hoy: '.implode(', ', $years['years'])), 'procedure'),
+            ...($installation->cie_date && $p->value('installation_date') && $p->value('installation_date') !== $installation->cie_date->toDateString() ? [
+                $this->item('cie_date', 'Fecha del CIE de la ficha', 'warning', 'La ficha indica '.$installation->cie_date->format('d/m/Y').' y el trámite usa otra fecha de instalación', 'installation'),
+            ] : []),
             $this->item('installation_cost', 'Coste total de la instalación', $cost !== null && (float) $cost > 0 ? 'ok' : 'missing',
                 $cost !== null ? 'Tope anual de la bonificación: '.number_format((float) $cost * 0.33, 2, ',', '.').' €' : null, 'procedure'),
             $this->item('commissioning_reference', 'Registro de la puesta en funcionamiento ante la Junta', filled($p->value('commissioning_reference')) ? 'ok' : 'missing',

@@ -80,6 +80,29 @@ class MunicipalProcedureWorkflow
         $this->event($procedure, $user, 'updated', $procedure->status, $procedure->status, null);
     }
 
+    /**
+     * Completa con los datos de legalización de la ficha los trámites todavía
+     * editables. Solo rellena lo que está en blanco: nunca cambia un dato escrito.
+     */
+    public function fillFromInstallation(Installation $installation, User $user): void
+    {
+        $values = $this->legalisation($installation);
+        if ($values === []) {
+            return;
+        }
+        $procedures = $installation->municipalProcedures()
+            ->where('type', MunicipalityCatalog::IBI_BONUS)->whereIn('status', self::EDITABLE)->lockForUpdate()->get();
+        foreach ($procedures as $procedure) {
+            $missing = array_filter($values, fn (string $key) => $procedure->value($key) === null, ARRAY_FILTER_USE_KEY);
+            if ($missing === []) {
+                continue;
+            }
+            $procedure->update(['data' => $this->fields->normalise($procedure->type, $missing + array_filter($procedure->data ?? [], fn ($value) => $value !== null)), 'updated_by' => $user->id]);
+            $labels = collect($missing)->keys()->map(fn (string $key) => MunicipalProcedureFields::LABELS[$key])->join(', ');
+            $this->event($procedure, $user, 'filled', $procedure->status, $procedure->status, $labels);
+        }
+    }
+
     /** @param array<string, mixed> $input */
     public function transition(MunicipalProcedure $procedure, string $action, array $input, User $user): void
     {
@@ -158,9 +181,25 @@ class MunicipalProcedureWorkflow
         return match ($type) {
             MunicipalityCatalog::WORKS_DECLARATION => ['pem_amount' => $amount],
             MunicipalityCatalog::ICIO_BONUS => ['budget_amount' => $amount],
-            MunicipalityCatalog::IBI_BONUS => ['installation_date' => $installation->completed_date?->toDateString()],
+            MunicipalityCatalog::IBI_BONUS => ['installation_date' => $installation->completed_date?->toDateString(), ...$this->legalisation($installation)],
             default => [],
         };
+    }
+
+    /**
+     * Datos de legalización que constan en la ficha. El modelo 339 toma como fecha
+     * de la instalación la del CIE y, en su defecto, la de puesta en funcionamiento.
+     *
+     * @return array<string, string>
+     */
+    private function legalisation(Installation $installation): array
+    {
+        return array_filter([
+            'installation_date' => ($installation->cie_date ?? $installation->commissioning_date)?->toDateString(),
+            'commissioning_reference' => $installation->commissioning_reference,
+            'cau' => $installation->cau,
+            'cups' => $installation->cups,
+        ], filled(...));
     }
 
     private function event(MunicipalProcedure $procedure, User $user, string $type, ?string $from, ?string $to, ?string $note): void
