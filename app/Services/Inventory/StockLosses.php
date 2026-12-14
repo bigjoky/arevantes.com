@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Ramsey\Uuid\Uuid;
 use Throwable;
 
 /** Ciclo de la merma: se comunica y solo al confirmarla la oficina se descuenta del libro de existencias. */
@@ -73,7 +74,8 @@ class StockLosses
             $this->assertPending($locked);
             $movement = $this->ledger->post([
                 'type' => 'adjustment',
-                'operation_key' => 'stock-loss-'.$locked->id,
+                // La columna es uuid en PostgreSQL: clave estable derivada de la merma.
+                'operation_key' => Uuid::uuid5(Uuid::NAMESPACE_URL, 'stock-loss-'.$locked->id)->toString(),
                 'warehouse_id' => $locked->warehouse_id,
                 'work_order_id' => $locked->work_order_id,
                 'reference' => __('Stock loss #:id', ['id' => $locked->id]),
