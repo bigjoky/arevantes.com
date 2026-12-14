@@ -13,13 +13,19 @@ use App\Models\PurchaseDocument;
 use App\Models\PurchaseInboxDocument;
 use App\Models\SalesDocument;
 use App\Models\User;
+use App\Services\Mobile\CommercialAccess;
+use App\Services\Mobile\MobileInstallationAccess;
 use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Support\Facades\Gate;
 
 class BusinessContextBuilder
 {
-    public function build(User $user): string
+    public function __construct(private MobileInstallationAccess $installations, private CommercialAccess $commercial) {}
+
+    public function build(User $user, string $channel = 'web'): string
     {
+        $mobile = $channel === 'mobile';
+        $scoped = $mobile && ! $user->hasRole('admin');
         $company = CompanyProfile::first();
         $year = FiscalYear::where('year', now()->year)->first();
         $access = app(AssignedRecordAccess::class);
@@ -31,8 +37,8 @@ class BusinessContextBuilder
         ];
 
         if (Gate::forUser($user)->allows('manage-customers')) {
-            $scope = $user->hasRole('admin') ? '' : $own;
-            $lines[] = "Customers$scope: ".$access->customers(Person::where('category', 'customer'), $user)->count().'.';
+            $scope = $mobile || $user->hasRole('admin') ? '' : $own;
+            $lines[] = "Customers$scope: ".($scoped ? $this->commercial->customers($user) : $access->customers(Person::where('category', 'customer'), $user))->count().'.';
             $opportunities = $access->scope(Opportunity::query(), $user, 'owner_user_id');
             $open = (clone $opportunities)->whereNotIn('stage', ['won', 'lost']);
             $weighted = (clone $open)->get()->sum(fn (Opportunity $item) => (float) $item->estimated_value * $item->probability / 100);
@@ -40,8 +46,12 @@ class BusinessContextBuilder
         }
 
         if (Gate::forUser($user)->allows('view-installations')) {
-            $limited = $user->hasRole('commercial');
-            $installations = $limited ? $access->installations(Installation::query(), $user) : Installation::query();
+            $limited = ! $mobile && $user->hasRole('commercial');
+            $installations = match (true) {
+                $scoped => $this->installations->visible($user),
+                $limited => $access->installations(Installation::query(), $user),
+                default => Installation::query(),
+            };
             $lines[] = 'Installations'.($limited ? $own : '').': '.$this->counts($installations, 'status').'.';
         }
 

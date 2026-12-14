@@ -21,7 +21,7 @@ class KnowledgeRetriever
         }
 
         try {
-            $response = Embeddings::for([$query])
+            $response = Embeddings::for([config('ai.default_for_embeddings') === 'ollama' ? $query : app(CustomerPrivacyShield::class)->protect($query)])
                 ->timeout(30)
                 ->generate(config('ai.default_for_embeddings'));
             $queryVector = $response->first();

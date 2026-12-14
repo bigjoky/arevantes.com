@@ -9,6 +9,7 @@ class AiMessage extends Model
 {
     protected $fillable = [
         'ai_conversation_id', 'role', 'status', 'content', 'page_url', 'context_module',
+        'channel', 'context_type', 'context_id', 'context_label',
         'prompt', 'sources', 'source_context', 'provider', 'model', 'usage', 'cost_micros',
         'automated_score', 'human_score', 'reviewed_by', 'reviewed_at', 'rating',
         'feedback_notes', 'duration_ms', 'error',

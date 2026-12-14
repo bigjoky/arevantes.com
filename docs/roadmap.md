@@ -757,6 +757,36 @@ Pendiente:
 - Usarlo con empleados reales → depende de que cada usuario esté vinculado a su ficha de
   Personal; sin vínculo se le indica. Aceptado cuando un empleado vea sus datos.
 
+Arevia y passkeys de la API móvil (25/12/2026, traído de `main`: `59fd8894`, `6b42dd69`,
+`39e41add` y lo suyo de `1bb777a7`; en la copia local, sin publicar). Contrato 1.16.0.
+- Arevia: mismo hilo que la web. Desde el móvil solo entran registros que el usuario puede
+  abrir en la app y no el historial de la web; solo responde, no cambia datos. Recibe las
+  órdenes y actividades abiertas del propio usuario. Una respuesta interrumpida caduca y
+  deja seguir el chat.
+- Datos personales, también en la web y en los resúmenes de instalación: nombre, correo,
+  teléfono y NIF de clientes no salen hacia un proveedor externo; viajan como código y el
+  nombre se repone en el servidor. Aquí se añade el NIF de facturación.
+- `AI_ENABLED=false` apaga toda la IA del servidor. Por defecto, encendida.
+- Passkeys: las mismas que la web, con reto de un solo uso. Entrar con passkey vale como
+  segundo factor; registrar una exige la contraseña. Se publica
+  `/.well-known/apple-app-site-association`.
+- Diferencia con `main`: preguntar por una orden exige poder abrirla (OPS-SIMPLE-07). En
+  `main` un comercial puede hacerlo con cualquier orden.
+Una migración aditiva: canal y contexto en `ai_messages`.
+Verificación: suite Laravel de 2.157 pruebas sin fallos (115 omitidas) e interfaz 129/129; las de
+Arevia, passkeys y apagado de la IA, también en PostgreSQL.
+Pendiente:
+- Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman el
+  contrato 1.16.0.
+- Passkey con un iPhone real → exige el dominio público con HTTPS; en `localhost` no se
+  puede. Aceptado cuando se registre una y se entre con ella.
+- Preguntar por una orden ajena en `main` → publicar la regla de esta copia por PR
+  selectiva. Aceptado cuando `main` responda 403.
+- Direcciones de clientes → el filtro no las oculta. Aceptado cuando se decida si pueden
+  enviarse al proveedor de IA.
+- Sesión móvil con caducidad por inactividad (`ecfd7e4d`) y material no reservado y stock
+  disponible (`f193e76a`) → siguen solo en `main`. Aceptado cuando se traigan.
+
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
 sin expedir se libera (vuelve a la venta en la web); el pedido de venta de

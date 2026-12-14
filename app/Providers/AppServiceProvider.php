@@ -96,6 +96,7 @@ use App\Observers\SalesDocumentFinancialObserver;
 use App\Observers\SupplierPriceObserver;
 use App\Observers\WorkOrderObserver;
 use App\Policies\CrmActivityPolicy;
+use App\Services\Ai\CustomerPrivacyShield;
 use App\Services\Finance\ReceivedInvoiceIdentity;
 use App\Services\Mailbox\NativeImapPurchaseMailboxClient;
 use App\Services\Security\PermissionResolver;
@@ -131,6 +132,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(PurchaseMailboxClient::class, NativeImapPurchaseMailboxClient::class);
         $this->app->singleton(PermissionResolver::class);
+        // Con estado: el contexto y el trabajo que llama a la IA deben compartir instancia.
+        $this->app->scoped(CustomerPrivacyShield::class);
     }
 
     /**
