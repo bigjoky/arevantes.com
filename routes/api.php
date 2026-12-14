@@ -11,8 +11,10 @@ use App\Http\Controllers\Api\Mobile\V1\ExpenseClaimController as MobileExpenseCl
 use App\Http\Controllers\Api\Mobile\V1\HumanResourcesController as MobileHumanResourcesController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
+use App\Http\Controllers\Api\Mobile\V1\MaterialRequestController as MobileMaterialRequestController;
 use App\Http\Controllers\Api\Mobile\V1\NotificationController as MobileNotificationController;
 use App\Http\Controllers\Api\Mobile\V1\PasskeyController as MobilePasskeyController;
+use App\Http\Controllers\Api\Mobile\V1\PurchaseReceiptController as MobilePurchaseReceiptController;
 use App\Http\Controllers\Api\Mobile\V1\QuoteController as MobileQuoteController;
 use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
 use App\Http\Controllers\Api\Mobile\V1\StockLossController as MobileStockLossController;
@@ -118,6 +120,22 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
             Route::get('documents/{document}/download', [MobileHumanResourcesController::class, 'downloadDocument'])->whereNumber('document')->middleware('throttle:30,1')->name('documents.download');
         });
         Route::get('stock/available', [MobileStockController::class, 'available'])->name('stock.available');
+        Route::get('stock/products', [MobileStockController::class, 'products'])->name('stock.products');
+        Route::prefix('material-requests')->name('material-requests.')->middleware('can:manage-operations')->group(function () {
+            Route::get('/', [MobileMaterialRequestController::class, 'index'])->name('index');
+            Route::post('/', [MobileMaterialRequestController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('store');
+            Route::get('{materialRequest}', [MobileMaterialRequestController::class, 'show'])->whereNumber('materialRequest')->name('show');
+            Route::post('{materialRequest}/cancel', [MobileMaterialRequestController::class, 'cancel'])->whereNumber('materialRequest')->middleware(EnsureMobileIdempotency::class)->name('cancel');
+            Route::post('{materialRequest}/approve', [MobileMaterialRequestController::class, 'approve'])->whereNumber('materialRequest')->middleware(['can:review-material-requests', EnsureMobileIdempotency::class])->name('approve');
+            Route::post('{materialRequest}/reject', [MobileMaterialRequestController::class, 'reject'])->whereNumber('materialRequest')->middleware(['can:review-material-requests', EnsureMobileIdempotency::class])->name('reject');
+        });
+        Route::middleware('can:receive-purchases')->group(function () {
+            Route::get('purchase-receipts/expected', [MobilePurchaseReceiptController::class, 'expected'])->name('purchase-receipts.expected');
+            Route::get('purchase-receipts/unexpected', [MobilePurchaseReceiptController::class, 'unexpectedIndex'])->name('purchase-receipts.unexpected.index');
+            Route::post('purchase-receipts/unexpected', [MobilePurchaseReceiptController::class, 'unexpectedStore'])->middleware(EnsureMobileIdempotency::class)->name('purchase-receipts.unexpected.store');
+            Route::get('purchase-orders/{purchaseDocument}', [MobilePurchaseReceiptController::class, 'show'])->whereNumber('purchaseDocument')->name('purchase-orders.show');
+            Route::post('purchase-orders/{purchaseDocument}/receipts', [MobilePurchaseReceiptController::class, 'receive'])->whereNumber('purchaseDocument')->middleware(EnsureMobileIdempotency::class)->name('purchase-orders.receive');
+        });
         Route::get('stock/losses', [MobileStockLossController::class, 'index'])->name('stock-losses.index');
         Route::post('stock/losses', [MobileStockLossController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('stock-losses.store');
         Route::get('stock/losses/{loss}', [MobileStockLossController::class, 'show'])->whereNumber('loss')->name('stock-losses.show');

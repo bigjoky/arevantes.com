@@ -1,8 +1,7 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { Head, Link } from '@inertiajs/react';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import ReceiptWarehouseCorrection from '@/components/receipt-warehouse-correction';
-import { useSupplyConfirmation } from '@/components/supply/confirm-operation';
+import { ReceiveForm, useReceiveForm } from '@/components/supply/receive-form';
 import { useSupplyDetailNavigation } from '@/components/supply/workspace';
 import {
     date,
@@ -14,8 +13,6 @@ import {
 } from '@/components/supply/workspace';
 import type { Capabilities, Movement } from '@/components/supply/workspace';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
 import { purchaseStates } from './purchases';
 type Line = {
     id: number;
@@ -69,6 +66,7 @@ export default function PurchaseOrder({
     receipts,
     events,
     related,
+    photos,
     warehouses,
     capabilities,
 }: {
@@ -89,6 +87,7 @@ export default function PurchaseOrder({
         user: { name: string } | null;
     }[];
     related: { id: number; number: string; type: string; status: string }[];
+    photos: { id: number; goods_receipt_id: number | null; name: string }[];
     warehouses: {
         id: number;
         name: string;
@@ -99,21 +98,15 @@ export default function PurchaseOrder({
 }) {
     const { tab, setTab, back } = useSupplyDetailNavigation('/purchases', tabs);
     const showReceipts = tab === 'receipts';
-    const form = useForm({
-        operation_key: crypto.randomUUID(),
-        warehouse_id: String(order.destination?.id ?? warehouses[0]?.id ?? ''),
-        supplier_delivery_note: '',
-        quantities: Object.fromEntries(lines.map((l) => [l.id, '0'])),
-        serials: Object.fromEntries(lines.map((l) => [l.id, ''])),
-    });
-
-    const protection = useOperationsFormProtection(() => form);
-    const confirmation = useSupplyConfirmation();
+    const receive = useReceiveForm(
+        order.id,
+        lines,
+        String(order.destination?.id ?? warehouses[0]?.id ?? ''),
+    );
 
     return (
         <>
-            {protection.confirmation}
-            {confirmation.dialog}
+            {receive.dialogs}
             <Head title={order.number} />
             <PageShell className="supply-workspace">
                 <PageHeader
@@ -320,6 +313,14 @@ export default function PurchaseOrder({
                                             {date(r.received_at)} ·{' '}
                                             {r.supplier_delivery_note ?? '—'}
                                         </p>
+                                        <ReceiptPhotos
+                                            orderId={order.id}
+                                            photos={photos.filter(
+                                                (photo) =>
+                                                    photo.goods_receipt_id ===
+                                                    r.id,
+                                            )}
+                                        />
                                         <ReceiptWarehouseCorrection
                                             orderId={order.id}
                                             receiptId={r.id}
@@ -332,212 +333,29 @@ export default function PurchaseOrder({
                             ) : (
                                 <Empty>No existen recepciones.</Empty>
                             )}
+                            {photos.some(
+                                (photo) => !photo.goods_receipt_id,
+                            ) && (
+                                <div className="p-4">
+                                    <strong>Material rechazado</strong>
+                                    <ReceiptPhotos
+                                        orderId={order.id}
+                                        photos={photos.filter(
+                                            (photo) => !photo.goods_receipt_id,
+                                        )}
+                                    />
+                                </div>
+                            )}
                         </Panel>
                         {capabilities.receive &&
                             ['ordered', 'partially_received'].includes(
                                 order.status,
                             ) && (
-                                <Panel title="Registrar recepción">
-                                    <form
-                                        onSubmit={(e) => {
-                                            e.preventDefault();
-                                            confirmation.confirm(() => {
-                                                if (!protection.beginSubmit()) {
-                                                    return;
-                                                }
-
-                                                form.post(
-                                                    `/purchases/${order.id}/receive`,
-                                                    {
-                                                        onSuccess: () => {
-                                                            const clean = {
-                                                                ...form.data,
-                                                                operation_key:
-                                                                    crypto.randomUUID(),
-                                                                supplier_delivery_note:
-                                                                    '',
-                                                                quantities:
-                                                                    Object.fromEntries(
-                                                                        lines.map(
-                                                                            (
-                                                                                line,
-                                                                            ) => [
-                                                                                line.id,
-                                                                                '0',
-                                                                            ],
-                                                                        ),
-                                                                    ),
-                                                                serials:
-                                                                    Object.fromEntries(
-                                                                        lines.map(
-                                                                            (
-                                                                                line,
-                                                                            ) => [
-                                                                                line.id,
-                                                                                '',
-                                                                            ],
-                                                                        ),
-                                                                    ),
-                                                            };
-                                                            form.setDefaults(
-                                                                clean,
-                                                            );
-                                                            protection.saved();
-                                                            form.setData(clean);
-                                                        },
-                                                        onFinish:
-                                                            protection.finishSubmit,
-                                                    },
-                                                );
-                                            });
-                                        }}
-                                        className="p-4"
-                                    >
-                                        <div className="supply-filters">
-                                            <label>
-                                                Almacén
-                                                <select
-                                                    required
-                                                    value={
-                                                        form.data.warehouse_id
-                                                    }
-                                                    onChange={(e) =>
-                                                        form.setData(
-                                                            'warehouse_id',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                >
-                                                    <option value="">
-                                                        Seleccionar
-                                                    </option>
-                                                    {warehouses.map((r) => (
-                                                        <option
-                                                            key={r.id}
-                                                            value={r.id}
-                                                        >
-                                                            {r.name}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </label>
-                                            <label>
-                                                Albarán proveedor
-                                                <Input
-                                                    value={
-                                                        form.data
-                                                            .supplier_delivery_note
-                                                    }
-                                                    onChange={(e) =>
-                                                        form.setData(
-                                                            'supplier_delivery_note',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                />
-                                            </label>
-                                        </div>
-                                        {lines
-                                            .filter(
-                                                (l) =>
-                                                    l.product?.track_stock &&
-                                                    Number(l.quantity) >
-                                                        Number(
-                                                            l.received_quantity,
-                                                        ),
-                                            )
-                                            .map((line) => (
-                                                <div
-                                                    key={line.id}
-                                                    className="supply-filters"
-                                                >
-                                                    <label>
-                                                        {line.description}
-                                                        <Input
-                                                            type="number"
-                                                            min="0"
-                                                            step={
-                                                                line.product
-                                                                    ?.track_serials
-                                                                    ? '1'
-                                                                    : '0.001'
-                                                            }
-                                                            max={
-                                                                Number(
-                                                                    line.quantity,
-                                                                ) -
-                                                                Number(
-                                                                    line.received_quantity,
-                                                                )
-                                                            }
-                                                            value={
-                                                                form.data
-                                                                    .quantities[
-                                                                    line.id
-                                                                ]
-                                                            }
-                                                            onChange={(e) =>
-                                                                form.setData(
-                                                                    'quantities',
-                                                                    {
-                                                                        ...form
-                                                                            .data
-                                                                            .quantities,
-                                                                        [line.id]:
-                                                                            e
-                                                                                .target
-                                                                                .value,
-                                                                    },
-                                                                )
-                                                            }
-                                                        />
-                                                    </label>
-                                                    {line.product
-                                                        ?.track_serials && (
-                                                        <label>
-                                                            Números de serie
-                                                            <Input
-                                                                value={
-                                                                    form.data
-                                                                        .serials[
-                                                                        line.id
-                                                                    ]
-                                                                }
-                                                                onChange={(e) =>
-                                                                    form.setData(
-                                                                        'serials',
-                                                                        {
-                                                                            ...form
-                                                                                .data
-                                                                                .serials,
-                                                                            [line.id]:
-                                                                                e
-                                                                                    .target
-                                                                                    .value,
-                                                                        },
-                                                                    )
-                                                                }
-                                                            />
-                                                        </label>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        {Object.entries(form.errors).map(
-                                            ([key, message]) => (
-                                                <InputError
-                                                    key={key}
-                                                    message={message}
-                                                />
-                                            ),
-                                        )}
-                                        <Button
-                                            type="submit"
-                                            disabled={form.processing}
-                                        >
-                                            Registrar recepción
-                                        </Button>
-                                    </form>
-                                </Panel>
+                                <ReceiveForm
+                                    receive={receive}
+                                    lines={lines}
+                                    warehouses={warehouses}
+                                />
                             )}
                     </>
                 )}
@@ -592,5 +410,32 @@ export default function PurchaseOrder({
                 )}
             </PageShell>
         </>
+    );
+}
+
+function ReceiptPhotos({
+    orderId,
+    photos,
+}: {
+    orderId: number;
+    photos: { id: number; name: string }[];
+}) {
+    return (
+        photos.length > 0 && (
+            <p className="flex flex-wrap gap-3 text-sm">
+                {photos.map((photo, index) => (
+                    <a
+                        key={photo.id}
+                        href={`/purchases/${orderId}/receipt-photos/${photo.id}`}
+                        title={photo.name}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline underline-offset-2"
+                    >
+                        Foto {index + 1}
+                    </a>
+                ))}
+            </p>
+        )
     );
 }

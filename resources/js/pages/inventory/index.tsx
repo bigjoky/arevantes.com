@@ -776,6 +776,8 @@ function MovementDialog({
     const [open, setOpen] = useState(false);
     const [type, setType] = useState('receipt');
     const [lines, setLines] = useState<Line[]>([blankLine()]);
+    // Evita anotar dos veces el mismo movimiento si se reenvía el formulario.
+    const [operationKey, setOperationKey] = useState(() => crypto.randomUUID());
     const change = (i: number, data: Partial<Line>) =>
         setLines(
             lines.map((line, p) => (p === i ? { ...line, ...data } : line)),
@@ -800,11 +802,17 @@ function MovementDialog({
                     action="/inventory/movements"
                     method="post"
                     onSuccess={() => {
+                        setOperationKey(crypto.randomUUID());
                         setOpen(false);
                         setLines([blankLine()]);
                     }}
                     className="grid gap-5"
                 >
+                    <input
+                        type="hidden"
+                        name="operation_key"
+                        value={operationKey}
+                    />
                     <input type="hidden" name="type" value={type} />
                     <div className="grid gap-4 sm:grid-cols-3">
                         <SelectField
