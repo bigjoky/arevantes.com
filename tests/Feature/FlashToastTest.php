@@ -36,6 +36,8 @@ class FlashToastTest extends TestCase
 
                 return redirect(request('to', '_flash-toast/page'));
             });
+            Route::post('message/{key}', fn (string $key) => redirect(request('to', '_flash-toast/page'))->with($key, 'Texto simple.'));
+            Route::post('toast-and-success', fn () => redirect('_flash-toast/page')->with('toast', self::SECOND_TOAST)->with('success', 'Texto simple.'));
             Route::post('session-with-data', function () {
                 Inertia::flash('highlight', 7);
 
@@ -90,6 +92,26 @@ class FlashToastTest extends TestCase
         $this->get('_flash-toast/page')->assertInertia(fn (AssertableInertia $page) => $page
             ->hasFlash('toast', self::TOAST)
             ->hasFlash('highlight', 7));
+    }
+
+    public function test_plain_success_and_error_messages_become_toasts(): void
+    {
+        foreach (['success', 'error'] as $key) {
+            $this->post("_flash-toast/message/{$key}", ['to' => '_flash-toast/hop'])
+                ->assertSessionHas($key, 'Texto simple.');
+            $this->get('_flash-toast/hop')->assertRedirect('_flash-toast/page');
+
+            $this->assertPageToast(['type' => $key, 'message' => 'Texto simple.']);
+            $this->assertPageHasNoToast();
+        }
+    }
+
+    public function test_explicit_toast_takes_precedence_over_plain_messages(): void
+    {
+        $this->post('_flash-toast/toast-and-success');
+
+        $this->assertPageToast(self::SECOND_TOAST);
+        $this->assertPageHasNoToast();
     }
 
     /** @param array{type: string, message: string} $toast */
