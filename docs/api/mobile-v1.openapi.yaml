@@ -605,7 +605,7 @@ paths:
                       product_id: { type: integer, description: Obligatorio para servir o comprar una línea con free_text }
                       warehouse_id: { type: integer, description: Almacén de origen; obligatorio con stock }
                       supplier_id: { type: integer, description: Con purchase; por defecto el proveedor preferido del producto }
-                      serials: { type: string, description: Con stock, si el producto lleva series y cambia de almacén; una por línea }
+                      serials: { type: string, description: "Con stock, si el producto lleva series y cambia de almacén; una por línea" }
       responses:
         '200':
           description: Reviewed material request
@@ -616,7 +616,7 @@ paths:
                 properties:
                   data: { $ref: '#/components/schemas/MaterialRequest' }
         '403': { description: Without review permission }
-        '422': { description: Already reviewed, undecided lines, or not enough stock }
+        '422': { description: "Already reviewed, undecided lines, or not enough stock" }
   /material-requests/{materialRequest}/reject:
     post:
       operationId: rejectMaterialRequest
