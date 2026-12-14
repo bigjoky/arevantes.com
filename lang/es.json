@@ -2002,5 +2002,8 @@
     "The quote has no customer.": "El presupuesto no tiene cliente.",
     "Accepted and signed in person in the mobile app.": "Aceptado y firmado en persona en la app.",
     "Type at least 2 characters.": "Escribe al menos 2 caracteres.",
-    "Quote :number signed in person by :name": "Presupuesto :number firmado en persona por :name"
+    "Quote :number signed in person by :name": "Presupuesto :number firmado en persona por :name",
+    "Your user is not linked to an employee record.": "Tu usuario no está vinculado a una ficha de personal.",
+    "Only pending leave requests can be cancelled.": "Solo se pueden cancelar las solicitudes pendientes.",
+    "This task was already completed by someone else.": "Otra persona ya completó esta tarea."
 }

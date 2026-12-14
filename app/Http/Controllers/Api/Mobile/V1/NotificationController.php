@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\CrmActivity;
+use App\Models\HrEmployeeTask;
+use App\Models\HrLeaveRequest;
 use App\Models\Installation;
 use App\Models\Opportunity;
 use App\Models\Person;
@@ -72,6 +74,16 @@ class NotificationController extends Controller
         }
         if (isset($data['activity_id']) && ($activity = CrmActivity::find($data['activity_id']))) {
             return $activity->assigned_user_id === $user->id ? ['type' => 'activity', 'id' => $activity->id] : null;
+        }
+        if (isset($data['leave_request_id'])) {
+            $own = $user->person_id && HrLeaveRequest::whereKey($data['leave_request_id'])->where('person_id', $user->person_id)->exists();
+
+            return $own ? ['type' => 'hr_leave', 'id' => (int) $data['leave_request_id']] : null;
+        }
+        if (isset($data['hr_task_id'])) {
+            $own = $user->person_id && HrEmployeeTask::whereKey($data['hr_task_id'])->where('person_id', $user->person_id)->where('employee_visible', true)->exists();
+
+            return $own ? ['type' => 'hr_task', 'id' => (int) $data['hr_task_id']] : null;
         }
         if (isset($data['quote_id']) && ($quote = Quote::find($data['quote_id']))) {
             return Gate::forUser($user)->allows('manage-quotes') && app(CommercialAccess::class)->ownsQuote($user, $quote) ? ['type' => 'quote', 'id' => $quote->id] : null;
