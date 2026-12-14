@@ -21,6 +21,7 @@ class MunicipalProcedureFields
     {
         return match ($type) {
             MunicipalityCatalog::WORKS_DECLARATION => [
+                'filed_by_representative' => ['type' => 'boolean'],
                 'property_kind' => ['type' => 'select', 'options' => self::PROPERTY_KINDS],
                 'soil_class' => ['type' => 'select', 'options' => self::SOIL_CLASSES],
                 'protected_building' => ['type' => 'boolean'],
@@ -35,12 +36,14 @@ class MunicipalProcedureFields
                 'technician_registration' => ['type' => 'string'],
             ],
             MunicipalityCatalog::ICIO_BONUS => [
+                'filed_by_representative' => ['type' => 'boolean'],
                 'budget_amount' => ['type' => 'money'],
                 'grid_connected' => ['type' => 'boolean'],
                 'installation_mandatory' => ['type' => 'boolean'],
                 'approval_body' => ['type' => 'string'],
             ],
             MunicipalityCatalog::IBI_BONUS => [
+                'filed_by_representative' => ['type' => 'boolean'],
                 'cadastral_use_dwelling' => ['type' => 'boolean'],
                 'installation_date' => ['type' => 'date'],
                 'installation_cost' => ['type' => 'money'],
@@ -55,6 +58,7 @@ class MunicipalProcedureFields
 
     /** Etiquetas en castellano para el expediente en PDF. */
     public const LABELS = [
+        'filed_by_representative' => 'Presenta la empresa como representante',
         'property_kind' => 'Ubicación de las obras',
         'soil_class' => 'Clase de suelo',
         'protected_building' => 'Edificio protegido',

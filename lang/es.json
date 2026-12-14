@@ -2132,5 +2132,9 @@
     "The cadastral reference must have 20 characters and valid control characters.": "La referencia catastral debe tener 20 caracteres y caracteres de control válidos.",
     "Municipal procedure created.": "Trámite municipal creado.",
     "Municipal procedure saved.": "Datos del trámite municipal guardados.",
-    "Municipal procedure updated.": "Trámite municipal actualizado."
+    "Municipal procedure updated.": "Trámite municipal actualizado.",
+    "Municipal procedures": "Trámites municipales",
+    "Municipal procedure document added.": "Documento añadido al trámite.",
+    "Municipal procedure document removed.": "Documento retirado del trámite.",
+    "{1} :count municipal procedure has a deadline approaching or overdue|[2,*] :count municipal procedures have a deadline approaching or overdue": "{1} :count trámite municipal con plazo próximo o vencido|[2,*] :count trámites municipales con plazo próximo o vencido"
 }

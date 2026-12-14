@@ -23,12 +23,41 @@ class MunicipalProcedureChecklist
 {
     private const SOLAR_TYPES = ['solar', 'solar_pv'];
 
+    /** El IBAN va dentro del modelo 339 y la app no lo guarda por separado. */
+    private const NOT_ATTACHABLE = ['direct_debit'];
+
     public function __construct(private readonly MunicipalityCatalog $catalog) {}
 
     /** @return list<array{key: string, label: string, status: string, detail: ?string, source: string}> */
     public function for(MunicipalProcedure $procedure, ?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $attachments = $procedure->attachments->groupBy('kind');
+
+        // Un documento exigido pasa a disponible cuando está adjunto al trámite.
+        return array_map(function (array $item) use ($attachments): array {
+            $files = $item['source'] === 'document' ? $attachments->get($item['key']) : null;
+
+            return $files ? ['status' => 'ok', 'detail' => 'Adjunto: '.$files->pluck('original_name')->join(', ')] + $item : $item;
+        }, $this->items($procedure, $today ?? CarbonImmutable::today()));
+    }
+
+    /**
+     * Documentos exigidos que se pueden adjuntar al trámite.
+     *
+     * @return array<string, string>
+     */
+    public function documentKinds(MunicipalProcedure $procedure): array
+    {
+        return collect($this->items($procedure, CarbonImmutable::today()))
+            ->where('source', 'document')
+            ->whereNotIn('key', self::NOT_ATTACHABLE)
+            ->pluck('label', 'key')
+            ->all();
+    }
+
+    /** @return list<array{key: string, label: string, status: string, detail: ?string, source: string}> */
+    private function items(MunicipalProcedure $procedure, CarbonImmutable $today): array
+    {
         $installation = $procedure->installation;
         $items = $this->common($procedure, $installation);
 
@@ -79,8 +108,12 @@ class MunicipalProcedureChecklist
                 $installation->cadastral_reference, 'installation'),
             $this->item('solar', 'Instalación de energía solar', $isSolar ? 'ok' : ($procedure->type === MunicipalityCatalog::WORKS_DECLARATION ? 'warning' : 'blocked'),
                 $isSolar ? null : 'La bonificación solo alcanza a instalaciones de aprovechamiento de la energía solar', 'installation'),
-            $this->item('representation', 'Acreditación de la representación', 'manual',
-                'Necesaria si un representante presenta en nombre del titular', 'document'),
+            $this->item('representation', 'Acreditación de la representación', $procedure->value('filed_by_representative') === false ? 'ok' : 'manual',
+                match ($procedure->value('filed_by_representative')) {
+                    true => 'La empresa presenta en nombre del titular',
+                    false => 'No hace falta: presenta el propio titular',
+                    default => 'Necesaria si un representante presenta en nombre del titular',
+                }, 'document'),
         ];
     }
 
@@ -143,6 +176,7 @@ class MunicipalProcedureChecklist
                 $mandatory ? 'Una instalación obligatoria no puede bonificarse' : null, 'procedure'),
             $this->item('budget_amount', 'Presupuesto de la instalación bonificada', $budget !== null && (float) $budget > 0 ? 'ok' : 'missing', $budget, 'procedure'),
             $this->item('approval_body', 'Organismo que aprueba la instalación', filled($p->value('approval_body')) ? 'ok' : 'missing', $p->value('approval_body'), 'procedure'),
+            $this->item('official_form', 'Solicitud general firmada por el dueño de la obra', 'manual', null, 'document'),
             $this->item('invoice', 'Factura detallada de la instalación', 'manual', null, 'document'),
             $this->item('not_mandatory_certificate', 'Certificado de instalación no obligatoria, suscrito por técnico competente', 'manual', null, 'document'),
             $this->item('approval_document', 'Documento justificativo de la aprobación por el organismo competente', 'manual', null, 'document'),
@@ -177,7 +211,10 @@ class MunicipalProcedureChecklist
         }
 
         return array_merge($items, [
-            $this->item('invoice', 'Factura detallada y justificante de pago', 'manual', null, 'document'),
+            $this->item('official_form', 'Modelo 339 firmado', 'manual', null, 'document'),
+            $this->item('invoice', 'Factura detallada de la instalación', 'manual', null, 'document'),
+            $this->item('payment_proof', 'Justificante de pago de la instalación', 'manual', null, 'document'),
+            $this->item('commissioning_request', 'Solicitud de puesta en funcionamiento presentada ante la Junta', 'manual', null, 'document'),
             $this->item('cie', 'Certificado de Instalación Eléctrica (CIE) y memoria técnica', 'manual', null, 'document'),
             $this->item('direct_debit', 'Domiciliación de los tributos periódicos', 'manual', 'El IBAN se rellena directamente en el modelo 339; la app no lo guarda', 'document'),
             $this->item('up_to_date', 'Titular al corriente de pago con el Ayuntamiento', 'manual', null, 'document'),

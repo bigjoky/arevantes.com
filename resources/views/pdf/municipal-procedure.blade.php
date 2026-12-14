@@ -91,9 +91,13 @@
     <tr><th>DNI / NIF / NIE</th><td>{{ $dash($applicantTaxId) }}</td></tr>
     <tr><th>Domicilio</th><td>{{ $dash($applicantAddress) }}</td></tr>
     <tr><th>Teléfono · correo</th><td>{{ $dash(collect([$customer?->phone, $customer?->email])->filter()->join(' · ')) }}</td></tr>
+    @if ($procedure->value('filed_by_representative') === false)
+    <tr><th>Representante</th><td>No procede: presenta el titular</td></tr>
+    @else
     <tr><th>Representante</th><td>{{ $dash($company['legal_name'] ?? null) }}</td></tr>
     <tr><th>NIF del representante</th><td>{{ $dash($company['tax_id'] ?? null) }}</td></tr>
     <tr><th>Domicilio del representante</th><td>{{ $dash(collect([$company['address'] ?? null, $company['postal_code'] ?? null, $company['city'] ?? null, $company['province'] ?? null])->filter()->join(', ')) }}</td></tr>
+    @endif
 </table>
 
 <h2>Emplazamiento</h2>
