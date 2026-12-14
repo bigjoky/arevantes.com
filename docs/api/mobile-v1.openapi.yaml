@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.13.0
+  version: 1.14.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -464,6 +464,162 @@ paths:
         '404': { description: "Not one of the commercial's quotes" }
         '409': { description: "Document changed since it was shown, or already accepted through another channel" }
         '422': { description: "Not acceptable (draft, expired, pending approval) or invalid fields" }
+  /stock/losses:
+    get:
+      operationId: listStockLosses
+      description: Mermas comunicadas por el propio usuario, de la más reciente a la más antigua.
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Own stock losses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StockLoss' } }
+                  next_cursor: { type: [string, 'null'] }
+    post:
+      operationId: reportStockLoss
+      description: Comunica una merma o rotura. No descuenta existencias hasta que la oficina la confirma. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [warehouse_id, product_id, quantity, reason]
+              properties:
+                warehouse_id: { type: integer }
+                product_id: { type: integer }
+                quantity: { type: number, exclusiveMinimum: 0, description: "Máx. 3 decimales; entera si track_serials" }
+                reason: { type: string, enum: [broken, lost, defective, expired, other] }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                serials: { type: [string, 'null'], description: "Obligatorio si track_serials, uno por unidad, separados por salto de línea, coma o punto y coma" }
+                work_order_id: { type: [integer, 'null'] }
+                photo: { type: string, format: binary, description: "jpg o png, máx. 10 MB" }
+      responses:
+        '201':
+          description: Pending stock loss
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockLoss' }
+        '422': { description: "Invalid data, serials not matching quantity, or inaccessible work_order_id" }
+  /stock/losses/{loss}:
+    get:
+      operationId: showStockLoss
+      parameters:
+        - { name: loss, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Own stock loss
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockLoss' }
+        '404': { description: Stock loss of another user }
+  /stock/losses/{loss}/cancel:
+    post:
+      operationId: cancelStockLoss
+      description: Cancela una merma propia pendiente. Repetirlo sobre una ya cancelada devuelve 200. Requiere Idempotency-Key.
+      parameters:
+        - { name: loss, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled stock loss
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockLoss' }
+        '404': { description: Stock loss of another user }
+        '422': { description: Already confirmed or rejected }
+  /vehicles:
+    get:
+      operationId: listVehicles
+      description: Vehículos con su disponibilidad en el periodo indicado.
+      parameters:
+        - { name: starts_at, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: ends_at, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Vehicles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Vehicle' } }
+        '422': { description: Invalid period }
+  /vehicle-reservations:
+    get:
+      operationId: listVehicleReservations
+      description: Reservas propias que no han terminado, incluidas las canceladas.
+      responses:
+        '200':
+          description: Own reservations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/VehicleReservation' } }
+    post:
+      operationId: reserveVehicle
+      description: Reserva directa si el vehículo está libre. La oficina puede anularla. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vehicle_id, starts_at, ends_at, purpose]
+              properties:
+                vehicle_id: { type: integer }
+                starts_at: { type: string, format: date-time }
+                ends_at: { type: string, format: date-time }
+                purpose: { type: string, maxLength: 1000 }
+      responses:
+        '201':
+          description: Active reservation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/VehicleReservation' }
+        '422': { description: "Vehicle not available (vehicle_id) or invalid period (starts_at, ends_at)" }
+  /vehicle-reservations/{reservation}/cancel:
+    post:
+      operationId: cancelVehicleReservation
+      description: Cancela una reserva propia. Repetirlo sobre una ya cancelada devuelve 200. Requiere Idempotency-Key.
+      parameters:
+        - { name: reservation, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled reservation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/VehicleReservation' }
+        '404': { description: Reservation of another user }
+        '422': { description: Reservation already ended }
   /expense-claims:
     get:
       operationId: listExpenseClaims
@@ -1532,6 +1688,62 @@ components:
                 accepted_at: { type: [string, 'null'], format: date-time }
                 channel: { type: string, description: 'in_person, customer_portal, paper, internal…' }
                 signed_by_name: { type: [string, 'null'] }
+    StockLoss:
+      type: object
+      properties:
+        id: { type: integer }
+        product:
+          type: object
+          properties:
+            id: { type: integer }
+            sku: { type: string }
+            name: { type: string }
+        warehouse:
+          type: object
+          properties:
+            id: { type: integer }
+            code: { type: string }
+            name: { type: string }
+        work_order:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: string }
+        quantity: { type: number }
+        reason: { type: string, enum: [broken, lost, defective, expired, other] }
+        notes: { type: [string, 'null'] }
+        serials: { type: array, items: { type: string } }
+        has_photo: { type: boolean }
+        status: { type: string, enum: [pending, confirmed, rejected, cancelled] }
+        decision_notes: { type: [string, 'null'], description: Motivo del rechazo }
+        can_cancel: { type: boolean }
+        created_at: { type: string, format: date-time }
+    Vehicle:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        registration: { type: string }
+        type: { type: [string, 'null'] }
+        status: { type: string, enum: [available, maintenance, out_of_service] }
+        available: { type: boolean }
+        issues: { type: array, items: { type: string } }
+    VehicleReservation:
+      type: object
+      properties:
+        id: { type: integer }
+        vehicle:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            registration: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        purpose: { type: string }
+        status: { type: string, enum: [active, cancelled] }
+        cancellation_reason: { type: [string, 'null'] }
+        can_cancel: { type: boolean }
     ExpenseClaim:
       type: object
       properties:
@@ -1583,7 +1795,7 @@ components:
     Target:
       type: [object, 'null']
       properties:
-        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer, hr_leave, hr_task, expense_claim] }
+        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer, hr_leave, hr_task, expense_claim, stock_loss, vehicle_reservation] }
         id: { type: integer }
     TodayAlert:
       type: object
@@ -1627,6 +1839,12 @@ components:
         blocked_reason: { type: [string, 'null'] }
         starts_at: { type: [string, 'null'], format: date-time }
         due_at: { type: [string, 'null'], format: date-time }
+        vehicle:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            registration: { type: string }
         updated_at: { type: string, format: date-time }
         notes: { type: [string, 'null'] }
         installation:
@@ -1657,6 +1875,12 @@ components:
           items: { $ref: '#/components/schemas/WorkOrderStatus' }
         scheduled_start: { type: [string, 'null'], format: date-time }
         scheduled_end: { type: [string, 'null'], format: date-time }
+        vehicle:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            registration: { type: string }
         updated_at: { type: string, format: date-time }
         instructions: { type: [string, 'null'] }
         completion_notes: { type: [string, 'null'] }

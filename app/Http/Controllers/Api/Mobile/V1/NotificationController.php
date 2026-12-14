@@ -8,9 +8,11 @@ use App\Models\ExpenseClaim;
 use App\Models\HrEmployeeTask;
 use App\Models\HrLeaveRequest;
 use App\Models\Installation;
+use App\Models\OperationalVehicleBlock;
 use App\Models\Opportunity;
 use App\Models\Person;
 use App\Models\Quote;
+use App\Models\StockLoss;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Mobile\CommercialAccess;
@@ -80,6 +82,16 @@ class NotificationController extends Controller
             $own = ExpenseClaim::whereKey($data['expense_claim_id'])->where('user_id', $user->id)->exists();
 
             return $own ? ['type' => 'expense_claim', 'id' => (int) $data['expense_claim_id']] : null;
+        }
+        if (isset($data['stock_loss_id'])) {
+            $own = StockLoss::whereKey($data['stock_loss_id'])->where('user_id', $user->id)->exists();
+
+            return $own ? ['type' => 'stock_loss', 'id' => (int) $data['stock_loss_id']] : null;
+        }
+        if (isset($data['vehicle_reservation_id'])) {
+            $own = OperationalVehicleBlock::whereKey($data['vehicle_reservation_id'])->where('reserved_by', $user->id)->exists();
+
+            return $own ? ['type' => 'vehicle_reservation', 'id' => (int) $data['vehicle_reservation_id']] : null;
         }
         if (isset($data['leave_request_id'])) {
             $own = $user->person_id && HrLeaveRequest::whereKey($data['leave_request_id'])->where('person_id', $user->person_id)->exists();

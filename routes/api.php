@@ -14,7 +14,9 @@ use App\Http\Controllers\Api\Mobile\V1\NotificationController as MobileNotificat
 use App\Http\Controllers\Api\Mobile\V1\PasskeyController as MobilePasskeyController;
 use App\Http\Controllers\Api\Mobile\V1\QuoteController as MobileQuoteController;
 use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
+use App\Http\Controllers\Api\Mobile\V1\StockLossController as MobileStockLossController;
 use App\Http\Controllers\Api\Mobile\V1\TodayController as MobileTodayController;
+use App\Http\Controllers\Api\Mobile\V1\VehicleController as MobileVehicleController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
 use App\Http\Controllers\CommercialFieldController;
 use App\Http\Controllers\LocationController;
@@ -108,6 +110,14 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
             Route::get('documents/{document}/download', [MobileHumanResourcesController::class, 'downloadDocument'])->whereNumber('document')->middleware('throttle:30,1')->name('documents.download');
         });
         Route::get('stock/available', [MobileStockController::class, 'available'])->name('stock.available');
+        Route::get('stock/losses', [MobileStockLossController::class, 'index'])->name('stock-losses.index');
+        Route::post('stock/losses', [MobileStockLossController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('stock-losses.store');
+        Route::get('stock/losses/{loss}', [MobileStockLossController::class, 'show'])->whereNumber('loss')->name('stock-losses.show');
+        Route::post('stock/losses/{loss}/cancel', [MobileStockLossController::class, 'cancel'])->whereNumber('loss')->middleware(EnsureMobileIdempotency::class)->name('stock-losses.cancel');
+        Route::get('vehicles', [MobileVehicleController::class, 'index'])->name('vehicles.index');
+        Route::get('vehicle-reservations', [MobileVehicleController::class, 'reservations'])->name('vehicle-reservations.index');
+        Route::post('vehicle-reservations', [MobileVehicleController::class, 'reserve'])->middleware(EnsureMobileIdempotency::class)->name('vehicle-reservations.store');
+        Route::post('vehicle-reservations/{reservation}/cancel', [MobileVehicleController::class, 'cancel'])->whereNumber('reservation')->middleware(EnsureMobileIdempotency::class)->name('vehicle-reservations.cancel');
         Route::get('work-orders', [MobileWorkOrderController::class, 'index'])->name('work-orders.index');
         Route::get('work-orders/{workOrder}', [MobileWorkOrderController::class, 'show'])->name('work-orders.show');
         Route::patch('work-orders/{workOrder}/status', [MobileWorkOrderController::class, 'changeStatus'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.status.update');

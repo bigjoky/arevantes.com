@@ -46,7 +46,7 @@ class WorkOrderController extends Controller
             ? CarbonImmutable::parse($validated['updated_after'])->setTimezone(config('app.timezone'))
             : null;
         $query = $this->accessible($request)
-            ->with(['installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference', 'assignedUser:id,name', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
+            ->with(['installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference', 'assignedUser:id,name', 'vehicle:id,name,registration', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
             ->when($updatedAfter, fn (Builder $query, CarbonImmutable $date) => $query->where('updated_at', '>', $date))
             ->when($validated['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status));
         $perPage = $validated['per_page'] ?? 30;
@@ -388,6 +388,7 @@ class WorkOrderController extends Controller
             'allowed_transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? [],
             'scheduled_start' => $order->scheduled_start?->toISOString(), 'scheduled_end' => $order->scheduled_end?->toISOString(),
             'updated_at' => $order->updated_at->toISOString(), 'assigned_user' => $order->assignedUser?->only(['id', 'name']),
+            'vehicle' => $order->vehicle?->only(['id', 'name', 'registration']),
             'priority' => $order->relationLoaded('activities') ? ($order->activities->first()?->priority ?? ($order->kind === 'repair' ? 'high' : 'normal')) : ($order->kind === 'repair' ? 'high' : 'normal'),
             'signed_by_name' => $order->signed_by_name, 'signed_at' => $order->signed_at?->toISOString(),
             'required_evidence' => $order->required_evidence ?? [], 'evidence_progress' => $evidence->progress($order),

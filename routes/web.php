@@ -113,6 +113,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StaffAccessController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StockCountController;
+use App\Http\Controllers\StockLossController;
 use App\Http\Controllers\SupplierContactController;
 use App\Http\Controllers\SupplierIntelligenceController;
 use App\Http\Controllers\SupplierInvoiceDocumentController;
@@ -422,6 +423,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('inventory/manage', [InventoryController::class, 'index'])->middleware('can:manage-catalog')->name('inventory.manage');
     Route::get('inventory', [SupplyWorkspaceController::class, 'inventory'])->middleware('can:manage-catalog')->name('inventory.index');
     Route::get('inventory/serials', [SerialTraceabilityController::class, 'index'])->middleware('can:view-purchases')->name('inventory.serials.index');
+    Route::get('inventory/losses', [StockLossController::class, 'index'])->middleware('can:manage-catalog')->name('stock-losses.index');
+    Route::get('inventory/losses/{loss}/photo', [StockLossController::class, 'photo'])->whereNumber('loss')->middleware('can:manage-catalog')->name('stock-losses.photo');
+    Route::post('inventory/losses/{loss}/confirm', [StockLossController::class, 'confirm'])->whereNumber('loss')->middleware('can:manage-catalog')->name('stock-losses.confirm');
+    Route::post('inventory/losses/{loss}/reject', [StockLossController::class, 'reject'])->whereNumber('loss')->middleware('can:manage-catalog')->name('stock-losses.reject');
     Route::get('inventory/counts', [StockCountController::class, 'index'])->middleware('can:manage-catalog')->name('stock-counts.index');
     Route::post('inventory/counts', [StockCountController::class, 'store'])->middleware('can:manage-catalog')->name('stock-counts.store');
     Route::get('inventory/counts/{stockCount}', [StockCountController::class, 'show'])->middleware('can:manage-catalog')->name('stock-counts.show');
