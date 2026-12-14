@@ -11,7 +11,7 @@ import {
     Plus,
     TriangleAlert,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { FormErrorSummary, FormSection } from '@/components/forms/form-layout';
 import {
@@ -710,7 +710,7 @@ function FieldInput({
     disabled: boolean;
     onChange: (value: string | number | boolean | null) => void;
 }) {
-    const id = 'field-' + name;
+    const id = useId();
     const label = fieldLabels[name] ?? name;
 
     if (field.type === 'boolean') {
