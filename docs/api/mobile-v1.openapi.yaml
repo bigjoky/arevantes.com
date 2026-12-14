@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.14.0
+  version: 1.15.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -620,6 +620,126 @@ paths:
                   data: { $ref: '#/components/schemas/VehicleReservation' }
         '404': { description: Reservation of another user }
         '422': { description: Reservation already ended }
+  /arevia:
+    get:
+      operationId: getAreviaConversation
+      description: "Conversación propia con Arevia, compartida con la web. Requiere use-ai. 50 mensajes por página, del más antiguo al más reciente."
+      parameters:
+        - { name: before_id, in: query, schema: { type: integer, minimum: 1 }, description: "Id del mensaje más antiguo ya cargado" }
+      responses:
+        '200':
+          description: Conversation page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [available, unavailable_reason, pending, has_more, messages]
+                    properties:
+                      available: { type: boolean }
+                      unavailable_reason: { type: [string, 'null'] }
+                      pending: { type: boolean, description: "Hay una respuesta en curso" }
+                      has_more: { type: boolean }
+                      messages: { type: array, items: { $ref: '#/components/schemas/AreviaMessage' } }
+        '403': { description: Missing use-ai }
+  /arevia/messages:
+    post:
+      operationId: sendAreviaMessage
+      description: "Encola una pregunta. Desde el móvil Arevia solo consulta registros que el usuario puede abrir en la app. Requiere Idempotency-Key. Limitado por arevia-messages."
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, maxLength: 12000 }
+                context:
+                  type: [object, 'null']
+                  required: [type, id]
+                  properties:
+                    type: { type: string, enum: [installation, work_order, activity, customer, opportunity] }
+                    id: { type: integer }
+      responses:
+        '202':
+          description: Question and queued reply
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, required: [question, reply], properties: { question: { $ref: '#/components/schemas/AreviaMessage' }, reply: { $ref: '#/components/schemas/AreviaMessage' } } }
+        '403': { description: "Missing use-ai, or the context does not exist or is not accessible" }
+        '409': { description: "The previous reply is still in progress" }
+        '422': { description: "Arevia unavailable (message) or invalid input" }
+        '429': { description: "Too many messages; see Retry-After" }
+  /arevia/messages/{message}:
+    get:
+      operationId: getAreviaMessage
+      description: "Un mensaje propio. Consultar cada 2 s mientras status sea queued o processing."
+      parameters:
+        - { name: message, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Message
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AreviaMessage' }
+        '403': { description: Missing use-ai }
+        '404': { description: Message of another user }
+  /arevia/messages/{message}/feedback:
+    post:
+      operationId: rateAreviaMessage
+      description: Valora una respuesta terminada. Requiere Idempotency-Key.
+      parameters:
+        - { name: message, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: string, enum: [helpful, unhelpful] }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Rated message
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AreviaMessage' }
+        '404': { description: Message of another user }
+        '422': { description: "Not a completed reply, or invalid rating" }
+  /arevia/sources/{document}/versions/{version}:
+    get:
+      operationId: getAreviaSource
+      description: Texto completo de un documento citado.
+      parameters:
+        - { name: document, in: path, required: true, schema: { type: integer } }
+        - { name: version, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Source text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, required: [document_id, title, version, content], properties: { document_id: { type: integer }, title: { type: string }, version: { type: integer }, content: { type: string } } }
+        '404': { description: Unknown version or document not accessible }
   /expense-claims:
     get:
       operationId: listExpenseClaims
@@ -1555,6 +1675,35 @@ components:
   responses:
     ValidationError: { description: Invalid input }
   schemas:
+    AreviaMessage:
+      type: object
+      required: [id, role, status, content, error_message, rating, context, sources, created_at]
+      properties:
+        id: { type: integer }
+        role: { type: string, enum: [user, assistant] }
+        status: { type: string, enum: [queued, processing, completed, failed] }
+        content: { type: [string, 'null'] }
+        error_message: { type: [string, 'null'], description: "Solo si status es failed" }
+        rating: { type: [string, 'null'], enum: [helpful, unhelpful, null] }
+        context:
+          type: [object, 'null']
+          required: [type, id, label]
+          properties:
+            type: { type: string, enum: [installation, work_order, activity, customer, opportunity] }
+            id: { type: integer }
+            label: { type: string }
+        sources: { type: array, items: { $ref: '#/components/schemas/AreviaSource' } }
+        created_at: { type: string, format: date-time }
+    AreviaSource:
+      type: object
+      required: [marker, title, version, excerpt, document_id, external_url]
+      properties:
+        marker: { type: string, description: "S1, S2… tal como aparece citado entre corchetes en content" }
+        title: { type: string }
+        version: { type: [integer, 'null'] }
+        excerpt: { type: [string, 'null'] }
+        document_id: { type: [integer, 'null'], description: "Abrir con /arevia/sources/{document}/versions/{version}" }
+        external_url: { type: [string, 'null'] }
     Passkey:
       type: object
       required: [id, name]
