@@ -6,7 +6,9 @@ import {
     CircleSlash,
     ExternalLink,
     FileDown,
+    FileSignature,
     FileText,
+    FolderArchive,
     Hand,
     Plus,
     TriangleAlert,
@@ -84,6 +86,7 @@ type Procedure = {
     events: ProcedureEvent[];
     deadline: ProcedureDeadline | null;
     has_official_form: boolean;
+    has_representation_form: boolean;
     document_kinds: Record<string, string>;
     attachments: ProcedureAttachment[];
 };
@@ -155,6 +158,7 @@ const eventLabels: Record<string, string> = {
     archive: 'Archivado',
     attached: 'Documento añadido',
     detached: 'Documento eliminado',
+    filled: 'Datos completados desde la instalación',
 };
 const fieldLabels: Record<string, string> = {
     filed_by_representative: 'Presenta la empresa como representante',
@@ -478,6 +482,30 @@ function ProcedureCard({
                             >
                                 <FileText />
                                 Impreso oficial relleno
+                            </a>
+                        </Button>
+                    )}
+                    {canManage && procedure.has_representation_form && (
+                        <Button variant="outline" size="sm" asChild>
+                            <a
+                                href={url + '/representation'}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Modelo oficial para que el titular autorice a la empresa. Lo firman los dos y se acompaña copia del DNI del titular."
+                            >
+                                <FileSignature />
+                                Modelo de representación
+                            </a>
+                        </Button>
+                    )}
+                    {canManage && (
+                        <Button variant="outline" size="sm" asChild>
+                            <a
+                                href={url + '/package'}
+                                title="Carpeta ZIP con los impresos, los documentos adjuntos y una lista de lo que falta."
+                            >
+                                <FolderArchive />
+                                Paquete para presentar
                             </a>
                         </Button>
                     )}

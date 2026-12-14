@@ -15,7 +15,12 @@
         'Tensión de conexión' => $installation->electrical_voltage_v ? $installation->electrical_voltage_v.' V' : null,
         'Fases' => $installation->electrical_phase,
         'Potencia contratada' => $installation->contracted_power_kw ? $installation->contracted_power_kw.' kW' : null,
-    ]);
+    ])->merge(collect([
+        'CUPS' => $installation->cups,
+        'Código de autoconsumo (CAU)' => $installation->cau,
+        'Certificado de instalación eléctrica (CIE)' => collect([$installation->cie_number, $installation->cie_date?->format('d/m/Y')])->filter()->join(' · '),
+        'Puesta en funcionamiento' => collect([$installation->commissioning_reference, $installation->commissioning_date?->format('d/m/Y')])->filter()->join(' · '),
+    ])->filter());
 @endphp
 <!doctype html>
 <html lang="es">

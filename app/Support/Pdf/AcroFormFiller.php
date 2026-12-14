@@ -19,6 +19,14 @@ class AcroFormFiller
 
     private const MIN_FONT_SIZE = 5.0;
 
+    /** Anchos de Helvetica (códigos 32 a 126), que los PDF no incluyen por ser una fuente estándar. */
+    private const HELVETICA_WIDTHS = [
+        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556,
+        556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556,
+        556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+    ];
+
     private string $pdf;
 
     /** @var array<int, int> */
@@ -35,7 +43,7 @@ class AcroFormFiller
 
     private string $fontReference;
 
-    /** @var list<int> */
+    /** @var array<int, int> */
     private array $widths;
 
     public function __construct(string $path)
@@ -109,17 +117,22 @@ class AcroFormFiller
 
     private function readFont(): void
     {
-        if (! preg_match('/\/Verdana (\d+) 0 R/', $this->pdf, $font)
-            || ! preg_match('/\/Widths \[([\d\s]+)\]/', $this->object((int) $font[1]), $widths)) {
-            throw new RuntimeException('The PDF form template has no Verdana font.');
+        if (preg_match('/\/Verdana (\d+) 0 R/', $this->pdf, $font)
+            && preg_match('/\/Widths \[([\d\s]+)\]/', $this->object((int) $font[1]), $widths)) {
+            $this->widths = array_map(intval(...), preg_split('/\s+/', trim($widths[1])));
+        } elseif (preg_match('/\/Helv (\d+) 0 R/', $this->pdf, $font)) {
+            $this->widths = array_combine(range(32, 126), self::HELVETICA_WIDTHS);
+        } else {
+            throw new RuntimeException('The PDF form template has no usable font.');
         }
         $this->fontReference = $font[1].' 0 R';
-        $this->widths = array_map(intval(...), preg_split('/\s+/', trim($widths[1])));
     }
 
     private function readFields(): void
     {
-        preg_match('/\/Fields \[([\dR\s]+)\]/', $this->pdf, $list);
+        if (! preg_match('/\/Fields \[([\dR\s]+)\]/', $this->pdf, $list) && preg_match('/\/Fields (\d+) 0 R/', $this->pdf, $reference)) {
+            $list = [1 => $this->object((int) $reference[1])];
+        }
         preg_match_all('/(\d+) 0 R/', $list[1] ?? '', $references);
         foreach ($references[1] as $number) {
             if (preg_match('/\/T \(([^)]*)\)/', $this->object((int) $number), $name)) {
@@ -154,7 +167,8 @@ class AcroFormFiller
     private function appearance(string $body, string $value): string
     {
         preg_match('/\/Rect \[ ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) \]/', $body, $rect);
-        preg_match('/\/Verdana ([\d.]+) Tf/', $body, $font);
+        preg_match('/\/\w+\s+([\d.]+) Tf/', $body, $font);
+        preg_match('/\/BG \[ ([\d.]+) ([\d.]+) ([\d.]+) \]/', $body, $background);
         preg_match('/\/Ff (\d+)/', $body, $flags);
         $width = (float) $rect[3] - (float) $rect[1];
         $height = (float) $rect[4] - (float) $rect[2];
@@ -163,7 +177,8 @@ class AcroFormFiller
         $text = mb_convert_encoding(str_replace("\r", '', $value), 'Windows-1252', 'UTF-8');
 
         // Reduce la letra hasta que el texto quepa en el recuadro del impreso.
-        for ($size = (float) ($font[1] ?? 8); ; $size -= 0.5) {
+        // El tamaño 0 significa «automático» en un formulario PDF.
+        for ($size = (float) ($font[1] ?? 8) ?: min(10.0, round($height * 0.6)); ; $size -= 0.5) {
             $lines = $multiline ? $this->wrap($text, $size, $available) : [str_replace("\n", ' ', $text)];
             $fits = $multiline
                 ? count($lines) * $size * 1.2 + 2 * self::PADDING <= $height
@@ -173,15 +188,16 @@ class AcroFormFiller
             }
         }
 
+        $fill = $background ? sprintf("q\n%s %s %s rg\n0 0 %.2F %.2F re f\nQ\n", $background[1], $background[2], $background[3], $width, $height) : '';
         $leading = $size * 1.2;
         $y = $multiline ? $height - self::PADDING - $size : ($height - $size) / 2 + $size * 0.2;
-        $content = sprintf("/Tx BMC\nq\n0 0 %.2F %.2F re W n\nBT\n/Verdana %.1F Tf 0 g\n%.2F TL\n%.2F %.2F Td\n", $width, $height, $size, $leading, self::PADDING, $y);
+        $content = $fill.sprintf("/Tx BMC\nq\n0 0 %.2F %.2F re W n\nBT\n/F0 %.1F Tf 0 g\n%.2F TL\n%.2F %.2F Td\n", $width, $height, $size, $leading, self::PADDING, $y);
         foreach ($lines as $index => $line) {
             $content .= ($index ? 'T* ' : '').'('.strtr($line, ['\\' => '\\\\', '(' => '\\(', ')' => '\\)']).") Tj\n";
         }
         $content .= "ET\nQ\nEMC";
 
-        return sprintf("<< /Type /XObject /Subtype /Form /BBox [0 0 %.2F %.2F] /Resources << /Font << /Verdana %s >> >> /Length %d >>\nstream\n%s\nendstream", $width, $height, $this->fontReference, strlen($content), $content);
+        return sprintf("<< /Type /XObject /Subtype /Form /BBox [0 0 %.2F %.2F] /Resources << /Font << /F0 %s >> >> /Length %d >>\nstream\n%s\nendstream", $width, $height, $this->fontReference, strlen($content), $content);
     }
 
     /** @return list<string> */
@@ -207,7 +223,7 @@ class AcroFormFiller
 
     private function width(string $text, float $size): float
     {
-        return array_sum(array_map(fn (int $byte) => $this->widths[$byte] ?? 1000, array_values(unpack('C*', $text) ?: []))) * $size / 1000;
+        return array_sum(array_map(fn (int $byte) => $this->widths[$byte] ?? 722, array_values(unpack('C*', $text) ?: []))) * $size / 1000;
     }
 
     /** @param array<int, string> $objects */

@@ -6,11 +6,13 @@ use App\Models\Installation;
 use App\Models\MunicipalProcedure;
 use App\Models\MunicipalProcedureAttachment;
 use App\Rules\SafeUpload;
+use App\Services\MunicipalProcedures\MissingProcedureDocument;
 use App\Services\MunicipalProcedures\MunicipalOfficialForm;
 use App\Services\MunicipalProcedures\MunicipalProcedureAttachments;
 use App\Services\MunicipalProcedures\MunicipalProcedureChecklist;
 use App\Services\MunicipalProcedures\MunicipalProcedureDeadlines;
 use App\Services\MunicipalProcedures\MunicipalProcedureFields;
+use App\Services\MunicipalProcedures\MunicipalProcedurePackage;
 use App\Services\MunicipalProcedures\MunicipalProcedurePdf;
 use App\Services\MunicipalProcedures\MunicipalProcedureWorkflow;
 use App\Support\MunicipalProcedures\MunicipalityCatalog;
@@ -144,6 +146,7 @@ class MunicipalProcedureController extends Controller
                 'checklist' => $checklist->for($procedure, $today),
                 'deadline' => $deadlines->for($procedure, $today),
                 'has_official_form' => $forms->available($procedure->municipality, $procedure->type),
+                'has_representation_form' => $forms->representationAvailable($procedure),
                 'document_kinds' => $attachments->kinds($procedure),
                 'attachments' => $procedure->attachments->map(fn (MunicipalProcedureAttachment $attachment) => [
                     'id' => $attachment->id,
@@ -175,7 +178,9 @@ class MunicipalProcedureController extends Controller
         ]);
         $workflow->create($installation, $data['municipality'], $data['type'], $request->user());
 
-        return back()->with('toast', ['type' => 'success', 'message' => __('Municipal procedure created.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Municipal procedure created.')]);
+
+        return back();
     }
 
     public function update(Request $request, Installation $installation, MunicipalProcedure $procedure, MunicipalProcedureWorkflow $workflow, MunicipalProcedureFields $fields): RedirectResponse
@@ -184,7 +189,9 @@ class MunicipalProcedureController extends Controller
         $data = $request->validate(['data' => ['required', 'array']] + $fields->rules($procedure->type));
         $workflow->update($procedure, $data['data'], $request->user());
 
-        return back()->with('toast', ['type' => 'success', 'message' => __('Municipal procedure saved.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Municipal procedure saved.')]);
+
+        return back();
     }
 
     public function transition(Request $request, Installation $installation, MunicipalProcedure $procedure, MunicipalProcedureWorkflow $workflow): RedirectResponse
@@ -200,7 +207,9 @@ class MunicipalProcedureController extends Controller
         ]);
         $workflow->transition($procedure->load('installation'), $input['action'], $input, $request->user());
 
-        return back()->with('toast', ['type' => 'success', 'message' => __('Municipal procedure updated.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Municipal procedure updated.')]);
+
+        return back();
     }
 
     public function pdf(Installation $installation, MunicipalProcedure $procedure, MunicipalProcedurePdf $pdf): \Symfony\Component\HttpFoundation\Response
@@ -226,6 +235,34 @@ class MunicipalProcedureController extends Controller
         ]);
     }
 
+    public function representation(Installation $installation, MunicipalProcedure $procedure, MunicipalOfficialForm $forms): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->ensureBelongs($installation, $procedure);
+        abort_unless($forms->representationAvailable($procedure), 404);
+
+        return response($forms->renderRepresentation($procedure), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$forms->representationFilename($procedure).'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function package(Installation $installation, MunicipalProcedure $procedure, MunicipalProcedurePackage $package): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->ensureBelongs($installation, $procedure);
+        try {
+            $path = $package->build($procedure);
+        } catch (MissingProcedureDocument $exception) {
+            report($exception);
+
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('The package was not created: the file ":name" is not in storage. Attach it again.', ['name' => $exception->documentName])]);
+
+            return to_route('installations.municipal-procedures.index', $installation);
+        }
+
+        return response()->download($path, $package->filename($procedure), ['Content-Type' => 'application/zip', 'Cache-Control' => 'private, no-store'])->deleteFileAfterSend();
+    }
+
     public function storeAttachment(Request $request, Installation $installation, MunicipalProcedure $procedure, MunicipalProcedureAttachments $attachments): RedirectResponse
     {
         $this->ensureBelongs($installation, $procedure);
@@ -235,7 +272,9 @@ class MunicipalProcedureController extends Controller
         ]);
         $attachments->store($procedure, $data['file'], $data['kind'], $request->user());
 
-        return back()->with('toast', ['type' => 'success', 'message' => __('Municipal procedure document added.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Municipal procedure document added.')]);
+
+        return back();
     }
 
     public function downloadAttachment(Installation $installation, MunicipalProcedure $procedure, MunicipalProcedureAttachment $attachment): StreamedResponse
@@ -252,7 +291,9 @@ class MunicipalProcedureController extends Controller
         $this->ensureBelongs($installation, $procedure, $attachment);
         $attachments->delete($procedure, $attachment, $request->user());
 
-        return back()->with('toast', ['type' => 'success', 'message' => __('Municipal procedure document removed.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Municipal procedure document removed.')]);
+
+        return back();
     }
 
     private function ensureBelongs(Installation $installation, MunicipalProcedure $procedure, ?MunicipalProcedureAttachment $attachment = null): void

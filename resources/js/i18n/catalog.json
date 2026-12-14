@@ -28593,5 +28593,57 @@
     "attention": {
         "en": "attention",
         "es": "attention"
+    },
+    "Legalización": {
+        "en": "Legalisation",
+        "es": "Legalización"
+    },
+    "Datos del suministro y de la legalización. Completan los trámites municipales abiertos que los tengan en blanco.": {
+        "en": "Supply and legalisation details. They fill in open municipal procedures where they are blank.",
+        "es": "Datos del suministro y de la legalización. Completan los trámites municipales abiertos que los tengan en blanco."
+    },
+    "Número del CIE": {
+        "en": "CIE number",
+        "es": "Número del CIE"
+    },
+    "Fecha del CIE": {
+        "en": "CIE date",
+        "es": "Fecha del CIE"
+    },
+    "CUPS": {
+        "en": "CUPS",
+        "es": "CUPS"
+    },
+    "Fecha de puesta en funcionamiento": {
+        "en": "Commissioning date",
+        "es": "Fecha de puesta en funcionamiento"
+    },
+    "Modelo de representación": {
+        "en": "Representation form",
+        "es": "Modelo de representación"
+    },
+    "Paquete para presentar": {
+        "en": "Filing package",
+        "es": "Paquete para presentar"
+    },
+    "Modelo oficial para que el titular autorice a la empresa. Lo firman los dos y se acompaña copia del DNI del titular.": {
+        "en": "Official form for the owner to authorise the company. Both sign it and a copy of the owner's ID is attached.",
+        "es": "Modelo oficial para que el titular autorice a la empresa. Lo firman los dos y se acompaña copia del DNI del titular."
+    },
+    "Carpeta ZIP con los impresos, los documentos adjuntos y una lista de lo que falta.": {
+        "en": "ZIP folder with the forms, the attached documents and a list of what is missing.",
+        "es": "Carpeta ZIP con los impresos, los documentos adjuntos y una lista de lo que falta."
+    },
+    "Datos completados desde la instalación": {
+        "en": "Data filled in from the installation",
+        "es": "Datos completados desde la instalación"
+    },
+    "La empresa presenta en nombre del titular: modelo firmado por ambos y copia del DNI del titular": {
+        "en": "The company files on behalf of the owner: form signed by both and a copy of the owner's ID",
+        "es": "La empresa presenta en nombre del titular: modelo firmado por ambos y copia del DNI del titular"
+    },
+    "Fecha del CIE de la ficha": {
+        "en": "CIE date on the installation record",
+        "es": "Fecha del CIE de la ficha"
     }
 }

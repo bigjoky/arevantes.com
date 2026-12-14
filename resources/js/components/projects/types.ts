@@ -38,6 +38,14 @@ export type InstallationRow = {
     completed_date: string | null;
     site_notes?: string | null;
     cadastral_reference?: string | null;
+    legalisation?: {
+        cups: string | null;
+        cau: string | null;
+        cie_number: string | null;
+        cie_date: string | null;
+        commissioning_reference: string | null;
+        commissioning_date: string | null;
+    };
     technical_notes?: string | null;
     service_state?: string;
     open_tickets?: number;
