@@ -35,7 +35,7 @@ documentación) con aviso expreso de que no sustituye al impreso oficial.
 
 | Elemento | Estado | Criterio de aceptación |
 | --- | --- | --- |
-| Catálogo de Málaga, trámites, comprobación, estados e historial | Implementado en rama `claude/modulo-documentacion-ayuntamientos-266fbe`; migración no aplicada en localhost ni en producción; pendiente publicación | `MunicipalProcedureTest`: flujo completo con registro de entrada, duplicado rechazado, edificio protegido bloquea la declaración, ICIO bloqueado tras finalizar, regla del 31 de enero y límite de 3 años del IBI, municipio distinto bloqueado, trámite de otra instalación devuelve 404 |
+| Catálogo de Málaga, trámites, comprobación, estados e historial | Implementado en rama `claude/modulo-documentacion-ayuntamientos-266fbe`; migración aplicada en localhost y pendiente en producción; pendiente publicación | `MunicipalProcedureTest`: flujo completo con registro de entrada, duplicado rechazado, edificio protegido bloquea la declaración, ICIO bloqueado tras finalizar, regla del 31 de enero y límite de 3 años del IBI, municipio distinto bloqueado, trámite de otra instalación devuelve 404 |
 | Expediente PDF preparatorio | Implementado en rama; acceso con `manage-installations` | El PDF se genera; los campos sin dato se imprimen «—», nunca se inventan |
 | Permisos | Consulta con `view-installations`; crear, editar, cambiar estado y PDF con `manage-installations` | Un usuario sin gestión recibe 403 al modificar |
 | Textos ES/EN | Catálogo actualizado para la página y las comprobaciones | `npm run i18n:check` sin cadenas pendientes de esta página |
