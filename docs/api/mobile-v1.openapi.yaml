@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.12.0
+  version: 1.13.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -464,6 +464,89 @@ paths:
         '404': { description: "Not one of the commercial's quotes" }
         '409': { description: "Document changed since it was shown, or already accepted through another channel" }
         '422': { description: "Not acceptable (draft, expired, pending approval) or invalid fields" }
+  /expense-claims:
+    get:
+      operationId: listExpenseClaims
+      description: Gastos comunicados por el propio usuario, del más reciente al más antiguo.
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Own expense claims
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ExpenseClaim' } }
+                  next_cursor: { type: [string, 'null'] }
+    post:
+      operationId: submitExpenseClaim
+      description: Comunica un gasto con su ticket. No contabiliza nada; un administrador lo revisa. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [receipt, expense_date, amount, concept, paid_with]
+              properties:
+                receipt: { type: string, format: binary, description: "jpg, png o pdf, máx. 10 MB" }
+                expense_date: { type: string, format: date, description: No puede ser futura }
+                amount: { type: number, exclusiveMinimum: 0, maximum: 999999.99, description: "Total con IVA, máx. 2 decimales" }
+                concept: { type: string, enum: [fuel, material, meals, parking_toll, lodging, other] }
+                merchant_name: { type: [string, 'null'], maxLength: 255 }
+                merchant_tax_id: { type: [string, 'null'], maxLength: 32 }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                paid_with: { type: string, enum: [company_card, own_money, company_account] }
+                work_order_id: { type: [integer, 'null'], description: Incompatible con installation_id }
+                installation_id: { type: [integer, 'null'] }
+      responses:
+        '201':
+          description: Pending claim
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ExpenseClaim' }
+        '422': { description: "Invalid data, inaccessible work_order_id or installation_id, or receipt already submitted (receipt)" }
+  /expense-claims/{claim}:
+    get:
+      operationId: showExpenseClaim
+      parameters:
+        - { name: claim, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Own expense claim
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ExpenseClaim' }
+        '404': { description: Claim of another user }
+  /expense-claims/{claim}/cancel:
+    post:
+      operationId: cancelExpenseClaim
+      description: Cancela un gasto propio pendiente. Repetirlo sobre uno ya cancelado devuelve 200. Requiere Idempotency-Key.
+      parameters:
+        - { name: claim, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled claim
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ExpenseClaim' }
+        '404': { description: Claim of another user }
+        '422': { description: Already approved or rejected }
   /hr/me:
     get:
       operationId: myHumanResources
@@ -1449,6 +1532,29 @@ components:
                 accepted_at: { type: [string, 'null'], format: date-time }
                 channel: { type: string, description: 'in_person, customer_portal, paper, internal…' }
                 signed_by_name: { type: [string, 'null'] }
+    ExpenseClaim:
+      type: object
+      properties:
+        id: { type: integer }
+        expense_date: { type: string, format: date }
+        amount: { type: number }
+        currency: { type: string, enum: [EUR] }
+        concept: { type: string, enum: [fuel, material, meals, parking_toll, lodging, other] }
+        merchant_name: { type: [string, 'null'] }
+        merchant_tax_id: { type: [string, 'null'] }
+        notes: { type: [string, 'null'] }
+        paid_with: { type: string, enum: [company_card, own_money, company_account] }
+        status: { type: string, enum: [pending, approved, rejected, cancelled] }
+        decision_notes: { type: [string, 'null'], description: Motivo del rechazo }
+        reimbursed_at: { type: [string, 'null'], format: date-time, description: Solo para own_money aprobado }
+        work_order:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: string }
+        installation_id: { type: [integer, 'null'] }
+        can_cancel: { type: boolean }
+        created_at: { type: string, format: date-time }
     LeaveRequest:
       type: object
       properties:
@@ -1477,7 +1583,7 @@ components:
     Target:
       type: [object, 'null']
       properties:
-        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer, hr_leave, hr_task] }
+        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer, hr_leave, hr_task, expense_claim] }
         id: { type: integer }
     TodayAlert:
       type: object

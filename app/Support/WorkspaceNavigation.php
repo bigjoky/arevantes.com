@@ -125,7 +125,7 @@ class WorkspaceNavigation
                 ['periods', 'Periodos fiscales', ['/fiscal/periodos' => 'Periodos fiscales'], 'view-finance', []],
             ], '/fiscal'],
             ['company', 'Empresa', 'settings-2', [
-                ['staff', 'Personal', ['/company/staff' => 'Personal', '/my-human-resources' => 'Mi RR. HH.', '/human-resources' => null, '/human-resources/employees' => null, '/human-resources/leave' => null, '/human-resources/tasks' => null, '/human-resources/departments' => null, '/staff' => null], null, []],
+                ['staff', 'Personal', ['/company/staff' => 'Personal', '/my-human-resources' => 'Mi RR. HH.', '/expense-claims' => 'Gastos comunicados', '/human-resources' => null, '/human-resources/employees' => null, '/human-resources/leave' => null, '/human-resources/tasks' => null, '/human-resources/departments' => null, '/staff' => null], null, []],
                 ['documents', 'Documentos', ['/company/documents' => 'Documentos', '/knowledge' => null], null, []],
                 ['settings', 'Configuración', ['/company/settings' => 'Configuración', '/company-fiscal' => null], null, []],
                 ['usage', 'Uso de la plataforma', ['/admin/usage' => 'Uso de la plataforma'], 'manage-admin', []],
@@ -208,6 +208,7 @@ class WorkspaceNavigation
             ]),
             $this->section('FIN', 'Finance', 'wallet-cards', [
                 $this->when($user, 'view-finance', fn () => $this->item('Expenses', route('expenses.index', absolute: false))),
+                $user->hasRole('admin') ? $this->item('Submitted expenses', route('expense-claims.index', absolute: false)) : null,
                 $this->when($user, 'view-finance', fn () => $this->item('Overview', route('finance.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Banking', route('banking.index', absolute: false))),
             ]),

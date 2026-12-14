@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BankTransaction;
 use App\Models\CrmActivity;
 use App\Models\Expense;
+use App\Models\ExpenseClaim;
 use App\Models\MonitoringAlert;
 use App\Models\PaymentBatch;
 use App\Models\PaymentBatchItem;
@@ -44,6 +45,10 @@ class ActionCenterController extends Controller
 
         if (Gate::allows('manage-purchases')) {
             $groups->push($this->supply(), $this->purchaseInbox());
+        }
+
+        if ($request->user()->hasRole('admin')) {
+            $groups->push($this->expenseClaims());
         }
 
         $improvementTypes = $this->correctiveWorkflow->decisionTypesFor($request->user());
@@ -426,6 +431,23 @@ class ActionCenterController extends Controller
             ]);
 
         return $this->group(__('Document inbox'), (clone $query)->count(), $items);
+    }
+
+    /** @return array<string, mixed> */
+    private function expenseClaims(): array
+    {
+        $query = ExpenseClaim::query()->where('status', 'pending');
+        $items = (clone $query)->with('user:id,name')->oldest()->limit(8)->get()
+            ->map(fn (ExpenseClaim $claim) => [
+                'id' => 'expense-claim-'.$claim->id,
+                'title' => ($claim->user?->name ?? '—').' · '.number_format((float) $claim->amount, 2, ',', '.').' €',
+                'subtitle' => $claim->merchant_name ?: __('Expense awaiting review'),
+                'href' => '/expense-claims/'.$claim->id,
+                'severity' => 'warning',
+                'due_at' => $claim->created_at?->toIso8601String(),
+            ]);
+
+        return $this->group(__('Submitted expenses'), (clone $query)->count(), $items);
     }
 
     /** @return array<string, mixed> */

@@ -33,6 +33,7 @@ use App\Models\FinancialBudget;
 use App\Models\FinancialBudgetPeriod;
 use App\Models\FinancialForecastItem;
 use App\Models\FiscalYear;
+use App\Models\ExpenseClaim;
 use App\Models\HrCalendarHoliday;
 use App\Models\HrContractChange;
 use App\Models\HrDepartment;
@@ -172,6 +173,7 @@ class AppServiceProvider extends ServiceProvider
         HrLeaveBalance::observe(AuditableObserver::class);
         HrLeavePolicy::observe(AuditableObserver::class);
         HrLeaveRequest::observe(AuditableObserver::class);
+        ExpenseClaim::observe(AuditableObserver::class);
         Supplier::observe(AuditableObserver::class);
         Product::observe(AuditableObserver::class);
         StockReservation::observe(AuditableObserver::class);
