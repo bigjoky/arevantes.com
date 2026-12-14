@@ -2019,5 +2019,17 @@
     "Expense rejected.": "Gasto rechazado.",
     "Expense marked as reimbursed.": "Gasto marcado como reembolsado.",
     "Expense awaiting review": "Gasto pendiente de revisar",
-    "Submitted expenses": "Gastos comunicados"
+    "Submitted expenses": "Gastos comunicados",
+    ":name reported a stock loss of :product.": ":name ha comunicado una merma de :product.",
+    "Your stock loss of :product has been confirmed.": "Se ha confirmado tu merma de :product.",
+    "Your stock loss of :product has been rejected.": "Se ha rechazado tu merma de :product.",
+    "Your reservation of :vehicle for :date has been cancelled: :reason": "Se ha anulado tu reserva de :vehicle del :date: :reason",
+    "The photo could not be stored. Please try again.": "No se ha podido guardar la foto. Inténtalo de nuevo.",
+    "Stock loss #:id": "Merma n.º :id",
+    "This stock loss has already been reviewed or cancelled.": "Esta merma ya se ha revisado o cancelado.",
+    "Stock loss rejected.": "Merma rechazada.",
+    "Reported stock losses": "Mermas comunicadas",
+    "The reservation must end in the future.": "La reserva debe terminar en el futuro.",
+    "This reservation has already ended.": "Esta reserva ya ha terminado.",
+    "Cancelled by its holder.": "Cancelada por su titular."
 }

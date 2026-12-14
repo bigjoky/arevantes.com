@@ -13,6 +13,7 @@ use App\Models\PurchaseDocument;
 use App\Models\PurchaseInboxDocument;
 use App\Models\SalesDocument;
 use App\Models\ServiceCorrectiveProposal;
+use App\Models\StockLoss;
 use App\Models\WorkOrder;
 use App\Services\AfterSales\RecurringServiceCorrectivePlanWorkflow;
 use App\Services\Finance\FinancialAlertService;
@@ -45,6 +46,10 @@ class ActionCenterController extends Controller
 
         if (Gate::allows('manage-purchases')) {
             $groups->push($this->supply(), $this->purchaseInbox());
+        }
+
+        if (Gate::allows('manage-catalog')) {
+            $groups->push($this->stockLosses());
         }
 
         if ($request->user()->hasRole('admin')) {
@@ -448,6 +453,23 @@ class ActionCenterController extends Controller
             ]);
 
         return $this->group(__('Submitted expenses'), (clone $query)->count(), $items);
+    }
+
+    /** @return array<string, mixed> */
+    private function stockLosses(): array
+    {
+        $query = StockLoss::query()->where('status', 'pending');
+        $items = (clone $query)->with(['user:id,name', 'product:id,name'])->oldest()->limit(8)->get()
+            ->map(fn (StockLoss $loss) => [
+                'id' => 'stock-loss-'.$loss->id,
+                'title' => $loss->product->name.' · '.(float) $loss->quantity,
+                'subtitle' => $loss->user->name,
+                'href' => '/inventory/losses',
+                'severity' => 'warning',
+                'due_at' => $loss->created_at?->toIso8601String(),
+            ]);
+
+        return $this->group(__('Reported stock losses'), (clone $query)->count(), $items);
     }
 
     /** @return array<string, mixed> */
