@@ -26,12 +26,12 @@ export default function StoreRegister({ store }: { store: StoreShared }) {
     return (
         <StoreLayout store={store} title="Crear cuenta">
             <div className="mx-auto flex max-w-[560px] flex-col gap-5 px-6 pt-10 pb-14">
-                <h1 className="m-0 text-[34px] font-bold tracking-tight text-[#003c32]">
+                <h1 className="m-0 text-[26px] font-bold tracking-tight text-[#003c32] sm:text-[34px]">
                     Crear cuenta
                 </h1>
                 <form
                     onSubmit={submit}
-                    className="flex flex-col gap-4 rounded-2xl border border-[#dde5e2] bg-white p-6"
+                    className="flex flex-col gap-4 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6"
                 >
                     <label className="flex items-start gap-2.5 text-[15px]">
                         <input
@@ -45,13 +45,13 @@ export default function StoreRegister({ store }: { store: StoreShared }) {
                                         : 'retail',
                                 )
                             }
-                            className="mt-0.5 size-[18px] accent-[#003c32]"
+                            className="mt-0.5 size-[18px] accent-[#007e59]"
                         />
                         <span className="flex flex-col gap-0.5">
                             <span className="font-medium">
                                 Soy una empresa y quiero cuenta de empresa
                             </span>
-                            <span className="text-sm text-[#52625d]">
+                            <span className="text-sm text-[#62778b]">
                                 Revisaremos tus datos y activaremos los precios
                                 y condiciones de empresa.
                             </span>
@@ -123,7 +123,7 @@ export default function StoreRegister({ store }: { store: StoreShared }) {
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="h-12 rounded-[10px] bg-[#003c32] font-semibold text-white hover:bg-[#2d5c50] disabled:opacity-60"
+                        className="h-12 rounded-[10px] bg-[#007e59] font-semibold text-white hover:bg-[#006a4b] disabled:opacity-60"
                     >
                         Crear cuenta
                     </button>

@@ -20,14 +20,14 @@ export function CartTotals({
                     ? 'Se elige en el pedido'
                     : money(cart.shipping_total)}
             </dd>
-            <dt className="border-t border-[#dde5e2] pt-3 text-[17px] font-semibold">
+            <dt className="border-t border-[#e6ebe8] pt-3 text-[17px] font-semibold">
                 Total
             </dt>
-            <dd className="m-0 border-t border-[#dde5e2] pt-3 text-right text-2xl font-bold text-[#003c32]">
+            <dd className="m-0 border-t border-[#e6ebe8] pt-3 text-right text-2xl font-bold text-[#003c32]">
                 {money(cart.total)}
             </dd>
             {store.customer_type === 'business' && (
-                <dd className="col-span-2 m-0 text-[13px] text-[#52625d]">
+                <dd className="col-span-2 m-0 text-[13px] text-[#62778b]">
                     El total incluye el IVA de la factura.
                 </dd>
             )}

@@ -59,18 +59,18 @@ export default function StoreAccount({
         <StoreLayout store={store} title="Mi cuenta">
             <div className="mx-auto flex max-w-[900px] flex-col gap-6 px-6 pt-10 pb-14">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="m-0 text-[34px] font-bold tracking-tight text-[#003c32]">
+                    <h1 className="m-0 text-[26px] font-bold tracking-tight text-[#003c32] sm:text-[34px]">
                         Mi cuenta
                     </h1>
                     <button
                         type="button"
                         onClick={() => router.post(`${store.base}/salir`)}
-                        className="h-11 rounded-[10px] border border-[#c9d6d1] bg-white px-4 font-medium text-[#003c32] hover:border-[#003c32]"
+                        className="h-11 rounded-[10px] border border-[#d5ddd9] bg-white px-4 font-medium text-[#003c32] hover:border-[#003c32]"
                     >
                         Cerrar sesión
                     </button>
                 </div>
-                <section className="rounded-2xl border border-[#dde5e2] bg-white p-6">
+                <section className="rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6">
                     <h2 className="m-0 mb-3 text-[19px] font-semibold">
                         Tus datos
                     </h2>
@@ -79,17 +79,17 @@ export default function StoreAccount({
                             .filter(([, value]) => value)
                             .map(([label, value]) => (
                                 <div key={label} className="contents">
-                                    <dt className="border-b border-[#dde5e2] py-2.5 text-[#52625d]">
+                                    <dt className="border-b border-[#e6ebe8] py-2.5 text-[#62778b]">
                                         {label}
                                     </dt>
-                                    <dd className="m-0 border-b border-[#dde5e2] py-2.5">
+                                    <dd className="m-0 border-b border-[#e6ebe8] py-2.5">
                                         {value}
                                     </dd>
                                 </div>
                             ))}
                     </dl>
                 </section>
-                <section className="rounded-2xl border border-[#dde5e2] bg-white p-6">
+                <section className="rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6">
                     <h2 className="m-0 mb-3 text-[19px] font-semibold">
                         Pedidos
                     </h2>
@@ -102,7 +102,7 @@ export default function StoreAccount({
                             {orders.map((order) => (
                                 <li
                                     key={order.reference ?? order.placed_at}
-                                    className="flex justify-between gap-3 border-b border-[#dde5e2] py-2.5 last:border-b-0"
+                                    className="flex justify-between gap-3 border-b border-[#e6ebe8] py-2.5 last:border-b-0"
                                 >
                                     <span>
                                         {order.reference} · {order.placed_at}

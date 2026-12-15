@@ -16,12 +16,12 @@ export default function StoreLogin({ store }: { store: StoreShared }) {
     return (
         <StoreLayout store={store} title="Entrar">
             <div className="mx-auto flex max-w-[480px] flex-col gap-5 px-6 pt-10 pb-14">
-                <h1 className="m-0 text-[34px] font-bold tracking-tight text-[#003c32]">
+                <h1 className="m-0 text-[26px] font-bold tracking-tight text-[#003c32] sm:text-[34px]">
                     Entrar en mi cuenta
                 </h1>
                 <form
                     onSubmit={submit}
-                    className="flex flex-col gap-4 rounded-2xl border border-[#dde5e2] bg-white p-6"
+                    className="flex flex-col gap-4 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6"
                 >
                     <StoreField
                         label="Correo electrónico"
@@ -46,14 +46,14 @@ export default function StoreLogin({ store }: { store: StoreShared }) {
                             onChange={(event) =>
                                 form.setData('remember', event.target.checked)
                             }
-                            className="size-[18px] accent-[#003c32]"
+                            className="size-[18px] accent-[#007e59]"
                         />
                         Recordarme en este equipo
                     </label>
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="h-12 rounded-[10px] bg-[#003c32] font-semibold text-white hover:bg-[#2d5c50] disabled:opacity-60"
+                        className="h-12 rounded-[10px] bg-[#007e59] font-semibold text-white hover:bg-[#006a4b] disabled:opacity-60"
                     >
                         Entrar
                     </button>

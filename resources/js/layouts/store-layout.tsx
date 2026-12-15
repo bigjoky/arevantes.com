@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Search, ShoppingCart, User } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
+import BrandLogo from '@/components/brand-logo';
 import type { StoreShared } from '@/types/store';
 
 function deliveryBand(store: StoreShared): string | null {
@@ -43,43 +44,71 @@ export default function StoreLayout({
         router.get(home, search.trim() ? { q: search.trim() } : {});
     };
 
+    const account = `${store.base}/${store.buyer ? 'cuenta' : 'entrar'}`;
+    const accountLabel = store.buyer ? 'Mi cuenta' : 'Entrar';
+
     return (
-        <div className="min-h-screen bg-[#f5f7f6] font-sans text-[#14201d]">
+        <div className="min-h-dvh bg-[#fafaf7] font-sans text-[#092d30]">
             <Head title={`${title} · ${store.name}`} />
             {band && (
-                <div className="bg-[#003c32] px-6 py-2.5 text-center text-sm text-[#e4f0eb]">
+                <div className="bg-[#003c32] px-4 py-2 text-center text-[13px] text-[#e4f0eb] sm:px-6 sm:text-sm">
                     {band}
                 </div>
             )}
-            <header className="border-b border-[#dde5e2] bg-white">
-                <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-4 px-6 py-4">
+            <header className="sticky top-0 z-30 border-b border-[#e6ebe8] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+                <div className="mx-auto grid max-w-[1200px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 md:grid-cols-[auto_1fr_auto] md:gap-x-6 md:py-4">
                     <Link
                         href={home}
-                        className="flex items-center gap-2.5 text-[#003c32] no-underline"
+                        aria-label={`${store.name}: catálogo`}
+                        className="flex min-w-0 items-center gap-3 no-underline"
                     >
-                        <span
-                            aria-hidden="true"
-                            className="flex size-10 items-center justify-center rounded-[10px] bg-[#003c32] text-base font-bold text-[#d6f0e3]"
-                        >
-                            SA
-                        </span>
-                        <span className="flex flex-col leading-tight">
-                            <span className="text-lg font-bold">
-                                Suministros
-                            </span>
-                            <span className="text-sm text-[#2d5c50]">
-                                Arevantes
-                            </span>
+                        <BrandLogo
+                            surface="light"
+                            className="h-6 w-auto sm:h-7"
+                        />
+                        <span className="border-l border-[#e6ebe8] pl-3 text-[13px] font-semibold tracking-[0.08em] text-[#007e59] uppercase sm:text-sm">
+                            Suministros
                         </span>
                     </Link>
+                    <nav className="flex items-center gap-2 justify-self-end text-[15px] font-medium md:order-last md:gap-4">
+                        {store.customer_type === 'business' && (
+                            <span className="hidden rounded-full bg-[#e0f2e6] px-3 py-1 text-sm font-semibold text-[#003c32] lg:inline">
+                                Cuenta de empresa · precios sin IVA
+                            </span>
+                        )}
+                        <Link
+                            href={account}
+                            aria-label={accountLabel}
+                            className="flex size-11 items-center justify-center gap-1.5 rounded-[10px] text-[#003c32] no-underline hover:bg-[#f1f8f5] sm:w-auto sm:px-3"
+                        >
+                            <User aria-hidden="true" className="size-5" />
+                            <span className="hidden sm:inline">
+                                {accountLabel}
+                            </span>
+                        </Link>
+                        <Link
+                            href={`${store.base}/carrito`}
+                            aria-label={`Carrito, ${store.cart_count} artículos`}
+                            className="relative flex h-11 items-center gap-2 rounded-[10px] bg-[#007e59] px-3 text-white no-underline hover:bg-[#006a4b] sm:px-4"
+                        >
+                            <ShoppingCart
+                                aria-hidden="true"
+                                className="size-5"
+                            />
+                            <span className="hidden sm:inline">Carrito</span>
+                            <span className="min-w-5 rounded-full bg-white/20 px-1.5 text-center text-sm tabular-nums">
+                                {store.cart_count}
+                            </span>
+                        </Link>
+                    </nav>
                     <form
                         role="search"
                         onSubmit={submitSearch}
-                        className="flex h-11 min-w-[240px] flex-[1_1_280px] items-center gap-2 rounded-[10px] border border-[#c9d6d1] bg-white px-3 focus-within:border-[#003c32]"
+                        className="col-span-2 flex h-11 items-center gap-2 rounded-[10px] border border-[#d5ddd9] bg-white px-3 focus-within:border-[#007e59] focus-within:ring-2 focus-within:ring-[#007e59]/15 md:col-span-1"
                     >
                         <Search
                             aria-hidden="true"
-                            className="size-[18px] text-[#52625d]"
+                            className="size-[18px] flex-none text-[#62778b]"
                         />
                         <input
                             type="search"
@@ -87,48 +116,34 @@ export default function StoreLayout({
                             onChange={(event) => setSearch(event.target.value)}
                             placeholder="Busca por nombre o referencia"
                             aria-label="Buscar artículos"
-                            className="h-full flex-1 bg-transparent text-[15px] outline-none"
+                            className="h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[15px]"
                         />
                     </form>
                     {store.customer_type === 'business' && (
-                        <span className="rounded-full bg-[#d6f0e3] px-3 py-1 text-sm font-semibold text-[#003c32]">
+                        <span className="col-span-2 justify-self-start rounded-full bg-[#e0f2e6] px-3 py-1 text-[13px] font-semibold text-[#003c32] lg:hidden">
                             Cuenta de empresa · precios sin IVA
                         </span>
                     )}
-                    <nav className="flex items-center gap-5 text-[15px] font-medium">
-                        <Link
-                            href={`${store.base}/${store.buyer ? 'cuenta' : 'entrar'}`}
-                            className="flex items-center gap-1.5 text-[#003c32] no-underline hover:text-[#2d5c50]"
-                        >
-                            <User aria-hidden="true" className="size-[18px]" />
-                            {store.buyer ? 'Mi cuenta' : 'Entrar'}
-                        </Link>
-                        <Link
-                            href={`${store.base}/carrito`}
-                            className="flex h-11 items-center gap-2 rounded-[10px] bg-[#003c32] px-4 text-white no-underline hover:bg-[#2d5c50]"
-                        >
-                            <ShoppingCart
-                                aria-hidden="true"
-                                className="size-[18px]"
-                            />
-                            Carrito · {store.cart_count}
-                        </Link>
-                    </nav>
                 </div>
             </header>
             <main>{children}</main>
-            <footer className="mt-6 border-t border-[#dde5e2] bg-white">
-                <div className="mx-auto flex max-w-[1200px] flex-wrap gap-x-8 gap-y-3 px-6 py-6 text-sm text-[#3f4f4a]">
-                    <span>Suministros Arevantes · AREVANTES, S.L.</span>
-                    <a href="/aviso-legal" className="text-[#003c32]">
-                        Aviso legal
-                    </a>
-                    <a href="/privacidad" className="text-[#003c32]">
-                        Privacidad
-                    </a>
-                    <a href="/cookies" className="text-[#003c32]">
-                        Cookies
-                    </a>
+            <footer className="mt-6 border-t border-[#e6ebe8] bg-white">
+                <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-6 text-sm text-[#62778b] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:px-6">
+                    <span className="flex items-center gap-3">
+                        <BrandLogo surface="light" className="h-5 w-auto" />
+                        <span>Suministros · AREVANTES, S.L.</span>
+                    </span>
+                    <span className="flex flex-wrap gap-x-6 gap-y-2">
+                        <a href="/aviso-legal" className="text-[#003c32]">
+                            Aviso legal
+                        </a>
+                        <a href="/privacidad" className="text-[#003c32]">
+                            Privacidad
+                        </a>
+                        <a href="/cookies" className="text-[#003c32]">
+                            Cookies
+                        </a>
+                    </span>
                 </div>
             </footer>
         </div>
