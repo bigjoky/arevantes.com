@@ -37,7 +37,7 @@ class SalesDocument extends Model
         return $this->issuer_snapshot ?? CompanyProfile::first()?->documentSnapshot() ?? config('company');
     }
 
-    protected $fillable = ['accounting_overrides', 'accounting_category_id', 'type', 'quote_id', 'source_document_id', 'person_id', 'installation_id', 'document_series_id', 'created_by', 'number', 'status', 'fulfillment_status', 'billing_status', 'issue_date', 'due_date', 'billing_percentage', 'billing_sequence', 'billing_label', 'collect_before_invoice', 'is_acceptance_invoice', 'issued_at', 'locked_at', 'subtotal', 'discount_amount', 'tax_amount', 'amount', 'paid_amount', 'customer_snapshot', 'site_snapshot', 'notes'];
+    protected $fillable = ['accounting_overrides', 'accounting_category_id', 'type', 'invoice_kind', 'numbering_series', 'quote_id', 'source_document_id', 'person_id', 'installation_id', 'document_series_id', 'created_by', 'number', 'status', 'fulfillment_status', 'billing_status', 'issue_date', 'due_date', 'billing_percentage', 'billing_sequence', 'billing_label', 'collect_before_invoice', 'is_acceptance_invoice', 'issued_at', 'locked_at', 'subtotal', 'discount_amount', 'tax_amount', 'amount', 'paid_amount', 'customer_snapshot', 'site_snapshot', 'notes'];
 
     protected function casts(): array
     {

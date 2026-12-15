@@ -2,6 +2,7 @@
 
 namespace App\Services\Store\Redsys;
 
+use App\Jobs\Store\CreateStoreCreditNote;
 use Illuminate\Support\Facades\Log;
 use Lunar\Base\DataTransferObjects\PaymentAuthorize;
 use Lunar\Base\DataTransferObjects\PaymentCapture;
@@ -49,6 +50,10 @@ class RedsysPayment extends AbstractPayment
             'status' => $success ? 'refunded' : 'failed', 'notes' => $notes, 'card_type' => $transaction->card_type,
             'last_four' => $transaction->last_four, 'captured_at' => $success ? now() : null, 'meta' => ['ds_response' => $code],
         ]);
+
+        if ($success) {
+            CreateStoreCreditNote::dispatch((int) $transaction->order_id);
+        }
 
         return new PaymentRefund($success, $success ? null : __('Redsys did not accept the refund. Try again or refund it from the bank console.'));
     }

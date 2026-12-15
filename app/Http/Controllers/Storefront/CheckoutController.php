@@ -98,15 +98,17 @@ class CheckoutController extends Controller
             'last_name' => '',
             'company_name' => $data['company_name'],
             'tax_identifier' => $data['tax_identifier'],
-            'line_one' => $point ? $point['name'] : $data['line_one'],
-            'line_two' => $point ? $point['address'] : null,
-            'city' => $point ? null : $data['city'],
-            'postcode' => $point ? null : $data['postcode'],
+            'line_one' => $data['line_one'],
+            'line_two' => null,
+            'city' => $data['city'],
+            'postcode' => $data['postcode'],
             'contact_email' => $data['email'],
             'contact_phone' => $data['phone'],
         ];
-        $cart->setShippingAddress($address);
-        $cart->setBillingAddress($address);
+        // Con recogida, el envío va al almacén; la facturación, a la dirección del cliente si la dio.
+        $pickup = $point ? [...$address, 'line_one' => $point['name'], 'line_two' => $point['street'], 'city' => $point['city'], 'postcode' => $point['postcode']] : null;
+        $cart->setShippingAddress($pickup ?? $address);
+        $cart->setBillingAddress($pickup && blank($data['city']) ? $pickup : $address);
         $option = ShippingManifest::getOptions($cart->refresh())->first(fn ($option) => $option->getIdentifier() === $data['delivery']);
         if (! $option) {
             throw ValidationException::withMessages(['delivery' => __('This delivery option has no rate configured yet.')]);

@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Store;
 
+use App\Jobs\Store\CreateStoreSalesOrder;
+use App\Models\JournalEntry;
 use App\Models\Person;
 use App\Models\Product;
 use App\Models\SalesDocument;
+use App\Models\SalesDocumentPayment;
 use App\Models\StockReservation;
 use App\Models\Store\StoreOrderLink;
 use App\Models\Store\StoreProductLink;
@@ -16,6 +19,7 @@ use App\Services\Inventory\StockLedger;
 use App\Services\Store\Redsys\RedsysGateway;
 use App\Services\Store\Redsys\RedsysSignatureException;
 use App\Services\Store\StoreCatalogPublisher;
+use App\Services\Tax\VatReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -157,7 +161,7 @@ class StorePaymentTest extends TestCase
         $person = Person::findOrFail($document->person_id);
         $this->assertSame('ana@example.test', $person->email);
         $this->assertSame('store_web', $person->data_source);
-        $this->assertSame(1, SalesDocument::count());
+        $this->assertSame(1, SalesDocument::where('type', 'order')->count());
 
         $this->get('/tienda/pedido/confirmado')->assertInertia(fn (Assert $page) => $page
             ->component('store/order-complete')->where('order.status', 'paid')->where('order.total', 36.3));
@@ -203,6 +207,128 @@ class StorePaymentTest extends TestCase
         $this->assertSame('pending', $link->stock_status);
         $this->assertNotNull($link->sales_document_id);
         $this->assertSame('pending', Order::firstOrFail()->meta['arevantes_stock_status']);
+    }
+
+    /** Paga el carrito (2 × 15,13 + 6,05 = 36,30 €) y devuelve la factura emitida, si la hay. */
+    private function paidOrder(array $checkout = []): ?SalesDocument
+    {
+        $request = $this->checkoutAndPay(...$checkout);
+        $this->post('/tienda/redsys/notificacion', $this->redsysResponse($request))->assertOk();
+
+        return SalesDocument::where('type', 'invoice')->first();
+    }
+
+    private function assertBalancedEntries(SalesDocument|SalesDocumentPayment $source): void
+    {
+        $entries = JournalEntry::with('lines')->whereMorphedTo('source', $source)->get();
+        $this->assertNotEmpty($entries);
+        foreach ($entries as $entry) {
+            $this->assertEquals(round((float) $entry->lines->sum('debit'), 2), round((float) $entry->lines->sum('credit'), 2));
+        }
+    }
+
+    public function test_a_paid_retail_order_gets_a_simplified_invoice_with_its_receipt_once(): void
+    {
+        $invoice = $this->paidOrder();
+
+        $this->assertNotNull($invoice);
+        $this->assertSame('simplified', $invoice->invoice_kind);
+        $this->assertMatchesRegularExpression('/^WEBS-\d{4}-00001$/', $invoice->number);
+        $this->assertSame('paid', $invoice->status);
+        $this->assertNotNull($invoice->locked_at);
+        $this->assertNotNull($invoice->archived_pdf_hash);
+        $this->assertSame('36.30', $invoice->amount);
+        $this->assertSame('36.30', $invoice->paid_amount);
+        $order = SalesDocument::where('type', 'order')->sole();
+        $this->assertSame($order->id, $invoice->source_document_id);
+        $this->assertSame('complete', $order->billing_status);
+        $this->assertSame('pending', $order->fulfillment_status); // la entrega sigue su curso
+        $payment = SalesDocumentPayment::sole();
+        $this->assertSame('card', $payment->method);
+        $this->assertSame('36.30', $payment->amount);
+        $this->assertBalancedEntries($invoice);
+        $this->assertBalancedEntries($payment);
+        $this->assertSame($invoice->number, Order::firstOrFail()->meta['arevantes_invoice']);
+        $this->assertNull(StoreOrderLink::sole()->last_error);
+
+        // Un reintento del trabajo no duplica factura, cobro ni asientos.
+        $entries = JournalEntry::count();
+        CreateStoreSalesOrder::dispatchSync(Order::firstOrFail()->id);
+        $this->assertSame(1, SalesDocument::where('type', 'invoice')->count());
+        $this->assertSame(1, SalesDocumentPayment::count());
+        $this->assertSame($entries, JournalEntry::count());
+
+        $this->actingAs($this->admin)->get('/sales/'.$invoice->id.'/pdf')->assertOk();
+
+        // Entra en el libro de IVA repercutido del trimestre y cuadra con el diario.
+        $vat = app(VatReport::class)->make((int) $invoice->issue_date->year, $invoice->issue_date->quarter);
+        $row = collect($vat['issued'])->firstWhere('number', $invoice->number);
+        $this->assertNotNull($row);
+        $this->assertEqualsWithDelta((float) $invoice->tax_amount, $vat['summary']['outputVat'], 0.001);
+        $this->assertTrue($vat['accountingCheck']['matches']);
+    }
+
+    public function test_a_retail_customer_who_gives_a_tax_id_gets_a_complete_invoice(): void
+    {
+        $this->published();
+        $link = StoreProductLink::firstOrFail();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1])->assertSessionHasNoErrors();
+        $this->post('/tienda/pedido', [
+            'name' => 'Ana Ruiz', 'tax_identifier' => '12345678Z', 'email' => 'ana@example.test', 'phone' => '600000000',
+            'delivery' => 'pickup-BAE', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
+        ])->assertSessionHasNoErrors();
+        $fields = null;
+        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+            $fields = $page->toArray()['props']['fields'];
+        });
+        $request = json_decode(base64_decode($fields['Ds_MerchantParameters']), true);
+        $this->post('/tienda/redsys/notificacion', $this->redsysResponse($request))->assertOk();
+
+        $invoice = SalesDocument::where('type', 'invoice')->sole();
+        $this->assertSame('complete', $invoice->invoice_kind);
+        $this->assertMatchesRegularExpression('/^WEB-\d{4}-00001$/', $invoice->number);
+        $this->assertSame('12345678Z', $invoice->customer_snapshot['tax_id'] ?? null);
+    }
+
+    public function test_above_the_simplified_limit_without_tax_id_the_invoice_waits_for_staff(): void
+    {
+        config(['store.simplified_invoice_limit' => 20]);
+        $invoice = $this->paidOrder();
+
+        $this->assertNotNull($invoice);
+        $this->assertSame('draft', $invoice->status);
+        $this->assertNull($invoice->locked_at);
+        $this->assertSame('complete', $invoice->invoice_kind);
+        $this->assertSame('web_invoice', $invoice->numbering_series);
+        // El cobro queda registrado como anticipo sobre el borrador.
+        $this->assertSame('36.30', SalesDocumentPayment::sole()->amount);
+        $this->assertStringContainsString('NIF', StoreOrderLink::sole()->last_error);
+    }
+
+    public function test_a_full_refund_issues_the_credit_note_and_a_partial_one_is_flagged(): void
+    {
+        $invoice = $this->paidOrder();
+        $capture = Transaction::where('type', 'capture')->sole();
+        Http::fake(function ($httpRequest) {
+            $sent = json_decode(base64_decode($httpRequest['Ds_MerchantParameters']), true);
+            $encoded = strtr(base64_encode(json_encode(['Ds_Order' => $sent['DS_MERCHANT_ORDER'], 'Ds_Amount' => $sent['DS_MERCHANT_AMOUNT'], 'Ds_Response' => '0900'])), '+/', '-_');
+
+            return Http::response(['Ds_SignatureVersion' => 'HMAC_SHA256_V1', 'Ds_MerchantParameters' => $encoded, 'Ds_Signature' => $this->signature($encoded, $sent['DS_MERCHANT_ORDER'])]);
+        });
+
+        $this->assertTrue($capture->refund(1513)->success);
+        $this->assertSame(0, SalesDocument::where('type', 'credit_note')->count());
+        $this->assertStringContainsString($invoice->number, Order::firstOrFail()->meta['arevantes_refund_pending']);
+
+        $this->assertTrue($capture->refund(2117)->success);
+        $credit = SalesDocument::where('type', 'credit_note')->sole();
+        $this->assertSame('-36.30', $credit->amount);
+        $this->assertNotNull($credit->locked_at);
+        $this->assertSame($invoice->id, $credit->source_document_id);
+        $this->assertBalancedEntries($credit);
+        $meta = Order::firstOrFail()->meta;
+        $this->assertSame($credit->number, $meta['arevantes_credit_note']);
+        $this->assertArrayNotHasKey('arevantes_refund_pending', (array) $meta);
     }
 
     public function test_refunds_from_the_panel_go_through_redsys(): void
