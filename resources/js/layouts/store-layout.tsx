@@ -56,7 +56,7 @@ export default function StoreLayout({
                 </div>
             )}
             <header className="sticky top-0 z-30 border-b border-[#e6ebe8] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
-                <div className="mx-auto grid max-w-[1200px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 md:grid-cols-[auto_1fr_auto] md:gap-x-6 md:py-4">
+                <div className="mx-auto grid max-w-[1200px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-x-6 lg:py-4">
                     <Link
                         href={home}
                         aria-label={`${store.name}: catálogo`}
@@ -70,7 +70,7 @@ export default function StoreLayout({
                             Suministros
                         </span>
                     </Link>
-                    <nav className="flex items-center gap-2 justify-self-end text-[15px] font-medium md:order-last md:gap-4">
+                    <nav className="flex items-center gap-2 justify-self-end text-[15px] font-medium sm:gap-3 lg:order-last lg:gap-4">
                         {store.customer_type === 'business' && (
                             <span className="hidden rounded-full bg-[#e0f2e6] px-3 py-1 text-sm font-semibold text-[#003c32] lg:inline">
                                 Cuenta de empresa · precios sin IVA
@@ -104,7 +104,7 @@ export default function StoreLayout({
                     <form
                         role="search"
                         onSubmit={submitSearch}
-                        className="col-span-2 flex h-11 items-center gap-2 rounded-[10px] border border-[#d5ddd9] bg-white px-3 focus-within:border-[#007e59] focus-within:ring-2 focus-within:ring-[#007e59]/15 md:col-span-1"
+                        className="col-span-2 flex h-11 items-center gap-2 rounded-[10px] border border-[#d5ddd9] bg-white px-3 focus-within:border-[#007e59] focus-within:ring-2 focus-within:ring-[#007e59]/15 lg:col-span-1"
                     >
                         <Search
                             aria-hidden="true"
