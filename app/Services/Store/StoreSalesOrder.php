@@ -127,7 +127,7 @@ class StoreSalesOrder
                 'Pedido web '.$order->reference.' (Suministros Arevantes).',
                 $payment ? sprintf('Pagado con Redsys: %s € · pedido %s · autorización %s.', number_format($payment->amount->value / 100, 2, ',', '.'), $payment->reference, $payment->meta['authorisation_code'] ?? '—') : null,
                 $shipping ? 'Entrega: '.$shipping.'.' : null,
-                $order->shippingAddress && $order->shippingAddress->line_one !== $order->billingAddress?->line_one ? 'Dirección de envío: '.$order->shippingAddress->line_one.', '.$order->shippingAddress->postcode.' '.$order->shippingAddress->city.'.' : null,
+                ! str_starts_with((string) $order->shippingLines->first()?->identifier, 'pickup-') && $order->shippingAddress && $order->shippingAddress->line_one !== $order->billingAddress?->line_one ? 'Dirección de envío: '.$order->shippingAddress->line_one.', '.$order->shippingAddress->postcode.' '.$order->shippingAddress->city.'.' : null,
             ]))),
         ]);
         $document->lines()->createMany($totals['lines']);

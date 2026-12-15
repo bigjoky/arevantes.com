@@ -50,6 +50,9 @@ class StoreShipping extends ShippingModifier
             'code' => $warehouse->code,
             'name' => $warehouse->name,
             'address' => collect([$warehouse->address, trim($warehouse->postal_code.' '.$warehouse->city)])->filter()->implode(', '),
+            'street' => $warehouse->address,
+            'postcode' => $warehouse->postal_code,
+            'city' => $warehouse->city,
         ])->values();
     }
 

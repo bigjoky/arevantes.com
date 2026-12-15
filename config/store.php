@@ -30,6 +30,10 @@ return [
 
     // TPV virtual Redsys (fase 3). Sin código de comercio y clave, el pago no se
     // ofrece. Las claves reales se configuran en el servidor, nunca en el repositorio.
+    // Factura simplificada para particulares hasta este importe con IVA (RD 1619/2012,
+    // art. 4: 3.000 € en ventas al por menor). Por encima se exige el NIF.
+    'simplified_invoice_limit' => (float) env('STORE_SIMPLIFIED_INVOICE_LIMIT', 3000),
+
     'redsys' => [
         'environment' => env('STORE_REDSYS_ENV', 'test') === 'live' ? 'live' : 'test',
         'merchant_code' => env('STORE_REDSYS_MERCHANT_CODE'),

@@ -55,15 +55,43 @@ empresa ve precios sin IVA y Lunar le aplica los precios y descuentos de ese
 grupo en catálogo y carrito; el checkout exige razón social y NIF. Invitados y
 particulares, precios con IVA. Verificación: 38 pruebas de tienda.
 
+Fase 4 (15/12/2026): factura y cobro en Arevantes. Al confirmarse el pago, el
+pedido de venta se factura con sus mismas líneas, se registra el cobro de Redsys
+(clave de idempotencia derivada de la transacción, 572 contra 438) y la factura
+se emite al momento, porque el IVA se devenga con el cobro anticipado (art.
+75.Dos LIVA). Particulares: factura simplificada, serie WEBS (título «Factura
+simplificada»), hasta `STORE_SIMPLIFIED_INVOICE_LIMIT` (3.000 €). Empresas y
+particulares que dan su NIF: factura completa, serie WEB. Por encima del límite
+sin NIF queda un borrador cobrado y el enlace del pedido lo indica: el personal
+completa el NIF y lo emite. La emisión es la misma que la de la pantalla de
+ventas (servicio `SalesDocumentIssuer`: numeración, identidad fiscal, asiento,
+PDF archivado con huella). Devolución total desde el panel de Lunar →
+rectificativa emitida. Las series WEB y WEBS se crean para cada ejercicio y se
+copian al abrir uno nuevo. Corregido de paso: con «Recogida en almacén» el pago
+fallaba porque la dirección no tenía municipio. Verificación: 42 pruebas de
+tienda en SQLite y PostgreSQL; la factura web entra en el libro de IVA
+repercutido y cuadra con el diario.
+
 Pendiente (dependencias → criterio de aceptación):
 - Condiciones de empresa distintas del precio (pago aplazado o por
   transferencia, pedido mínimo, portes): decisión del usuario → se aplican por
   grupo de cliente en el checkout.
 - Aviso al personal de solicitudes de cuenta de empresa y correo al cliente al
   concederla (fase 5) → la solicitud se atiende sin consultar el panel a diario.
-- Cobro en Arevantes del pago web (fase 4: Arevantes solo registra cobros contra
-  facturas) → el cobro se crea con la factura, con `idempotency_key` = pedido
-  Redsys, y concilia con la liquidación del TPV.
+- Conciliación del cobro web con la liquidación del TPV (abono neto de
+  comisiones en el banco) → el cobro registrado en 572 casa con el movimiento
+  bancario y la comisión de Redsys queda como gasto.
+- Confirmar con la gestoría el límite de la factura simplificada en la tienda
+  (3.000 € como venta al por menor, art. 4 RD 1619/2012) → ajustar
+  `STORE_SIMPLIFIED_INVOICE_LIMIT` si procede.
+- Rectificativa de devoluciones parciales (Lunar no indica qué líneas ni qué
+  tipo de IVA se devuelven) → el personal la prepara desde la factura; queda
+  anotada en el pedido de Lunar (`arevantes_refund_pending`).
+- Registro en tesorería del dinero devuelto por Redsys (Arevantes no tiene pagos
+  a clientes) → la rectificativa deja saldo a favor del cliente hasta poder
+  registrar la salida.
+- Factura descargable desde «Mi cuenta» del comprador → el cliente obtiene el
+  PDF archivado sin pedirlo.
 - Contrato y claves reales de Redsys, y alta de Bizum (usuario) → pago real en
   producción con `STORE_REDSYS_ENV=live`.
 - Reserva repartida entre varios almacenes y aviso al personal de pedidos web

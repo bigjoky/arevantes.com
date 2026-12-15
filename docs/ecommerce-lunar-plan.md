@@ -308,11 +308,10 @@ Diseño propuesto por Claude y aprobado por el usuario el 15/12/2026 (lienzo
 
 **Pendiente o conocido (fase 3):**
 
-- El cobro (`SalesDocumentPayment`) y la factura son de la fase 4; hasta entonces
-  el pago consta en Lunar y en las notas del pedido de venta.
+- El cobro (`SalesDocumentPayment`) y la factura llegan en la fase 4 (§12).
 - En local la notificación de Redsys no llega a `localhost`: la confirmación
   entra por el retorno OK, que Redsys firma igual.
-- La devolución no genera todavía el abono de Arevantes (fase 4).
+- La devolución total genera la rectificativa en la fase 4 (§12).
 - La reserva no se reparte entre almacenes, y nadie recibe aviso de los
   pedidos pendientes de stock (fase 5).
 
@@ -331,3 +330,29 @@ A petición del usuario se retira el selector Particular/Empresa del escaparate.
   social y NIF obligatorios en el checkout).
 - El tipo nunca lo decide el formulario: un particular que envíe
   `customer_type = business` sigue comprando como particular.
+
+## 12. Fase 4 — factura y cobro en Arevantes (15/12/2026)
+
+Decisión del usuario: factura simplificada para particulares y completa para
+empresas.
+
+| Comprador | Factura | Serie |
+|---|---|---|
+| Empresa con acceso concedido | Completa | WEB |
+| Particular que da su NIF | Completa | WEB |
+| Particular sin NIF, hasta 3.000 € | Simplificada | WEBS |
+| Particular sin NIF, más de 3.000 € | Borrador cobrado; el personal la emite con NIF | WEB |
+
+Flujo, dentro del trabajo `CreateStoreSalesOrder` (idempotente y con reintentos):
+
+1. Pedido de venta (fase 3).
+2. Borrador de factura con las mismas líneas e importes que el pedido
+   (`collect_before_invoice`), enlazado en `store_order_links.invoice_id`.
+3. Cobro con tarjeta o Bizum por el importe cobrado por Redsys; si no coincide
+   con la factura, se detiene y lo anota.
+4. Emisión con `SalesDocumentIssuer`, el mismo servicio que usa la pantalla de
+   ventas. La fecha es la del día del cobro, porque el IVA se devenga con el
+   anticipo.
+
+La devolución total desde el panel de Lunar emite la rectificativa (serie REC).
+La parcial queda anotada en el pedido de Lunar para prepararla a mano.
