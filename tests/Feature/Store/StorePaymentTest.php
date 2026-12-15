@@ -337,7 +337,7 @@ class StorePaymentTest extends TestCase
         $order = SalesDocument::where('type', 'order')->sole();
 
         $this->actingAs($this->admin)->get('/store/web-orders')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('store/web-orders')->where('tab', 'to_prepare')
+            ->component('web-orders/index')->where('tab', 'to_prepare')
             ->where('counts.attention', 0)->where('counts.to_prepare', 1)
             ->where('orders.0.sales_document.number', $order->number)
             ->where('orders.0.stock_status', 'reserved')
