@@ -93,7 +93,7 @@ export default function StoreHome({
                             <h2 className="sr-only m-0 text-sm tracking-wider text-[#62778b] uppercase lg:not-sr-only">
                                 Disponibilidad
                             </h2>
-                            <label className="flex items-center gap-2 text-[15px]">
+                            <label className="flex items-center gap-2 text-[15px] whitespace-nowrap">
                                 <input
                                     type="checkbox"
                                     checked={filters.in_stock}
@@ -110,7 +110,7 @@ export default function StoreHome({
                         <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-2.5">
                             <label
                                 htmlFor="store-sort"
-                                className="m-0 text-sm text-[#62778b] lg:tracking-wider lg:uppercase"
+                                className="sr-only m-0 text-sm text-[#62778b] sm:not-sr-only lg:tracking-wider lg:uppercase"
                             >
                                 Ordenar
                             </label>
