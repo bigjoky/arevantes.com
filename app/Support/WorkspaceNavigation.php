@@ -99,7 +99,7 @@ class WorkspaceNavigation
                 ['agenda', 'Agenda', ['/operations/agenda' => 'Agenda'], 'manage-operations', []],
             ], '/operations'],
             ['supply', 'Almacén y compras', 'boxes', [
-                ['products', 'Productos', ['/catalog' => 'Productos', '/catalog/settings' => null], null, []],
+                ['products', 'Productos', ['/catalog' => 'Productos', '/catalog/settings' => null, '/store/panel' => null], null, []],
                 ['inventory', 'Inventario', ['/inventory' => 'Inventario', '/inventory/reservations' => null, '/inventory/movements' => null, '/inventory/warehouses' => null, '/inventory/serials' => null, '/inventory/counts' => null], null, []],
                 ['suppliers', 'Proveedores', ['/suppliers' => 'Proveedores', '/supplier-intelligence' => null, '/supplier-quality' => null], null, []],
                 ['purchases', 'Compras', ['/purchases' => 'Compras', '/purchase-inbox' => null, '/supply-control' => null, '/supply-analytics' => null, '/replenishment' => null], null, []],
@@ -200,6 +200,7 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-catalog', fn () => $this->item('Movements', route('inventory.movements.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Warehouses', route('inventory.warehouses.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Configuration', route('catalog.settings', absolute: false))),
+                $this->when($user, 'access-store-panel', fn () => $this->item('Tienda online', route('store.panel', absolute: false))),
                 $this->when($user, 'view-purchases', fn () => $this->item('Serial traceability', route('inventory.serials.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Stock counts', route('stock-counts.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Write-offs', route('stock-write-offs.index', absolute: false))),

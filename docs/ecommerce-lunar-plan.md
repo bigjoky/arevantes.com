@@ -1,7 +1,7 @@
 # Tienda «Suministros Arevantes» con Lunar — propuesta ECOM-01
 
-Fecha: 15/12/2026. Estado: **plan y decisiones aprobados el 15/12/2026**; fases 0 y 1 autorizadas. No hay código de
-integración. Anexo del roadmap unificado, no un programa paralelo. La prioridad
+Fecha: 15/12/2026. Estado: **plan y decisiones aprobados el 15/12/2026**; fases 0 y 1 implantadas en local (§8), sin publicar.
+Anexo del roadmap unificado, no un programa paralelo. La prioridad
 fiscal al 01/01/2027 se mantiene.
 
 ## 1. Lunar: lo verificado
@@ -150,3 +150,87 @@ contrato y claves de Redsys, DNS del subdominio y umbral de envío gratis.
 | **4 · Fiscal** (rama fiscal) | Factura simplificada y serie `WEB`, albarán al enviar, factura al expedir, asiento, IVA en libros y 303, abonos por desistimiento | Libro diario y 303 cuadran con los pedidos de prueba. Numeración sin huecos. Huella y PDF archivado |
 | **5 · Operación** | Preparación y expedición, panel de pedidos web en Arevantes, informes por área, API móvil aditiva (preparación de pedidos), conciliación de liquidaciones de la pasarela | Recorrido completo en local, del pedido al cobro conciliado. OpenAPI actualizado |
 | **6 · Apertura** | Revisión legal, carga de catálogo, `STORE_ENABLED=true` en producción | Solo con la confirmación explícita del usuario |
+
+## 8. Implantado en local (15/12/2026) — fases 0 y 1, sin publicar
+
+**Fase 0 · Base**
+
+- `lunarphp/lunar ^1.5` (1.5.0, Filament 4) con 55 paquetes nuevos y **ningún
+  paquete existente actualizado**. `composer require -W` subía 61 paquetes
+  ajenos (Laravel 13.46, Symfony 8.2…) y se descartó.
+- Migraciones de Lunar versionadas en `database/migrations/lunar`
+  (`disable_migrations=true`), cargadas por `StoreServiceProvider`. En
+  producción, como el resto: `migrate --path=database/migrations/lunar`.
+- Tablas de spatie con prefijo (`config/permission.php`). La migración de Lunar
+  **omitía crear `permissions` si ya existía** y habría reutilizado en silencio
+  la tabla de perfiles de Arevantes. `media` y `activity_log` conservan su
+  nombre porque Lunar los fija en sus migraciones (ver nota de nombres reservados).
+- Telemetría desactivada (`Telemetry::optOut()`). Por defecto enviaba a diario
+  el número de pedidos, el importe total y el hash del dominio.
+- Se retiran los `Route::model()` de Lunar. Secuestraban `{product}`, `{taxRate}`,
+  `{transaction}`, `{asset}` y `{tag}` de rutas de Arevantes.
+- El `Gate::after` global del panel solo actúa con cuentas `Staff`. Antes añadía
+  una consulta en cada petición del ERP y fallaría con un `App\Models\User`.
+- Los listeners de seguridad (login y logout) ignoran la sesión `staff`, que
+  deriva de una sesión de Arevantes ya registrada.
+- `morph_prefix` sigue en `null`: Lunar escribe `'product_variant'` a mano.
+  Arevantes guarda clases completas en sus columnas *morph*, así que no hay choque.
+- **No** se añade `LunarUser` a `User`: los compradores serán cuentas `shop`
+  (fase 2). Las columnas `user_id` de Lunar (pedidos y carritos) quedan nulas.
+- Panel en `arevantes.com/lunar`: `EnsureStorePanelAccess` exige la sesión del
+  ERP con permisos de tienda, crea o actualiza la cuenta `Staff` enlazada
+  (`lunar_staff.user_id`, contraseña inutilizable) y recalcula sus permisos en
+  cada carga de página. Doble factor: el de Arevantes. Entrada «Tienda online» en
+  Almacén y compras → Productos (`/store/panel`).
+- Permisos nuevos (solo para el perfil de administración):
+  `manage-store-catalog` (catálogo y colecciones), `manage-store-orders`
+  (pedidos, clientes y descuentos) y `manage-store-settings` (administrador
+  del panel).
+- Área `supplies_store` («Tienda Suministros Arevantes») en los artículos. No es
+  un tipo de instalación.
+- Recursos de Filament publicados en `composer install`
+  (`filament:assets`) y excluidos de Git.
+
+**Fase 1 · Catálogo**
+
+- `store:sync` (programable con `STORE_STOCK_SYNC_APPROVED`, 05:45 Europe/Madrid)
+  y `StoreSetup` crean, de forma idempotente, español, euro, el canal `webstore`,
+  los grupos Particulares y Empresas, los atributos Nombre y Descripción, el tipo
+  «Suministro», España y el IVA. Sustituyen a `lunar:install`, que crearía inglés,
+  dólar y un administrador propio.
+- IVA: una clase de Lunar por cada tipo activo de Arevantes (`store_tax_class_links`),
+  zona España con precios mostrados con IVA.
+- Publicación desde la ficha del artículo (bloque «Tienda online»). Requisitos:
+  área de la tienda, artículo activo, producto físico, control de stock,
+  referencia e IVA activo. Retirar pasa la ficha de Lunar a borrador y
+  volver a publicar reutiliza la misma variante.
+- Ficha web inicial con nombre, descripción y PVP de Arevantes. Después, la
+  ficha y el precio se gestionan en Lunar, y la ficha de Arevantes avisa si el
+  precio web sin IVA queda por debajo del precio de compra.
+- Stock web = existencias de los almacenes de la tienda (`STORE_WAREHOUSES`;
+  por defecto, el almacén por defecto) − reservas activas, en unidades enteras.
+  Se recalcula en cola tras cada movimiento o reserva, y por la noche.
+- `StoreVariantGuard`: en las variantes enlazadas, Lunar no puede cambiar la
+  referencia, el IVA, el stock ni la regla de venta; el resto de la ficha sí.
+  Una variante sin artículo de Arevantes queda sin stock y no se puede vender.
+- Cambios en Arevantes (referencia, IVA, desactivación, retirada del área) se
+  trasladan solos. Si el artículo deja de cumplir los requisitos, se retira.
+
+**Verificación:** ver la entrada ECOM-01 del roadmap.
+
+**Pendiente o conocido (no bloquea las fases 0 y 1):**
+
+- Las actualizaciones masivas de reservas (`->update()` sin eventos) no lanzan
+  el recálculo inmediato: las cubre la conciliación nocturna, y la fase 3
+  comprobará el stock real al confirmar el pedido.
+- Nombres reservados: `media` y `activity_log` quedan para Lunar.
+- Las migraciones de Lunar se copian a `database/migrations/lunar` y son
+  nuestras: `2022_05_10_100000_fix_last_four_on_transactions_table` lleva un
+  `down()` corregido para PostgreSQL (el original no podía revertirse). Al
+  actualizar Lunar hay que comparar las migraciones nuevas del paquete.
+- El panel de Lunar sigue en inglés en parte de sus textos; el paquete trae `es`,
+  pero falta revisarlo en el navegador local.
+- Falta la comprobación visual en `localhost:8000`: esta rama no la sirve la
+  instancia única y hay que integrarla antes.
+- `composer audit` señala avisos en paquetes que **ya estaban** (laravel/framework,
+  symfony/*, web-auth/*, phpseclib…), ninguno de los añadidos. Revisión aparte.

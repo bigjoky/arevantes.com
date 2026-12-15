@@ -122,6 +122,8 @@ use App\Http\Controllers\StaffAccessController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StockCountController;
 use App\Http\Controllers\StockWriteOffController;
+use App\Http\Controllers\Store\StorePanelController;
+use App\Http\Controllers\Store\StoreProductPublicationController;
 use App\Http\Controllers\SupplierContactController;
 use App\Http\Controllers\SupplierIntelligenceController;
 use App\Http\Controllers\SupplierInvoiceDocumentController;
@@ -436,6 +438,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('billing/payments', [BillingWorkspaceController::class, 'payments'])->middleware('can:view-finance')->name('billing.payments');
     Route::get('supply', [SupplyWorkspaceController::class, 'dashboard'])->name('supply.index');
     Route::get('catalog', [SupplyWorkspaceController::class, 'products'])->middleware('can:manage-catalog')->name('catalog.index');
+    Route::get('store/panel', StorePanelController::class)->middleware('can:access-store-panel')->name('store.panel');
+    Route::post('catalog/products/{product}/store-publication', [StoreProductPublicationController::class, 'store'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-publication.store');
+    Route::delete('catalog/products/{product}/store-publication', [StoreProductPublicationController::class, 'destroy'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-publication.destroy');
     Route::get('catalog/settings', [CatalogController::class, 'settings'])->middleware(['can:manage-catalog', 'can:view-finance'])->name('catalog.settings');
     Route::get('inventory/reservations', [InventoryController::class, 'index'])->middleware('can:manage-catalog')->name('inventory.reservations.index');
     Route::get('inventory/movements', [InventoryController::class, 'index'])->middleware('can:manage-catalog')->name('inventory.movements.index');

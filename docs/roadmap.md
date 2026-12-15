@@ -80,7 +80,8 @@ almacén no utilizable («Material dañado»).
 ## ECOM-01 — Tienda «Suministros Arevantes» con Lunar, 15/12/2026
 
 Propuesta y decisiones en [ecommerce-lunar-plan.md](ecommerce-lunar-plan.md).
-Estado: plan aprobado el 15/12/2026 (fases 0 y 1 en curso en local).
+Estado: plan aprobado el 15/12/2026; fases 0 y 1 implantadas en local (sin
+publicar, no visibles en localhost:8000 hasta integrar la rama); fases 2–6 pendientes.
 Fuente de verdad: Arevantes para artículo, stock, IVA, cliente (`Person`),
 documentos fiscales, cobros y contabilidad; Lunar para carrito, *merchandising*
 y precio web. Redsys, `ecommerce.arevantes.com`, panel de Lunar, B2C y B2B en
@@ -89,6 +90,39 @@ Bloqueos conocidos: colisión de la tabla `permissions` con spatie (renombrar
 antes de migrar); factura simplificada de venta inexistente (fase fiscal en la
 rama fiscal unificada); textos legales, claves de Redsys y DNS a cargo del usuario.
 Criterio de aceptación por fase en el anexo. Nada publicado.
+
+Implantado (fases 0 y 1, detalle en el §8 del anexo):
+- Lunar 1.5 sin tocar paquetes existentes; tablas de spatie con prefijo `lunar_`;
+  telemetría desactivada; *bindings* de rutas de Lunar retirados; `Gate::after`
+  de Lunar limitado a `Staff`; tienda tras `STORE_ENABLED` (apagada por defecto).
+- Panel `/lunar` con la sesión de Arevantes: permisos `manage-store-catalog`,
+  `manage-store-orders` y `manage-store-settings` (solo perfil administrador)
+  generan el `Staff` enlazado; revocar cierra el panel. Enlace «Tienda online».
+- Área «Tienda Suministros Arevantes» en el artículo; publicar/retirar desde la
+  ficha de suministros con bloqueos (área, activo, tipo producto, control de
+  stock, SKU, IVA). SKU, IVA y stock siguen a Arevantes; el panel no los edita.
+- Stock web = disponible de los almacenes `STORE_WAREHOUSES` (entero hacia
+  abajo), por eventos y `store:sync` (programado solo con `STORE_STOCK_SYNC_APPROVED`).
+
+Verificación: 17 pruebas de tienda (126 aserciones) en SQLite y PostgreSQL; suite
+completa en SQLite sin fallos propios (3 por ejecución concurrente, pasan solas);
+en PostgreSQL quedan 5 fallos que también fallan sin estos cambios (decimales,
+búsqueda y transacción abortada en `MobileInstallationWriteTest`); migrar,
+revertir y volver a migrar limpio en PostgreSQL (se corrigió el `down()` de la
+migración de Lunar `fix_last_four`); tsc, ESLint y `vite build` correctos.
+
+Pendiente (dependencias → criterio de aceptación):
+- Escaparate, carrito y cuentas en `ecommerce.arevantes.com` (fase 2; DNS y
+  diseño del usuario) → compra de prueba de punta a punta en local.
+- Pago Redsys (fase 3; claves de pruebas del usuario) → cobro de pruebas
+  registrado en Arevantes y conciliable.
+- Factura simplificada y libro de IVA de la venta web (fase 4; rama fiscal
+  unificada) → pedido pagado genera documento fiscal numerado.
+- Pedido a reserva y salida de stock, envíos y recogida (fases 5–6) → la
+  reserva del pedido reduce el stock web y la expedición lo consume.
+- Actualizaciones masivas de reservas sin eventos → cubiertas por `store:sync`
+  hasta que se emitan eventos; revisión de traducciones del panel; revisión
+  visual en localhost:8000 tras integrar.
 
 ## VEN-RC — Referencia catastral de la vivienda en instalaciones y facturas, 08/12/2026
 

@@ -123,6 +123,10 @@ Artisan::command('performance:web-vitals-report {--days=7} {--minimum=5}', funct
     $this->table(['Route', 'Metric', 'Device', 'Samples', 'p50', 'p75', 'p95', 'Good'], $rows);
 })->purpose('Summarize privacy-safe Core Web Vitals by route and device');
 
+if (config('automation.approved.store_stock')) {
+    Schedule::command('store:sync')->dailyAt('05:45')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
+}
+
 // Full legacy automation requires a separate, explicit review.
 if (config('automation.scheduler_profile') === 'approved_full') {
     Schedule::command('deye:sync')->everyMinute()->withoutOverlapping();

@@ -2144,5 +2144,14 @@
     "{1} :count municipal procedure has a deadline approaching or overdue|[2,*] :count municipal procedures have a deadline approaching or overdue": "{1} :count trámite municipal con plazo próximo o vencido|[2,*] :count trámites municipales con plazo próximo o vencido",
     "The CUPS must start with ES and have valid control letters.": "El CUPS debe empezar por ES y tener unas letras de control válidas.",
     "The CAU must be a valid CUPS followed by A and 3 digits.": "El CAU debe ser un CUPS válido seguido de A y 3 dígitos.",
-    "The package was not created: the file \":name\" is not in storage. Attach it again.": "No se ha creado el paquete: el archivo «:name» no está en el almacenamiento. Vuelve a adjuntarlo."
+    "The package was not created: the file \":name\" is not in storage. Attach it again.": "No se ha creado el paquete: el archivo «:name» no está en el almacenamiento. Vuelve a adjuntarlo.",
+    "Tienda online": "Tienda online",
+    "Add the Suministros Arevantes store area to the product.": "Añade al artículo el área Tienda Suministros Arevantes.",
+    "The product is inactive.": "El artículo está inactivo.",
+    "Only physical products can be sold in the store.": "En la tienda solo se venden productos físicos.",
+    "The product must track stock so the store does not oversell.": "El artículo debe llevar control de stock para que la tienda no venda más de lo disponible.",
+    "The product needs a reference (SKU).": "El artículo necesita una referencia.",
+    "The product needs an active VAT rate.": "El artículo necesita un tipo de IVA activo.",
+    "Product published in the online store.": "Artículo publicado en la tienda online.",
+    "Product withdrawn from the online store.": "Artículo retirado de la tienda online."
 }

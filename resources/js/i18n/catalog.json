@@ -28645,5 +28645,9 @@
     "Fecha del CIE de la ficha": {
         "en": "CIE date on the installation record",
         "es": "Fecha del CIE de la ficha"
+    },
+    "Suministros Arevantes store": {
+        "en": "Suministros Arevantes store",
+        "es": "Tienda Suministros Arevantes"
     }
 }

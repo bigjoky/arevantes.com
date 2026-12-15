@@ -89,6 +89,7 @@ class HandleInertiaRequests extends Middleware
                     'manageOperations' => Gate::allows('manage-operations'),
                     'publishCustomerDocuments' => Gate::allows('publish-customer-documents'),
                     'manageCatalog' => Gate::allows('manage-catalog'),
+                    'accessStorePanel' => Gate::allows('access-store-panel'),
                     'viewFinance' => Gate::allows('view-finance'),
                     'manageTreasury' => Gate::allows('manage-treasury'),
                     'manageAccounting' => Gate::allows('manage-accounting'),
