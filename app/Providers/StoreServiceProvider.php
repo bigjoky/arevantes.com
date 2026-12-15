@@ -48,6 +48,17 @@ use ReflectionFunction;
  */
 class StoreServiceProvider extends ServiceProvider
 {
+    /**
+     * Grises del panel de la tienda con el tono verde (165) de la escala de
+     * Arevantes: 950 = lienzo oscuro, 900 = superficie, 800 = superficie elevada.
+     */
+    private const AREVANTES_GRAY = [
+        50 => 'oklch(0.985 0.003 165)', 100 => 'oklch(0.967 0.004 165)', 200 => 'oklch(0.92 0.006 165)',
+        300 => 'oklch(0.87 0.008 165)', 400 => 'oklch(0.77 0.016 165)', 500 => 'oklch(0.58 0.014 165)',
+        600 => 'oklch(0.42 0.014 165)', 700 => 'oklch(0.35 0.012 165)', 800 => 'oklch(0.26 0.014 165)',
+        900 => 'oklch(0.22 0.014 165)', 950 => 'oklch(0.18 0.012 165)',
+    ];
+
     public function register(): void
     {
         if (! config('store.panel.enabled')) {
@@ -60,7 +71,7 @@ class StoreServiceProvider extends ServiceProvider
             // Arevantes autentica (con su doble factor) y decide quién entra.
             ->middleware([EnsureStorePanelAccess::class], isPersistent: true)
             // Misma apariencia que Arevantes: no debe parecer otra aplicación.
-            ->colors(['primary' => Color::hex('#007e59'), 'gray' => Color::Neutral])
+            ->colors(['primary' => Color::hex('#007e59'), 'gray' => self::AREVANTES_GRAY])
             ->font('Instrument Sans', provider: LocalFontProvider::class)
             ->brandLogo(asset(ltrim(CompanyBrand::LOGO, '/')))
             ->darkModeBrandLogo(asset(ltrim(CompanyBrand::DARK_LOGO, '/')))
