@@ -201,6 +201,7 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-catalog', fn () => $this->item('Warehouses', route('inventory.warehouses.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Configuration', route('catalog.settings', absolute: false))),
                 $this->when($user, 'access-store-panel', fn () => $this->item('Tienda online', route('store.panel', absolute: false))),
+                $this->when($user, 'manage-store-orders', fn () => $this->item('Pedidos web', route('store.web-orders.index', absolute: false))),
                 $this->when($user, 'view-purchases', fn () => $this->item('Serial traceability', route('inventory.serials.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Stock counts', route('stock-counts.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Write-offs', route('stock-write-offs.index', absolute: false))),

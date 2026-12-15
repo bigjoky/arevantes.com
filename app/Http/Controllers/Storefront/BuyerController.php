@@ -7,6 +7,7 @@ use App\Models\Store\StoreBuyer;
 use App\Services\Store\StoreCart;
 use App\Services\Store\Storefront;
 use App\Services\Store\StoreSetup;
+use App\Services\Store\StoreStaffAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -89,6 +90,9 @@ class BuyerController extends Controller
         Auth::guard('store')->login($buyer);
         $request->session()->regenerate();
         $this->attachCart();
+        if ($buyer->customer_type === 'business') {
+            app(StoreStaffAlerts::class)->send('business_request', ['name' => (string) ($buyer->company_name ?: $buyer->name)]);
+        }
         $message = $buyer->customer_type === 'business'
             ? __('Your account has been created. We will review your business access request and let you know.')
             : __('Your account has been created.');

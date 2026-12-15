@@ -149,12 +149,34 @@ fallaba porque la dirección no tenía municipio. Verificación: 42 pruebas de
 tienda en SQLite y PostgreSQL; la factura web entra en el libro de IVA
 repercutido y cuadra con el diario.
 
+Fase 5, primera tanda (15/12/2026): operación desde Arevantes.
+- «Pedidos web» (Almacén → Pedidos web, permiso `manage-store-orders`): cada
+  pedido pagado con su pedido de venta, reserva, factura y entrega, en pestañas
+  «Requieren atención», «Por preparar», «Enviados o recogidos» y «Todos». La
+  atención incluye pedidos sin pasar a Arevantes, errores, falta de stock,
+  factura sin emitir y devoluciones parciales.
+- La preparación y la expedición son las de siempre (albarán del pedido de
+  venta). Al quedar entregado, el pedido de Lunar pasa a «Enviado» y el cliente
+  lo ve en «Mi cuenta».
+- Avisos en la campana a quien gestiona la tienda: pedido sin stock libre,
+  factura que necesita NIF, pedido que no pudo pasar a Arevantes y solicitud de
+  cuenta de empresa.
+- Panel de Lunar con la apariencia de Arevantes: tipografía, escala verde de
+  los temas claro y oscuro, logo, barra lateral, modo elegido en Arevantes,
+  estados de pedido en castellano y acceso «Volver a Arevantes».
+- Comprobado en local con una compra real en el sandbox de Redsys (tarjeta de
+  pruebas, 3DS): factura WEBS-2026-00001 emitida y cobrada. En local, Redsys no
+  devuelve al cliente ni notifica a `http://localhost`; la confirmación de esa
+  operación autorizada se pasó con la clave de pruebas. En producción llega por
+  la notificación firmada.
+Verificación: 45 pruebas de tienda.
+
 Pendiente (dependencias → criterio de aceptación):
 - Condiciones de empresa distintas del precio (pago aplazado o por
   transferencia, pedido mínimo, portes): decisión del usuario → se aplican por
   grupo de cliente en el checkout.
-- Aviso al personal de solicitudes de cuenta de empresa y correo al cliente al
-  concederla (fase 5) → la solicitud se atiende sin consultar el panel a diario.
+- Correo al cliente al concederle la cuenta de empresa (necesita la plantilla
+  de correo de la tienda) → el cliente sabe que ya ve precios de empresa.
 - Conciliación del cobro web con la liquidación del TPV (abono neto de
   comisiones en el banco) → el cobro registrado en 572 casa con el movimiento
   bancario y la comisión de Redsys queda como gasto.
@@ -171,9 +193,11 @@ Pendiente (dependencias → criterio de aceptación):
   PDF archivado sin pedirlo.
 - Contrato y claves reales de Redsys, y alta de Bizum (usuario) → pago real en
   producción con `STORE_REDSYS_ENV=live`.
-- Reserva repartida entre varios almacenes y aviso al personal de pedidos web
-  «pendientes de stock» (fase 5) → el pedido se reserva o se avisa sin revisión
-  manual.
+- Reserva repartida entre varios almacenes (fase 5, segunda tanda) → un pedido
+  que no cabe en un almacén se reserva entre varios sin intervención.
+- API móvil aditiva para preparar pedidos web, informes de ventas por área y
+  conciliación de liquidaciones de Redsys (fase 5, segunda tanda) → OpenAPI
+  actualizado y recorrido completo del pedido al cobro conciliado.
 - Tarifas de envío y recogida, plazos y condiciones de venta (usuario) → las
   opciones de entrega se pueden elegir y el pie enlaza las condiciones.
 - Recuperación de contraseña y verificación de correo del comprador → flujo

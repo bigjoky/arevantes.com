@@ -2172,5 +2172,9 @@
     "Save your details and delivery before paying.": "Guarda tus datos y la entrega antes de pagar.",
     "Some products in your cart are no longer available in that quantity. Review the cart.": "Algún artículo del carrito ya no está disponible en esa cantidad. Revisa el carrito.",
     "This cart has already been paid.": "Este carrito ya está pagado.",
-    "Your account has been created. We will review your business access request and let you know.": "Tu cuenta se ha creado. Revisaremos tu solicitud de cuenta de empresa y te avisaremos."
+    "Your account has been created. We will review your business access request and let you know.": "Tu cuenta se ha creado. Revisaremos tu solicitud de cuenta de empresa y te avisaremos.",
+    "Web order :reference is paid but has no free stock to reserve.": "El pedido web :reference está pagado pero no hay stock libre para reservarlo.",
+    "Web order :reference needs the customer tax ID to issue its invoice.": "El pedido web :reference necesita el NIF del cliente para emitir su factura.",
+    "Web order :reference could not be passed to Arevantes.": "El pedido web :reference no se ha podido pasar a Arevantes.",
+    ":name asks for a business account in the online store.": ":name pide cuenta de empresa en la tienda online."
 }

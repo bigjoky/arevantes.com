@@ -48,7 +48,7 @@ class StorePaymentTest extends TestCase
             'store.redsys' => ['environment' => 'test', 'merchant_code' => '999008881', 'terminal' => '1', 'secret' => self::TEST_KEY, 'merchant_name' => 'Suministros Arevantes', 'bizum' => false],
         ]);
         $this->warehouse = Warehouse::create(['code' => 'BAE', 'name' => 'Baena', 'address' => 'Calle Mayor 1', 'postal_code' => '14850', 'city' => 'Baena', 'is_default' => true, 'is_usable' => true, 'is_active' => true]);
-        $this->admin = User::factory()->create(['role' => 'administrator']);
+        $this->admin = User::factory()->create(['role' => 'admin']);
     }
 
     private function published(float $stock = 7): StoreProductLink
@@ -329,6 +329,47 @@ class StorePaymentTest extends TestCase
         $meta = Order::firstOrFail()->meta;
         $this->assertSame($credit->number, $meta['arevantes_credit_note']);
         $this->assertArrayNotHasKey('arevantes_refund_pending', (array) $meta);
+    }
+
+    public function test_staff_see_web_orders_and_dispatching_marks_the_web_order_as_sent(): void
+    {
+        $this->paidOrder();
+        $order = SalesDocument::where('type', 'order')->sole();
+
+        $this->actingAs($this->admin)->get('/store/web-orders')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('store/web-orders')->where('tab', 'to_prepare')
+            ->where('counts.attention', 0)->where('counts.to_prepare', 1)
+            ->where('orders.0.sales_document.number', $order->number)
+            ->where('orders.0.stock_status', 'reserved')
+            ->where('orders.0.invoice.simplified', true));
+
+        // Albarán y expedición con el flujo normal de Arevantes.
+        $this->post('/sales/'.$order->id.'/convert', ['type' => 'delivery_note', 'quantities' => $order->lines->mapWithKeys(fn ($line) => [$line->id => $line->quantity])->all()])->assertSessionHasNoErrors();
+        $note = SalesDocument::where('type', 'delivery_note')->sole();
+        $this->post('/sales/'.$note->id.'/dispatch', ['warehouse_id' => $this->warehouse->id])->assertSessionHasNoErrors();
+
+        $this->assertSame('complete', $order->fresh()->fulfillment_status);
+        $this->assertSame('dispatched', Order::firstOrFail()->status);
+        $this->get('/store/web-orders?tab=dispatched')->assertInertia(fn (Assert $page) => $page->where('counts.dispatched', 1)->has('orders', 1));
+    }
+
+    public function test_web_orders_need_the_store_orders_permission(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'technician']))->get('/store/web-orders')->assertForbidden();
+    }
+
+    public function test_staff_are_alerted_when_a_paid_order_has_no_free_stock(): void
+    {
+        $request = $this->checkoutAndPay();
+        $product = Product::where('sku', 'MT-16')->firstOrFail();
+        StockReservation::create(['warehouse_id' => $this->warehouse->id, 'product_id' => $product->id, 'quantity' => 6, 'status' => 'active']);
+        $this->post('/tienda/redsys/notificacion', $this->redsysResponse($request))->assertOk();
+
+        $this->assertSame('pending', StoreOrderLink::sole()->stock_status);
+        $notification = $this->admin->notifications()->sole();
+        $this->assertStringContainsString(Order::firstOrFail()->reference, $notification->data['message']);
+        $this->actingAs($this->admin)->get('/store/web-orders')->assertInertia(fn (Assert $page) => $page
+            ->where('tab', 'attention')->where('counts.attention', 1)->has('orders.0.issues', 1));
     }
 
     public function test_refunds_from_the_panel_go_through_redsys(): void

@@ -50,6 +50,9 @@ class StoreSalesOrder
             [$stockStatus, $warehouseId] = $this->reserve($document, $order);
             $link->fill(['sales_document_id' => $document->id, 'person_id' => $person->id, 'stock_status' => $stockStatus, 'warehouse_id' => $warehouseId, 'last_error' => null])->save();
             $order->update(['meta' => [...(array) ($order->meta ?? []), 'arevantes_sales_document' => $document->number, 'arevantes_stock_status' => $stockStatus]]);
+            if ($stockStatus === 'pending') {
+                DB::afterCommit(fn () => app(StoreStaffAlerts::class)->send('stock_pending', ['reference' => (string) $order->reference]));
+            }
 
             return $link;
         });

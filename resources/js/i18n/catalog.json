@@ -29081,5 +29081,29 @@
     "Particular (cuenta de empresa en revisión)": {
         "en": "Individual (business account under review)",
         "es": "Particular (cuenta de empresa en revisión)"
+    },
+    "Pedidos web": {
+        "en": "Web orders",
+        "es": "Pedidos web"
+    },
+    "Pedidos pagados en Suministros Arevantes y lo que han generado aquí: pedido de venta, reserva y factura.": {
+        "en": "Orders paid in Suministros Arevantes and what they created here: sales order, reservation and invoice.",
+        "es": "Pedidos pagados en Suministros Arevantes y lo que han generado aquí: pedido de venta, reserva y factura."
+    },
+    "Abrir en el panel de la tienda": {
+        "en": "Open in the store panel",
+        "es": "Abrir en el panel de la tienda"
+    },
+    "No hay pedidos web en esta vista.": {
+        "en": "There are no web orders in this view.",
+        "es": "No hay pedidos web en esta vista."
+    },
+    "Pedido de venta": {
+        "en": "Sales order",
+        "es": "Pedido de venta"
+    },
+    "· simplificada": {
+        "en": "· simplified",
+        "es": "· simplificada"
     }
 }
