@@ -27674,5 +27674,73 @@
     "· simplificada": {
         "en": "· simplified",
         "es": "· simplificada"
+    },
+    "Resumen del mes": {
+        "en": "Monthly summary",
+        "es": "Resumen del mes"
+    },
+    "Resumen de la tienda online": {
+        "en": "Online store summary",
+        "es": "Resumen de la tienda online"
+    },
+    "Ventas facturadas en el mes y cobros de la pasarela por día, con lo ya conciliado con el banco.": {
+        "en": "Sales invoiced in the month and gateway payments by day, with what is already reconciled with the bank.",
+        "es": "Ventas facturadas en el mes y cobros de la pasarela por día, con lo ya conciliado con el banco."
+    },
+    "Pedidos facturados": {
+        "en": "Invoiced orders",
+        "es": "Pedidos facturados"
+    },
+    "IVA repercutido": {
+        "en": "Output VAT",
+        "es": "IVA repercutido"
+    },
+    "Ticket medio (IVA incl.)": {
+        "en": "Average ticket (VAT incl.)",
+        "es": "Ticket medio (IVA incl.)"
+    },
+    "con factura simplificada ·": {
+        "en": "with simplified invoice ·",
+        "es": "con factura simplificada ·"
+    },
+    "abonos por": {
+        "en": "credit notes for",
+        "es": "abonos por"
+    },
+    "Por tipo de cliente": {
+        "en": "By customer type",
+        "es": "Por tipo de cliente"
+    },
+    "Por entrega": {
+        "en": "By delivery",
+        "es": "Por entrega"
+    },
+    "Artículos más vendidos": {
+        "en": "Best-selling items",
+        "es": "Artículos más vendidos"
+    },
+    "Artículo": {
+        "en": "Item",
+        "es": "Artículo"
+    },
+    "Unidades": {
+        "en": "Units",
+        "es": "Unidades"
+    },
+    "Cobros de la pasarela por día": {
+        "en": "Gateway payments by day",
+        "es": "Cobros de la pasarela por día"
+    },
+    "Conciliar en Bancos": {
+        "en": "Reconcile in Banking",
+        "es": "Conciliar en Bancos"
+    },
+    "El banco abona los cobros de tarjeta en una remesa por día. Cada fila es lo que debería aparecer en el extracto; se concilia cobro a cobro en Bancos.": {
+        "en": "The bank pays card payments in one batch per day. Each row is what should appear on the statement; it is reconciled payment by payment in Banking.",
+        "es": "El banco abona los cobros de tarjeta en una remesa por día. Cada fila es lo que debería aparecer en el extracto; se concilia cobro a cobro en Bancos."
+    },
+    "Sin ventas facturadas este mes.": {
+        "en": "No invoiced sales this month.",
+        "es": "Sin ventas facturadas este mes."
     }
 }

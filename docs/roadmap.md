@@ -94,12 +94,29 @@ Fase 5, primera tanda (15/12/2026): operación desde Arevantes.
   la notificación firmada.
 Verificación: 45 pruebas de tienda.
 
+Fase 5, segunda tanda (15/12/2026):
+- Reserva repartida: si ningún almacén de la web cubre el pedido entero pero
+  entre todos sí, se reserva en varios (primero el de recogida). Si ni así, no se
+  reserva nada y queda «pendiente de stock». «Pedidos web» muestra los almacenes.
+- Correo al comprador cuando se le concede la cuenta de empresa, una sola vez
+  (`store:notify-business-access`, cada cinco minutos solo con
+  `STORE_CUSTOMER_MAIL_APPROVED`).
+- API móvil v1, aditiva y de solo lectura: `GET /store/web-orders` y
+  `GET /store/web-orders/{order}` con líneas y reservas por almacén (permiso de
+  pedidos de la tienda; OpenAPI actualizado).
+- «Resumen del mes» (`/store/web-orders/summary`): ventas facturadas (base, IVA,
+  ticket medio, simplificadas y abonos), por tipo de cliente y entrega, artículos
+  más vendidos y cobros de la pasarela por día con lo conciliado y lo pendiente
+  en Bancos. La conciliación sigue siendo cobro a cobro en Bancos.
+Verificación: 49 pruebas de tienda; migración probada en PostgreSQL.
+
 Pendiente (dependencias → criterio de aceptación):
 - Condiciones de empresa distintas del precio (pago aplazado o por
   transferencia, pedido mínimo, portes): decisión del usuario → se aplican por
   grupo de cliente en el checkout.
-- Correo al cliente al concederle la cuenta de empresa (necesita la plantilla
-  de correo de la tienda) → el cliente sabe que ya ve precios de empresa.
+- Activar en producción el correo de cuenta de empresa
+  (`STORE_CUSTOMER_MAIL_APPROVED=true`, con el correo saliente configurado) → el
+  comprador recibe el aviso a los pocos minutos de concedérsela.
 - Conciliación del cobro web con la liquidación del TPV (abono neto de
   comisiones en el banco) → el cobro registrado en 572 casa con el movimiento
   bancario y la comisión de Redsys queda como gasto.
@@ -116,11 +133,12 @@ Pendiente (dependencias → criterio de aceptación):
   PDF archivado sin pedirlo.
 - Contrato y claves reales de Redsys, y alta de Bizum (usuario) → pago real en
   producción con `STORE_REDSYS_ENV=live`.
-- Reserva repartida entre varios almacenes (fase 5, segunda tanda) → un pedido
-  que no cabe en un almacén se reserva entre varios sin intervención.
-- API móvil aditiva para preparar pedidos web, informes de ventas por área y
-  conciliación de liquidaciones de Redsys (fase 5, segunda tanda) → OpenAPI
-  actualizado y recorrido completo del pedido al cobro conciliado.
+- Conciliación automática de las remesas de Redsys (depende de un extracto real
+  del banco con abonos de TPV para conocer su texto y si llegan brutos o netos de
+  comisión) → la remesa diaria se casa sola con sus cobros y la comisión se
+  contabiliza como gasto.
+- Preparar y expedir desde la app (albarán, salida de almacén y lectura de
+  códigos) → el móvil hace lo que hoy hace la oficina con «Pedidos web».
 - Tarifas de envío y recogida, plazos y condiciones de venta (usuario) → las
   opciones de entrega se pueden elegir y el pie enlaza las condiciones.
 - Recuperación de contraseña y verificación de correo del comprador → flujo

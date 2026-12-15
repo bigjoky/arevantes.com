@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\Mobile\V1\QuoteController as MobileQuoteController;
 use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
 use App\Http\Controllers\Api\Mobile\V1\StockCountController as MobileStockCountController;
 use App\Http\Controllers\Api\Mobile\V1\StockLossController as MobileStockLossController;
+use App\Http\Controllers\Api\Mobile\V1\StoreWebOrderController as MobileStoreWebOrderController;
 use App\Http\Controllers\Api\Mobile\V1\TodayController as MobileTodayController;
 use App\Http\Controllers\Api\Mobile\V1\VehicleController as MobileVehicleController;
 use App\Http\Controllers\Api\Mobile\V1\WarehouseController as MobileWarehouseController;
@@ -155,6 +156,10 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
             Route::post('{count}/recount', [MobileStockCountController::class, 'recount'])->whereNumber('count')->middleware(['can:manage-catalog', EnsureMobileIdempotency::class])->name('recount');
         });
         Route::post('products/{product}/barcodes', [MobileStockController::class, 'linkBarcode'])->whereNumber('product')->middleware(['can:manage-catalog', EnsureMobileIdempotency::class])->name('products.barcodes.store');
+        Route::prefix('store/web-orders')->name('store.web-orders.')->middleware('can:manage-store-orders')->group(function () {
+            Route::get('/', [MobileStoreWebOrderController::class, 'index'])->name('index');
+            Route::get('{order}', [MobileStoreWebOrderController::class, 'show'])->whereNumber('order')->name('show');
+        });
         Route::get('stock/losses', [MobileStockLossController::class, 'index'])->name('stock-losses.index');
         Route::post('stock/losses', [MobileStockLossController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('stock-losses.store');
         Route::get('stock/losses/{loss}', [MobileStockLossController::class, 'show'])->whereNumber('loss')->name('stock-losses.show');

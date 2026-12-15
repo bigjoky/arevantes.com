@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Services\Store\StoreSalesSummary;
 use App\Services\Store\StoreWebOrders;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -22,5 +24,13 @@ class WebOrderController extends Controller
         }
 
         return Inertia::render('web-orders/index', [...$overview, 'tab' => $tab, 'panelUrl' => '/'.trim((string) config('store.panel.path'), '/').'/orders']);
+    }
+
+    public function summary(Request $request, StoreSalesSummary $summary): Response
+    {
+        $month = $request->validate(['month' => ['nullable', 'date_format:Y-m']])['month'] ?? null;
+        $date = $month ? CarbonImmutable::createFromFormat('!Y-m', $month, 'Europe/Madrid') : CarbonImmutable::now('Europe/Madrid');
+
+        return Inertia::render('web-orders/summary', $summary->month($date));
     }
 }

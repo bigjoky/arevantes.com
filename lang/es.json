@@ -2135,5 +2135,9 @@
     "Web order :reference is paid but has no free stock to reserve.": "El pedido web :reference está pagado pero no hay stock libre para reservarlo.",
     "Web order :reference needs the customer tax ID to issue its invoice.": "El pedido web :reference necesita el NIF del cliente para emitir su factura.",
     "Web order :reference could not be passed to Arevantes.": "El pedido web :reference no se ha podido pasar a Arevantes.",
-    ":name asks for a business account in the online store.": ":name pide cuenta de empresa en la tienda online."
+    ":name asks for a business account in the online store.": ":name pide cuenta de empresa en la tienda online.",
+    "Your business account in :store is active": "Tu cuenta de empresa en :store está activa",
+    "Hello :name,": "Hola, :name:",
+    "We have approved your business account. When you sign in you will see business prices without VAT and the conditions of your account.": "Hemos aprobado tu cuenta de empresa. Al entrar verás los precios de empresa sin IVA y las condiciones de tu cuenta.",
+    "Go to the store": "Ir a la tienda"
 }

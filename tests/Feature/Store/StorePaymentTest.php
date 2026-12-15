@@ -19,10 +19,12 @@ use App\Services\Inventory\StockLedger;
 use App\Services\Store\Redsys\RedsysGateway;
 use App\Services\Store\Redsys\RedsysSignatureException;
 use App\Services\Store\StoreCatalogPublisher;
+use App\Services\Store\StoreStockSync;
 use App\Services\Tax\VatReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Sanctum\Sanctum;
 use Lunar\Models\Order;
 use Lunar\Models\Transaction;
 use Tests\TestCase;
@@ -353,9 +355,78 @@ class StorePaymentTest extends TestCase
         $this->get('/store/web-orders?tab=dispatched')->assertInertia(fn (Assert $page) => $page->where('counts.dispatched', 1)->has('orders', 1));
     }
 
+    public function test_the_mobile_app_lists_web_orders_to_prepare_with_their_reservations(): void
+    {
+        $this->paidOrder();
+        $order = Order::firstOrFail();
+
+        Sanctum::actingAs(User::factory()->create(['role' => 'technician']), ['mobile']);
+        $this->getJson('/api/mobile/v1/store/web-orders')->assertForbidden();
+
+        Sanctum::actingAs($this->admin, ['mobile']);
+        $this->getJson('/api/mobile/v1/store/web-orders')->assertOk()
+            ->assertJsonPath('counts.to_prepare', 1)
+            ->assertJsonPath('data.0.reference', $order->reference)
+            ->assertJsonPath('data.0.warehouse', 'Baena');
+        $this->getJson('/api/mobile/v1/store/web-orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.lines.0.sku', 'MT-16')
+            ->assertJsonPath('data.lines.0.quantity', 2)
+            ->assertJsonPath('data.lines.0.reserved.0.warehouse.code', 'BAE')
+            ->assertJsonPath('data.lines.0.reserved.0.quantity', 2)
+            ->assertJsonPath('data.shipping_address.city', 'Baena');
+        $this->getJson('/api/mobile/v1/store/web-orders/999999')->assertNotFound();
+    }
+
+    public function test_the_monthly_summary_shows_invoiced_sales_and_gateway_payments_to_reconcile(): void
+    {
+        $invoice = $this->paidOrder();
+        $base = round((float) $invoice->amount - (float) $invoice->tax_amount, 2);
+
+        $this->actingAs($this->admin)->get('/store/web-orders/summary')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('web-orders/summary')
+            ->where('month', now('Europe/Madrid')->format('Y-m'))
+            ->where('totals.orders', 1)->where('totals.base', fn ($value) => (float) $value === $base)->where('totals.simplified', 1)
+            ->where('by_customer_type.0.key', 'retail')
+            ->where('top_products.0.sku', 'MT-16')->where('top_products.0.quantity', 2)
+            ->has('payouts', 1)
+            ->where('payouts.0.amount', fn ($value) => (float) $value === (float) $invoice->amount)
+            ->where('payouts.0.reconciled', 0)
+            ->where('payouts.0.pending', fn ($value) => (float) $value === (float) $invoice->amount));
+
+        $this->get('/store/web-orders/summary?month=2020-01')->assertInertia(fn (Assert $page) => $page
+            ->where('totals.orders', 0)->where('totals.average', null)->has('payouts', 0));
+        $this->get('/store/web-orders/summary?month=enero')->assertSessionHasErrors('month');
+    }
+
     public function test_web_orders_need_the_store_orders_permission(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'technician']))->get('/store/web-orders')->assertForbidden();
+    }
+
+    public function test_an_order_no_single_warehouse_covers_is_split_between_the_store_warehouses(): void
+    {
+        $second = Warehouse::create(['code' => 'COR', 'name' => 'Córdoba', 'address' => 'Calle Nueva 2', 'postal_code' => '14001', 'city' => 'Córdoba', 'is_usable' => true, 'is_active' => true]);
+        config(['store.warehouses' => 'BAE,COR']);
+        $link = $this->published(stock: 1);
+        app(StockLedger::class)->post(['type' => 'receipt', 'warehouse_id' => $second->id, 'lines' => [['product_id' => $link->product_id, 'quantity' => 1, 'unit_cost' => 6]]], $this->admin->id);
+        app(StoreStockSync::class)->syncAll();
+
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 2])->assertSessionHasNoErrors();
+        $this->post('/tienda/pedido', [
+            'customer_type' => 'retail', 'name' => 'Ana Ruiz', 'company_name' => '', 'tax_identifier' => '', 'email' => 'ana@example.test',
+            'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
+        ])->assertSessionHasNoErrors();
+        $fields = null;
+        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+            $fields = $page->toArray()['props']['fields'];
+        });
+        $this->post('/tienda/redsys/notificacion', $this->redsysResponse(json_decode(base64_decode($fields['Ds_MerchantParameters']), true)))->assertOk();
+
+        $this->assertSame('reserved', StoreOrderLink::sole()->stock_status);
+        $this->assertEqualsCanonicalizing([$this->warehouse->id, $second->id], StockReservation::where('status', 'active')->pluck('warehouse_id')->all());
+        $this->assertSame(2.0, (float) StockReservation::where('status', 'active')->sum('quantity'));
+        $this->assertSame(0, $this->admin->notifications()->count());
+        $this->actingAs($this->admin)->get('/store/web-orders')->assertInertia(fn (Assert $page) => $page->where('orders.0.warehouse', 'Baena + Córdoba'));
     }
 
     public function test_staff_are_alerted_when_a_paid_order_has_no_free_stock(): void
