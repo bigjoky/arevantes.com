@@ -20,6 +20,11 @@ type Order = {
     total: number | null;
 };
 
+const orderStatus: Record<string, string> = {
+    'payment-received': 'En preparación',
+    dispatched: 'Enviado o recogido',
+};
+
 export default function StoreAccount({
     store,
     buyer,
@@ -101,6 +106,10 @@ export default function StoreAccount({
                                 >
                                     <span>
                                         {order.reference} · {order.placed_at}
+                                        <span className="ml-2 text-[13px] text-[#5d6f6b]">
+                                            {orderStatus[order.status] ??
+                                                'En preparación'}
+                                        </span>
                                     </span>
                                     <span className="font-medium">
                                         {order.total === null

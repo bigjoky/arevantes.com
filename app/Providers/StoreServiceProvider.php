@@ -7,16 +7,18 @@ use App\Http\Middleware\EnsureStorefrontEnabled;
 use App\Http\Middleware\EnsureStorePanelAccess;
 use App\Jobs\Store\SyncStoreStock;
 use App\Models\Product;
+use App\Models\SalesDocument;
 use App\Models\StockMovementLine;
 use App\Models\StockReservation;
 use App\Models\Store\StoreProductLink;
 use App\Services\Store\Redsys\RedsysPayment;
 use App\Services\Store\StoreCatalogPublisher;
 use App\Services\Store\StoreCheckoutPayment;
+use App\Services\Store\StoreFulfillmentSync;
 use App\Services\Store\StoreShipping;
 use App\Services\Store\StoreVariantGuard;
-use Closure;
 use App\Support\CompanyBrand;
+use Closure;
 use Filament\Actions\Action;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Navigation\NavigationItem;
@@ -92,12 +94,18 @@ class StoreServiceProvider extends ServiceProvider
     {
         Telemetry::optOut();
 
+        // Estados de pedido en castellano, como el resto de Arevantes.
+        foreach (['awaiting-payment' => 'Pendiente de pago', 'payment-offline' => 'Pago fuera de línea', 'payment-received' => 'Pagado', 'dispatched' => 'Enviado'] as $status => $label) {
+            config()->set("lunar.orders.statuses.{$status}.label", $label);
+        }
+
         $this->loadMigrationsFrom(database_path('migrations/lunar'));
 
         $this->forgetLunarRouteBindings();
         $this->scopeLunarGateToStaff();
 
         ProductVariant::observe(StoreVariantGuard::class);
+        SalesDocument::updated(fn (SalesDocument $document) => $this->app->make(StoreFulfillmentSync::class)->salesDocumentUpdated($document));
         $this->followArevantesCatalog();
 
         $this->app->make(ShippingModifiers::class)->add(StoreShipping::class);

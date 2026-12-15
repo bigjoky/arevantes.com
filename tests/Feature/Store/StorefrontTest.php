@@ -37,7 +37,7 @@ class StorefrontTest extends TestCase
         // Sin terminal Redsys, sea cual sea el .env local: el pago se prueba en StorePaymentTest.
         config(['store.enabled' => true, 'store.redsys.merchant_code' => null, 'store.redsys.secret' => null, 'store.shipping.peninsula' => null, 'store.shipping.baleares' => null, 'store.shipping.pickup' => null]);
         $this->warehouse = Warehouse::create(['code' => 'BAE', 'name' => 'Baena', 'address' => 'Calle Mayor 1', 'postal_code' => '14850', 'city' => 'Baena', 'is_default' => true, 'is_usable' => true, 'is_active' => true]);
-        $this->admin = User::factory()->create(['role' => 'administrator']);
+        $this->admin = User::factory()->create(['role' => 'admin']);
     }
 
     private function published(string $sku = 'MT-16', string $name = 'Magnetotérmico 16 A', float $price = 12.5, float $stock = 7): StoreProductLink
@@ -246,6 +246,8 @@ class StorefrontTest extends TestCase
         // Pedir cuenta de empresa no la concede: sigue en Particulares hasta que el personal la apruebe.
         $this->assertSame('retail', $buyer->customer->customerGroups->first()->handle);
         $this->assertTrue($buyer->businessPending());
+        // El personal de la tienda recibe la solicitud.
+        $this->assertStringContainsString('Instalaciones Ruiz SL', $this->admin->notifications()->sole()->data['message']);
         $this->assertAuthenticatedAs($buyer, 'store');
         $this->assertGuest('web');
         $this->get('/dashboard')->assertRedirect(route('login'));

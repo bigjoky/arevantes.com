@@ -78,6 +78,10 @@ class StoreInvoicing
         }
         if ($kind === 'pending_tax_id') {
             // No es un fallo: el borrador espera a que el personal complete el NIF y la emita.
+            $reference = (string) Order::whereKey($orderId)->value('reference');
+            if (! StoreOrderLink::where('lunar_order_id', $orderId)->whereNotNull('last_error')->exists()) {
+                app(StoreStaffAlerts::class)->send('invoice_pending', ['reference' => $reference]);
+            }
             StoreOrderLink::where('lunar_order_id', $orderId)->update(['last_error' => 'Importe por encima del límite de la factura simplificada: falta el NIF del cliente para emitir la factura completa '.$draft->id.'.']);
 
             return $draft;

@@ -356,3 +356,20 @@ Flujo, dentro del trabajo `CreateStoreSalesOrder` (idempotente y con reintentos)
 
 La devolución total desde el panel de Lunar emite la rectificativa (serie REC).
 La parcial queda anotada en el pedido de Lunar para prepararla a mano.
+
+## 13. Fase 5, primera tanda — operación y apariencia (15/12/2026)
+
+- **Pedidos web en Arevantes** (`/store/web-orders`): lista de pedidos pagados
+  con pedido de venta, reserva, factura y entrega, y lo que necesita atención.
+- **Expedición:** albarán y salida del pedido de venta como cualquier venta. Al
+  completarse la entrega, el pedido de Lunar pasa a `dispatched`.
+- **Avisos** (`StoreOrderNotification`): sin stock, factura pendiente de NIF,
+  fallo al pasar a Arevantes y solicitud de cuenta de empresa.
+- **Panel de Lunar con la apariencia de Arevantes** (`store/panel-theme`):
+  Instrument Sans, verde #007e59, grises con el tono 165 de la escala oscura,
+  barra lateral de Arevantes, logo y modo de la cookie `appearance`. Los valores
+  copian `resources/css/app.css`: si cambia la escala de Arevantes, se actualiza
+  también esta vista.
+
+Segunda tanda pendiente: reserva entre almacenes, API móvil de preparación,
+informes por área y conciliación de liquidaciones de Redsys.
