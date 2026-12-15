@@ -24,6 +24,7 @@ use Filament\Actions\Action;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
+use Filament\Resources\Resource;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
@@ -96,6 +97,10 @@ class StoreServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Telemetry::optOut();
+
+        // Rótulos en castellano normal («Grupos de clientes»): Filament pone por defecto
+        // mayúscula a cada palabra del nombre de los recursos. Solo el panel de la tienda usa Filament.
+        (fn () => static::$hasTitleCaseModelLabel = false)->bindTo(null, Resource::class)();
 
         // Estados de pedido en castellano, como el resto de Arevantes.
         foreach (['awaiting-payment' => 'Pendiente de pago', 'payment-offline' => 'Pago fuera de línea', 'payment-received' => 'Pagado', 'dispatched' => 'Enviado'] as $status => $label) {

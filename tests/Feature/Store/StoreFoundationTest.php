@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Lunar\Admin\Filament\Resources\CustomerGroupResource;
 use Lunar\Admin\Models\Staff;
 use Lunar\Facades\Telemetry;
 use ReflectionFunction;
@@ -155,5 +156,6 @@ class StoreFoundationTest extends TestCase
         $this->assertSame('Grupos de clientes', __('lunarpanel::customergroup.plural_label'));
         $this->assertSame('Tipos de producto', __('lunarpanel::producttype.plural_label'));
         $this->assertSame('Nombre', __('lunarpanel::customergroup.table.name.label'));
+        $this->assertSame('Grupos de clientes', CustomerGroupResource::getTitleCasePluralModelLabel());
     }
 }
