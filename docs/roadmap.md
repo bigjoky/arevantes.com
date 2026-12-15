@@ -110,6 +110,43 @@ Fase 5, segunda tanda (15/12/2026):
   en Bancos. La conciliación sigue siendo cobro a cobro en Bancos.
 Verificación: 49 pruebas de tienda; migración probada en PostgreSQL.
 
+Escaparate adaptable y con la marca de Arevantes (15/12/2026): logotipo
+unificado de la plataforma, colores de Arevantes, cabecera compacta y fija en
+móvil, filtros en franja hasta escritorio y rejillas por tamaño en catálogo, ficha,
+carrito y pedido. Comprobado a 375, 768 y 1440 px sin desbordes.
+
+ECOM-01-UI — Integrar la gestión de la tienda en Arevantes, por etapas. Hoy el
+panel de Lunar se parece a Arevantes pero es otra aplicación: menú lateral propio
+con secciones técnicas (canales, monedas, idiomas) arriba, sin la barra superior
+de Arevantes (búsqueda global, avisos, acción rápida, empresa y ejercicio),
+usuario abajo, pestañas en píldora, tablas y filtros de Filament, escritorio con
+otros gráficos y rótulos en mayúsculas de palabra («Grupos De Clientes»).
+Criterio de cada etapa: quien gestiona la tienda no percibe cambio de aplicación
+en la parte terminada y no se pierde ninguna función de Lunar.
+- Etapa 1, marco común (sin dependencias; siguiente). El panel usa el menú
+  lateral de Arevantes (mismas entradas y orden de `WorkspaceNavigation`, con la
+  tienda desplegada) y su barra superior; las secciones técnicas de Lunar pasan a
+  «Configuración de la tienda», solo con `manage-store-settings`; rótulos en
+  castellano normal. Aceptación: comparando `/lunar/orders` y `/sales` a 1440 y
+  375 px, menú, barra superior, empresa y usuario son idénticos.
+- Etapa 2, piezas de página (depende de la 1). Cabecera con ruta, título,
+  descripción y acción; pestañas subrayadas; tablas, filtros, insignias, botones
+  y formularios con los estilos de Arevantes. Aceptación: listado y ficha de
+  pedidos, clientes y productos sin diferencias visibles con sus equivalentes.
+- Etapa 3, operación diaria nativa (depende de la 2 solo en criterio visual).
+  Ficha del pedido web con devolución en «Pedidos web»; clientes de la tienda y
+  concesión de la cuenta de empresa en Arevantes, con el correo al momento (deja
+  de hacer falta la tarea cada cinco minutos); el escritorio de Lunar se sustituye
+  por «Resumen del mes». Aceptación: un pedido se gestiona de principio a fin sin
+  abrir `/lunar`.
+- Etapa 4, catálogo y precios nativos (depende de la 3). Precios por grupo de
+  cliente, descuentos y colecciones desde la ficha del artículo y una pantalla de
+  promociones en Arevantes. Aceptación: publicar, poner precio de empresa y crear
+  un descuento sin abrir `/lunar`.
+- Etapa 5, retirada del panel para el día a día (depende de la 4). `/lunar` queda
+  solo para la configuración técnica de administración. Aceptación: los permisos
+  de catálogo y pedidos ya no dan acceso a `/lunar`.
+
 Pendiente (dependencias → criterio de aceptación):
 - Condiciones de empresa distintas del precio (pago aplazado o por
   transferencia, pedido mínimo, portes): decisión del usuario → se aplican por
