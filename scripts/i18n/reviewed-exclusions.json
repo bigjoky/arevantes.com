@@ -198,5 +198,35 @@
     "file": "resources/js/components/received-invoices/csv-panel.tsx",
     "value": "notes",
     "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/store/cart-totals.tsx",
+    "value": "business",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/layouts/store-layout.tsx",
+    "value": "SA",
+    "reason": "Brand monogram of Suministros Arevantes; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store/checkout.tsx",
+    "value": "retail",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store/checkout.tsx",
+    "value": "baleares",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store/checkout.tsx",
+    "value": "ship",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/supply/product-store.tsx",
+    "value": "not_published",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
   }
 ]

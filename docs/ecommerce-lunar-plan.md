@@ -1,6 +1,6 @@
 # Tienda «Suministros Arevantes» con Lunar — propuesta ECOM-01
 
-Fecha: 15/12/2026. Estado: **plan y decisiones aprobados el 15/12/2026**; fases 0 y 1 implantadas en local (§8), sin publicar.
+Fecha: 15/12/2026. Estado: **plan y decisiones aprobados el 15/12/2026**; fases 0, 1 y 2 implantadas en local (§8 y §9), sin publicar.
 Anexo del roadmap unificado, no un programa paralelo. La prioridad
 fiscal al 01/01/2027 se mantiene.
 
@@ -234,3 +234,47 @@ contrato y claves de Redsys, DNS del subdominio y umbral de envío gratis.
   instancia única y hay que integrarla antes.
 - `composer audit` señala avisos en paquetes que **ya estaban** (laravel/framework,
   symfony/*, web-auth/*, phpseclib…), ninguno de los añadidos. Revisión aparte.
+
+## 9. Implantado en local (15/12/2026) — fase 2, sin publicar
+
+Diseño propuesto por Claude y aprobado por el usuario el 15/12/2026 (lienzo
+«Escaparate Suministros Arevantes — propuesta»).
+
+- **Dónde se sirve:** `routes/store.php`, registrado por `StoreServiceProvider`
+  en `STORE_DOMAIN` (producción: `ecommerce.arevantes.com`) o, sin dominio, bajo
+  `/STORE_PATH` (`/tienda` en localhost:8000). Devuelve 404 mientras
+  `STORE_ENABLED` sea false.
+- **Catálogo** (`StoreCatalog`): solo artículos publicados, vivos en Lunar y
+  activos en Arevantes. Búsqueda por nombre o referencia de Arevantes, filtro
+  «solo con stock», orden por nombre o precio, categorías = colecciones de Lunar
+  con algo visible (sin colecciones, el filtro no aparece). Precio de Lunar (sin
+  IVA) más el tipo de su clase de impuesto.
+- **Particular / Empresa:** en sesión (o el tipo de la cuenta). Particular ve
+  precios con IVA; empresa, sin IVA. El total del carrito siempre lleva IVA.
+- **Carrito** (`StoreCart`): modelo `Cart` de Lunar guardado en la sesión, sin
+  `CartSession` para no asociar carritos a usuarios de Arevantes. Nunca supera el
+  stock web; los artículos retirados se marcan y bloquean el pedido.
+- **Envíos** (`StoreShipping`, modificador de Lunar): tarifa península, tarifa
+  Baleares (CP 07) y recogida en cada almacén de `STORE_WAREHOUSES`, con precios
+  `STORE_SHIPPING_*` / `STORE_PICKUP_PRICE` en euros con IVA. Sin valor, la opción
+  aparece como «Tarifa pendiente de configurar» y no se puede elegir. Canarias,
+  Ceuta y Melilla quedan fuera.
+- **Cuentas:** guard `store` y tabla `store_buyers`, enlazada a un `Customer`
+  de Lunar con su grupo (Particulares/Empresas). Un comprador nunca entra en
+  Arevantes, y cerrar su sesión no cierra la de Arevantes. Compra como invitado
+  con correo y teléfono.
+- **Checkout:** datos (NIF obligatorio para empresa), entrega y resumen. El pago
+  es la fase 3: el botón está desactivado, la pantalla lo dice y no se crea
+  ningún pedido.
+
+**Pendiente o conocido (fase 2):**
+
+- Tarifas de envío y recogida, plazos y textos legales de venta (condiciones de
+  venta, envíos y devoluciones): los aporta el usuario. Hasta entonces el pie
+  enlaza solo aviso legal, privacidad y cookies de arevantes.com.
+- Recuperación de contraseña y verificación de correo del comprador.
+- En `ecommerce.arevantes.com` también responden las rutas de Arevantes (no
+  tienen dominio): antes de la apertura hay que limitar ese dominio al escaparate.
+- El catálogo se ordena en memoria (hasta 1000 artículos): basta para la
+  apertura; con más artículos habrá que paginar en la consulta.
+- La búsqueda usa el nombre de Arevantes, no el nombre web editado en Lunar.

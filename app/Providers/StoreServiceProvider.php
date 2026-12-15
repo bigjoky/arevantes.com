@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureStorefrontEnabled;
 use App\Http\Middleware\EnsureStorePanelAccess;
 use App\Jobs\Store\SyncStoreStock;
 use App\Models\Product;
@@ -9,16 +10,19 @@ use App\Models\StockMovementLine;
 use App\Models\StockReservation;
 use App\Models\Store\StoreProductLink;
 use App\Services\Store\StoreCatalogPublisher;
+use App\Services\Store\StoreShipping;
 use App\Services\Store\StoreVariantGuard;
 use Closure;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Lunar\Admin\LunarPanelProvider;
 use Lunar\Admin\Models\Staff;
 use Lunar\Admin\Support\Facades\LunarPanel;
+use Lunar\Base\ShippingModifiers;
 use Lunar\Facades\Telemetry;
 use Lunar\Models\ProductVariant;
 use ReflectionFunction;
@@ -60,6 +64,21 @@ class StoreServiceProvider extends ServiceProvider
 
         ProductVariant::observe(StoreVariantGuard::class);
         $this->followArevantesCatalog();
+
+        $this->app->make(ShippingModifiers::class)->add(StoreShipping::class);
+        $this->registerStorefront();
+    }
+
+    /** Escaparate público: en su dominio o, sin él, bajo `store.path` (404 mientras la tienda esté apagada). */
+    private function registerStorefront(): void
+    {
+        if ($this->app->routesAreCached()) {
+            return;
+        }
+        $routes = Route::middleware(['web', EnsureStorefrontEnabled::class])->name('storefront.');
+        $domain = config('store.domain');
+        ($domain ? $routes->domain($domain) : $routes->prefix(trim((string) config('store.path'), '/')))
+            ->group(base_path('routes/store.php'));
     }
 
     /** El stock, la referencia y el IVA de lo publicado siguen a Arevantes. */

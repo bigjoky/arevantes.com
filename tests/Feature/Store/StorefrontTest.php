@@ -1,0 +1,238 @@
+<?php
+
+namespace Tests\Feature\Store;
+
+use App\Models\Product;
+use App\Models\Store\StoreBuyer;
+use App\Models\Store\StoreProductLink;
+use App\Models\TaxRate;
+use App\Models\Unit;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\Inventory\StockLedger;
+use App\Services\Store\StoreCatalogPublisher;
+use App\Services\Store\StoreShipping;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Testing\AssertableInertia as Assert;
+use Lunar\Models\Cart;
+use Lunar\Models\Order;
+use Tests\TestCase;
+
+class StorefrontTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Warehouse $warehouse;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['store.enabled' => true]);
+        $this->warehouse = Warehouse::create(['code' => 'BAE', 'name' => 'Baena', 'address' => 'Calle Mayor 1', 'postal_code' => '14850', 'city' => 'Baena', 'is_default' => true, 'is_usable' => true, 'is_active' => true]);
+        $this->admin = User::factory()->create(['role' => 'administrator']);
+    }
+
+    private function published(string $sku = 'MT-16', string $name = 'Magnetotérmico 16 A', float $price = 12.5, float $stock = 7): StoreProductLink
+    {
+        $product = Product::create([
+            'type' => 'product', 'sku' => $sku, 'name' => $name, 'description' => 'Curva C',
+            'unit_id' => Unit::firstOrFail()->id, 'tax_rate_id' => TaxRate::where('is_default', true)->firstOrFail()->id,
+            'sale_price' => $price, 'cost_price' => 6, 'track_stock' => true, 'is_active' => true,
+            'business_lines' => ['supplies_store'],
+        ]);
+        if ($stock > 0) {
+            app(StockLedger::class)->post(['type' => 'receipt', 'warehouse_id' => $this->warehouse->id, 'lines' => [['product_id' => $product->id, 'quantity' => $stock, 'unit_cost' => 6]]], $this->admin->id);
+        }
+
+        return app(StoreCatalogPublisher::class)->publish($product, $this->admin)->fresh();
+    }
+
+    public function test_storefront_is_hidden_while_the_store_is_disabled(): void
+    {
+        config(['store.enabled' => false]);
+
+        $this->get('/tienda')->assertNotFound();
+        $this->get('/tienda/carrito')->assertNotFound();
+    }
+
+    public function test_home_lists_only_published_products_with_prices_for_each_customer_type(): void
+    {
+        $visible = $this->published();
+        $withdrawn = $this->published('MT-20', 'Magnetotérmico 20 A');
+        app(StoreCatalogPublisher::class)->withdraw($withdrawn->product, $this->admin);
+
+        $this->get('/tienda')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('store/home')
+            ->where('store.customer_type', 'retail')
+            ->where('store.base', '/tienda')
+            ->has('products.data', 1)
+            ->where('products.data.0.id', $visible->lunar_product_id)
+            ->where('products.data.0.price', 15.13)
+            ->where('products.data.0.stock', 7));
+
+        $this->post('/tienda/tipo-cliente', ['customer_type' => 'business'])->assertRedirect();
+        $this->get('/tienda')->assertInertia(fn (Assert $page) => $page
+            ->where('store.customer_type', 'business')
+            ->where('products.data.0.price', 12.5));
+    }
+
+    public function test_search_filters_and_unknown_products(): void
+    {
+        $this->published();
+        $this->published('CAB-6', 'Cable 6 mm', 3, 0);
+
+        $this->get('/tienda?q=cable')->assertInertia(fn (Assert $page) => $page->has('products.data', 1)->where('products.data.0.sku', 'CAB-6'));
+        $this->get('/tienda?q=mt-16')->assertInertia(fn (Assert $page) => $page->has('products.data', 1));
+        $this->get('/tienda?in_stock=1')->assertInertia(fn (Assert $page) => $page->has('products.data', 1)->where('products.data.0.sku', 'MT-16'));
+        $this->get('/tienda?sort=price_asc')->assertInertia(fn (Assert $page) => $page->where('products.data.0.sku', 'CAB-6'));
+        $this->get('/tienda/productos/999999')->assertNotFound();
+    }
+
+    public function test_product_page_shows_the_web_product(): void
+    {
+        $link = $this->published();
+
+        $this->get('/tienda/productos/'.$link->lunar_product_id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('store/product')
+            ->where('product.name', 'Magnetotérmico 16 A')
+            ->where('product.price_excl', 12.5)
+            ->where('product.price_incl', 15.13)
+            ->where('product.tax_rate', 21)
+            ->where('product.description', 'Curva C'));
+    }
+
+    public function test_cart_never_exceeds_the_web_stock(): void
+    {
+        $link = $this->published();
+
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 5])->assertSessionHasNoErrors();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 3])->assertSessionHasErrors('quantity');
+
+        $cart = Cart::firstOrFail();
+        $this->assertNull($cart->user_id);
+        $line = $cart->lines()->firstOrFail();
+        $this->assertSame(5, (int) $line->quantity);
+
+        $this->patch('/tienda/carrito/lineas/'.$line->id, ['quantity' => 8])->assertSessionHasErrors('quantity');
+        $this->patch('/tienda/carrito/lineas/'.$line->id, ['quantity' => 2])->assertSessionHasNoErrors();
+
+        $this->get('/tienda/carrito')->assertInertia(fn (Assert $page) => $page
+            ->component('store/cart')
+            ->where('store.cart_count', 2)
+            ->where('cart.lines.0.quantity', 2)
+            ->where('cart.lines.0.unit_price', 15.13)
+            ->where('cart.sub_total', 25)
+            ->where('cart.tax_total', 5.25)
+            ->where('cart.total', 30.25));
+
+        $this->delete('/tienda/carrito/lineas/'.$line->id);
+        $this->get('/tienda/carrito')->assertInertia(fn (Assert $page) => $page->has('cart.lines', 0));
+    }
+
+    public function test_withdrawn_products_cannot_be_added(): void
+    {
+        $link = $this->published();
+        app(StoreCatalogPublisher::class)->withdraw($link->product, $this->admin);
+
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1])->assertSessionHasErrors('quantity');
+    }
+
+    public function test_postcodes_map_to_the_approved_delivery_zones(): void
+    {
+        $this->assertSame('peninsula', StoreShipping::zoneFor('14850'));
+        $this->assertSame('baleares', StoreShipping::zoneFor('07001'));
+        $this->assertNull(StoreShipping::zoneFor('35001'));
+        $this->assertNull(StoreShipping::zoneFor('51001'));
+        $this->assertNull(StoreShipping::zoneFor('1485'));
+    }
+
+    public function test_checkout_without_rates_does_not_offer_delivery(): void
+    {
+        $link = $this->published();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1]);
+
+        $this->get('/tienda/pedido')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('store/checkout')
+            ->where('choices.0.available', false)
+            ->where('payment.available', false));
+        $this->post('/tienda/pedido', $this->details(['delivery' => 'pickup-BAE']))->assertSessionHasErrors('delivery');
+    }
+
+    public function test_checkout_saves_delivery_with_configured_rates_and_creates_no_order(): void
+    {
+        config(['store.shipping.peninsula' => '6.05', 'store.shipping.pickup' => '0']);
+        $link = $this->published();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1]);
+
+        $this->post('/tienda/pedido', $this->details(['delivery' => 'ship-peninsula', 'postcode' => '07001']))->assertSessionHasErrors('postcode');
+        $this->post('/tienda/pedido', $this->details(['delivery' => 'ship-peninsula', 'postcode' => '35001']))->assertSessionHasErrors('postcode');
+        $this->post('/tienda/pedido', $this->details(['customer_type' => 'business', 'delivery' => 'ship-peninsula']))->assertSessionHasErrors(['company_name', 'tax_identifier']);
+
+        $this->post('/tienda/pedido', $this->details(['delivery' => 'ship-peninsula']))->assertRedirect('/tienda/pedido');
+        $this->get('/tienda/pedido')->assertInertia(fn (Assert $page) => $page
+            ->where('ready', true)
+            ->where('cart.shipping_option', 'ship-peninsula')
+            ->where('cart.shipping_total', 6.05)
+            ->where('cart.total', 21.18));
+
+        $this->post('/tienda/pedido', $this->details(['delivery' => 'pickup-BAE']))->assertRedirect('/tienda/pedido');
+        $this->get('/tienda/pedido')->assertInertia(fn (Assert $page) => $page
+            ->where('cart.shipping_option', 'pickup-BAE')
+            ->where('cart.shipping_total', 0)
+            ->where('cart.total', 15.13));
+        $this->assertSame('Baena', Cart::firstOrFail()->shippingAddress->line_one);
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_buyers_register_log_in_and_stay_out_of_arevantes(): void
+    {
+        $this->post('/tienda/registro', [
+            'customer_type' => 'business', 'name' => 'Ana Ruiz', 'company_name' => 'Instalaciones Ruiz SL', 'tax_identifier' => 'b12345678',
+            'email' => 'ana@example.test', 'phone' => '600000000', 'password' => 'una-clave-larga-1', 'password_confirmation' => 'una-clave-larga-1',
+        ])->assertRedirect('/tienda/cuenta');
+
+        $buyer = StoreBuyer::firstOrFail();
+        $this->assertSame('B12345678', $buyer->tax_identifier);
+        $this->assertNotNull($buyer->lunar_customer_id);
+        $this->assertSame('business', $buyer->customer->customerGroups->first()->handle);
+        $this->assertAuthenticatedAs($buyer, 'store');
+        $this->assertGuest('web');
+        $this->get('/dashboard')->assertRedirect(route('login'));
+
+        $this->get('/tienda/cuenta')->assertInertia(fn (Assert $page) => $page
+            ->component('store/account')
+            ->where('buyer.email', 'ana@example.test')
+            ->where('store.customer_type', 'business')
+            ->has('orders', 0));
+
+        $this->post('/tienda/salir')->assertRedirect('/tienda');
+        $this->assertGuest('store');
+        $this->post('/tienda/entrar', ['email' => 'ana@example.test', 'password' => 'mal'])->assertSessionHasErrors('email');
+        $this->post('/tienda/entrar', ['email' => 'ana@example.test', 'password' => 'una-clave-larga-1'])->assertRedirect('/tienda/cuenta');
+        $this->assertAuthenticatedAs($buyer, 'store');
+    }
+
+    public function test_arevantes_users_are_not_store_buyers_and_logout_keeps_their_session(): void
+    {
+        $this->actingAs($this->admin);
+        $this->get('/tienda/cuenta')->assertRedirect('/tienda/entrar');
+
+        $buyer = StoreBuyer::create(['name' => 'Luis', 'email' => 'luis@example.test', 'password' => 'una-clave-larga-1']);
+        Auth::guard('store')->login($buyer);
+        $this->post('/tienda/salir');
+        $this->assertGuest('store');
+        $this->assertAuthenticatedAs($this->admin, 'web');
+    }
+
+    private function details(array $overrides = []): array
+    {
+        return [
+            'customer_type' => 'retail', 'name' => 'Ana Ruiz', 'company_name' => '', 'tax_identifier' => '',
+            'email' => 'ana@example.test', 'phone' => '600000000', 'delivery' => 'ship-peninsula',
+            'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena', ...$overrides,
+        ];
+    }
+}

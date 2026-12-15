@@ -27218,5 +27218,333 @@
     "Suministros Arevantes store": {
         "en": "Suministros Arevantes store",
         "es": "Tienda Suministros Arevantes"
+    },
+    "Envío o recogida": {
+        "en": "Delivery or pick-up",
+        "es": "Envío o recogida"
+    },
+    "Se elige en el pedido": {
+        "en": "Chosen at checkout",
+        "es": "Se elige en el pedido"
+    },
+    "El total incluye el IVA de la factura.": {
+        "en": "The total includes the VAT on the invoice.",
+        "es": "El total incluye el IVA de la factura."
+    },
+    "Particular": {
+        "en": "Individual",
+        "es": "Particular"
+    },
+    "Tipo de cliente": {
+        "en": "Customer type",
+        "es": "Tipo de cliente"
+    },
+    "Quitar una unidad": {
+        "en": "Remove one unit",
+        "es": "Quitar una unidad"
+    },
+    "Añadir una unidad": {
+        "en": "Add one unit",
+        "es": "Añadir una unidad"
+    },
+    "Sin stock": {
+        "en": "Out of stock",
+        "es": "Sin stock"
+    },
+    "1 disponible": {
+        "en": "1 available",
+        "es": "1 disponible"
+    },
+    "Suministros": {
+        "en": "Suministros",
+        "es": "Suministros"
+    },
+    "Busca por nombre o referencia": {
+        "en": "Search by name or reference",
+        "es": "Busca por nombre o referencia"
+    },
+    "Buscar artículos": {
+        "en": "Search products",
+        "es": "Buscar artículos"
+    },
+    "Mi cuenta": {
+        "en": "My account",
+        "es": "Mi cuenta"
+    },
+    "Entrar": {
+        "en": "Sign in",
+        "es": "Entrar"
+    },
+    "Carrito ·": {
+        "en": "Cart ·",
+        "es": "Carrito ·"
+    },
+    "Suministros Arevantes · AREVANTES, S.L.": {
+        "en": "Suministros Arevantes · AREVANTES, S.L.",
+        "es": "Suministros Arevantes · AREVANTES, S.L."
+    },
+    "Tus datos": {
+        "en": "Your details",
+        "es": "Tus datos"
+    },
+    "Pedidos": {
+        "en": "Orders",
+        "es": "Pedidos"
+    },
+    "Todavía no tienes pedidos.": {
+        "en": "You don't have any orders yet.",
+        "es": "Todavía no tienes pedidos."
+    },
+    "Carrito": {
+        "en": "Cart",
+        "es": "Carrito"
+    },
+    "Tu carrito está vacío": {
+        "en": "Your cart is empty",
+        "es": "Tu carrito está vacío"
+    },
+    "Ver el catálogo": {
+        "en": "Browse the catalogue",
+        "es": "Ver el catálogo"
+    },
+    "Ref.": {
+        "en": "Ref.",
+        "es": "Ref."
+    },
+    "Este artículo ya no está a la venta: quítalo para continuar.": {
+        "en": "This product is no longer for sale: remove it to continue.",
+        "es": "Este artículo ya no está a la venta: quítalo para continuar."
+    },
+    "Finalizar pedido": {
+        "en": "Checkout",
+        "es": "Finalizar pedido"
+    },
+    "Quita los artículos que ya no están a la venta para continuar.": {
+        "en": "Remove the products that are no longer for sale to continue.",
+        "es": "Quita los artículos que ya no están a la venta para continuar."
+    },
+    "Seguir comprando": {
+        "en": "Continue shopping",
+        "es": "Seguir comprando"
+    },
+    "1. ¿Cómo quieres comprar?": {
+        "en": "1. How do you want to buy?",
+        "es": "1. ¿Cómo quieres comprar?"
+    },
+    "Compras con tu cuenta:": {
+        "en": "You're buying with your account:",
+        "es": "Compras con tu cuenta:"
+    },
+    "Entrar en mi cuenta": {
+        "en": "Sign in to my account",
+        "es": "Entrar en mi cuenta"
+    },
+    "Tus datos y pedidos guardados.": {
+        "en": "Your saved details and orders.",
+        "es": "Tus datos y pedidos guardados."
+    },
+    "Comprar como invitado": {
+        "en": "Buy as a guest",
+        "es": "Comprar como invitado"
+    },
+    "Solo con tu correo. Puedes crear la cuenta después.": {
+        "en": "Just your email. You can create an account later.",
+        "es": "Solo con tu correo. Puedes crear la cuenta después."
+    },
+    "2. Tus datos": {
+        "en": "2. Your details",
+        "es": "2. Tus datos"
+    },
+    "3. Entrega": {
+        "en": "3. Delivery",
+        "es": "3. Entrega"
+    },
+    "Las tarifas de envío y recogida todavía no están configuradas, así que no se puede elegir la entrega.": {
+        "en": "Shipping and pick-up rates are not configured yet, so delivery cannot be chosen.",
+        "es": "Las tarifas de envío y recogida todavía no están configuradas, así que no se puede elegir la entrega."
+    },
+    "Sin coste": {
+        "en": "Free",
+        "es": "Sin coste"
+    },
+    "Códigos postales que empiezan por 07": {
+        "en": "Postcodes starting with 07",
+        "es": "Códigos postales que empiezan por 07"
+    },
+    "Península, salvo Ceuta y Melilla": {
+        "en": "Mainland Spain, except Ceuta and Melilla",
+        "es": "Península, salvo Ceuta y Melilla"
+    },
+    "Tarifa pendiente de configurar": {
+        "en": "Rate not configured yet",
+        "es": "Tarifa pendiente de configurar"
+    },
+    "Población": {
+        "en": "Town",
+        "es": "Población"
+    },
+    "Guardar datos y entrega": {
+        "en": "Save details and delivery",
+        "es": "Guardar datos y entrega"
+    },
+    "Datos y entrega guardados.": {
+        "en": "Details and delivery saved.",
+        "es": "Datos y entrega guardados."
+    },
+    "4. Pago": {
+        "en": "4. Payment",
+        "es": "4. Pago"
+    },
+    "Tarjeta": {
+        "en": "Card",
+        "es": "Tarjeta"
+    },
+    "Pago con Redsys: todavía no está activo.": {
+        "en": "Redsys payment: not active yet.",
+        "es": "Pago con Redsys: todavía no está activo."
+    },
+    "Tu pedido": {
+        "en": "Your order",
+        "es": "Tu pedido"
+    },
+    "Pagar con tarjeta": {
+        "en": "Pay by card",
+        "es": "Pagar con tarjeta"
+    },
+    "El pago con tarjeta se activará con Redsys. Hasta entonces no se puede confirmar el pedido.": {
+        "en": "Card payment will be enabled with Redsys. Until then the order cannot be confirmed.",
+        "es": "El pago con tarjeta se activará con Redsys. Hasta entonces no se puede confirmar el pedido."
+    },
+    "Catálogo": {
+        "en": "Catalogue",
+        "es": "Catálogo"
+    },
+    "Material para tus instalaciones, con el stock de nuestros almacenes": {
+        "en": "Supplies for your installations, with stock from our warehouses",
+        "es": "Material para tus instalaciones, con el stock de nuestros almacenes"
+    },
+    "Precios sin IVA y factura a nombre de tu empresa. Disponibilidad actualizada desde nuestros almacenes.": {
+        "en": "Prices excluding VAT and invoices in your company name. Availability updated from our warehouses.",
+        "es": "Precios sin IVA y factura a nombre de tu empresa. Disponibilidad actualizada desde nuestros almacenes."
+    },
+    "Precios con IVA incluido. Disponibilidad actualizada desde nuestros almacenes.": {
+        "en": "Prices including VAT. Availability updated from our warehouses.",
+        "es": "Precios con IVA incluido. Disponibilidad actualizada desde nuestros almacenes."
+    },
+    "Todo el catálogo": {
+        "en": "Whole catalogue",
+        "es": "Todo el catálogo"
+    },
+    "Disponibilidad": {
+        "en": "Availability",
+        "es": "Disponibilidad"
+    },
+    "Solo con stock": {
+        "en": "In stock only",
+        "es": "Solo con stock"
+    },
+    "Precio ascendente": {
+        "en": "Price: low to high",
+        "es": "Precio ascendente"
+    },
+    "Precio descendente": {
+        "en": "Price: high to low",
+        "es": "Precio descendente"
+    },
+    "1 artículo": {
+        "en": "1 product",
+        "es": "1 artículo"
+    },
+    "Precios sin IVA (se añade en el pedido)": {
+        "en": "Prices excluding VAT (added at checkout)",
+        "es": "Precios sin IVA (se añade en el pedido)"
+    },
+    "Precios con IVA incluido": {
+        "en": "Prices including VAT",
+        "es": "Precios con IVA incluido"
+    },
+    "Ningún artículo coincide con la búsqueda": {
+        "en": "No products match your search",
+        "es": "Ningún artículo coincide con la búsqueda"
+    },
+    "Todavía no hay artículos publicados": {
+        "en": "No products published yet",
+        "es": "Todavía no hay artículos publicados"
+    },
+    "Ver todo el catálogo": {
+        "en": "See the whole catalogue",
+        "es": "Ver todo el catálogo"
+    },
+    "Páginas": {
+        "en": "Pages",
+        "es": "Páginas"
+    },
+    "Contraseña": {
+        "en": "Password",
+        "es": "Contraseña"
+    },
+    "Recordarme en este equipo": {
+        "en": "Remember me on this device",
+        "es": "Recordarme en este equipo"
+    },
+    "¿No tienes cuenta?": {
+        "en": "Don't have an account?",
+        "es": "¿No tienes cuenta?"
+    },
+    "Crear cuenta": {
+        "en": "Create account",
+        "es": "Crear cuenta"
+    },
+    "Añadir al carrito": {
+        "en": "Add to cart",
+        "es": "Añadir al carrito"
+    },
+    "Puedes comprar hasta lo que hay en almacén ahora mismo.": {
+        "en": "You can buy up to what is in stock right now.",
+        "es": "Puedes comprar hasta lo que hay en almacén ahora mismo."
+    },
+    "Ahora mismo no hay unidades disponibles.": {
+        "en": "No units are available right now.",
+        "es": "Ahora mismo no hay unidades disponibles."
+    },
+    "Teléfono (opcional)": {
+        "en": "Phone (optional)",
+        "es": "Teléfono (opcional)"
+    },
+    "Repite la contraseña": {
+        "en": "Repeat the password",
+        "es": "Repite la contraseña"
+    },
+    "¿Ya tienes cuenta?": {
+        "en": "Already have an account?",
+        "es": "¿Ya tienes cuenta?"
+    },
+    "Tienda online": {
+        "en": "Online store",
+        "es": "Tienda online"
+    },
+    "Stock web": {
+        "en": "Web stock",
+        "es": "Stock web"
+    },
+    "Precio web sin IVA": {
+        "en": "Web price excluding VAT",
+        "es": "Precio web sin IVA"
+    },
+    "El precio web está por debajo del precio de compra.": {
+        "en": "The web price is below the purchase price.",
+        "es": "El precio web está por debajo del precio de compra."
+    },
+    "Retirar de la tienda": {
+        "en": "Withdraw from the store",
+        "es": "Retirar de la tienda"
+    },
+    "Publicar en la tienda": {
+        "en": "Publish in the store",
+        "es": "Publicar en la tienda"
+    },
+    "Editar ficha web": {
+        "en": "Edit web listing",
+        "es": "Editar ficha web"
     }
 }
