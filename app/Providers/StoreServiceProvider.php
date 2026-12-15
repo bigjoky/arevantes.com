@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Providers;
+
+use App\Http\Middleware\EnsureStorePanelAccess;
+use App\Jobs\Store\SyncStoreStock;
+use App\Models\Product;
+use App\Models\StockMovementLine;
+use App\Models\StockReservation;
+use App\Models\Store\StoreProductLink;
+use App\Services\Store\StoreCatalogPublisher;
+use App\Services\Store\StoreVariantGuard;
+use Closure;
+use Filament\Panel;
+use Illuminate\Contracts\Auth\Access\Gate as GateContract;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ServiceProvider;
+use Lunar\Admin\LunarPanelProvider;
+use Lunar\Admin\Models\Staff;
+use Lunar\Admin\Support\Facades\LunarPanel;
+use Lunar\Facades\Telemetry;
+use Lunar\Models\ProductVariant;
+use ReflectionFunction;
+
+/**
+ * Tienda «Suministros Arevantes» sobre Lunar (docs/ecommerce-lunar-plan.md).
+ *
+ * Lunar convive con Arevantes sin cambiar su comportamiento:
+ * - sus migraciones se versionan en database/migrations/lunar;
+ * - no envía telemetría;
+ * - no se apropia de los parámetros de ruta de Arevantes ({product}, {taxRate}…);
+ * - su panel solo se abre desde una sesión de Arevantes con permisos de tienda.
+ */
+class StoreServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        if (! config('store.panel.enabled')) {
+            return;
+        }
+
+        LunarPanel::panel(fn (Panel $panel): Panel => $panel
+            ->path(config('store.panel.path'))
+            ->brandName(config('store.name'))
+            // Arevantes autentica (con su doble factor) y decide quién entra.
+            ->middleware([EnsureStorePanelAccess::class], isPersistent: true))
+            ->disableTwoFactorAuth()
+            ->register();
+    }
+
+    public function boot(): void
+    {
+        Telemetry::optOut();
+
+        $this->loadMigrationsFrom(database_path('migrations/lunar'));
+
+        $this->forgetLunarRouteBindings();
+        $this->scopeLunarGateToStaff();
+
+        ProductVariant::observe(StoreVariantGuard::class);
+        $this->followArevantesCatalog();
+    }
+
+    /** El stock, la referencia y el IVA de lo publicado siguen a Arevantes. */
+    private function followArevantesCatalog(): void
+    {
+        $syncStock = static function (StockMovementLine|StockReservation $model): void {
+            if (self::linksReady() && StoreProductLink::where('product_id', $model->product_id)->exists()) {
+                SyncStoreStock::dispatch((int) $model->product_id);
+            }
+        };
+        foreach ([StockMovementLine::class, StockReservation::class] as $model) {
+            $model::saved($syncStock);
+            $model::deleted($syncStock);
+        }
+
+        Product::saved(static function (Product $product): void {
+            if ($product->wasChanged(['sku', 'tax_rate_id', 'is_active', 'business_lines', 'type', 'track_stock'])
+                && self::linksReady() && StoreProductLink::where('product_id', $product->id)->exists()) {
+                app(StoreCatalogPublisher::class)->followArevantes($product->fresh('taxRate'));
+            }
+        });
+    }
+
+    /**
+     * El panel de Lunar añade un Gate::after global que consulta sus permisos en
+     * cada comprobación de Arevantes (una consulta más por petición) y que fallaría
+     * con un App\Models\User. Se sustituye por uno que solo actúa con cuentas Staff.
+     */
+    private function scopeLunarGateToStaff(): void
+    {
+        $gate = $this->app->make(GateContract::class);
+
+        (function (): void {
+            $this->afterCallbacks = array_values(array_filter(
+                $this->afterCallbacks,
+                fn ($callback): bool => ! ($callback instanceof Closure && (new ReflectionFunction($callback))->getClosureScopeClass()?->getName() === LunarPanelProvider::class),
+            ));
+        })->call($gate);
+
+        $gate->after(function ($user, string $ability) {
+            if (! $user instanceof Staff) {
+                return null;
+            }
+            $permission = $this->app->get('lunar-access-control')->getPermissions()->first(fn ($permission) => $permission->handle === $ability);
+
+            return $permission ? ($user->admin || $user->hasPermissionTo($ability)) : null;
+        });
+    }
+
+    /** Durante migraciones antiguas la tabla puente aún no existe. */
+    private static function linksReady(): bool
+    {
+        static $ready = false;
+
+        return $ready = $ready || Schema::hasTable('store_product_links');
+    }
+
+    /**
+     * Lunar registra Route::model() explícito para cada modelo suyo (product,
+     * taxRate, transaction, asset, tag…). Un binder explícito gana al implícito,
+     * así que {product} de Arevantes resolvería un Lunar\Models\Product. Ni el
+     * panel (usa {record}) ni la tienda dependen de esos binders: se retiran.
+     */
+    private function forgetLunarRouteBindings(): void
+    {
+        $router = $this->app->make(Router::class);
+
+        (function (): void {
+            foreach ($this->binders as $key => $binder) {
+                $class = (new ReflectionFunction($binder))->getStaticVariables()['class'] ?? null;
+
+                if (is_string($class) && str_starts_with($class, 'Lunar\\')) {
+                    unset($this->binders[$key]);
+                }
+            }
+        })->call($router);
+    }
+}

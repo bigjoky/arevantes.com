@@ -91,6 +91,10 @@ if (config('automation.approved.stock_counts')) {
     Schedule::command('stock:prepare-counts')->dailyAt('06:15')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
 }
 
+if (config('automation.approved.store_stock')) {
+    Schedule::command('store:sync')->dailyAt('05:45')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
+}
+
 // Full legacy automation requires a separate, explicit review.
 if (config('automation.scheduler_profile') === 'approved_full') {
     Schedule::command('deye:sync')->everyMinute()->withoutOverlapping();

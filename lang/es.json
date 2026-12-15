@@ -2103,5 +2103,14 @@
     "Serial number :serial was not used with this material.": "La serie :serial no se usó con este material.",
     "Serial number :serial is registered as equipment of the installation. Ask the office to remove it first.": "La serie :serial está registrada como equipo de la instalación. Pide a la oficina que la quite antes.",
     "Material returned to the warehouse.": "Material devuelto al almacén.",
-    "Returned to stock": "Devuelto al almacén"
+    "Returned to stock": "Devuelto al almacén",
+    "Tienda online": "Tienda online",
+    "Add the Suministros Arevantes store area to the product.": "Añade al artículo el área Tienda Suministros Arevantes.",
+    "The product is inactive.": "El artículo está inactivo.",
+    "Only physical products can be sold in the store.": "En la tienda solo se venden productos físicos.",
+    "The product must track stock so the store does not oversell.": "El artículo debe llevar control de stock para que la tienda no venda más de lo disponible.",
+    "The product needs a reference (SKU).": "El artículo necesita una referencia.",
+    "The product needs an active VAT rate.": "El artículo necesita un tipo de IVA activo.",
+    "Product published in the online store.": "Artículo publicado en la tienda online.",
+    "Product withdrawn from the online store.": "Artículo retirado de la tienda online."
 }

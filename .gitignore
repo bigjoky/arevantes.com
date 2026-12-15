@@ -30,3 +30,10 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Recursos del panel de Lunar (Filament): los publica `filament:assets` en composer install
+/public/css/filament
+/public/css/lunarphp
+/public/fonts/filament
+/public/js/filament
+/public/js/app

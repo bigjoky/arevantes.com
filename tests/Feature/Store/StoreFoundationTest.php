@@ -1,0 +1,120 @@
+<?php
+
+namespace Tests\Feature\Store;
+
+use App\Models\Permission;
+use App\Models\PermissionProfile;
+use App\Models\Product;
+use App\Models\TaxRate;
+use App\Models\Unit;
+use App\Models\User;
+use App\Support\BusinessLineCatalog;
+use App\Support\WorkspaceNavigation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
+use Lunar\Admin\Models\Staff;
+use Lunar\Facades\Telemetry;
+use ReflectionFunction;
+use Tests\TestCase;
+
+class StoreFoundationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function userWith(string ...$keys): User
+    {
+        $profile = PermissionProfile::create(['name' => 'Store '.implode(',', $keys), 'slug' => 'store-'.md5(implode(',', $keys))]);
+        $profile->permissions()->attach(Permission::whereIn('key', ['manage-catalog', ...$keys])->pluck('id'));
+
+        return User::factory()->create(['role' => 'commercial', 'permission_profile_id' => $profile->id]);
+    }
+
+    public function test_lunar_keeps_its_own_tables_and_does_not_touch_arevantes_permissions(): void
+    {
+        $this->assertTrue(Schema::hasColumns('permissions', ['key', 'name', 'category', 'is_sensitive']));
+        $this->assertFalse(Schema::hasColumn('permissions', 'guard_name'));
+        foreach (['lunar_permissions', 'lunar_roles', 'lunar_model_has_roles', 'lunar_model_has_permissions', 'lunar_role_has_permissions', 'lunar_products', 'lunar_product_variants', 'lunar_staff'] as $table) {
+            $this->assertTrue(Schema::hasTable($table), $table);
+        }
+        $this->assertSame(3, Permission::whereIn('key', ['manage-store-catalog', 'manage-store-orders', 'manage-store-settings'])->count());
+        $this->assertTrue(PermissionProfile::where('slug', 'administrator')->firstOrFail()->permissions()->where('key', 'manage-store-settings')->exists());
+    }
+
+    public function test_lunar_does_not_send_telemetry(): void
+    {
+        $this->assertFalse(Telemetry::shouldRun());
+    }
+
+    public function test_lunar_does_not_take_over_arevantes_route_parameters(): void
+    {
+        $binders = (fn (): array => $this->binders)->call(app(Router::class));
+        foreach ($binders as $key => $binder) {
+            $class = (new ReflectionFunction($binder))->getStaticVariables()['class'] ?? null;
+            $this->assertFalse(is_string($class) && str_starts_with($class, 'Lunar\\'), "Lunar binds {{$key}}");
+        }
+
+        $user = User::factory()->create(['role' => 'commercial']);
+        $product = Product::create(['type' => 'product', 'sku' => 'BIND-1', 'name' => 'Cable', 'unit_id' => Unit::firstOrFail()->id, 'tax_rate_id' => TaxRate::firstOrFail()->id, 'sale_price' => 10, 'cost_price' => 5, 'is_active' => true]);
+        $this->actingAs($user)->get(route('catalog.show', $product))->assertOk();
+    }
+
+    public function test_products_can_belong_to_the_store_area_but_installations_cannot(): void
+    {
+        $user = User::factory()->create(['role' => 'commercial']);
+        $this->actingAs($user)->post(route('catalog.products.store'), [
+            'type' => 'product', 'sku' => 'WEB-1', 'name' => 'Magnetotérmico 16 A',
+            'unit_id' => Unit::firstOrFail()->id, 'tax_rate_id' => TaxRate::where('is_default', true)->firstOrFail()->id,
+            'sale_price' => 12, 'cost_price' => 6, 'is_active' => true, 'business_lines' => ['electrical', 'supplies_store'],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(['electrical', 'supplies_store'], Product::where('sku', 'WEB-1')->firstOrFail()->business_lines);
+        $this->assertNotContains('supplies_store', BusinessLineCatalog::INSTALLATION_TYPES);
+    }
+
+    public function test_the_store_panel_requires_an_arevantes_session_with_store_permissions(): void
+    {
+        $this->get('/lunar')->assertRedirect(route('login'));
+
+        $this->actingAs($this->userWith())->get(route('store.panel'))->assertForbidden();
+        $this->get('/lunar')->assertForbidden();
+        $this->assertSame(0, Staff::count());
+    }
+
+    public function test_store_permissions_open_the_panel_with_a_linked_staff_account(): void
+    {
+        $user = $this->userWith('manage-store-catalog');
+
+        $this->actingAs($user)->get(route('store.panel'))->assertRedirect(url('lunar'));
+        $this->get('/lunar')->assertOk();
+
+        $staff = Staff::where('user_id', $user->id)->firstOrFail();
+        $this->assertSame($user->email, $staff->email);
+        $this->assertFalse($staff->admin);
+        $this->assertTrue($staff->hasPermissionTo('catalog:manage-products', 'staff'));
+        $this->assertFalse($staff->hasPermissionTo('sales:manage-orders', 'staff'));
+        $this->assertTrue(Auth::guard('staff')->check());
+    }
+
+    public function test_staff_permissions_follow_arevantes_and_revoking_access_closes_the_panel(): void
+    {
+        $user = $this->userWith('manage-store-catalog', 'manage-store-settings');
+        $this->actingAs($user)->get('/lunar')->assertOk();
+        $this->assertTrue(Staff::where('user_id', $user->id)->value('admin'));
+
+        $user->permissionProfile->permissions()->detach(Permission::whereIn('key', ['manage-store-catalog', 'manage-store-settings'])->pluck('id'));
+        $this->actingAs($user->fresh())->get('/lunar')->assertForbidden();
+        $this->assertFalse(Auth::guard('staff')->check());
+    }
+
+    public function test_navigation_offers_the_store_only_with_store_permissions(): void
+    {
+        $titles = fn (User $user): array => collect(app(WorkspaceNavigation::class)->for($user))
+            ->flatMap(fn (array $module) => collect($module['children'] ?? [])->flatMap(fn (array $child) => collect($child['links'] ?? [])->pluck('href')))
+            ->all();
+
+        $this->assertContains('/store/panel', $titles($this->userWith('manage-store-orders')));
+        $this->assertNotContains('/store/panel', $titles($this->userWith()));
+    }
+}

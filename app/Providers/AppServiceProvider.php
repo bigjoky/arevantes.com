@@ -98,6 +98,7 @@ use App\Services\Finance\ReceivedInvoiceIdentity;
 use App\Services\Mailbox\NativeImapPurchaseMailboxClient;
 use App\Services\Security\PermissionResolver;
 use App\Services\Security\SecurityEventRecorder;
+use App\Services\Store\StorePanelAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -245,6 +246,10 @@ class AppServiceProvider extends ServiceProvider
         PurchaseDocumentLine::observe(SupplierPriceObserver::class);
         User::observe(AuditableObserver::class);
         Event::listen(Login::class, function (Login $event): void {
+            // Solo cuentas de Arevantes: la sesión del panel de Lunar (guard «staff») deriva de una ya registrada.
+            if ($event->user !== null && ! $event->user instanceof User) {
+                return;
+            }
             if (Schema::hasTable('security_events')) {
                 app(SecurityEventRecorder::class)->record('login_succeeded', $event->user, [
                     'user_agent' => request()->userAgent(),
@@ -252,6 +257,10 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         Event::listen(Failed::class, function (Failed $event): void {
+            // Solo cuentas de Arevantes: la sesión del panel de Lunar (guard «staff») deriva de una ya registrada.
+            if ($event->user !== null && ! $event->user instanceof User) {
+                return;
+            }
             if (Schema::hasTable('security_events')) {
                 app(SecurityEventRecorder::class)->record('login_failed', $event->user, [], 'warning');
             }
@@ -262,6 +271,10 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         Event::listen(Logout::class, function (Logout $event): void {
+            // Solo cuentas de Arevantes: la sesión del panel de Lunar (guard «staff») deriva de una ya registrada.
+            if ($event->user !== null && ! $event->user instanceof User) {
+                return;
+            }
             if (Schema::hasTable('security_events')) {
                 app(SecurityEventRecorder::class)->record('logout', $event->user);
             }
@@ -286,7 +299,9 @@ class AppServiceProvider extends ServiceProvider
             'approve-purchase-orders', 'manage-purchase-payments', 'manage-staff', 'view-sensitive-hr', 'manage-sensitive-hr',
             'view-analytics', 'view-analytics-executive', 'view-analytics-sales',
             'view-analytics-operations', 'view-analytics-supply', 'view-analytics-finance',
+            'manage-store-catalog', 'manage-store-orders', 'manage-store-settings',
         ];
+        Gate::define('access-store-panel', fn (User $user) => Gate::forUser($user)->any(StorePanelAccess::abilities()));
         Gate::define('review-material-requests', fn (User $user) => Gate::forUser($user)->any(['manage-purchases', 'manage-catalog']));
         Gate::define('manage-ledger-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
         Gate::define('assign-accounting-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
