@@ -6,7 +6,7 @@ import type { CustomerType, StoreShared } from '@/types/store';
 
 export default function StoreRegister({ store }: { store: StoreShared }) {
     const form = useForm({
-        customer_type: store.customer_type as CustomerType,
+        customer_type: 'retail' as CustomerType,
         name: '',
         company_name: '',
         tax_identifier: '',
@@ -33,34 +33,30 @@ export default function StoreRegister({ store }: { store: StoreShared }) {
                     onSubmit={submit}
                     className="flex flex-col gap-4 rounded-2xl border border-[#dde5e2] bg-white p-6"
                 >
-                    <div
-                        role="group"
-                        aria-label="Tipo de cliente"
-                        className="flex self-start rounded-[10px] bg-[#eef3f1] p-1"
-                    >
-                        {(
-                            [
-                                ['retail', 'Particular'],
-                                ['business', 'Empresa'],
-                            ] as const
-                        ).map(([value, label]) => (
-                            <button
-                                key={value}
-                                type="button"
-                                aria-pressed={form.data.customer_type === value}
-                                onClick={() =>
-                                    form.setData('customer_type', value)
-                                }
-                                className={
-                                    form.data.customer_type === value
-                                        ? 'h-9 rounded-lg bg-white px-4 text-[15px] font-semibold text-[#003c32] shadow-sm'
-                                        : 'h-9 rounded-lg px-4 text-[15px] font-medium text-[#3f4f4a]'
-                                }
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
+                    <label className="flex items-start gap-2.5 text-[15px]">
+                        <input
+                            type="checkbox"
+                            checked={business}
+                            onChange={(event) =>
+                                form.setData(
+                                    'customer_type',
+                                    event.target.checked
+                                        ? 'business'
+                                        : 'retail',
+                                )
+                            }
+                            className="mt-0.5 size-[18px] accent-[#003c32]"
+                        />
+                        <span className="flex flex-col gap-0.5">
+                            <span className="font-medium">
+                                Soy una empresa y quiero cuenta de empresa
+                            </span>
+                            <span className="text-sm text-[#52625d]">
+                                Revisaremos tus datos y activaremos los precios
+                                y condiciones de empresa.
+                            </span>
+                        </span>
+                    </label>
                     {business && (
                         <StoreField
                             label="Razón social"

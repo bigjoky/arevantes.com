@@ -62,11 +62,13 @@ class CheckoutController extends Controller
             return redirect($this->storefront->base().'/carrito');
         }
         $identifiers = collect($this->shipping->choices())->pluck('identifier')->all();
+        // El tipo de cliente sale de la cuenta: una empresa con acceso concedido
+        // factura a nombre de la empresa (razón social y NIF obligatorios).
+        $business = $this->storefront->customerType() === 'business';
         $data = $request->validate([
-            'customer_type' => ['required', Rule::in(['retail', 'business'])],
             'name' => ['required', 'string', 'max:120'],
-            'company_name' => ['nullable', 'required_if:customer_type,business', 'string', 'max:160'],
-            'tax_identifier' => ['nullable', 'required_if:customer_type,business', 'string', 'regex:/^[A-Za-z0-9]{8,12}$/'],
+            'company_name' => [$business ? 'required' : 'nullable', 'string', 'max:160'],
+            'tax_identifier' => [$business ? 'required' : 'nullable', 'string', 'regex:/^[A-Za-z0-9]{8,12}$/'],
             'email' => ['required', 'email', 'max:160'],
             'phone' => ['required', 'string', 'max:30'],
             'delivery' => ['required', Rule::in($identifiers)],
@@ -84,13 +86,17 @@ class CheckoutController extends Controller
                 : __('This postcode belongs to another delivery zone.')]);
         }
         $data['tax_identifier'] = $data['tax_identifier'] ? strtoupper($data['tax_identifier']) : null;
+        $data['customer_type'] = $business ? 'business' : 'retail';
+        if (! $business) {
+            $data['company_name'] = null;
+        }
 
         $point = $choice['kind'] === 'pickup' ? $this->shipping->pickupPoints()->firstWhere('code', substr($choice['identifier'], 7)) : null;
         $address = [
             'country_id' => $this->setup->spain()->id,
             'first_name' => $data['name'],
             'last_name' => '',
-            'company_name' => $data['customer_type'] === 'business' ? $data['company_name'] : null,
+            'company_name' => $data['company_name'],
             'tax_identifier' => $data['tax_identifier'],
             'line_one' => $point ? $point['name'] : $data['line_one'],
             'line_two' => $point ? $point['address'] : null,
@@ -107,7 +113,6 @@ class CheckoutController extends Controller
         }
         $cart->setShippingOption($option);
         $cart->update(['meta' => array_merge((array) ($cart->meta ?? []), ['checkout' => Arr::except($data, [])])]);
-        $this->storefront->setCustomerType($data['customer_type']);
 
         return redirect($this->storefront->base().'/pedido');
     }

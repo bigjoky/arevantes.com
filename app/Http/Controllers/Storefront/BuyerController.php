@@ -58,6 +58,7 @@ class BuyerController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            // business = solicitud de cuenta de empresa; la concede el personal.
             'customer_type' => ['required', Rule::in(['retail', 'business'])],
             'name' => ['required', 'string', 'max:120'],
             'company_name' => ['nullable', 'required_if:customer_type,business', 'string', 'max:160'],
@@ -75,7 +76,7 @@ class BuyerController extends Controller
                 'company_name' => $data['customer_type'] === 'business' ? $data['company_name'] : null,
                 'tax_identifier' => $data['tax_identifier'],
             ]);
-            $group = CustomerGroup::where('handle', $data['customer_type'] === 'business' ? 'business' : 'retail')->first();
+            $group = CustomerGroup::where('handle', 'retail')->first();
             if ($group) {
                 $customer->customerGroups()->sync([$group->id]);
             }
@@ -87,17 +88,19 @@ class BuyerController extends Controller
 
         Auth::guard('store')->login($buyer);
         $request->session()->regenerate();
-        $this->storefront->setCustomerType($buyer->customer_type);
         $this->attachCart();
+        $message = $buyer->customer_type === 'business'
+            ? __('Your account has been created. We will review your business access request and let you know.')
+            : __('Your account has been created.');
 
-        return redirect($this->storefront->base().'/cuenta')->with('toast', ['type' => 'success', 'message' => __('Your account has been created.')]);
+        return redirect($this->storefront->base().'/cuenta')->with('toast', ['type' => 'success', 'message' => $message]);
     }
 
     public function logout(Request $request): RedirectResponse
     {
         // Solo cierra la sesión de comprador; nunca la de Arevantes.
         Auth::guard('store')->logout();
-        $request->session()->forget(['store.cart_id', 'store.customer_type']);
+        $request->session()->forget('store.cart_id');
         $request->session()->regenerateToken();
 
         return redirect($this->storefront->base() ?: '/');
@@ -116,7 +119,7 @@ class BuyerController extends Controller
 
         return Inertia::render('store/account', [
             'store' => $this->storefront->shared(),
-            'buyer' => $buyer->only(['customer_type', 'name', 'company_name', 'tax_identifier', 'email', 'phone']),
+            'buyer' => [...$buyer->only(['name', 'company_name', 'tax_identifier', 'email', 'phone']), 'customer_type' => $this->storefront->customerType(), 'business_pending' => $buyer->businessPending()],
             'orders' => $orders,
         ]);
     }

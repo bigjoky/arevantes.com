@@ -16,7 +16,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Testing\AssertableInertia as Assert;
 use Lunar\Models\Cart;
+use Lunar\Models\Currency;
+use Lunar\Models\Customer;
+use Lunar\Models\CustomerGroup;
 use Lunar\Models\Order;
+use Lunar\Models\Price;
 use Tests\TestCase;
 
 class StorefrontTest extends TestCase
@@ -73,10 +77,48 @@ class StorefrontTest extends TestCase
             ->where('products.data.0.price', 15.13)
             ->where('products.data.0.stock', 7));
 
-        $this->post('/tienda/tipo-cliente', ['customer_type' => 'business'])->assertRedirect();
+        // No hay selector: el tipo lo decide la cuenta.
+        $this->post('/tienda/tipo-cliente', ['customer_type' => 'business'])->assertNotFound();
+        Auth::guard('store')->login($this->buyer(approved: false));
+        $this->get('/tienda')->assertInertia(fn (Assert $page) => $page
+            ->where('store.customer_type', 'retail')
+            ->where('store.buyer.business_pending', true)
+            ->where('products.data.0.price', 15.13));
+
+        Auth::guard('store')->login($this->buyer(approved: true, email: 'empresa@example.test'));
         $this->get('/tienda')->assertInertia(fn (Assert $page) => $page
             ->where('store.customer_type', 'business')
             ->where('products.data.0.price', 12.5));
+    }
+
+    public function test_business_accounts_get_their_group_prices_in_catalog_and_cart(): void
+    {
+        $link = $this->published();
+        Price::create([
+            'price' => 1000, 'currency_id' => Currency::getDefault()->id, 'customer_group_id' => CustomerGroup::where('handle', 'business')->value('id'),
+            'priceable_type' => $link->variant->getMorphClass(), 'priceable_id' => $link->lunar_variant_id, 'min_quantity' => 1,
+        ]);
+
+        $this->get('/tienda')->assertInertia(fn (Assert $page) => $page->where('products.data.0.price', 15.13));
+
+        Auth::guard('store')->login($this->buyer(approved: true));
+        $this->get('/tienda/productos/'.$link->lunar_product_id)->assertInertia(fn (Assert $page) => $page
+            ->where('product.price', 10)->where('product.price_incl', 12.1));
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 2])->assertSessionHasNoErrors();
+        $this->get('/tienda/carrito')->assertInertia(fn (Assert $page) => $page
+            ->where('cart.lines.0.unit_price', 10)
+            ->where('cart.sub_total', 20)
+            ->where('cart.total', 24.2));
+    }
+
+    private function buyer(bool $approved, string $email = 'ana@example.test'): StoreBuyer
+    {
+        $customer = Customer::create(['first_name' => 'Ana', 'last_name' => '', 'company_name' => 'Instalaciones Ruiz SL', 'tax_identifier' => 'B12345678']);
+        $customer->customerGroups()->sync([CustomerGroup::where('handle', $approved ? 'business' : 'retail')->value('id')]);
+        $buyer = StoreBuyer::create(['customer_type' => 'business', 'name' => 'Ana Ruiz', 'company_name' => 'Instalaciones Ruiz SL', 'tax_identifier' => 'B12345678', 'email' => $email, 'password' => 'una-clave-larga-1']);
+        $buyer->forceFill(['lunar_customer_id' => $customer->id])->save();
+
+        return $buyer;
     }
 
     public function test_search_filters_and_unknown_products(): void
@@ -169,7 +211,10 @@ class StorefrontTest extends TestCase
 
         $this->post('/tienda/pedido', $this->details(['delivery' => 'ship-peninsula', 'postcode' => '07001']))->assertSessionHasErrors('postcode');
         $this->post('/tienda/pedido', $this->details(['delivery' => 'ship-peninsula', 'postcode' => '35001']))->assertSessionHasErrors('postcode');
-        $this->post('/tienda/pedido', $this->details(['customer_type' => 'business', 'delivery' => 'ship-peninsula']))->assertSessionHasErrors(['company_name', 'tax_identifier']);
+        // Un particular no se convierte en empresa enviando customer_type.
+        $this->post('/tienda/pedido', $this->details(['customer_type' => 'business', 'company_name' => 'X SL']))->assertRedirect('/tienda/pedido');
+        $this->assertSame('retail', Cart::firstOrFail()->meta['checkout']['customer_type']);
+        $this->assertNull(Cart::firstOrFail()->meta['checkout']['company_name']);
 
         $this->post('/tienda/pedido', $this->details(['delivery' => 'ship-peninsula']))->assertRedirect('/tienda/pedido');
         $this->get('/tienda/pedido')->assertInertia(fn (Assert $page) => $page
@@ -197,7 +242,9 @@ class StorefrontTest extends TestCase
         $buyer = StoreBuyer::firstOrFail();
         $this->assertSame('B12345678', $buyer->tax_identifier);
         $this->assertNotNull($buyer->lunar_customer_id);
-        $this->assertSame('business', $buyer->customer->customerGroups->first()->handle);
+        // Pedir cuenta de empresa no la concede: sigue en Particulares hasta que el personal la apruebe.
+        $this->assertSame('retail', $buyer->customer->customerGroups->first()->handle);
+        $this->assertTrue($buyer->businessPending());
         $this->assertAuthenticatedAs($buyer, 'store');
         $this->assertGuest('web');
         $this->get('/dashboard')->assertRedirect(route('login'));
@@ -205,7 +252,8 @@ class StorefrontTest extends TestCase
         $this->get('/tienda/cuenta')->assertInertia(fn (Assert $page) => $page
             ->component('store/account')
             ->where('buyer.email', 'ana@example.test')
-            ->where('store.customer_type', 'business')
+            ->where('buyer.business_pending', true)
+            ->where('store.customer_type', 'retail')
             ->has('orders', 0));
 
         $this->post('/tienda/salir')->assertRedirect('/tienda');
@@ -213,6 +261,18 @@ class StorefrontTest extends TestCase
         $this->post('/tienda/entrar', ['email' => 'ana@example.test', 'password' => 'mal'])->assertSessionHasErrors('email');
         $this->post('/tienda/entrar', ['email' => 'ana@example.test', 'password' => 'una-clave-larga-1'])->assertRedirect('/tienda/cuenta');
         $this->assertAuthenticatedAs($buyer, 'store');
+    }
+
+    public function test_approved_business_accounts_must_invoice_to_the_company(): void
+    {
+        config(['store.shipping.peninsula' => '6.05']);
+        $link = $this->published();
+        Auth::guard('store')->login($this->buyer(approved: true));
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1]);
+
+        $this->post('/tienda/pedido', $this->details())->assertSessionHasErrors(['company_name', 'tax_identifier']);
+        $this->post('/tienda/pedido', $this->details(['company_name' => 'Instalaciones Ruiz SL', 'tax_identifier' => 'b12345678']))->assertRedirect('/tienda/pedido');
+        $this->assertSame('business', Cart::firstOrFail()->meta['checkout']['customer_type']);
     }
 
     public function test_arevantes_users_are_not_store_buyers_and_logout_keeps_their_session(): void

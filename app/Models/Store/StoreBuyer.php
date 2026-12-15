@@ -23,8 +23,19 @@ class StoreBuyer extends Authenticatable
         return $this->belongsTo(Customer::class, 'lunar_customer_id');
     }
 
+    /**
+     * Acceso de empresa concedido: el personal mete al cliente de Lunar en el grupo
+     * «Empresas» desde el panel. Solo entonces ve precios sin IVA y las tarifas y
+     * descuentos de ese grupo.
+     */
     public function isBusiness(): bool
     {
-        return $this->customer_type === 'business';
+        return (bool) $this->customer?->customerGroups->contains('handle', 'business');
+    }
+
+    /** Pidió cuenta de empresa al registrarse y aún no se le ha concedido. */
+    public function businessPending(): bool
+    {
+        return $this->customer_type === 'business' && ! $this->isBusiness();
     }
 }

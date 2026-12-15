@@ -51,7 +51,7 @@ export default function StoreCheckout({
         postcode: details.postcode ?? '',
         city: details.city ?? '',
     });
-    const business = form.data.customer_type === 'business';
+    const business = store.customer_type === 'business';
     const selected = choices.find(
         (choice) => choice.identifier === form.data.delivery,
     );
@@ -130,41 +130,11 @@ export default function StoreCheckout({
                                 <h2 className="m-0 text-[19px] font-semibold">
                                     2. Tus datos
                                 </h2>
-                                <div
-                                    role="group"
-                                    aria-label="Tipo de cliente"
-                                    className="flex rounded-[10px] bg-[#eef3f1] p-1"
-                                >
-                                    {(
-                                        [
-                                            ['retail', 'Particular'],
-                                            ['business', 'Empresa'],
-                                        ] as const
-                                    ).map(([value, label]) => (
-                                        <button
-                                            key={value}
-                                            type="button"
-                                            aria-pressed={
-                                                form.data.customer_type ===
-                                                value
-                                            }
-                                            onClick={() =>
-                                                form.setData(
-                                                    'customer_type',
-                                                    value,
-                                                )
-                                            }
-                                            className={
-                                                form.data.customer_type ===
-                                                value
-                                                    ? 'h-9 rounded-lg bg-white px-4 text-[15px] font-semibold text-[#003c32] shadow-sm'
-                                                    : 'h-9 rounded-lg px-4 text-[15px] font-medium text-[#3f4f4a]'
-                                            }
-                                        >
-                                            {label}
-                                        </button>
-                                    ))}
-                                </div>
+                                <span className="text-sm text-[#52625d]">
+                                    {business
+                                        ? 'Cuenta de empresa: la factura va a nombre de la empresa.'
+                                        : 'Para precios de empresa, entra con una cuenta de empresa.'}
+                                </span>
                             </div>
                             <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
                                 {business && (

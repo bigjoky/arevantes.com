@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'index'])->name('home');
 Route::get('productos/{lunarProduct}', [CatalogController::class, 'show'])->whereNumber('lunarProduct')->name('product');
-Route::post('tipo-cliente', [CatalogController::class, 'customerType'])->name('customer-type');
 
 Route::get('carrito', [CartController::class, 'show'])->name('cart');
 Route::post('carrito/lineas', [CartController::class, 'store'])->middleware('throttle:60,1')->name('cart.lines.store');

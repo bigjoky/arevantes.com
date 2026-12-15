@@ -5,7 +5,7 @@ export type StoreShared = {
     base: string;
     customer_type: CustomerType;
     cart_count: number;
-    buyer: { name: string } | null;
+    buyer: { name: string; business_pending: boolean } | null;
     delivery: { zones: string[]; pickups: string[] };
 };
 

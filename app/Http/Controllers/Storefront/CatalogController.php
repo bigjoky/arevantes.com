@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Services\Store\StoreCatalog;
 use App\Services\Store\Storefront;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -53,13 +52,5 @@ class CatalogController extends Controller
             'store' => $this->storefront->shared(),
             'product' => $this->catalog->present($link, $this->storefront->customerType(), detail: true),
         ]);
-    }
-
-    public function customerType(Request $request): RedirectResponse
-    {
-        $data = $request->validate(['customer_type' => ['required', Rule::in(['retail', 'business'])]]);
-        $this->storefront->setCustomerType($data['customer_type']);
-
-        return back();
     }
 }

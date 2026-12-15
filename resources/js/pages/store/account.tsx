@@ -5,6 +5,7 @@ import type { CustomerType, StoreShared } from '@/types/store';
 
 type Buyer = {
     customer_type: CustomerType;
+    business_pending: boolean;
     name: string;
     company_name: string | null;
     tax_identifier: string | null;
@@ -31,7 +32,11 @@ export default function StoreAccount({
     const rows: [string, string | null][] = [
         [
             'Tipo de cliente',
-            buyer.customer_type === 'business' ? 'Empresa' : 'Particular',
+            buyer.customer_type === 'business'
+                ? 'Empresa'
+                : buyer.business_pending
+                  ? 'Particular (cuenta de empresa en revisión)'
+                  : 'Particular',
         ],
         ['Razón social', buyer.company_name],
         [

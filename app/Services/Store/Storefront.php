@@ -5,21 +5,15 @@ namespace App\Services\Store;
 /** Datos comunes del escaparate: tipo de cliente, carrito, comprador y avisos de entrega. */
 class Storefront
 {
-    private const TYPE_KEY = 'store.customer_type';
-
     public function __construct(private StoreCart $cart, private StoreShipping $shipping) {}
 
-    /** retail (precios con IVA) o business (precios sin IVA). */
+    /**
+     * Lo decide la cuenta, no el visitante: business solo con acceso de empresa
+     * concedido (precios sin IVA); el resto, incluidos los invitados, retail.
+     */
     public function customerType(): string
     {
-        $type = session(self::TYPE_KEY) ?? ($this->cart->buyer()?->isBusiness() ? 'business' : 'retail');
-
-        return $type === 'business' ? 'business' : 'retail';
-    }
-
-    public function setCustomerType(string $type): void
-    {
-        session([self::TYPE_KEY => $type === 'business' ? 'business' : 'retail']);
+        return $this->cart->buyer()?->isBusiness() ? 'business' : 'retail';
     }
 
     public function base(): string
@@ -47,7 +41,7 @@ class Storefront
             'base' => $this->base(),
             'customer_type' => $this->customerType(),
             'cart_count' => $this->cart->count(),
-            'buyer' => $buyer ? ['name' => $buyer->name] : null,
+            'buyer' => $buyer ? ['name' => $buyer->name, 'business_pending' => $buyer->businessPending()] : null,
             'delivery' => ['zones' => $zones, 'pickups' => $pickups],
         ];
     }
