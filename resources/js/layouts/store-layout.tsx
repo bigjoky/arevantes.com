@@ -60,13 +60,13 @@ export default function StoreLayout({
                     <Link
                         href={home}
                         aria-label={`${store.name}: catálogo`}
-                        className="flex min-w-0 items-center gap-3 no-underline"
+                        className="flex min-w-0 flex-col items-start gap-1 no-underline sm:flex-row sm:items-center sm:gap-3"
                     >
                         <BrandLogo
                             surface="light"
-                            className="h-6 w-auto sm:h-7"
+                            className="h-5 w-auto sm:h-7"
                         />
-                        <span className="border-l border-[#e6ebe8] pl-3 text-[13px] font-semibold tracking-[0.08em] text-[#007e59] uppercase sm:text-sm">
+                        <span className="text-[11px] leading-none font-semibold tracking-[0.12em] text-[#007e59] uppercase sm:border-l sm:border-[#e6ebe8] sm:py-1 sm:pl-3 sm:text-sm sm:tracking-[0.08em]">
                             Suministros
                         </span>
                     </Link>
