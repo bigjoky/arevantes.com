@@ -7046,8 +7046,12 @@ Pendiente:
 - Traducciones: 30 textos en el catálogo y 4 mensajes de servidor en ES y EN.
 - PDF revisado visualmente con datos sintéticos.
 
+**Base local `arevantes` (15/12/2026):**
+- Migración aplicada con autorización del usuario, tras una copia `pg_dump` en `storage/app/private/backups/arevantes-antes-fin07-20261215-131430.dump`.
+- Se conservan el índice parcial de originales y la clave ajena del vínculo.
+- `/tax/declarations` muestra el registro de justificantes.
+
 **Pendiente (criterio de aceptación):**
-- Aplicar la migración en la base local `arevantes`, con autorización del usuario.
 - Registrar los justificantes del 303 del 1T al 3T de 2026.
 - Revisar los documentos pendientes.
 - Instrucciones del 390 de 2026 y apertura de su formulario: actualizar `AeatFilingLinks` y retirar el bloqueo tras revisarlas.
