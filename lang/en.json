@@ -770,5 +770,9 @@
     "The draft has changed. Reload it before continuing.": "The draft has changed. Reload it before continuing.",
     "The period does not exist for this model.": "The period does not exist for this model.",
     "The value does not fit the official design of this field.": "The value does not fit the official design of this field.",
-    "This field cannot be typed in this declaration.": "This field cannot be typed in this declaration."
+    "This field cannot be typed in this declaration.": "This field cannot be typed in this declaration.",
+    "A filing is already recorded for this file.": "A filing is already recorded for this file.",
+    "The file does not belong to this declaration, period and type of filing.": "The file does not belong to this declaration, period and type of filing.",
+    "Confirm that the boxes match the receipt of the AEAT.": "Confirm that the boxes match the receipt of the AEAT.",
+    "Filing recorded with its receipt.": "Filing recorded with its receipt."
 }

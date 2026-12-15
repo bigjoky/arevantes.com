@@ -27446,5 +27446,125 @@
     "substitute": {
         "en": "substitute",
         "es": "sustitutiva"
+    },
+    "Arevantes file": {
+        "en": "Arevantes file",
+        "es": "Fichero de Arevantes"
+    },
+    "Boxes of the receipt": {
+        "en": "Boxes of the receipt",
+        "es": "Casillas del justificante"
+    },
+    "Boxes proposed from the exported file. Check each one against the receipt before recording it.": {
+        "en": "Boxes proposed from the exported file. Check each one against the receipt before recording it.",
+        "es": "Casillas propuestas desde el fichero exportado. Compruébalas una a una con el justificante antes de registrarlo."
+    },
+    "Checked on the AEAT Sede on": {
+        "en": "Checked on the AEAT Sede on",
+        "es": "Consultado en la Sede de la AEAT el"
+    },
+    "Differs from the exported file: review it before reconciling": {
+        "en": "Differs from the exported file: review it before reconciling",
+        "es": "Difiere del fichero exportado: revísalo antes de conciliar"
+    },
+    "Draft PDF": {
+        "en": "Draft PDF",
+        "es": "Borrador PDF"
+    },
+    "Filed": {
+        "en": "Filed",
+        "es": "Presentado"
+    },
+    "Filed without an Arevantes file": {
+        "en": "Filed without an Arevantes file",
+        "es": "Presentado sin fichero de Arevantes"
+    },
+    "Filing date": {
+        "en": "Filing date",
+        "es": "Fecha de presentación"
+    },
+    "Filing with the AEAT": {
+        "en": "Filing with the AEAT",
+        "es": "Presentación en la AEAT"
+    },
+    "I confirm that the boxes match the receipt of the AEAT": {
+        "en": "I confirm that the boxes match the receipt of the AEAT",
+        "es": "Confirmo que las casillas coinciden con el justificante de la AEAT"
+    },
+    "In the AEAT form: import the file, press \"Vista previa\" to get the official draft, then sign and send": {
+        "en": "In the AEAT form: import the file, press \"Vista previa\" to get the official draft, then sign and send",
+        "es": "En el formulario de la AEAT: importa el fichero, pulsa «Vista previa» para obtener el borrador oficial y después firma y envía"
+    },
+    "Matches the exported file": {
+        "en": "Matches the exported file",
+        "es": "Coincide con el fichero exportado"
+    },
+    "No filing recorded for this period.": {
+        "en": "No filing recorded for this period.",
+        "es": "No hay presentaciones registradas para este periodo."
+    },
+    "Not available: the link between files and filings has not been migrated.": {
+        "en": "Not available: the link between files and filings has not been migrated.",
+        "es": "No disponible: el vínculo entre ficheros y presentaciones no está migrado."
+    },
+    "Not informed": {
+        "en": "Not informed",
+        "es": "No informada"
+    },
+    "Official form not available for this year yet": {
+        "en": "Official form not available for this year yet",
+        "es": "Formulario oficial aún no disponible para este ejercicio"
+    },
+    "Reason for recording this filing": {
+        "en": "Reason for recording this filing",
+        "es": "Motivo del registro de esta presentación"
+    },
+    "Receipt PDF": {
+        "en": "Receipt PDF",
+        "es": "Justificante en PDF"
+    },
+    "Receipt number": {
+        "en": "Receipt number",
+        "es": "Número de justificante"
+    },
+    "Record a filing": {
+        "en": "Record a filing",
+        "es": "Registrar una presentación"
+    },
+    "Record the receipt of a filing made at the AEAT Sede, also for periods filed outside Arevantes.": {
+        "en": "Record the receipt of a filing made at the AEAT Sede, also for periods filed outside Arevantes.",
+        "es": "Registra el justificante de una presentación hecha en la Sede de la AEAT, también de periodos presentados fuera de Arevantes."
+    },
+    "Recorded filings": {
+        "en": "Recorded filings",
+        "es": "Presentaciones registradas"
+    },
+    "Review the draft PDF": {
+        "en": "Review the draft PDF",
+        "es": "Revisar el borrador PDF"
+    },
+    "Show every box": {
+        "en": "Show every box",
+        "es": "Mostrar todas las casillas"
+    },
+    "Show every box to type the boxes of the receipt.": {
+        "en": "Show every box to type the boxes of the receipt.",
+        "es": "Muestra todas las casillas para teclear las del justificante."
+    },
+    "The exported file cannot be read or has changed": {
+        "en": "The exported file cannot be read or has changed",
+        "es": "El fichero exportado no se puede leer o ha cambiado"
+    },
+    "Confirmed version": {
+        "en": "Confirmed version",
+        "es": "Versión confirmada"
+    },
+    "File generated": {
+        "en": "File generated",
+        "es": "Fichero generado"
+    },
+    "Receipt recorded in Arevantes": {
+        "en": "Receipt recorded in Arevantes",
+        "es": "Justificante registrado en Arevantes"
     }
 }

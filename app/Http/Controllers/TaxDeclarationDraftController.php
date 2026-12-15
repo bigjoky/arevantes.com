@@ -3,11 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\CompanyProfile;
+use App\Models\FiledTaxDeclaration;
 use App\Models\TaxDeclarationDraft;
 use App\Models\TaxDeclarationExport;
+use App\Services\Tax\FiledDeclarationRegistry;
+use App\Services\Tax\Filing\AeatFilingLinks;
 use App\Services\Tax\Filing\AeatLayout;
+use App\Services\Tax\Filing\DeclarationDraftPdf;
 use App\Services\Tax\Filing\DeclarationDraftService;
+use App\Services\Tax\Filing\DeclarationFileBoxes;
 use App\Services\Tax\Filing\DeclarationProposal;
+use App\Services\Tax\Model303Design;
+use App\Services\Tax\Model347Design;
+use App\Services\Tax\Model390Design;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +45,8 @@ class TaxDeclarationDraftController extends Controller
         $company = CompanyProfile::first();
         if (! $available || ! $company) {
             return Inertia::render('tax/declaration-drafts', ['target' => $target, 'available' => false, 'layout_available' => $layout !== null,
-                'revision' => 'new', 'rows' => [], 'records' => [], 'blockers' => [], 'checks' => [], 'draft' => null, 'history' => [], 'exports' => []]);
+                'revision' => 'new', 'rows' => [], 'records' => [], 'blockers' => [], 'checks' => [], 'draft' => null, 'history' => [], 'exports' => [],
+                'aeat' => AeatFilingLinks::for($model, $year), 'filing' => null, 'filings' => []]);
         }
 
         $latest = DeclarationDraftService::latest($company->id, $model, $year, $period);
@@ -79,8 +88,109 @@ class TaxDeclarationDraftController extends Controller
             'exports' => TaxDeclarationExport::whereIn('tax_declaration_draft_id', $drafts->pluck('id'))->latest('id')->get()
                 ->map(fn (TaxDeclarationExport $export) => ['id' => $export->id, 'file_name' => $export->file_name, 'sha256' => $export->sha256,
                     'bytes' => $export->bytes, 'author' => $export->author_name, 'created_at' => $export->created_at->toIso8601String(),
-                    'version' => $drafts->firstWhere('id', $export->tax_declaration_draft_id)?->version])->values(),
+                    'version' => $drafts->firstWhere('id', $export->tax_declaration_draft_id)?->version,
+                    'filed' => $export->filing()->exists()])->values(),
+            'aeat' => AeatFilingLinks::for($model, $year),
+            'filing' => $this->filingForm($model, $year, $period, $layout, $drafts),
+            'filings' => $this->filings($company->id, $model, $year, $period),
         ]);
+    }
+
+    public function pdf(Request $request, TaxDeclarationDraft $draft, DeclarationDraftPdf $pdf)
+    {
+        abort_unless($request->user()->hasRole('admin'), 403);
+        $file = $pdf->render($draft, null, $request->user());
+
+        return response($file['bytes'], 200, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$file['name'].'"']);
+    }
+
+    public function exportPdf(Request $request, TaxDeclarationExport $export, DeclarationDraftPdf $pdf)
+    {
+        abort_unless($request->user()->hasRole('admin'), 403);
+        $file = $pdf->render($export->draft, $export, $request->user());
+
+        return response($file['bytes'], 200, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$file['name'].'"']);
+    }
+
+    public function storeFiling(Request $request, FiledDeclarationRegistry $registry)
+    {
+        abort_unless(Schema::hasColumn('filed_tax_declarations', 'tax_declaration_export_id'), 503);
+        $data = $request->validate(['model' => 'required|string', 'fiscal_year' => 'required|integer', 'period' => 'required|string',
+            'filing_kind' => 'required|string', 'corrected_receipt_number' => 'nullable|string|max:32', 'receipt_number' => 'required|string|max:32',
+            'csv' => 'required|string|max:64', 'filed_on' => 'required|string', 'boxes' => 'required|array', 'boxes.*' => 'nullable|string|max:32',
+            'reason' => 'required|string|max:1000', 'tax_declaration_export_id' => 'nullable|integer', 'matches_export' => 'nullable|boolean',
+            'receipt' => 'required|file|max:10240']);
+        $registry->record($data, $request->file('receipt'), $request->user());
+
+        return back()->with('toast', ['type' => 'success', 'message' => __('Filing recorded with its receipt.')]);
+    }
+
+    /** What the person needs to record a filing of this declaration: types, boxes and the files that can be linked. */
+    private function filingForm(string $model, int $year, string $period, array $layout, $drafts): ?array
+    {
+        if (! Schema::hasColumn('filed_tax_declarations', 'tax_declaration_export_id')) {
+            return null;
+        }
+        $quarter = $model === '303' ? (Model303Design::designQuarter($year, $period) ?? 0) : 0;
+        $kinds = match ($model) {
+            '303' => $quarter ? Model303Design::filingKinds($year, $quarter) : [],
+            '390' => Model390Design::for($year)['filing_kinds'] ?? [],
+            default => Model347Design::for($year)['filing_kinds'] ?? [],
+        };
+        $boxes = [];
+        foreach ($kinds as $kind) {
+            $codes = match ($model) {
+                '303' => Model303Design::declaredBoxes($year, $quarter, $kind),
+                '390' => Model390Design::declaredBoxes($year),
+                default => Model347Design::SUMMARY_BOXES,
+            };
+            $boxes[$kind] = array_map(fn ($code) => ['box' => (string) $code, 'description' => $this->boxDescription($model, $layout, (string) $code)], $codes);
+        }
+        $confirmed = $drafts->where('status', 'confirmed')->pluck('id');
+        $exports = TaxDeclarationExport::with('draft')->whereIn('tax_declaration_draft_id', $confirmed)->whereDoesntHave('filing')->latest('id')->get()
+            ->map(function (TaxDeclarationExport $export) {
+                $file = app(DeclarationFileBoxes::class)->fromExport($export);
+
+                return ['id' => $export->id, 'file_name' => $export->file_name, 'version' => $export->draft->version,
+                    'filing_kind' => $export->draft->filing_kind, 'corrected_receipt_number' => $export->draft->corrected_receipt_number,
+                    'boxes' => (object) $file['boxes'], 'errors' => $file['errors']];
+            })->values();
+
+        return ['kinds' => $kinds, 'boxes' => $boxes, 'exports' => $exports];
+    }
+
+    private function boxDescription(string $model, array $layout, string $code): string
+    {
+        if ($model === '347') {
+            return ['declared_count' => 'Número total de personas y entidades', 'annual_total' => 'Importe total anual de las operaciones',
+                'property_count' => 'Número total de inmuebles', 'property_total' => 'Importe total de las operaciones de arrendamiento de locales de negocio'][$code] ?? $code;
+        }
+        foreach ($layout['writable'] as $page) {
+            foreach ($layout['pages'][$page] as $field) {
+                if (($field['box'] ?? null) === $code) {
+                    return $field['desc'];
+                }
+            }
+        }
+
+        return '';
+    }
+
+    private function filings(int $companyId, string $model, int $year, string $period): array
+    {
+        if (! Schema::hasColumn('filed_tax_declarations', 'tax_declaration_export_id')) {
+            return [];
+        }
+        $comparison = app(DeclarationFileBoxes::class);
+
+        return FiledTaxDeclaration::with('export.draft')->where(['company_profile_id' => $companyId, 'model' => $model,
+            'fiscal_year' => $year, 'period' => $period])->orderBy('id')->get()
+            ->map(fn (FiledTaxDeclaration $filing) => ['id' => $filing->id, 'filing_kind' => $filing->filing_kind,
+                'receipt_number' => $filing->receipt_number, 'csv' => $filing->csv, 'filed_on' => $filing->filed_on->toDateString(),
+                'author' => $filing->author_name, 'file_name' => $filing->export?->file_name, 'version' => $filing->export?->draft?->version,
+                'comparison' => $comparison->compare($filing)])->all();
     }
 
     public function store(Request $request, DeclarationDraftService $service)

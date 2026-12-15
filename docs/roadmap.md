@@ -6951,3 +6951,106 @@ Pendiente:
   - `/tax/declarations` muestra la propuesta real del 1T, bloqueada por «documentos pendientes de revisión fiscal».
 - **111 y 190:** no se empiezan hasta que el usuario valide las importaciones de los ficheros 303, 390 y 347.
 - **Interfaz definitiva:** cuando haya diseño.
+
+### FIN-07 — presentación asistida del 303 4T y del 390 de 2026 y borrador PDF, incremento local 15/12/2026
+
+- **Estado:** implantado en local. Diseño y migración aprobados por el usuario el 15/12/2026, incluidas las casillas propuestas desde el fichero con confirmación expresa. Commit local en `feature/fin-fiscal-303-calendar`, sin push ni publicación.
+- **Objetivo:** presentar desde Arevantes el 303 del 4T de 2026 y el 390 de 2026, con un borrador PDF revisable antes de la presentación definitiva.
+
+**Comprobaciones en la Sede de la AEAT (15/12/2026):**
+- **No existe presentación directa por programa.** El 303 se presenta en el formulario web (importar fichero → «Firmar y enviar» con certificado, Cl@ve o eIDAS). El 390 se presenta por formulario o «Presentación (con fichero)». No hay servicio web, SOAP ni REST. La «Presentación por lotes» del 390 es otra página de la Sede con certificado.
+  - Arevantes prepara el fichero y registra el justificante; la firma y el envío son siempre del usuario en la Sede.
+- **Diseños:**
+  - 390: `dr390e2026.xlsx` sin cambios (SHA-256 `5ce04799…ec15`, igual al usado en FIN-06).
+  - 303: la Sede solo publica ya `DR303e27.xlsx` (SHA-256 `9070f275…0078`). Su Nota 4 dice que se usa «a partir del ejercicio 2027». Cambia la página 1 (campo nuevo de 1 posición en 1036) y la página 3 (casillas de resultado de anteriores autoliquidaciones, pago a cuenta de carburantes y rectificativa reordenados).
+  - El 4T de 2026 sigue con `DR303e26v101`. Que la AEAT lo acepte solo se confirma con la primera importación real.
+- **Borrador oficial:**
+  - 303: el botón «Vista previa» del formulario da un PDF con los datos ya cumplimentados, «no válido para presentar»; exige identificarse.
+  - 390: el formulario tiene «Vista previa» o «Borrador» en PDF. La vía con fichero solo muestra el contenido, sin PDF.
+  - El simulador 390 (sin identificación) solo carga sesiones `.ses`, no ficheros externos.
+- **Plazo del 390:** del 1 de enero al 1 de febrero de 2027, según la Sede. El del 303 4T no se ha localizado en las páginas leídas.
+- **Instrucciones del 390 de 2026:** no publicadas; la última versión es la de 2025. El bloqueo `instructions_not_published` se mantiene.
+
+**Propuesta:**
+1. **Borrador PDF de Arevantes** (dompdf, sin migración):
+   - Se genera para cualquier versión del borrador y para cada fichero exportado.
+   - Se construye leyendo los bytes del fichero AEAT con el diseño oficial, mediante un lector nuevo (`AeatRecordReader`) inverso del escritor. Así el PDF muestra exactamente lo que importará la AEAT. Una prueba exige que lectura y contenido guardado coincidan.
+   - Contenido:
+     - marca de agua «BORRADOR — NO VÁLIDO PARA PRESENTACIÓN»;
+     - NIF, ejercicio, periodo, tipo de presentación y versión;
+     - casillas agrupadas por apartado, con número y descripción oficiales, valor, origen y motivo de lo tecleado;
+     - comprobaciones y su estado;
+     - versión y SHA-256 del diseño y del fichero, autor y fecha.
+   - No imita el impreso de la AEAT: es un documento de revisión de Arevantes.
+2. **Revisión oficial:** la pantalla indica el paso «Importar en la AEAT → Vista previa» para obtener el borrador oficial antes de firmar. Arevantes no lo automatiza.
+3. **«Presentar en la AEAT»** (sin migración):
+   - Lista de pasos con estado: versión confirmada, fichero generado, PDF descargado, enlace oficial del formulario del modelo y ejercicio, y justificante registrado.
+   - Los enlaces oficiales se guardan en código con su fuente y fecha de consulta. Si el formulario del ejercicio no está publicado (390 de 2026 hoy), se muestra «No disponible».
+4. **Registro de presentaciones (pantalla y rutas para `FiledDeclarationRegistry`):**
+   - Datos: modelo, ejercicio, periodo, tipo, número de justificante, CSV, fecha, casillas del justificante, motivo y PDF.
+   - Sirve primero para los 303 del 1T al 3T de 2026 presentados fuera de Arevantes (casilla 110 del 4T y totales del 390), y después para el 4T y el 390.
+   - Al registrar desde un fichero exportado, las casillas se proponen con los valores del fichero y el usuario confirma expresamente que coinciden con el justificante. Cualquier diferencia queda marcada y bloquea la conciliación (decisión del usuario, 15/12/2026).
+5. **Vínculo fichero–presentación** (una migración aditiva):
+   - Columna nulable `tax_declaration_export_id` en `filed_tax_declarations`, con clave ajena, solo de anexión y sin relleno retroactivo.
+   - La conciliación compara justificante, fichero y ERP casilla a casilla.
+6. **Permisos:** administrador con `manage-tax`, como el resto del módulo fiscal.
+
+**Pruebas previstas:**
+- Lectura inversa de los tres modelos.
+- PDF con marca de agua y SHA-256.
+- Registro con justificante: duplicados, cadena de rectificativas y diferencias con el fichero.
+- Pantalla y rutas, y acceso denegado.
+- Concurrencia en PostgreSQL al registrar dos justificantes del mismo periodo.
+- Regresión fiscal y traducciones.
+
+**Dependencias para presentar en enero de 2027:**
+- revisión de los documentos pendientes;
+- justificantes del 303 del 1T al 3T de 2026;
+- instrucciones del 390 de 2026;
+- publicación en producción con sus migraciones (decisión del usuario);
+- primera importación real del fichero en la AEAT como criterio de aceptación.
+
+**Implantado (15/12/2026):**
+- **`AeatRecordReader`:** lee el fichero con el mismo diseño que lo escribió (sobre del 303 y del 390, registros del 347). Comprueba las constantes y la longitud de cada página o registro, y compara el fichero con la versión guardada (`differences`).
+- **`DeclarationDraftPdf`** con la vista `pdf.tax-declaration-draft`:
+  - borrador PDF con marca de agua, construido desde los bytes del fichero;
+  - indica si el fichero coincide con la versión guardada;
+  - rutas `tax/declarations/drafts/{draft}/pdf` y `tax/declarations/exports/{export}/pdf`.
+- **`AeatFilingLinks`:**
+  - 303 de 2026: enlace oficial a «Presentación y servicio de ayuda Pre303», con su fuente (G414) y fecha de consulta;
+  - 390 de 2026: «No disponible», porque la Sede (G412) solo ofrece 2025.
+- **`DeclarationFileBoxes`:**
+  - casillas del registro leídas del fichero (303 por casilla del diseño, 390 por casilla con el primer importe no nulo, 347 por resumen y declarados);
+  - comparación justificante–fichero: `matches`, `differs`, `not_declared`, `no_file` y `file_unreadable`;
+  - integrada como `file` en las conciliaciones del 303, el 390 y el 347.
+- **`FiledDeclarationRegistry`:**
+  - `tax_declaration_export_id` opcional; el fichero debe ser de una versión confirmada de la misma declaración, periodo y tipo;
+  - exige `matches_export`;
+  - un fichero, una presentación;
+  - en el 347, si no se teclean declarados, se toman del fichero.
+- **Migración `2026_12_15_100000_add_export_link_to_filed_tax_declarations`:**
+  - columna nulable y única, con clave ajena en PostgreSQL;
+  - en SQLite (solo pruebas) es una columna única sin clave ajena, para no reconstruir la tabla y perder el índice parcial de las originales.
+- **Pantalla `/tax/declarations`:**
+  - pasos de presentación;
+  - enlaces al borrador PDF por versión y por fichero;
+  - presentaciones registradas con su comparación;
+  - formulario de registro con casillas propuestas, confirmación y PDF del justificante;
+  - sin la migración muestra «No disponible».
+
+**Verificación (15/12/2026):**
+- `DeclarationFilingRegistrationTest`: 4 pruebas y 78 aserciones (lectura inversa del 303, el 390 y el 347; PDF; registro con y sin fichero; diferencias; 347 desde fichero).
+- Regresión fiscal: 102 pruebas y 1.694 aserciones. La regresión detectó la pérdida del índice parcial en SQLite, ya corregida.
+- PostgreSQL aislado (`FiscalConcurrencyTest` con dos registros simultáneos del mismo fichero, `BackendTableSecurityTest`, registro y ficheros): 40/40.
+- Pint (el aviso en `VatSettlement.php` es anterior), `types:check`, ESLint y Prettier en verde.
+- Traducciones: 30 textos en el catálogo y 4 mensajes de servidor en ES y EN.
+- PDF revisado visualmente con datos sintéticos.
+
+**Pendiente (criterio de aceptación):**
+- Aplicar la migración en la base local `arevantes`, con autorización del usuario.
+- Registrar los justificantes del 303 del 1T al 3T de 2026.
+- Revisar los documentos pendientes.
+- Instrucciones del 390 de 2026 y apertura de su formulario: actualizar `AeatFilingLinks` y retirar el bloqueo tras revisarlas.
+- Primera importación real en la AEAT.
+- Publicación en producción (decisión del usuario).
+- Registro manual de declarados del 347 sin fichero: no tiene pantalla (solo desde el fichero).

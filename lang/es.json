@@ -2059,5 +2059,9 @@
     "The draft has changed. Reload it before continuing.": "El borrador ha cambiado. Recárgalo antes de continuar.",
     "The period does not exist for this model.": "El periodo no existe para este modelo.",
     "The value does not fit the official design of this field.": "El valor no se ajusta al diseño oficial de este campo.",
-    "This field cannot be typed in this declaration.": "Este campo no se puede introducir en esta declaración."
+    "This field cannot be typed in this declaration.": "Este campo no se puede introducir en esta declaración.",
+    "A filing is already recorded for this file.": "Ya hay una presentación registrada para este fichero.",
+    "The file does not belong to this declaration, period and type of filing.": "El fichero no corresponde a esta declaración, periodo y tipo de presentación.",
+    "Confirm that the boxes match the receipt of the AEAT.": "Confirma que las casillas coinciden con el justificante de la AEAT.",
+    "Filing recorded with its receipt.": "Presentación registrada con su justificante."
 }

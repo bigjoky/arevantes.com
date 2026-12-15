@@ -523,6 +523,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('tax/declarations/drafts/{draft}/confirm', [TaxDeclarationDraftController::class, 'confirm'])->middleware('can:manage-tax')->name('tax.declarations.drafts.confirm');
     Route::post('tax/declarations/drafts/{draft}/exports', [TaxDeclarationDraftController::class, 'export'])->middleware('can:manage-tax')->name('tax.declarations.drafts.export');
     Route::get('tax/declarations/exports/{export}', [TaxDeclarationDraftController::class, 'download'])->middleware('can:manage-tax')->name('tax.declarations.exports.download');
+    Route::get('tax/declarations/drafts/{draft}/pdf', [TaxDeclarationDraftController::class, 'pdf'])->middleware('can:manage-tax')->name('tax.declarations.drafts.pdf');
+    Route::get('tax/declarations/exports/{export}/pdf', [TaxDeclarationDraftController::class, 'exportPdf'])->middleware('can:manage-tax')->name('tax.declarations.exports.pdf');
+    Route::post('tax/declarations/filings', [TaxDeclarationDraftController::class, 'storeFiling'])->middleware('can:manage-tax')->name('tax.declarations.filings.store');
     Route::get('tax/issued/{salesDocument}/classification', [IssuedFiscalReviewController::class, 'show'])->middleware('can:manage-tax')->name('tax.issued.classification.show');
     Route::post('tax/issued/{salesDocument}/classification', [IssuedFiscalReviewController::class, 'store'])->middleware('can:manage-tax')->name('tax.issued.classification.store');
     Route::get('tax/issued/evidence', [IssuedFiscalEventEvidenceController::class, 'index'])->middleware('can:manage-tax')->name('tax.issued.evidence.index');
