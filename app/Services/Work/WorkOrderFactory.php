@@ -12,6 +12,14 @@ use Illuminate\Support\Facades\DB;
 
 class WorkOrderFactory
 {
+    public const DEFAULT_TITLES = [
+        'survey' => 'Estudio técnico',
+        'installation' => 'Instalación',
+        'commissioning' => 'Puesta en marcha',
+        'maintenance' => 'Mantenimiento',
+        'repair' => 'Reparación',
+    ];
+
     public function __construct(
         private ChecklistTemplate $checklists,
         private WorkOrderWorkflow $workflow,
@@ -69,7 +77,7 @@ class WorkOrderFactory
                 ...$data,
                 'created_by' => $createdBy,
                 'number' => 'TMP-'.str()->uuid(),
-                'title' => $data['title'] ?? $template?->title ?? ucfirst($kind),
+                'title' => $data['title'] ?? $template?->title ?? (self::DEFAULT_TITLES[$kind] ?? ucfirst($kind)),
                 'kind' => $kind,
                 'status' => 'planned',
                 'estimated_duration_minutes' => $data['estimated_duration_minutes'] ?? $template?->estimated_duration_minutes,
