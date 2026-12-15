@@ -34,7 +34,8 @@ class StorefrontTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['store.enabled' => true]);
+        // Sin terminal Redsys, sea cual sea el .env local: el pago se prueba en StorePaymentTest.
+        config(['store.enabled' => true, 'store.redsys.merchant_code' => null, 'store.redsys.secret' => null, 'store.shipping.peninsula' => null, 'store.shipping.baleares' => null, 'store.shipping.pickup' => null]);
         $this->warehouse = Warehouse::create(['code' => 'BAE', 'name' => 'Baena', 'address' => 'Calle Mayor 1', 'postal_code' => '14850', 'city' => 'Baena', 'is_default' => true, 'is_usable' => true, 'is_active' => true]);
         $this->admin = User::factory()->create(['role' => 'administrator']);
     }
