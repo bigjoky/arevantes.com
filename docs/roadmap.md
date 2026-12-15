@@ -80,8 +80,8 @@ almacén no utilizable («Material dañado»).
 ## ECOM-01 — Tienda «Suministros Arevantes» con Lunar, 15/12/2026
 
 Propuesta y decisiones en [ecommerce-lunar-plan.md](ecommerce-lunar-plan.md).
-Estado: plan aprobado el 15/12/2026; fases 0 y 1 implantadas en local (sin
-publicar, no visibles en localhost:8000 hasta integrar la rama); fases 2–6 pendientes.
+Estado: plan aprobado el 15/12/2026; fases 0, 1 y 2 implantadas en local (sin
+publicar); fases 3–6 pendientes. Escaparate local en localhost:8000/tienda.
 Fuente de verdad: Arevantes para artículo, stock, IVA, cliente (`Person`),
 documentos fiscales, cobros y contabilidad; Lunar para carrito, *merchandising*
 y precio web. Redsys, `ecommerce.arevantes.com`, panel de Lunar, B2C y B2B en
@@ -111,9 +111,18 @@ búsqueda y transacción abortada en `MobileInstallationWriteTest`); migrar,
 revertir y volver a migrar limpio en PostgreSQL (se corrigió el `down()` de la
 migración de Lunar `fix_last_four`); tsc, ESLint y `vite build` correctos.
 
+Fase 2 (15/12/2026, diseño propuesto y aprobado): escaparate, ficha, carrito,
+checkout sin pago y cuentas de comprador (guard `store`), detalle en el §9 del
+anexo. Verificación: 11 pruebas nuevas (`StorefrontTest`), tipos, lint,
+catálogo de traducciones de la tienda completo y `vite build`.
+
 Pendiente (dependencias → criterio de aceptación):
-- Escaparate, carrito y cuentas en `ecommerce.arevantes.com` (fase 2; DNS y
-  diseño del usuario) → compra de prueba de punta a punta en local.
+- Tarifas de envío y recogida, plazos y condiciones de venta (usuario) → las
+  opciones de entrega se pueden elegir y el pie enlaza las condiciones.
+- Recuperación de contraseña y verificación de correo del comprador → flujo
+  probado con correo local.
+- Limitar `ecommerce.arevantes.com` al escaparate (DNS y despliegue, fase 6) →
+  las rutas de Arevantes no responden en ese dominio.
 - Pago Redsys (fase 3; claves de pruebas del usuario) → cobro de pruebas
   registrado en Arevantes y conciliable.
 - Factura simplificada y libro de IVA de la venta web (fase 4; rama fiscal

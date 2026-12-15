@@ -1,0 +1,367 @@
+import { Link, useForm } from '@inertiajs/react';
+import { CreditCard } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { CartTotals } from '@/components/store/cart-totals';
+import { money } from '@/components/store/format';
+import { StoreField } from '@/components/store/store-field';
+import StoreLayout from '@/layouts/store-layout';
+import type {
+    CustomerType,
+    DeliveryChoice,
+    StoreCart,
+    StoreShared,
+} from '@/types/store';
+
+type Details = {
+    customer_type: CustomerType;
+    name: string;
+    company_name: string;
+    tax_identifier: string;
+    email: string;
+    phone: string;
+    delivery: string | null;
+    line_one: string;
+    postcode: string;
+    city: string;
+};
+
+export default function StoreCheckout({
+    store,
+    cart,
+    choices,
+    details,
+    ready,
+}: {
+    store: StoreShared;
+    cart: StoreCart;
+    choices: DeliveryChoice[];
+    details: Details;
+    ready: boolean;
+}) {
+    const form = useForm<Details>({
+        ...details,
+        company_name: details.company_name ?? '',
+        tax_identifier: details.tax_identifier ?? '',
+        line_one: details.line_one ?? '',
+        postcode: details.postcode ?? '',
+        city: details.city ?? '',
+    });
+    const business = form.data.customer_type === 'business';
+    const selected = choices.find(
+        (choice) => choice.identifier === form.data.delivery,
+    );
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(`${store.base}/pedido`, { preserveScroll: true });
+    };
+    const noDelivery = choices.every((choice) => !choice.available);
+
+    return (
+        <StoreLayout store={store} title="Finalizar pedido">
+            <form
+                onSubmit={submit}
+                className="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 pt-8 pb-14"
+            >
+                <h1 className="m-0 text-[34px] font-bold tracking-tight text-[#003c32]">
+                    Finalizar pedido
+                </h1>
+
+                <div className="flex flex-wrap items-start gap-6">
+                    <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+                        <section className="flex flex-col gap-3.5 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                            <h2 className="m-0 text-[19px] font-semibold">
+                                1. ¿Cómo quieres comprar?
+                            </h2>
+                            {store.buyer ? (
+                                <p className="m-0 text-[15px] text-[#3f4f4a]">
+                                    Compras con tu cuenta: {store.buyer.name}.
+                                </p>
+                            ) : (
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <Link
+                                        href={`${store.base}/entrar`}
+                                        className="flex flex-col gap-1 rounded-xl border border-[#c9d6d1] px-4 py-3.5 text-[#14201d] no-underline hover:border-[#003c32]"
+                                    >
+                                        <span className="font-semibold text-[#003c32]">
+                                            Entrar en mi cuenta
+                                        </span>
+                                        <span className="text-sm text-[#3f4f4a]">
+                                            Tus datos y pedidos guardados.
+                                        </span>
+                                    </Link>
+                                    <div className="flex flex-col gap-1 rounded-xl border-2 border-[#003c32] bg-[#f1f8f5] px-[15px] py-[13px]">
+                                        <span className="font-semibold text-[#003c32]">
+                                            Comprar como invitado
+                                        </span>
+                                        <span className="text-sm text-[#3f4f4a]">
+                                            Solo con tu correo. Puedes crear la
+                                            cuenta después.
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </section>
+
+                        <section className="flex flex-col gap-4 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h2 className="m-0 text-[19px] font-semibold">
+                                    2. Tus datos
+                                </h2>
+                                <div
+                                    role="group"
+                                    aria-label="Tipo de cliente"
+                                    className="flex rounded-[10px] bg-[#eef3f1] p-1"
+                                >
+                                    {(
+                                        [
+                                            ['retail', 'Particular'],
+                                            ['business', 'Empresa'],
+                                        ] as const
+                                    ).map(([value, label]) => (
+                                        <button
+                                            key={value}
+                                            type="button"
+                                            aria-pressed={
+                                                form.data.customer_type ===
+                                                value
+                                            }
+                                            onClick={() =>
+                                                form.setData(
+                                                    'customer_type',
+                                                    value,
+                                                )
+                                            }
+                                            className={
+                                                form.data.customer_type ===
+                                                value
+                                                    ? 'h-9 rounded-lg bg-white px-4 text-[15px] font-semibold text-[#003c32] shadow-sm'
+                                                    : 'h-9 rounded-lg px-4 text-[15px] font-medium text-[#3f4f4a]'
+                                            }
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+                                {business && (
+                                    <StoreField
+                                        label="Razón social"
+                                        value={form.data.company_name}
+                                        error={form.errors.company_name}
+                                        autoComplete="organization"
+                                        onChange={(value) =>
+                                            form.setData('company_name', value)
+                                        }
+                                    />
+                                )}
+                                <StoreField
+                                    label={
+                                        business
+                                            ? 'Persona de contacto'
+                                            : 'Nombre y apellidos'
+                                    }
+                                    value={form.data.name}
+                                    error={form.errors.name}
+                                    autoComplete="name"
+                                    onChange={(value) =>
+                                        form.setData('name', value)
+                                    }
+                                />
+                                <StoreField
+                                    label={business ? 'NIF' : 'NIF (opcional)'}
+                                    value={form.data.tax_identifier}
+                                    error={form.errors.tax_identifier}
+                                    onChange={(value) =>
+                                        form.setData('tax_identifier', value)
+                                    }
+                                />
+                                <StoreField
+                                    label="Correo electrónico"
+                                    type="email"
+                                    value={form.data.email}
+                                    error={form.errors.email}
+                                    autoComplete="email"
+                                    onChange={(value) =>
+                                        form.setData('email', value)
+                                    }
+                                />
+                                <StoreField
+                                    label="Teléfono"
+                                    type="tel"
+                                    value={form.data.phone}
+                                    error={form.errors.phone}
+                                    autoComplete="tel"
+                                    onChange={(value) =>
+                                        form.setData('phone', value)
+                                    }
+                                />
+                            </div>
+                        </section>
+
+                        <section className="flex flex-col gap-3.5 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                            <h2 className="m-0 text-[19px] font-semibold">
+                                3. Entrega
+                            </h2>
+                            {noDelivery && (
+                                <p className="m-0 rounded-xl bg-[#fff4e5] px-4 py-3 text-[15px] text-[#7a4a00]">
+                                    Las tarifas de envío y recogida todavía no
+                                    están configuradas, así que no se puede
+                                    elegir la entrega.
+                                </p>
+                            )}
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                {choices.map((choice) => {
+                                    const active =
+                                        form.data.delivery ===
+                                        choice.identifier;
+
+                                    return (
+                                        <button
+                                            key={choice.identifier}
+                                            type="button"
+                                            disabled={!choice.available}
+                                            aria-pressed={active}
+                                            onClick={() =>
+                                                form.setData(
+                                                    'delivery',
+                                                    choice.identifier,
+                                                )
+                                            }
+                                            className={`flex flex-col gap-1 rounded-xl px-4 py-3.5 text-left disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-2 border-[#003c32] bg-[#f1f8f5] px-[15px] py-[13px]' : 'border border-[#c9d6d1] bg-white'}`}
+                                        >
+                                            <span className="flex justify-between gap-3 font-semibold text-[#003c32]">
+                                                {choice.name}
+                                                <span className="text-[#14201d]">
+                                                    {choice.price === null
+                                                        ? ''
+                                                        : choice.price === 0
+                                                          ? 'Sin coste'
+                                                          : money(choice.price)}
+                                                </span>
+                                            </span>
+                                            <span className="text-sm text-[#3f4f4a]">
+                                                {choice.available
+                                                    ? (choice.description ??
+                                                      (choice.zone ===
+                                                      'baleares'
+                                                          ? 'Códigos postales que empiezan por 07'
+                                                          : 'Península, salvo Ceuta y Melilla'))
+                                                    : 'Tarifa pendiente de configurar'}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {form.errors.delivery && (
+                                <p
+                                    role="alert"
+                                    className="m-0 text-sm font-medium text-[#a3261b]"
+                                >
+                                    {form.errors.delivery}
+                                </p>
+                            )}
+                            {selected?.kind === 'ship' && (
+                                <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+                                    <div className="sm:col-span-2">
+                                        <StoreField
+                                            label="Dirección"
+                                            value={form.data.line_one}
+                                            error={form.errors.line_one}
+                                            autoComplete="street-address"
+                                            onChange={(value) =>
+                                                form.setData('line_one', value)
+                                            }
+                                        />
+                                    </div>
+                                    <StoreField
+                                        label="Código postal"
+                                        value={form.data.postcode}
+                                        error={form.errors.postcode}
+                                        autoComplete="postal-code"
+                                        inputMode="numeric"
+                                        onChange={(value) =>
+                                            form.setData('postcode', value)
+                                        }
+                                    />
+                                    <StoreField
+                                        label="Población"
+                                        value={form.data.city}
+                                        error={form.errors.city}
+                                        autoComplete="address-level2"
+                                        onChange={(value) =>
+                                            form.setData('city', value)
+                                        }
+                                    />
+                                </div>
+                            )}
+                            <button
+                                type="submit"
+                                disabled={form.processing || noDelivery}
+                                className="h-12 self-start rounded-[10px] border border-[#003c32] bg-white px-5 font-semibold text-[#003c32] hover:bg-[#f1f8f5] disabled:opacity-50"
+                            >
+                                Guardar datos y entrega
+                            </button>
+                            {ready && !form.isDirty && (
+                                <p className="m-0 text-sm font-medium text-[#1d5a2e]">
+                                    Datos y entrega guardados.
+                                </p>
+                            )}
+                        </section>
+
+                        <section className="flex flex-col gap-3 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                            <h2 className="m-0 text-[19px] font-semibold">
+                                4. Pago
+                            </h2>
+                            <div className="flex items-center gap-3 rounded-xl border border-[#c9d6d1] px-4 py-3.5 text-[#52625d]">
+                                <CreditCard
+                                    aria-hidden="true"
+                                    className="size-[22px]"
+                                />
+                                <span className="font-semibold">Tarjeta</span>
+                                <span className="text-sm">
+                                    Pago con Redsys: todavía no está activo.
+                                </span>
+                            </div>
+                        </section>
+                    </div>
+
+                    <aside className="flex flex-[1_1_320px] flex-col gap-4 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                        <h2 className="m-0 text-[19px] font-semibold">
+                            Tu pedido
+                        </h2>
+                        <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[15px]">
+                            {cart.lines.map((line) => (
+                                <li
+                                    key={line.id}
+                                    className="flex justify-between gap-3"
+                                >
+                                    <span>
+                                        {line.quantity} × {line.name}
+                                    </span>
+                                    <span className="font-medium">
+                                        {money(line.line_total)}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="border-t border-[#dde5e2] pt-3.5">
+                            <CartTotals cart={cart} store={store} />
+                        </div>
+                        <button
+                            type="button"
+                            disabled
+                            className="h-[52px] cursor-not-allowed rounded-xl bg-[#003c32] text-[17px] font-semibold text-white opacity-50"
+                        >
+                            Pagar con tarjeta
+                        </button>
+                        <p className="m-0 text-[13px] text-[#52625d]">
+                            El pago con tarjeta se activará con Redsys. Hasta
+                            entonces no se puede confirmar el pedido.
+                        </p>
+                    </aside>
+                </div>
+            </form>
+        </StoreLayout>
+    );
+}

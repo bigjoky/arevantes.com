@@ -53,7 +53,7 @@ class StoreSetup
             'name' => config('store.name'),
             'handle' => self::CHANNEL,
             'default' => ! Channel::where('default', true)->exists(),
-            'url' => 'https://'.config('store.domain'),
+            'url' => config('store.domain') ? 'https://'.config('store.domain') : url(config('store.path')),
         ]);
     }
 
@@ -162,7 +162,7 @@ class StoreSetup
     }
 
     /** Lunar importa países desde una URL externa; aquí solo hace falta España. */
-    private function spain(): Country
+    public function spain(): Country
     {
         return Country::where('iso2', 'ES')->first() ?? Country::create([
             'name' => 'Spain', 'iso3' => 'ESP', 'iso2' => 'ES', 'phonecode' => '34', 'capital' => 'Madrid',
