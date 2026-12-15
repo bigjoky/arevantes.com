@@ -1,0 +1,152 @@
+# Tienda «Suministros Arevantes» con Lunar — propuesta ECOM-01
+
+Fecha: 15/12/2026. Estado: **plan y decisiones aprobados el 15/12/2026**; fases 0 y 1 autorizadas. No hay código de
+integración. Anexo del roadmap unificado, no un programa paralelo. La prioridad
+fiscal al 01/01/2027 se mantiene.
+
+## 1. Lunar: lo verificado
+
+| Aspecto | Dato | Fuente |
+| --- | --- | --- |
+| Versión estable | `lunarphp/lunar` **1.5.0** (26/08/2026) | Packagist |
+| Requisitos 1.5 | `php ^8.3`, `laravel/framework ^12.0\|^13.0`, `filament/filament ^4.1`, ext `bcmath`, `exif`, `intl` | composer.json 1.x |
+| PHP 8.5 | El rango lo admite, pero la documentación no lo declara probado. Se verifica con la suite | — |
+| 2.x | `2.0.0-beta.2` (01/12/2026), Filament 5, inventario por ubicación. **No estable** | Packagist, docs |
+| Bases de datos | MySQL 8+ y PostgreSQL 9.4+ | docs instalación |
+| Núcleo (`lunarphp/core`) | spatie/laravel-medialibrary, spatie/laravel-activitylog, laravel/scout, lunarphp/nestedset | composer.json |
+| Panel (`lunarphp/lunar`) | Filament 4 + Livewire, spatie/laravel-permission ^6.12, barryvdh/laravel-dompdf | composer.json |
+| Tablas | Prefijo configurable `lunar_` (`config/lunar/database.php`), `disable_migrations` para versionarlas en la app | docs |
+| Personal del panel | Modelo y tabla propios (*staff*), separados de `users` | docs |
+| Clientes | `Lunar\Models\Customer` con pivote `customer_user` hacia el modelo de `auth.providers.users.model`; grupos de clientes (precios, visibilidad, impuestos y envíos) | docs |
+| Stock | Un entero por variante (`stock`, `backorder`, `purchasable = always\|in_stock`). Sin almacenes ni reservas en 1.x | docs |
+| Impuestos | TaxZone (país/provincia/CP), TaxClass, TaxRate; precios con o sin IVA (`stored_inclusive_of_tax`) | docs |
+| Pagos | Oficial: `lunarphp/stripe` (PayPal y Opayo, en alfa, según la página). **Redsys no existe**, ni oficial ni de la comunidad | docs |
+| Envíos | `lunarphp/table-rate-shipping` (tarifas por peso/importe, gratuito y recogida) | docs |
+| Referencias de pedido | Generador sustituible (`OrderReferenceGeneratorInterface`) | docs |
+| Telemetría | Activa por defecto; se desactiva con `Telemetry::optOut()` | docs |
+
+Recomendación: **Lunar 1.5** (estable, Laravel 13 y Filament 4). Planificar la
+migración a 2.x cuando sea estable; aporta inventario por ubicación, que encaja
+con los almacenes de Arevantes.
+
+## 2. Hallazgos que condicionan el diseño
+
+1. **Laravel 13.39**, no 12. Lunar 1.5 lo admite.
+2. **Colisión de tabla `permissions`**: Arevantes ya tiene `permissions` (perfiles de
+   permisos) y spatie/laravel-permission la crea con ese nombre. Antes del primer
+   `migrate` hay que renombrar en `config/permission.php` las tablas de spatie
+   (`lunar_permissions`, `lunar_roles`, `lunar_model_has_*`, `lunar_role_has_permissions`).
+   `media` y `activity_log` no existen hoy, pero conviene prefijarlas también.
+   `products` no colisiona porque Lunar usa `lunar_products`.
+3. **`User` es personal interno** con perfiles y `hasRole()` propio. Los clientes
+   web no deben ser `User`: tendrían acceso a la autenticación del ERP. A `User`
+   **no** se le añade el `HasRoles` de spatie, porque chocaría con su `hasRole()`.
+4. **El portal del cliente funciona con enlaces con token**, no con contraseña.
+   La tienda necesita una identidad de comprador propia (guard `shop`).
+5. **«Suministros» ya significa otra cosa** en Arevantes: puntos de suministro
+   eléctrico (CUPS, `energy-supply-roadmap.md`). Para no confundir menús,
+   permisos e informes, propongo la clave interna `supplies_store` y la etiqueta
+   «Tienda Suministros». Lo decide el usuario.
+6. **No hay factura simplificada de venta**. Las ventas tienen `order`,
+   `delivery_note`, `invoice` y `credit_note`. Una venta B2C web exige factura
+   simplificada o completa, dentro del mismo servicio de emisión, numeración y
+   VERI\*FACTU (`fiscal-readiness-2027.md`).
+7. **No hay pasarela de pago** en el código. Los cobros se registran en
+   `SalesDocumentPayment`, con idempotencia y conciliación bancaria.
+8. **La web pública es Inertia/React** (`welcome`, `pages/public`). Una tienda en
+   Livewire o Blade rompería la coherencia visual. Lunar funciona sin interfaz
+   (*headless*), así que el escaparate se hace en React.
+9. Producción usa **PostgreSQL**, y los tests, SQLite en memoria. Las migraciones de Lunar
+   se prueban en ambos.
+
+## 3. Mapa de solapamientos y fuente de verdad
+
+| Dominio | Arevantes | Lunar | Fuente de verdad y sincronización |
+| --- | --- | --- | --- |
+| Artículo | `Product` (SKU, tipo, unidad, IVA, cuentas, coste, PVP, series, componentes, códigos de barras) | `Product` + `ProductVariant` (atributos, colecciones, marcas, medios, URL y SEO) | **Arevantes** para identidad, SKU, IVA, cuentas, coste y seguimiento de stock y series. **Lunar** para la presentación web. Tabla puente `lunar_variant_product_links` (variante ↔ `products.id`). Solo los artículos marcados «vendible en tienda» y con área `supplies_store` |
+| Stock | `StockBalance` por almacén, `StockReservation`, movimientos, recuentos, mermas, series | `variant.stock` (entero) | **Arevantes**. Se publica en Lunar como disponible = saldo de los almacenes de la tienda − reservas activas. Recálculo en cola tras cada movimiento o reserva, más una conciliación nocturna. Lunar nunca escribe stock |
+| Reserva y salida | `StockReservations` y `SalesStockAllocator` con `sales_document_id` | descuenta al comprar | Al confirmarse el pago se crea en Arevantes un pedido de venta con reserva, en una transacción con bloqueo. La salida real la registra el albarán. Si falta stock, el pedido queda «pendiente de stock», sin sobreventa silenciosa |
+| Precio | `sale_price` (decimal) | `prices` en céntimos por moneda y grupo, con precios escalonados | Decisión del usuario (§6). Propuesta: PVP web en Lunar (grupo «retail»), con alerta si queda por debajo del coste |
+| IVA | `TaxRate` con cuentas 477/472 y libros | TaxClass, TaxRate y TaxZone | **Arevantes**. Clases de Lunar derivadas de `TaxRate` (21/10/4/0). Al convertir el pedido, Arevantes recalcula y, si difiere en más de 0,01 €, el pedido va a revisión sin facturar. Venta solo a península y Baleares salvo otra decisión: Canarias, Ceuta y Melilla (IGIC/IPSI) y la UE (OSS) quedan fuera de la fase 1 |
+| Cliente | `Person` (CRM, facturación, consentimientos, portal) | `Customer`, `Address`, `CustomerGroup` y `customer_user` | **Person**. Cada `Customer` se enlaza a una `Person` (`person_id`). La deduplicación por NIF o email se hace con revisión, sin fusión automática. Comprador web = cuenta `ShopAccount` (guard `shop`) enlazada a `Person`, o compra como invitado. Consentimientos en `CustomerConsent` |
+| Pedido | `SalesDocument` (`order` → `delivery_note` → `invoice`, abonos), huella, PDF archivado y asiento | `Order`, `OrderLine`, `Transaction`, estados | Lunar conserva el pedido comercial (carrito, envío, pago). **Toda la documentación fiscal es de Arevantes**: pedido de venta, albarán y factura (simplificada o completa) con su serie `WEB`, asiento, IVA y VERI\*FACTU. Lunar no emite facturas ni PDF fiscales |
+| Pago | `SalesDocumentPayment`, conciliación y remesas | `Transaction` (driver) | La pasarela confirma por webhook con firma. Lunar registra la transacción y Arevantes crea el cobro con `idempotency_key` = id de la transacción. Comisiones como gasto y liquidaciones de la pasarela conciliadas con el banco |
+| Devolución | `credit_note`, `GoodsReturn` | `Transaction` de tipo refund | Desistimiento de 14 días: abono rectificativo en Arevantes, entrada de stock y reembolso por la pasarela con la misma idempotencia |
+| Área de negocio | `BusinessLineCatalog` (solar, hvac, ev_charger, electrical, security), `business_lines` en `Product` | Channel | Nueva área `supplies_store` en el catálogo (aditiva). Los informes de ventas por área la incluyen. Lunar usa un solo canal `webstore` |
+| Permisos | `Permission` + `PermissionProfile`, Gates | Staff + spatie | Nuevos permisos `view-store`, `manage-store-catalog`, `manage-store-orders`. El acceso al panel de Lunar depende de ellos (§6) |
+| API móvil v1 | Sanctum, OpenAPI | — | Sin cambios hasta la fase 5. Después, solo endpoints aditivos (pedidos web por preparar) |
+| Web pública | Inertia/React | — | Escaparate en React con `lunarphp/core` como motor de carrito, precios y pedidos |
+
+## 4. Funcionalidad que no debe perderse
+
+**Lunar aporta y Arevantes no tiene:** carrito y *checkout*, variantes y atributos,
+colecciones jerárquicas, marcas, medios con conversiones, URL y SEO, descuentos y
+cupones, grupos de clientes con precios escalonados, tarifas de envío, búsqueda
+(Scout) y el panel de *merchandising*.
+
+**Arevantes aporta y Lunar no tiene:** almacenes y furgonetas, reservas, series,
+recuentos, mermas, compras y reaprovisionamiento, numeración fiscal por ejercicio,
+huella, factura rectificativa, asientos, 303/390/347, VERI\*FACTU, CRM, portal,
+instalaciones y órdenes de trabajo.
+
+Regla: ninguna de las dos pierde nada. Lunar no reimplementa stock ni facturación,
+y Arevantes no reimplementa carrito ni *merchandising*. La sincronización solo va
+en la dirección de su fuente de verdad.
+
+## 5. Riesgos
+
+- **Doble facturación o numeración**: Lunar no emite facturas. Su referencia de
+  pedido (`WEB-00000001`) no es un número fiscal. Una restricción única en
+  `sales_documents` por pedido de Lunar y un comando idempotente de conversión.
+- **VERI\*FACTU**: las facturas web pasan por el mismo servicio de emisión, así
+  que heredan la remisión en cuanto exista. Abrir la tienda antes de esa fecha no
+  crea otro sistema de facturación.
+- **Factura simplificada**: requiere un tipo nuevo, una serie y un tratamiento en
+  los libros y en el 303 (y su canje por factura completa si el cliente la pide).
+  Es un cambio fiscal: va a la rama fiscal unificada y se coordina con su roadmap.
+- **Normativa de consumo y comercio electrónico**: aviso legal, condiciones de
+  venta, desistimiento, garantías, RGPD, cookies y precios con IVA. Los textos
+  legales los aporta el usuario; no se inventan.
+- **Migraciones en producción**: alrededor de 60 tablas `lunar_*` nuevas, aditivas.
+  Se versionan en `database/migrations` (`disable_migrations=true`), se ensayan en
+  PostgreSQL local y se despliegan con la tienda desactivada (`STORE_ENABLED=false`).
+- **Dependencias**: Filament 4, Livewire 3, spatie permission, medialibrary,
+  activitylog y Scout, con más peso en Composer y otro *frontend* (el panel). Hay
+  que comprobar `intl`, `exif` y `bcmath` en Laravel Cloud y la convivencia
+  `dompdf/dompdf ^3.1` ↔ `barryvdh/laravel-dompdf ^3`.
+- **Rendimiento**: el recálculo de stock y precios va en cola; el escaparate se
+  cachea y su búsqueda usa el driver `database` de Scout, sin servicio externo.
+- **Seguridad**: el panel de Lunar queda tras su propio inicio de sesión y
+  permisos. Los webhooks se verifican con firma, el guard `shop` va aislado del
+  ERP y `/lunar` lleva *rate limit*.
+- **Privacidad**: desactivar la telemetría de Lunar.
+
+## 6. Decisiones del usuario (15/12/2026)
+
+| Decisión | Elección | Consecuencia |
+| --- | --- | --- |
+| Pasarela | **Redsys** (TPV virtual del banco; Bizum si el comercio lo tiene contratado) | Driver propio `PaymentType` de Lunar: redirección firmada (HMAC-SHA256), notificación en línea verificada e idempotente, devoluciones (operación 3). Pruebas con el entorno de test de Redsys. Las claves reales las configura el usuario en producción; nunca en el repositorio |
+| Ubicación | **Subdominio `ecommerce.arevantes.com`** (configurable con `STORE_DOMAIN`) | `Route::domain()` sobre la misma aplicación y el mismo despliegue. En local, `ecommerce.localhost:8000` sobre la instancia única de 8000. Cookie de sesión propia del subdominio y DNS y dominio en Laravel Cloud a cargo del usuario |
+| Panel | **Panel de Lunar** (Filament) en `arevantes.com/lunar`, para el personal autorizado | Fichas, fotos, colecciones, precios y descuentos. Stock, documentos fiscales, cobros y contabilidad siguen en Arevantes. Las pantallas del ERP enlazan al panel. Menú «Tienda» |
+| Ámbito | **B2C y B2B en península y Baleares**, con IVA | Factura simplificada o completa si el cliente da NIF. Sin Canarias, Ceuta, Melilla ni UE |
+| Envíos | **Tarifas propias** (table-rate-shipping), envío gratis desde un umbral y **recogida en almacén** | El seguimiento del transportista se introduce a mano en el albarán |
+| Compradores | **Cuenta de comprador + invitado** | Modelo `ShopAccount` con guard `shop`, separado de `users`, enlazado a `Person`. El invitado se enlaza o crea una `Person` con revisión de duplicados |
+| Precio web | **Maestro en Lunar** | Arevantes avisa si el PVP web queda por debajo del coste del artículo |
+| Área | Clave interna `supplies_store`; marca «Suministros Arevantes»; menú «Tienda» | Sin colisión con «Suministros» (CUPS) |
+| Versión | Lunar **1.5** estable | Migración a 2.x cuando sea estable |
+
+Pendiente de aportar por el usuario antes de la apertura: textos legales
+(aviso legal, condiciones de venta, desistimiento, privacidad y cookies),
+contrato y claves de Redsys, DNS del subdominio y umbral de envío gratis.
+
+## 7. Fases (cada una entregable por separado)
+
+| Fase | Contenido | Criterio de aceptación |
+| --- | --- | --- |
+| **0 · Base** | Composer con Lunar 1.5, tablas spatie renombradas, migraciones versionadas, telemetría desactivada, `STORE_ENABLED=false`, área `supplies_store`, permisos nuevos, `LunarUser` en `User` sin `HasRoles` | Suite completa en SQLite y PostgreSQL. Ninguna ruta ni pantalla existente cambia. `migrate` y `rollback` limpios en PostgreSQL |
+| **1 · Catálogo** | Puente artículo ↔ variante, publicación desde Arevantes, sincronización de stock disponible en cola, impuestos derivados y acceso al panel según la decisión 3 | Publicar o retirar un artículo. Stock web = saldo − reservas. Tests de sincronización y de que no se escribe stock desde Lunar |
+| **2 · Escaparate y carrito** | Páginas React en `ecommerce.arevantes.com` (listado, ficha, carrito), cuentas `shop` e invitado, tarifas de envío y recogida, textos legales aportados | Navegación, carrito persistente, precios con IVA y accesibilidad. Sin pago real |
+| **3 · Pago y pedido** | Driver Redsys (redirección, notificación firmada, Bizum, devoluciones), `Order` → `SalesDocument` pedido + reserva + cobro idempotente | Pago y devolución en el entorno de pruebas de Redsys. Reintentos de webhook sin duplicados. Sin stock → pendiente |
+| **4 · Fiscal** (rama fiscal) | Factura simplificada y serie `WEB`, albarán al enviar, factura al expedir, asiento, IVA en libros y 303, abonos por desistimiento | Libro diario y 303 cuadran con los pedidos de prueba. Numeración sin huecos. Huella y PDF archivado |
+| **5 · Operación** | Preparación y expedición, panel de pedidos web en Arevantes, informes por área, API móvil aditiva (preparación de pedidos), conciliación de liquidaciones de la pasarela | Recorrido completo en local, del pedido al cobro conciliado. OpenAPI actualizado |
+| **6 · Apertura** | Revisión legal, carga de catálogo, `STORE_ENABLED=true` en producción | Solo con la confirmación explícita del usuario |
