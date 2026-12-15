@@ -34,7 +34,7 @@ export function StoreField({
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${id}-error` : undefined}
                 onChange={(event) => onChange(event.target.value)}
-                className="h-11 rounded-[10px] border border-[#c9d6d1] bg-white px-3 text-[15px] outline-none focus:border-[#003c32] aria-[invalid=true]:border-[#a3261b]"
+                className="h-11 rounded-[10px] border border-[#d5ddd9] bg-white px-3 text-[15px] outline-none focus:border-[#007e59] aria-[invalid=true]:border-[#a3261b]"
             />
             {error && (
                 <span

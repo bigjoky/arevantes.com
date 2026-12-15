@@ -25,24 +25,24 @@ export default function StoreProductPage({
 
     return (
         <StoreLayout store={store} title={product.name}>
-            <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-6 pt-5 pb-12">
+            <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-4 pt-4 pb-12 sm:px-6 sm:pt-5">
                 <nav
                     aria-label="Ruta"
-                    className="flex flex-wrap gap-2 text-sm text-[#52625d]"
+                    className="flex flex-wrap gap-2 text-sm text-[#62778b]"
                 >
                     <Link href={store.base || '/'} className="text-[#003c32]">
                         Catálogo
                     </Link>
                     <span aria-hidden="true">/</span>
-                    <span className="text-[#14201d]">{product.name}</span>
+                    <span className="text-[#092d30]">{product.name}</span>
                 </nav>
 
-                <div className="flex flex-wrap items-start gap-8">
-                    <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-3">
+                <div className="grid items-start gap-5 md:grid-cols-2 md:gap-8">
+                    <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-28">
                         <ProductImage
                             src={images[current] ?? null}
                             alt={product.name}
-                            className="aspect-square w-full rounded-2xl"
+                            className="aspect-[4/3] w-full rounded-2xl md:aspect-square"
                         />
                         {images.length > 1 && (
                             <div className="flex flex-wrap gap-2">
@@ -66,17 +66,17 @@ export default function StoreProductPage({
                         )}
                     </div>
 
-                    <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-5">
+                    <div className="flex min-w-0 flex-col gap-5">
                         <div className="flex flex-col gap-1.5">
-                            <span className="text-sm text-[#52625d]">
+                            <span className="text-sm text-[#62778b]">
                                 Ref. {product.sku}
                             </span>
-                            <h1 className="m-0 text-[34px] leading-tight font-bold tracking-tight text-[#003c32]">
+                            <h1 className="m-0 text-[26px] leading-tight font-bold tracking-tight text-[#003c32] sm:text-[34px]">
                                 {product.name}
                             </h1>
                         </div>
 
-                        <div className="flex flex-col gap-4 rounded-2xl border border-[#dde5e2] bg-white p-5">
+                        <div className="flex flex-col gap-4 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-5">
                             <div className="flex flex-wrap items-baseline gap-3">
                                 <span className="text-4xl font-bold text-[#003c32]">
                                     {money(product.price ?? 0)}
@@ -105,7 +105,7 @@ export default function StoreProductPage({
                                             type="button"
                                             onClick={add}
                                             disabled={form.processing}
-                                            className="h-12 flex-[1_1_200px] rounded-[10px] bg-[#003c32] text-base font-semibold text-white hover:bg-[#2d5c50] disabled:opacity-60"
+                                            className="h-12 flex-[1_1_200px] rounded-[10px] bg-[#007e59] text-base font-semibold text-white hover:bg-[#006a4b] disabled:opacity-60"
                                         >
                                             Añadir al carrito
                                         </button>
@@ -118,7 +118,7 @@ export default function StoreProductPage({
                                             {form.errors.quantity}
                                         </p>
                                     )}
-                                    <p className="m-0 text-[13px] text-[#52625d]">
+                                    <p className="m-0 text-[13px] text-[#62778b]">
                                         Puedes comprar hasta lo que hay en
                                         almacén ahora mismo.
                                     </p>
@@ -141,27 +141,27 @@ export default function StoreProductPage({
                             </div>
                         )}
 
-                        <dl className="m-0 grid grid-cols-2 border-t border-[#dde5e2] text-[15px]">
-                            <dt className="border-b border-[#dde5e2] py-2.5 text-[#52625d]">
+                        <dl className="m-0 grid grid-cols-2 border-t border-[#e6ebe8] text-[15px]">
+                            <dt className="border-b border-[#e6ebe8] py-2.5 text-[#62778b]">
                                 Referencia
                             </dt>
-                            <dd className="m-0 border-b border-[#dde5e2] py-2.5">
+                            <dd className="m-0 border-b border-[#e6ebe8] py-2.5">
                                 {product.sku}
                             </dd>
                             {product.unit && (
                                 <>
-                                    <dt className="border-b border-[#dde5e2] py-2.5 text-[#52625d]">
+                                    <dt className="border-b border-[#e6ebe8] py-2.5 text-[#62778b]">
                                         Unidad
                                     </dt>
-                                    <dd className="m-0 border-b border-[#dde5e2] py-2.5">
+                                    <dd className="m-0 border-b border-[#e6ebe8] py-2.5">
                                         {product.unit}
                                     </dd>
                                 </>
                             )}
-                            <dt className="border-b border-[#dde5e2] py-2.5 text-[#52625d]">
+                            <dt className="border-b border-[#e6ebe8] py-2.5 text-[#62778b]">
                                 IVA
                             </dt>
-                            <dd className="m-0 border-b border-[#dde5e2] py-2.5">
+                            <dd className="m-0 border-b border-[#e6ebe8] py-2.5">
                                 {product.tax_rate.toLocaleString('es-ES')} %
                             </dd>
                         </dl>

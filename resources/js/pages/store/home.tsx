@@ -48,29 +48,29 @@ export default function StoreHome({
 
     return (
         <StoreLayout store={store} title="Catálogo" query={filters.q}>
-            <section className="mx-auto flex max-w-[1200px] flex-col gap-2.5 px-6 pt-10 pb-2">
-                <h1 className="m-0 text-[40px] leading-tight font-bold tracking-tight text-[#003c32]">
+            <section className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 pt-6 pb-1 sm:px-6 sm:pt-10 sm:pb-2">
+                <h1 className="m-0 text-[26px] leading-tight font-bold tracking-tight text-balance text-[#003c32] sm:text-[34px] lg:text-[40px]">
                     Material para tus instalaciones, con el stock de nuestros
                     almacenes
                 </h1>
-                <p className="m-0 max-w-[720px] text-[17px] text-[#3f4f4a]">
+                <p className="m-0 max-w-[720px] text-[15px] text-[#3f4f4a] sm:text-[17px]">
                     {business
                         ? 'Precios sin IVA y factura a nombre de tu empresa. Disponibilidad actualizada desde nuestros almacenes.'
                         : 'Precios con IVA incluido. Disponibilidad actualizada desde nuestros almacenes.'}
                 </p>
             </section>
 
-            <div className="mx-auto flex max-w-[1200px] flex-wrap items-start gap-6 p-6">
-                <aside className="flex max-w-[260px] min-w-[220px] flex-[1_1_220px] flex-col gap-5 rounded-[14px] border border-[#dde5e2] bg-white p-5 max-md:max-w-none">
+            <div className="mx-auto grid max-w-[1200px] items-start gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6">
+                <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-28 lg:gap-5 lg:rounded-[14px] lg:border lg:border-[#e6ebe8] lg:bg-white lg:p-5">
                     {categories.length > 0 && (
-                        <div className="flex flex-col gap-2">
-                            <h2 className="m-0 text-sm tracking-wider text-[#52625d] uppercase">
+                        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
+                            <h2 className="sr-only m-0 text-sm tracking-wider text-[#62778b] uppercase lg:not-sr-only">
                                 Categorías
                             </h2>
                             <button
                                 type="button"
                                 onClick={() => apply({ category: null })}
-                                className={`text-left ${filters.category === null ? 'font-semibold text-[#003c32]' : 'text-[#3f4f4a]'}`}
+                                className={`flex-none rounded-full border px-3.5 py-1.5 text-left text-sm whitespace-nowrap lg:rounded-none lg:border-0 lg:p-0 lg:text-[15px] lg:whitespace-normal ${filters.category === null ? 'border-[#007e59] bg-[#e0f2e6] font-semibold text-[#003c32] lg:bg-transparent' : 'border-[#d5ddd9] bg-white text-[#3f4f4a] lg:bg-transparent'}`}
                             >
                                 Todo el catálogo
                             </button>
@@ -81,57 +81,64 @@ export default function StoreHome({
                                     onClick={() =>
                                         apply({ category: category.id })
                                     }
-                                    className={`text-left ${filters.category === category.id ? 'font-semibold text-[#003c32]' : 'text-[#3f4f4a]'}`}
+                                    className={`flex-none rounded-full border px-3.5 py-1.5 text-left text-sm whitespace-nowrap lg:rounded-none lg:border-0 lg:p-0 lg:text-[15px] lg:whitespace-normal ${filters.category === category.id ? 'border-[#007e59] bg-[#e0f2e6] font-semibold text-[#003c32] lg:bg-transparent' : 'border-[#d5ddd9] bg-white text-[#3f4f4a] lg:bg-transparent'}`}
                                 >
                                     {category.name}
                                 </button>
                             ))}
                         </div>
                     )}
-                    <div className="flex flex-col gap-2.5">
-                        <h2 className="m-0 text-sm tracking-wider text-[#52625d] uppercase">
-                            Disponibilidad
-                        </h2>
-                        <label className="flex items-center gap-2 text-[15px]">
-                            <input
-                                type="checkbox"
-                                checked={filters.in_stock}
+                    <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-5">
+                        <div className="flex flex-col gap-2.5">
+                            <h2 className="sr-only m-0 text-sm tracking-wider text-[#62778b] uppercase lg:not-sr-only">
+                                Disponibilidad
+                            </h2>
+                            <label className="flex items-center gap-2 text-[15px]">
+                                <input
+                                    type="checkbox"
+                                    checked={filters.in_stock}
+                                    onChange={(event) =>
+                                        apply({
+                                            in_stock: event.target.checked,
+                                        })
+                                    }
+                                    className="size-[18px] accent-[#007e59]"
+                                />
+                                Solo con stock
+                            </label>
+                        </div>
+                        <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-2.5">
+                            <label
+                                htmlFor="store-sort"
+                                className="m-0 text-sm text-[#62778b] lg:tracking-wider lg:uppercase"
+                            >
+                                Ordenar
+                            </label>
+                            <select
+                                id="store-sort"
+                                value={filters.sort}
                                 onChange={(event) =>
-                                    apply({ in_stock: event.target.checked })
+                                    apply({
+                                        sort: event.target
+                                            .value as Filters['sort'],
+                                    })
                                 }
-                                className="size-[18px] accent-[#003c32]"
-                            />
-                            Solo con stock
-                        </label>
-                    </div>
-                    <div className="flex flex-col gap-2.5">
-                        <label
-                            htmlFor="store-sort"
-                            className="m-0 text-sm tracking-wider text-[#52625d] uppercase"
-                        >
-                            Ordenar
-                        </label>
-                        <select
-                            id="store-sort"
-                            value={filters.sort}
-                            onChange={(event) =>
-                                apply({
-                                    sort: event.target.value as Filters['sort'],
-                                })
-                            }
-                            className="h-11 rounded-[10px] border border-[#c9d6d1] bg-white px-2.5 text-[15px]"
-                        >
-                            <option value="relevance">Nombre</option>
-                            <option value="price_asc">Precio ascendente</option>
-                            <option value="price_desc">
-                                Precio descendente
-                            </option>
-                        </select>
+                                className="h-11 rounded-[10px] border border-[#d5ddd9] bg-white px-2.5 text-[15px]"
+                            >
+                                <option value="relevance">Nombre</option>
+                                <option value="price_asc">
+                                    Precio ascendente
+                                </option>
+                                <option value="price_desc">
+                                    Precio descendente
+                                </option>
+                            </select>
+                        </div>
                     </div>
                 </aside>
 
-                <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-[15px] text-[#3f4f4a]">
+                <div className="flex min-w-0 flex-col gap-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-[#3f4f4a] sm:text-[15px]">
                         <p className="m-0">
                             {products.total === 1
                                 ? '1 artículo'
@@ -145,7 +152,7 @@ export default function StoreHome({
                     </div>
 
                     {products.data.length === 0 ? (
-                        <div className="flex flex-col items-center gap-3 rounded-[14px] border border-[#dde5e2] bg-white px-6 py-16 text-center">
+                        <div className="flex flex-col items-center gap-3 rounded-[14px] border border-[#e6ebe8] bg-white px-6 py-16 text-center">
                             <p className="m-0 text-lg font-semibold">
                                 {filtered
                                     ? 'Ningún artículo coincide con la búsqueda'
@@ -161,26 +168,26 @@ export default function StoreHome({
                             )}
                         </div>
                     ) : (
-                        <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] sm:gap-4">
                             {products.data.map((product) => (
                                 <Link
                                     key={product.id}
                                     href={`${store.base}/productos/${product.id}`}
-                                    className="flex flex-col overflow-hidden rounded-[14px] border border-[#dde5e2] bg-white text-[#14201d] no-underline transition hover:border-[#003c32]"
+                                    className="flex flex-col overflow-hidden rounded-[14px] border border-[#e6ebe8] bg-white text-[#092d30] no-underline transition hover:border-[#003c32]"
                                 >
                                     <ProductImage
                                         src={product.image}
                                         alt={product.name}
                                         className="aspect-[4/3] w-full"
                                     />
-                                    <div className="flex flex-col gap-1.5 px-4 pt-3.5 pb-4">
-                                        <span className="text-[13px] text-[#52625d]">
+                                    <div className="flex flex-1 flex-col gap-1 px-3 pt-3 pb-3.5 sm:gap-1.5 sm:px-4 sm:pt-3.5 sm:pb-4">
+                                        <span className="truncate text-xs text-[#62778b] sm:text-[13px]">
                                             Ref. {product.sku}
                                         </span>
-                                        <span className="text-base leading-snug font-semibold">
+                                        <span className="line-clamp-3 text-[15px] leading-snug font-semibold sm:text-base">
                                             {product.name}
                                         </span>
-                                        <span className="text-[22px] font-bold text-[#003c32]">
+                                        <span className="mt-auto pt-1 text-lg font-bold text-[#003c32] sm:text-[22px]">
                                             {money(product.price ?? 0)}
                                         </span>
                                         <span className="text-[13px] text-[#3f4f4a]">
@@ -204,7 +211,7 @@ export default function StoreHome({
                                 onClick={() =>
                                     apply({ page: products.current_page - 1 })
                                 }
-                                className="h-11 rounded-[10px] border border-[#c9d6d1] bg-white px-4 font-medium disabled:opacity-40"
+                                className="h-11 rounded-[10px] border border-[#d5ddd9] bg-white px-4 font-medium disabled:opacity-40"
                             >
                                 Anterior
                             </button>
@@ -220,7 +227,7 @@ export default function StoreHome({
                                 onClick={() =>
                                     apply({ page: products.current_page + 1 })
                                 }
-                                className="h-11 rounded-[10px] border border-[#c9d6d1] bg-white px-4 font-medium disabled:opacity-40"
+                                className="h-11 rounded-[10px] border border-[#d5ddd9] bg-white px-4 font-medium disabled:opacity-40"
                             >
                                 Siguiente
                             </button>

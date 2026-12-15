@@ -23,7 +23,7 @@ export default function StoreOrderComplete({
     return (
         <StoreLayout store={store} title="Pedido">
             <div className="mx-auto flex max-w-[680px] flex-col gap-6 px-6 pt-10 pb-14">
-                <section className="flex flex-col items-start gap-3 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                <section className="flex flex-col items-start gap-3 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6">
                     {order.status === 'paid' && (
                         <>
                             <CheckCircle2
@@ -79,7 +79,7 @@ export default function StoreOrderComplete({
                         </>
                     )}
                 </section>
-                <section className="flex flex-col gap-3 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                <section className="flex flex-col gap-3 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6">
                     <h2 className="m-0 text-[19px] font-semibold">Resumen</h2>
                     <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[15px]">
                         {order.lines.map((line, index) => (
@@ -101,7 +101,7 @@ export default function StoreOrderComplete({
                             Entrega: {order.delivery}
                         </p>
                     )}
-                    <p className="m-0 flex justify-between border-t border-[#dde5e2] pt-3 text-[17px] font-semibold">
+                    <p className="m-0 flex justify-between border-t border-[#e6ebe8] pt-3 text-[17px] font-semibold">
                         <span>Total</span>
                         <span>{money(order.total)}</span>
                     </p>

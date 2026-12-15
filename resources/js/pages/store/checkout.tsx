@@ -83,15 +83,15 @@ export default function StoreCheckout({
         <StoreLayout store={store} title="Finalizar pedido">
             <form
                 onSubmit={submit}
-                className="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 pt-8 pb-14"
+                className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 pt-6 pb-12 sm:px-6 sm:pt-8 sm:pb-14"
             >
-                <h1 className="m-0 text-[34px] font-bold tracking-tight text-[#003c32]">
+                <h1 className="m-0 text-[26px] font-bold tracking-tight text-[#003c32] sm:text-[34px]">
                     Finalizar pedido
                 </h1>
 
-                <div className="flex flex-wrap items-start gap-6">
-                    <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-                        <section className="flex flex-col gap-3.5 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <section className="flex flex-col gap-3.5 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6">
                             <h2 className="m-0 text-[19px] font-semibold">
                                 1. ¿Cómo quieres comprar?
                             </h2>
@@ -103,7 +103,7 @@ export default function StoreCheckout({
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <Link
                                         href={`${store.base}/entrar`}
-                                        className="flex flex-col gap-1 rounded-xl border border-[#c9d6d1] px-4 py-3.5 text-[#14201d] no-underline hover:border-[#003c32]"
+                                        className="flex flex-col gap-1 rounded-xl border border-[#d5ddd9] px-4 py-3.5 text-[#092d30] no-underline hover:border-[#003c32]"
                                     >
                                         <span className="font-semibold text-[#003c32]">
                                             Entrar en mi cuenta
@@ -125,12 +125,12 @@ export default function StoreCheckout({
                             )}
                         </section>
 
-                        <section className="flex flex-col gap-4 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                        <section className="flex flex-col gap-4 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <h2 className="m-0 text-[19px] font-semibold">
                                     2. Tus datos
                                 </h2>
-                                <span className="text-sm text-[#52625d]">
+                                <span className="text-sm text-[#62778b]">
                                     {business
                                         ? 'Cuenta de empresa: la factura va a nombre de la empresa.'
                                         : 'Para precios de empresa, entra con una cuenta de empresa.'}
@@ -192,7 +192,7 @@ export default function StoreCheckout({
                             </div>
                         </section>
 
-                        <section className="flex flex-col gap-3.5 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                        <section className="flex flex-col gap-3.5 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6">
                             <h2 className="m-0 text-[19px] font-semibold">
                                 3. Entrega
                             </h2>
@@ -221,11 +221,11 @@ export default function StoreCheckout({
                                                     choice.identifier,
                                                 )
                                             }
-                                            className={`flex flex-col gap-1 rounded-xl px-4 py-3.5 text-left disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-2 border-[#003c32] bg-[#f1f8f5] px-[15px] py-[13px]' : 'border border-[#c9d6d1] bg-white'}`}
+                                            className={`flex flex-col gap-1 rounded-xl px-4 py-3.5 text-left disabled:cursor-not-allowed disabled:opacity-60 ${active ? 'border-2 border-[#003c32] bg-[#f1f8f5] px-[15px] py-[13px]' : 'border border-[#d5ddd9] bg-white'}`}
                                         >
                                             <span className="flex justify-between gap-3 font-semibold text-[#003c32]">
                                                 {choice.name}
-                                                <span className="text-[#14201d]">
+                                                <span className="text-[#092d30]">
                                                     {choice.price === null
                                                         ? ''
                                                         : choice.price === 0
@@ -302,7 +302,7 @@ export default function StoreCheckout({
                             )}
                         </section>
 
-                        <section className="flex flex-col gap-3 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                        <section className="flex flex-col gap-3 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6">
                             <h2 className="m-0 text-[19px] font-semibold">
                                 4. Pago
                             </h2>
@@ -314,7 +314,7 @@ export default function StoreCheckout({
                                             type="button"
                                             aria-pressed={method === value}
                                             onClick={() => setMethod(value)}
-                                            className={`flex items-center gap-3 rounded-xl text-left ${method === value ? 'border-2 border-[#003c32] bg-[#f1f8f5] px-[15px] py-[13px]' : 'border border-[#c9d6d1] bg-white px-4 py-3.5'}`}
+                                            className={`flex items-center gap-3 rounded-xl text-left ${method === value ? 'border-2 border-[#003c32] bg-[#f1f8f5] px-[15px] py-[13px]' : 'border border-[#d5ddd9] bg-white px-4 py-3.5'}`}
                                         >
                                             {value === 'bizum' ? (
                                                 <Smartphone
@@ -342,7 +342,7 @@ export default function StoreCheckout({
                                     ))}
                                 </div>
                             ) : (
-                                <div className="flex items-center gap-3 rounded-xl border border-[#c9d6d1] px-4 py-3.5 text-[#52625d]">
+                                <div className="flex items-center gap-3 rounded-xl border border-[#d5ddd9] px-4 py-3.5 text-[#62778b]">
                                     <CreditCard
                                         aria-hidden="true"
                                         className="size-[22px]"
@@ -359,7 +359,7 @@ export default function StoreCheckout({
                         </section>
                     </div>
 
-                    <aside className="flex flex-[1_1_320px] flex-col gap-4 rounded-2xl border border-[#dde5e2] bg-white p-6">
+                    <aside className="flex flex-col gap-4 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6 lg:sticky lg:top-28">
                         <h2 className="m-0 text-[19px] font-semibold">
                             Tu pedido
                         </h2>
@@ -378,14 +378,14 @@ export default function StoreCheckout({
                                 </li>
                             ))}
                         </ul>
-                        <div className="border-t border-[#dde5e2] pt-3.5">
+                        <div className="border-t border-[#e6ebe8] pt-3.5">
                             <CartTotals cart={cart} store={store} />
                         </div>
                         <button
                             type="button"
                             disabled={!canPay || paying}
                             onClick={pay}
-                            className="h-[52px] rounded-xl bg-[#003c32] text-[17px] font-semibold text-white hover:bg-[#2d5c50] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="h-[52px] rounded-xl bg-[#007e59] text-[17px] font-semibold text-white hover:bg-[#006a4b] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {paying
                                 ? 'Conectando con el banco…'
@@ -399,7 +399,7 @@ export default function StoreCheckout({
                                 {payError}
                             </p>
                         )}
-                        <p className="m-0 text-[13px] text-[#52625d]">
+                        <p className="m-0 text-[13px] text-[#62778b]">
                             {!payment.available
                                 ? 'El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido.'
                                 : canPay

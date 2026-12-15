@@ -38,7 +38,7 @@ export default function StorePay({
                     ))}
                     <button
                         type="submit"
-                        className="h-12 rounded-[10px] bg-[#003c32] px-6 font-semibold text-white hover:bg-[#2d5c50]"
+                        className="h-12 rounded-[10px] bg-[#007e59] px-6 font-semibold text-white hover:bg-[#006a4b]"
                     >
                         Ir a pagar
                     </button>
