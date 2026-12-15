@@ -200,12 +200,25 @@ usuario abajo, pestañas en píldora, tablas y filtros de Filament, escritorio c
 otros gráficos y rótulos en mayúsculas de palabra («Grupos De Clientes»).
 Criterio de cada etapa: quien gestiona la tienda no percibe cambio de aplicación
 en la parte terminada y no se pierde ninguna función de Lunar.
-- Etapa 1, marco común (sin dependencias; siguiente). El panel usa el menú
-  lateral de Arevantes (mismas entradas y orden de `WorkspaceNavigation`, con la
-  tienda desplegada) y su barra superior; las secciones técnicas de Lunar pasan a
-  «Configuración de la tienda», solo con `manage-store-settings`; rótulos en
-  castellano normal. Aceptación: comparando `/lunar/orders` y `/sales` a 1440 y
-  375 px, menú, barra superior, empresa y usuario son idénticos.
+- Etapa 1, marco común (implantada en local, pendiente de publicar). Las
+  pantallas de Lunar se abren en `/store/admin/…` dentro del marco de Arevantes:
+  menú lateral, barra superior, empresa, ejercicio y usuario son los de
+  Arevantes, y el panel incrustado oculta su menú y su barra. En «Almacén y
+  compras» hay una sección «Tienda online» (pedidos web, resumen del mes,
+  pedidos, clientes y descuentos con `manage-store-orders`; artículos,
+  colecciones y marcas con `manage-store-catalog`). Las secciones técnicas
+  (grupos de clientes, canales, monedas, idiomas, tipos de producto, atributos,
+  opciones, etiquetas, impuestos, personal y actividad) pasan a «Configuración de
+  la tienda», solo con `manage-store-settings`. 190 rótulos de Lunar en
+  castellano normal (`lang/vendor/lunarpanel/es`). Abrir `/lunar/…` fuera del
+  marco lleva a su pantalla en `/store/admin/…`. Seguridad: el panel no pasaba
+  por las cabeceras de Arevantes y podía enmarcarse desde cualquier sitio; ahora
+  solo Arevantes puede enmarcarlo (`X-Frame-Options: SAMEORIGIN`,
+  `frame-ancestors 'self'`) y el resto de páginas sigue en `DENY`.
+  Verificación: pruebas de tienda y navegación, y comparación de
+  `/store/admin/orders` con `/sales` a 1440 y 375 px. Queda para la etapa 2: el
+  contenido del panel (cabecera, pestañas, tablas, filtros) aún usa las piezas de
+  Filament; en móvil el menú de Arevantes es el de su experiencia móvil.
 - Etapa 2, piezas de página (depende de la 1). Cabecera con ruta, título,
   descripción y acción; pestañas subrayadas; tablas, filtros, insignias, botones
   y formularios con los estilos de Arevantes. Aceptación: listado y ficha de

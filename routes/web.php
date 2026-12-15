@@ -440,6 +440,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('supply', [SupplyWorkspaceController::class, 'dashboard'])->name('supply.index');
     Route::get('catalog', [SupplyWorkspaceController::class, 'products'])->middleware('can:manage-catalog')->name('catalog.index');
     Route::get('store/panel', StorePanelController::class)->middleware('can:access-store-panel')->name('store.panel');
+    Route::get('store/admin/settings', [StorePanelController::class, 'settings'])->middleware('can:manage-store-settings')->name('store.admin.settings');
+    Route::get('store/admin/{path?}', [StorePanelController::class, 'show'])->where('path', '.*')->middleware('can:access-store-panel')->name('store.admin');
     Route::get('store/web-orders', [WebOrderController::class, 'index'])->middleware('can:manage-store-orders')->name('store.web-orders.index');
     Route::get('store/web-orders/summary', [WebOrderController::class, 'summary'])->middleware('can:manage-store-orders')->name('store.web-orders.summary');
     Route::post('catalog/products/{product}/store-publication', [StoreProductPublicationController::class, 'store'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-publication.store');

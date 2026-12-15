@@ -86,7 +86,7 @@ class StoreFoundationTest extends TestCase
     {
         $user = $this->userWith('manage-store-catalog');
 
-        $this->actingAs($user)->get(route('store.panel'))->assertRedirect(url('lunar'));
+        $this->actingAs($user)->get(route('store.panel'))->assertRedirect(route('store.admin', ['path' => 'orders']));
         $this->get('/lunar')->assertOk();
 
         $staff = Staff::where('user_id', $user->id)->firstOrFail();
@@ -110,11 +110,50 @@ class StoreFoundationTest extends TestCase
 
     public function test_navigation_offers_the_store_only_with_store_permissions(): void
     {
-        $titles = fn (User $user): array => collect(app(WorkspaceNavigation::class)->for($user))
+        $links = fn (User $user): array => collect(app(WorkspaceNavigation::class)->for($user))
             ->flatMap(fn (array $module) => collect($module['children'] ?? [])->flatMap(fn (array $child) => collect($child['links'] ?? [])->pluck('href')))
             ->all();
 
-        $this->assertContains('/store/panel', $titles($this->userWith('manage-store-orders')));
-        $this->assertNotContains('/store/panel', $titles($this->userWith()));
+        $orders = $links($this->userWith('manage-store-orders'));
+        $this->assertContains('/store/web-orders', $orders);
+        $this->assertContains('/store/admin/orders', $orders);
+        $this->assertContains('/store/admin/customers', $orders);
+        $this->assertNotContains('/store/admin/settings', $orders);
+        $this->assertNotContains('/store/admin/products', $orders);
+
+        $this->assertContains('/store/admin/settings', $links($this->userWith('manage-store-catalog', 'manage-store-settings')));
+        $this->assertSame([], array_values(array_filter($links($this->userWith()), fn (string $href) => str_starts_with($href, '/store/'))));
+    }
+
+    public function test_store_screens_open_inside_the_arevantes_frame(): void
+    {
+        $user = $this->userWith('manage-store-orders');
+
+        $this->actingAs($user)->get('/store/admin/orders?tableSearch=PED')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('store-admin/show')->where('src', '/lunar/orders?tableSearch=PED')->where('base', '/lunar'));
+        $this->get('/store/admin/../../dashboard')->assertNotFound();
+        $this->get('/store/admin/settings')->assertForbidden();
+
+        $settings = $this->userWith('manage-store-catalog', 'manage-store-settings');
+        $this->actingAs($settings)->get('/store/admin/settings')->assertOk()
+            ->assertInertia(fn ($page) => $page->component('store-admin/settings')->where('groups.0.items.0.href', '/store/admin/customer-groups'));
+
+        $this->actingAs($this->userWith())->get('/store/admin/orders')->assertForbidden();
+    }
+
+    public function test_only_the_store_panel_may_be_framed_and_only_by_arevantes(): void
+    {
+        $this->actingAs($this->userWith('manage-store-catalog'))->get('/lunar')->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $this->get('/dashboard')->assertHeader('X-Frame-Options', 'DENY');
+        $this->get('/store/admin/products')->assertHeader('X-Frame-Options', 'DENY');
+    }
+
+    public function test_lunar_labels_use_normal_spanish_capitalisation(): void
+    {
+        app()->setLocale('es');
+        $this->assertSame('Grupos de clientes', __('lunarpanel::customergroup.plural_label'));
+        $this->assertSame('Tipos de producto', __('lunarpanel::producttype.plural_label'));
+        $this->assertSame('Nombre', __('lunarpanel::customergroup.table.name.label'));
     }
 }

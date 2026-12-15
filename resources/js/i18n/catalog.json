@@ -29177,5 +29177,13 @@
     "Suministros · AREVANTES, S.L.": {
         "en": "Suministros · AREVANTES, S.L.",
         "es": "Suministros · AREVANTES, S.L."
+    },
+    "Configuración de la tienda": {
+        "en": "Store settings",
+        "es": "Configuración de la tienda"
+    },
+    "Ajustes técnicos de Suministros Arevantes. El día a día (pedidos, clientes, artículos y descuentos) está en el menú de la tienda.": {
+        "en": "Technical settings for Suministros Arevantes. Day-to-day work (orders, customers, items and discounts) is in the store menu.",
+        "es": "Ajustes técnicos de Suministros Arevantes. El día a día (pedidos, clientes, artículos y descuentos) está en el menú de la tienda."
     }
 }

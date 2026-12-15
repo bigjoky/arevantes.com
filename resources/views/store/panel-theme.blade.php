@@ -11,6 +11,49 @@
         localStorage.setItem('theme', ['light', 'dark', 'system'].includes(appearance) ? appearance : 'system');
     })();
 </script>
+<script>
+    // ECOM-01-UI etapa 1: el panel vive dentro de Arevantes (/store/admin), que pone el
+    // menú lateral y la barra superior. Fuera de ese marco se reabre dentro de él.
+    (function () {
+        const base = @json('/'.trim((string) config('store.panel.path'), '/'));
+        const shell = '/store/admin';
+        let embedded = false;
+        try {
+            embedded = window.self !== window.top && window.top.location.origin === window.location.origin;
+        } catch (error) {
+            embedded = false;
+        }
+        if (!embedded) {
+            if (!/\/login\/?$/.test(window.location.pathname)) {
+                window.location.replace(shell + window.location.pathname.slice(base.length) + window.location.search);
+            }
+            return;
+        }
+        document.documentElement.classList.add('av-embedded');
+        const announce = function () {
+            window.parent.postMessage({
+                type: 'arevantes:store-panel',
+                path: window.location.pathname + window.location.search,
+                title: (document.title || '').split(' - ')[0],
+            }, window.location.origin);
+        };
+        document.addEventListener('DOMContentLoaded', announce);
+        document.addEventListener('livewire:navigated', announce);
+        // Los enlaces que salen del panel se abren en Arevantes, no dentro del marco.
+        document.addEventListener('click', function (event) {
+            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!link || link.target === '_blank' || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) {
+                return;
+            }
+            const url = new URL(link.href, window.location.href);
+            if (url.origin === window.location.origin && url.pathname !== base && !url.pathname.startsWith(base + '/')) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                window.top.location.assign(url.href);
+            }
+        }, true);
+    })();
+</script>
 <style>
     /* Valores de la escala de Arevantes (resources/css/app.css: tema claro y escala --dk-*). */
     :root {
@@ -51,4 +94,26 @@
     :is(.fi-section, .fi-ta-ctn, .fi-wi-stats-overview-stat, .fi-wi-chart .fi-section) { background: var(--av-surface) !important; border: 1px solid var(--av-border) !important; box-shadow: none !important; --tw-ring-color: transparent !important; }
     :is(.fi-section, .fi-ta-ctn, .fi-wi-stats-overview-stat, .fi-btn, .fi-input-wrp, .fi-dropdown-panel) { border-radius: var(--av-radius) !important; }
     .fi-header-heading { color: var(--av-ink); font-weight: 600; letter-spacing: -0.04em; }
+
+    /* Dentro de Arevantes: sin el menú ni la barra de Filament; el contenido ocupa el marco. */
+    html.av-embedded .fi-sidebar,
+    html.av-embedded .fi-sidebar-close-overlay,
+    html.av-embedded .fi-topbar-ctn,
+    html.av-embedded .fi-topbar,
+    html.av-embedded .fi-layout-sidebar-toggle-btn-ctn {
+        display: none !important;
+    }
+    html.av-embedded .fi-main-ctn {
+        margin-inline-start: 0 !important;
+        width: 100%;
+    }
+    html.av-embedded .fi-main {
+        max-width: none;
+        padding-inline: 1rem;
+    }
+    @media (min-width: 768px) {
+        html.av-embedded .fi-main {
+            padding-inline: 26px;
+        }
+    }
 </style>
