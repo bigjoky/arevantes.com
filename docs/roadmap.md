@@ -77,6 +77,19 @@ lint, catálogo bilingüe y build. Requiere ejecutar la migración
 `2026_12_04_120000_create_stock_write_offs` en producción y crear al menos un
 almacén no utilizable («Material dañado»).
 
+## ECOM-01 — Tienda «Suministros Arevantes» con Lunar, 15/12/2026
+
+Propuesta y decisiones en [ecommerce-lunar-plan.md](ecommerce-lunar-plan.md).
+Estado: plan aprobado el 15/12/2026 (fases 0 y 1 en curso en local).
+Fuente de verdad: Arevantes para artículo, stock, IVA, cliente (`Person`),
+documentos fiscales, cobros y contabilidad; Lunar para carrito, *merchandising*
+y precio web. Redsys, `ecommerce.arevantes.com`, panel de Lunar, B2C y B2B en
+península y Baleares, tarifas propias y recogida, cuenta y compra como invitado.
+Bloqueos conocidos: colisión de la tabla `permissions` con spatie (renombrar
+antes de migrar); factura simplificada de venta inexistente (fase fiscal en la
+rama fiscal unificada); textos legales, claves de Redsys y DNS a cargo del usuario.
+Criterio de aceptación por fase en el anexo. Nada publicado.
+
 ## VEN-RC — Referencia catastral de la vivienda en instalaciones y facturas, 08/12/2026
 
 La referencia catastral es un dato del emplazamiento, no del cliente: se guarda
