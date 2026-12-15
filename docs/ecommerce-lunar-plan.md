@@ -315,3 +315,19 @@ Diseño propuesto por Claude y aprobado por el usuario el 15/12/2026 (lienzo
 - La devolución no genera todavía el abono de Arevantes (fase 4).
 - La reserva no se reparte entre almacenes, y nadie recibe aviso de los
   pedidos pendientes de stock (fase 5).
+
+## 11. Cambio de criterio (15/12/2026) — tipo de cliente según la cuenta
+
+A petición del usuario se retira el selector Particular/Empresa del escaparate.
+
+- **Particular:** visitantes, invitados y cuentas sin acceso de empresa. Precios
+  con IVA y precios del grupo «Particulares».
+- **Empresa:** solo cuentas cuyo cliente de Lunar está en el grupo «Empresas».
+  Registrarse como empresa crea la solicitud (`store_buyers.customer_type =
+  business`) y deja la cuenta en «Particulares»; el personal la concede desde
+  el panel (Clientes → grupos), donde ve la razón social y el NIF. Con acceso de
+  empresa: precios sin IVA, precios y descuentos del grupo «Empresas»
+  (configurables en el panel de Lunar) y factura a nombre de la empresa (razón
+  social y NIF obligatorios en el checkout).
+- El tipo nunca lo decide el formulario: un particular que envíe
+  `customer_type = business` sigue comprando como particular.

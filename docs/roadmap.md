@@ -124,7 +124,20 @@ stock libre en un almacén de la tienda queda «pendiente de stock». Detalle en
 §10 del anexo. Verificación: 8 pruebas nuevas (`StorePaymentTest`), 36 de tienda
 en SQLite y PostgreSQL, migración reversible en PostgreSQL.
 
+Cambio de criterio (15/12/2026, usuario): sin selector Particular/Empresa. El
+tipo de cliente lo decide la cuenta: quien se registra como empresa queda en
+«Particulares» con la solicitud en revisión, y el personal concede el acceso
+metiendo al cliente en el grupo «Empresas» del panel de Lunar. Con acceso de
+empresa ve precios sin IVA y Lunar le aplica los precios y descuentos de ese
+grupo en catálogo y carrito; el checkout exige razón social y NIF. Invitados y
+particulares, precios con IVA. Verificación: 38 pruebas de tienda.
+
 Pendiente (dependencias → criterio de aceptación):
+- Condiciones de empresa distintas del precio (pago aplazado o por
+  transferencia, pedido mínimo, portes): decisión del usuario → se aplican por
+  grupo de cliente en el checkout.
+- Aviso al personal de solicitudes de cuenta de empresa y correo al cliente al
+  concederla (fase 5) → la solicitud se atiende sin consultar el panel a diario.
 - Cobro en Arevantes del pago web (fase 4: Arevantes solo registra cobros contra
   facturas) → el cobro se crea con la factura, con `idempotency_key` = pedido
   Redsys, y concilia con la liquidación del TPV.

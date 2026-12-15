@@ -2,10 +2,12 @@
 
 namespace App\Services\Store;
 
+use App\Models\Store\StoreBuyer;
 use App\Models\Store\StoreProductLink;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Lunar\Facades\Pricing;
 use Lunar\Models\Collection as LunarCollection;
 use Lunar\Models\Product;
@@ -118,9 +120,17 @@ class StoreCatalog
     }
 
     /** Precio unitario sin IVA en céntimos, según la política de precios de Lunar. */
+    /** Grupos de cliente del comprador (precios y descuentos de empresa); null = grupo por defecto. */
+    private function customerGroups(): ?Collection
+    {
+        $buyer = Auth::guard('store')->user();
+
+        return $buyer instanceof StoreBuyer ? $buyer->customer?->customerGroups : null;
+    }
+
     public function unitPriceCents(ProductVariant $variant): ?int
     {
-        $matched = Pricing::for($variant)->qty(1)->get()->matched;
+        $matched = Pricing::for($variant)->customerGroups($this->customerGroups())->qty(1)->get()->matched;
 
         return $matched ? (int) $matched->price->value : null;
     }

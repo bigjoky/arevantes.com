@@ -2,7 +2,6 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Search, ShoppingCart, User } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
-import { CustomerTypeToggle } from '@/components/store/customer-type-toggle';
 import type { StoreShared } from '@/types/store';
 
 function deliveryBand(store: StoreShared): string | null {
@@ -91,7 +90,11 @@ export default function StoreLayout({
                             className="h-full flex-1 bg-transparent text-[15px] outline-none"
                         />
                     </form>
-                    <CustomerTypeToggle store={store} />
+                    {store.customer_type === 'business' && (
+                        <span className="rounded-full bg-[#d6f0e3] px-3 py-1 text-sm font-semibold text-[#003c32]">
+                            Cuenta de empresa · precios sin IVA
+                        </span>
+                    )}
                     <nav className="flex items-center gap-5 text-[15px] font-medium">
                         <Link
                             href={`${store.base}/${store.buyer ? 'cuenta' : 'entrar'}`}

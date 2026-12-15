@@ -29057,5 +29057,29 @@
     "Ir a pagar": {
         "en": "Go to payment",
         "es": "Ir a pagar"
+    },
+    "Cuenta de empresa · precios sin IVA": {
+        "en": "Business account · prices excluding VAT",
+        "es": "Cuenta de empresa · precios sin IVA"
+    },
+    "Cuenta de empresa: la factura va a nombre de la empresa.": {
+        "en": "Business account: the invoice is issued to the company.",
+        "es": "Cuenta de empresa: la factura va a nombre de la empresa."
+    },
+    "Para precios de empresa, entra con una cuenta de empresa.": {
+        "en": "For business prices, sign in with a business account.",
+        "es": "Para precios de empresa, entra con una cuenta de empresa."
+    },
+    "Soy una empresa y quiero cuenta de empresa": {
+        "en": "I'm a business and want a business account",
+        "es": "Soy una empresa y quiero cuenta de empresa"
+    },
+    "Revisaremos tus datos y activaremos los precios y condiciones de empresa.": {
+        "en": "We'll review your details and enable business prices and terms.",
+        "es": "Revisaremos tus datos y activaremos los precios y condiciones de empresa."
+    },
+    "Particular (cuenta de empresa en revisión)": {
+        "en": "Individual (business account under review)",
+        "es": "Particular (cuenta de empresa en revisión)"
     }
 }
