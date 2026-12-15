@@ -1,5 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
-import { AlertTriangle, ExternalLink, PackageCheck } from 'lucide-react';
+import {
+    AlertTriangle,
+    ChartColumn,
+    ExternalLink,
+    PackageCheck,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 type WebOrder = {
@@ -65,13 +70,22 @@ export default function WebOrders({ orders, counts, tab, panelUrl }: Props) {
                             factura.
                         </p>
                     </div>
-                    <a
-                        href={panelUrl}
-                        className="inline-flex items-center gap-1 text-sm underline underline-offset-2"
-                    >
-                        Abrir en el panel de la tienda
-                        <ExternalLink className="size-3.5" />
-                    </a>
+                    <div className="flex flex-wrap gap-4">
+                        <Link
+                            href="/store/web-orders/summary"
+                            className="inline-flex items-center gap-1 text-sm underline underline-offset-2"
+                        >
+                            <ChartColumn className="size-3.5" />
+                            Resumen del mes
+                        </Link>
+                        <a
+                            href={panelUrl}
+                            className="inline-flex items-center gap-1 text-sm underline underline-offset-2"
+                        >
+                            Abrir en el panel de la tienda
+                            <ExternalLink className="size-3.5" />
+                        </a>
+                    </div>
                 </header>
                 <nav className="grid grid-cols-2 border-y sm:grid-cols-4">
                     {Object.entries(tabs).map(([name, label]) => (

@@ -441,6 +441,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('catalog', [SupplyWorkspaceController::class, 'products'])->middleware('can:manage-catalog')->name('catalog.index');
     Route::get('store/panel', StorePanelController::class)->middleware('can:access-store-panel')->name('store.panel');
     Route::get('store/web-orders', [WebOrderController::class, 'index'])->middleware('can:manage-store-orders')->name('store.web-orders.index');
+    Route::get('store/web-orders/summary', [WebOrderController::class, 'summary'])->middleware('can:manage-store-orders')->name('store.web-orders.summary');
     Route::post('catalog/products/{product}/store-publication', [StoreProductPublicationController::class, 'store'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-publication.store');
     Route::delete('catalog/products/{product}/store-publication', [StoreProductPublicationController::class, 'destroy'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-publication.destroy');
     Route::get('catalog/settings', [CatalogController::class, 'settings'])->middleware(['can:manage-catalog', 'can:view-finance'])->name('catalog.settings');

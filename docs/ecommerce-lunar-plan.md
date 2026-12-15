@@ -371,5 +371,17 @@ La parcial queda anotada en el pedido de Lunar para prepararla a mano.
   copian `resources/css/app.css`: si cambia la escala de Arevantes, se actualiza
   también esta vista.
 
-Segunda tanda pendiente: reserva entre almacenes, API móvil de preparación,
-informes por área y conciliación de liquidaciones de Redsys.
+## 14. Fase 5, segunda tanda (15/12/2026)
+
+- **Reserva repartida** (`SalesStockAllocator::reserveAvailable`): solo si el
+  conjunto de almacenes de la web cubre el pedido entero.
+- **Correo de cuenta de empresa** (`StoreBusinessAccess`, `BusinessAccessGranted`):
+  el panel de Lunar no emite eventos al cambiar los grupos del cliente, así que
+  una tarea revisa cada cinco minutos y marca `business_notified_at`. Necesita
+  `STORE_CUSTOMER_MAIL_APPROVED`.
+- **API móvil**: `GET /api/mobile/v1/store/web-orders[/{order}]`, solo lectura.
+- **Resumen del mes** (`StoreSalesSummary`): ventas desde las facturas emitidas y
+  cobros por día para conciliar en Bancos.
+
+Queda: conciliación automática de remesas (necesita un extracto real del banco)
+y preparar o expedir desde la app.

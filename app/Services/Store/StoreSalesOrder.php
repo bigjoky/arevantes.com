@@ -139,6 +139,14 @@ class StoreSalesOrder
     }
 
     /** @return array{0: string, 1: ?int} */
+    /**
+     * Reserva el pedido web. Primero en un solo almacén (el de recogida, si lo hay),
+     * para que salga en una única expedición. Si ninguno lo cubre entero pero entre
+     * los almacenes de la web sí, se reparte. Si ni así, no se reserva nada y queda
+     * pendiente de stock para que el personal decida.
+     *
+     * @return array{0: string, 1: ?int}
+     */
     private function reserve(SalesDocument $document, Order $order): array
     {
         $document->load('lines.product');
@@ -157,7 +165,22 @@ class StoreSalesOrder
             }
         }
 
-        return ['pending', null];
+        $missing = $this->allocator->missing($document);
+        $coverable = collect($missing)->every(fn (float $quantity, int $productId) => $warehouses->sum(fn ($warehouse) => $this->allocator->free($warehouse->id, $productId)) >= $quantity);
+        if (! $coverable) {
+            return ['pending', null];
+        }
+        $first = null;
+        foreach ($warehouses as $warehouse) {
+            if ($this->allocator->missing($document) === []) {
+                break;
+            }
+            if ($this->allocator->reserveAvailable($document, $warehouse) !== []) {
+                $first ??= $warehouse->id;
+            }
+        }
+
+        return $this->allocator->missing($document) === [] ? ['reserved', $first] : ['pending', $first];
     }
 
     private function shippingTaxRate(): ?TaxRate

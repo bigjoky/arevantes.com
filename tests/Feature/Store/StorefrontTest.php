@@ -9,11 +9,13 @@ use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Notifications\Store\BusinessAccessGranted;
 use App\Services\Inventory\StockLedger;
 use App\Services\Store\StoreCatalogPublisher;
 use App\Services\Store\StoreShipping;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Lunar\Models\Cart;
 use Lunar\Models\Currency;
@@ -231,6 +233,27 @@ class StorefrontTest extends TestCase
             ->where('cart.total', 15.13));
         $this->assertSame('Baena', Cart::firstOrFail()->shippingAddress->line_one);
         $this->assertSame(0, Order::count());
+    }
+
+    public function test_buyers_are_emailed_once_when_their_business_account_is_granted(): void
+    {
+        Notification::fake();
+        $this->post('/tienda/registro', [
+            'customer_type' => 'business', 'name' => 'Ana Ruiz', 'company_name' => 'Instalaciones Ruiz SL', 'tax_identifier' => 'B12345678',
+            'email' => 'ana@example.test', 'phone' => '600000000', 'password' => 'una-clave-larga-1', 'password_confirmation' => 'una-clave-larga-1',
+        ])->assertRedirect('/tienda/cuenta');
+        $buyer = StoreBuyer::firstOrFail();
+
+        $this->artisan('store:notify-business-access')->assertSuccessful();
+        Notification::assertNothingSentTo($buyer);
+
+        // El personal mete al cliente en «Empresas» desde el panel de Lunar.
+        $buyer->customer->customerGroups()->sync([CustomerGroup::where('handle', 'business')->firstOrFail()->id]);
+        $this->artisan('store:notify-business-access')->assertSuccessful();
+        $this->artisan('store:notify-business-access')->assertSuccessful();
+
+        Notification::assertSentToTimes($buyer, BusinessAccessGranted::class, 1);
+        $this->assertNotNull($buyer->fresh()->business_notified_at);
     }
 
     public function test_buyers_register_log_in_and_stay_out_of_arevantes(): void

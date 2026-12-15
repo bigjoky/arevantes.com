@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Mobile\V1\AuthController as MobileAuthController;
 use App\Http\Controllers\Api\Mobile\V1\CommercialLeadController as MobileCommercialLeadController;
 use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommercialRouteController;
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
+use App\Http\Controllers\Api\Mobile\V1\StoreWebOrderController as MobileStoreWebOrderController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
 use App\Http\Controllers\CommercialFieldController;
 use App\Http\Controllers\LocationController;
@@ -74,5 +75,9 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::post('work-orders/{workOrder}/attachments', [MobileWorkOrderController::class, 'uploadAttachment'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.attachments.store');
         Route::post('work-orders/{workOrder}/signature', [MobileWorkOrderController::class, 'uploadSignature'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.signature.store');
         Route::post('work-orders/{workOrder}/arrivals', [MobileWorkOrderController::class, 'recordArrival'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.arrivals.store');
+        Route::prefix('store/web-orders')->name('store.web-orders.')->middleware('can:manage-store-orders')->group(function () {
+            Route::get('/', [MobileStoreWebOrderController::class, 'index'])->name('index');
+            Route::get('{order}', [MobileStoreWebOrderController::class, 'show'])->whereNumber('order')->name('show');
+        });
     });
 });
