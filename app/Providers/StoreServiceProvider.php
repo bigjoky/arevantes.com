@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Controllers\Storefront\PaymentController;
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureStorefrontEnabled;
 use App\Http\Middleware\EnsureStorePanelAccess;
 use App\Jobs\Store\SyncStoreStock;
@@ -72,6 +73,8 @@ class StoreServiceProvider extends ServiceProvider
             ->brandName(config('store.name'))
             // Arevantes autentica (con su doble factor) y decide quién entra.
             ->middleware([EnsureStorePanelAccess::class], isPersistent: true)
+            // Mismas cabeceras de seguridad que Arevantes: solo Arevantes puede enmarcar el panel.
+            ->middleware([AddSecurityHeaders::class])
             // Misma apariencia que Arevantes: no debe parecer otra aplicación.
             ->colors(['primary' => Color::hex('#007e59'), 'gray' => self::AREVANTES_GRAY])
             ->font('Instrument Sans', provider: LocalFontProvider::class)
