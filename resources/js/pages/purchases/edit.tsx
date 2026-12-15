@@ -1,8 +1,17 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import {
+    LineDragHandle,
+    LineDropIndicator,
+    lineIndentStyle,
+    useLineTree,
+} from '@/components/documents/line-tree';
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import { Button } from '@/components/ui/button';
+import { lineKey, removeLine } from '@/lib/line-tree';
 
 type Line = {
+    uid?: string;
+    depth: number;
     product_id: string;
     description: string;
     quantity: string;
@@ -25,9 +34,13 @@ type Order = {
     expected_delivery_date: string | null;
     shipping_cost: string;
     notes: string | null;
-    lines: Array<Omit<Line, 'product_id'> & { product_id: number | null }>;
+    lines: Array<
+        Omit<Line, 'product_id' | 'uid'> & { product_id: number | null }
+    >;
 };
 const emptyLine = (): Line => ({
+    uid: lineKey(),
+    depth: 1,
     product_id: '',
     description: '',
     quantity: '1',
@@ -69,6 +82,8 @@ export default function PurchaseEdit({
         notes: document.notes || '',
         lines: document.lines.map(
             (line): Line => ({
+                uid: lineKey(),
+                depth: line.depth ?? 1,
                 product_id: line.product_id ? String(line.product_id) : '',
                 description: line.description,
                 quantity: line.quantity,
@@ -77,6 +92,11 @@ export default function PurchaseEdit({
                 tax_percent: line.tax_percent,
             }),
         ),
+    });
+    const tree = useLineTree({
+        lines: form.data.lines,
+        onChange: (lines) => form.setData('lines', lines),
+        describe: (line) => line.description,
     });
     function setLine(index: number, field: keyof Line, value: string) {
         form.setData(
@@ -196,16 +216,20 @@ export default function PurchaseEdit({
                         />
                     </label>
                 </div>
-                <div className="grid gap-4">
+                <div className="relative grid gap-4">
+                    <LineDropIndicator tree={tree} />
                     {form.data.lines.map((line, index) => (
                         <section
-                            key={index}
-                            className="grid gap-4 rounded-md border p-4"
+                            key={line.uid ?? index}
+                            {...tree.rowProps(index)}
+                            style={lineIndentStyle(tree.depth(index), 'margin')}
+                            className={`grid gap-4 rounded-md border p-4 ${tree.isDragging(index) ? 'opacity-50' : ''}`}
                         >
                             <div className="flex items-center justify-between gap-3">
-                                <h2 className="font-medium">
-                                    Partida {index + 1}
-                                </h2>
+                                <div className="flex items-center gap-2">
+                                    <LineDragHandle tree={tree} index={index} />
+                                    <h2 className="font-medium">Partida</h2>
+                                </div>
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -213,9 +237,7 @@ export default function PurchaseEdit({
                                     onClick={() =>
                                         form.setData(
                                             'lines',
-                                            form.data.lines.filter(
-                                                (_, i) => i !== index,
-                                            ),
+                                            removeLine(form.data.lines, index),
                                         )
                                     }
                                 >

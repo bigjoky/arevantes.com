@@ -4,6 +4,12 @@ import {
     AccountingOperationFields,
     readAccountingFields,
 } from '@/components/accounting/operation-fields';
+import {
+    LineDragHandle,
+    LineDropIndicator,
+    lineIndentStyle,
+    useLineTree,
+} from '@/components/documents/line-tree';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,6 +24,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useDocumentCreation } from '@/hooks/use-document-creation';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
+import { lineKey, removeLine } from '@/lib/line-tree';
 
 type Customer = {
     id: number;
@@ -43,6 +50,8 @@ type Product = {
 };
 type Line = {
     id?: number;
+    uid?: string;
+    depth: number;
     product_id: number | null;
     unit_id: number | null;
     tax_rate_id: number | null;
@@ -123,6 +132,8 @@ export default function SalesForm({
         correction_reason: '',
         lines: document?.lines.map((line) => ({
             ...(issuedCorrection ? { id: line.id } : {}),
+            uid: lineKey(),
+            depth: line.depth ?? 1,
             product_id: line.product_id,
             unit_id: line.unit_id,
             tax_rate_id: line.tax_rate_id ?? null,
@@ -149,6 +160,11 @@ export default function SalesForm({
         ? `${translate('Edit', locale)} ${document.number}`
         : translate(`New ${typeLabels[form.data.type].toLowerCase()}`, locale);
 
+    const tree = useLineTree({
+        lines: form.data.lines,
+        onChange: (lines) => form.setData('lines', lines),
+        describe: (line) => line.description,
+    });
     const updateLine = (index: number, changes: Partial<Line>) =>
         form.setData(
             'lines',
@@ -386,10 +402,16 @@ export default function SalesForm({
                                 <Plus /> Add line
                             </Button>
                         </div>
-                        <div className="overflow-x-auto border-y">
-                            <table className="w-full min-w-[58rem] text-sm">
+                        <div className="relative overflow-x-auto border-y">
+                            <LineDropIndicator tree={tree} />
+                            <table className="w-full min-w-[60rem] text-sm">
                                 <thead>
                                     <tr className="border-b text-left text-muted-foreground">
+                                        <th className="w-16 py-2">
+                                            <span className="sr-only">
+                                                {translate('Orden', locale)}
+                                            </span>
+                                        </th>
                                         <th className="py-2">Catalog item</th>
                                         <th>Description</th>
                                         <th className="w-24">Qty.</th>
@@ -405,10 +427,22 @@ export default function SalesForm({
                                 <tbody>
                                     {form.data.lines.map((line, index) => (
                                         <tr
-                                            key={index}
-                                            className="border-b align-top last:border-0"
+                                            key={line.uid ?? index}
+                                            {...tree.rowProps(index)}
+                                            className={`border-b align-top last:border-0 ${tree.isDragging(index) ? 'opacity-50' : ''}`}
                                         >
-                                            <td className="py-2 pr-2">
+                                            <td className="py-2 pr-1">
+                                                <LineDragHandle
+                                                    tree={tree}
+                                                    index={index}
+                                                />
+                                            </td>
+                                            <td
+                                                className="py-2 pr-2"
+                                                style={lineIndentStyle(
+                                                    tree.depth(index),
+                                                )}
+                                            >
                                                 <Select
                                                     value={
                                                         line.product_id
@@ -536,10 +570,9 @@ export default function SalesForm({
                                                     onClick={() =>
                                                         form.setData(
                                                             'lines',
-                                                            form.data.lines.filter(
-                                                                (_, position) =>
-                                                                    position !==
-                                                                    index,
+                                                            removeLine(
+                                                                form.data.lines,
+                                                                index,
                                                             ),
                                                         )
                                                     }
@@ -623,6 +656,8 @@ export default function SalesForm({
 
 function blankLine(): Line {
     return {
+        uid: lineKey(),
+        depth: 1,
         product_id: null,
         unit_id: null,
         tax_rate_id: null,

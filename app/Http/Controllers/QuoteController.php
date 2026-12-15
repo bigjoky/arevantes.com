@@ -32,6 +32,7 @@ use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderFactory;
 use App\Services\Work\WorkOrderTemplateResolver;
 use App\Support\BusinessLineCatalog;
+use App\Support\Documents\LineHierarchy;
 use App\Support\Time\BusinessTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -230,6 +231,7 @@ class QuoteController extends Controller
         $data['lines'] = $quote->lines->map(fn ($line) => [
             ...$line->only(['product_id', 'unit_id', 'tax_rate_id', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent', 'selection_mode', 'option_group', 'is_selected']),
             'client_key' => 'line-'.$line->id,
+            'depth' => (int) $line->depth,
             'parent_client_key' => $line->parent_line_id ? 'line-'.$line->parent_line_id : null,
             'components' => $line->components->map(fn ($component) => [
                 ...$component->only(['product_id', 'unit_id', 'kind', 'fulfillment_kind', 'visibility', 'description', 'quantity', 'planned_unit_cost', 'interval_months']),
@@ -411,7 +413,7 @@ class QuoteController extends Controller
 
     public function saveTemplate(Request $request, ?QuoteTemplate $quoteTemplate = null): RedirectResponse
     {
-        $lineFields = ['client_key', 'product_id', 'unit_id', 'tax_rate_id', 'description', 'quantity', 'unit_price', 'total_with_tax', 'discount_percent', 'tax_percent', 'selection_mode', 'option_group', 'is_selected', 'components'];
+        $lineFields = ['client_key', 'depth', 'product_id', 'unit_id', 'tax_rate_id', 'description', 'quantity', 'unit_price', 'total_with_tax', 'discount_percent', 'tax_percent', 'selection_mode', 'option_group', 'is_selected', 'components'];
         $componentFields = ['client_key', 'parent_client_key', 'product_id', 'unit_id', 'kind', 'fulfillment_kind', 'visibility', 'description', 'quantity', 'planned_unit_cost', 'interval_months'];
         $request->merge(['lines' => collect($request->input('lines', []))->map(function ($line) use ($lineFields, $componentFields) {
             if (! is_array($line)) {
@@ -446,6 +448,7 @@ class QuoteController extends Controller
             'lines.*.components.*.quantity' => ['required', 'numeric', 'gt:0'],
             'lines.*.components.*.planned_unit_cost' => ['nullable', 'numeric', 'min:0'],
             'lines.*.components.*.interval_months' => ['nullable', 'integer', 'between:1,120'],
+            ...LineHierarchy::rules(),
         ]);
         foreach ($data['lines'] as $index => $line) {
             if ((float) ($line['total_with_tax'] ?? 0) > 0 && (float) $line['discount_percent'] >= 100) {
@@ -527,6 +530,7 @@ class QuoteController extends Controller
             'lines.*.components.*.quantity' => ['required', 'numeric', 'gt:0'],
             'lines.*.components.*.planned_unit_cost' => ['nullable', 'numeric', 'min:0'],
             'lines.*.components.*.interval_months' => ['nullable', 'integer', 'between:1,120'],
+            ...LineHierarchy::rules(),
         ]);
 
         unset($data['expected_version']);
@@ -587,10 +591,10 @@ class QuoteController extends Controller
             }
             unset($component);
 
-            $line['depth'] = 1;
             $line['parent_client_key'] = null;
         }
         unset($line);
+        $data['lines'] = LineHierarchy::normalize($data['lines']);
 
         return $data;
     }
@@ -689,12 +693,13 @@ class QuoteController extends Controller
         unset($data['lines']);
         $quote->fill([...$data, ...$extra, ...array_diff_key($totals, ['lines' => true]), 'expected_margin_amount' => $margin, 'approval_status' => $requiresApproval ? 'pending' : 'not_required', 'approved_by' => null, 'approved_at' => null, 'approval_notes' => null, 'customer_snapshot' => $customer->customerSnapshot()])->save();
         $quote->lines()->delete();
+        $createdLines = [];
         foreach ($totals['lines'] as $lineData) {
             $components = $lineData['components'] ?? [];
             unset($lineData['components'], $lineData['client_key'], $lineData['parent_client_key']);
             $lineData['parent_line_id'] = null;
-            $lineData['depth'] = 1;
             $line = $quote->lines()->create($lineData);
+            $createdLines[] = $line;
             $createdComponents = [];
             foreach (collect($components)->sortBy('depth') as $componentData) {
                 $componentClientKey = $componentData['client_key'];
@@ -705,6 +710,7 @@ class QuoteController extends Controller
                 $createdComponents[$componentClientKey] = $component->id;
             }
         }
+        LineHierarchy::link($createdLines);
         $quote->versions()->updateOrCreate(['version' => $quote->version], [
             'created_by' => $actorId,
             'change_note' => $changeNote,
