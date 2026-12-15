@@ -228,5 +228,10 @@
     "file": "resources/js/components/supply/product-store.tsx",
     "value": "not_published",
     "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store/checkout.tsx",
+    "value": "bizum",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
   }
 ]

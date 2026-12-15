@@ -110,7 +110,7 @@ class BuyerController extends Controller
             return redirect($this->storefront->base().'/entrar');
         }
         $orders = $buyer->lunar_customer_id
-            ? Order::where('customer_id', $buyer->lunar_customer_id)->latest('placed_at')->limit(50)->get()
+            ? Order::where('customer_id', $buyer->lunar_customer_id)->whereNotNull('placed_at')->latest('placed_at')->limit(50)->get()
                 ->map(fn (Order $order) => ['reference' => $order->reference, 'status' => $order->status, 'placed_at' => $order->placed_at?->toDateString(), 'total' => $order->total ? $order->total->value / 100 : null])->values()
             : collect();
 

@@ -1,5 +1,6 @@
-import { Link, useForm } from '@inertiajs/react';
-import { CreditCard } from 'lucide-react';
+import { Link, router, useForm } from '@inertiajs/react';
+import { CreditCard, Smartphone } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { CartTotals } from '@/components/store/cart-totals';
 import { money } from '@/components/store/format';
@@ -11,6 +12,8 @@ import type {
     StoreCart,
     StoreShared,
 } from '@/types/store';
+
+type PaymentMethod = 'card' | 'bizum';
 
 type Details = {
     customer_type: CustomerType;
@@ -31,12 +34,14 @@ export default function StoreCheckout({
     choices,
     details,
     ready,
+    payment,
 }: {
     store: StoreShared;
     cart: StoreCart;
     choices: DeliveryChoice[];
     details: Details;
     ready: boolean;
+    payment: { available: boolean; methods: PaymentMethod[] };
 }) {
     const form = useForm<Details>({
         ...details,
@@ -55,6 +60,24 @@ export default function StoreCheckout({
         form.post(`${store.base}/pedido`, { preserveScroll: true });
     };
     const noDelivery = choices.every((choice) => !choice.available);
+    const [method, setMethod] = useState<PaymentMethod>('card');
+    const [paying, setPaying] = useState(false);
+    const [payError, setPayError] = useState<string | null>(null);
+    const canPay = payment.available && ready && !form.isDirty;
+    const pay = () => {
+        setPayError(null);
+        router.post(
+            `${store.base}/pedido/pago`,
+            { method },
+            {
+                preserveScroll: true,
+                onStart: () => setPaying(true),
+                onFinish: () => setPaying(false),
+                onError: (errors) =>
+                    setPayError(errors.payment ?? errors.method ?? null),
+            },
+        );
+    };
 
     return (
         <StoreLayout store={store} title="Finalizar pedido">
@@ -313,16 +336,56 @@ export default function StoreCheckout({
                             <h2 className="m-0 text-[19px] font-semibold">
                                 4. Pago
                             </h2>
-                            <div className="flex items-center gap-3 rounded-xl border border-[#c9d6d1] px-4 py-3.5 text-[#52625d]">
-                                <CreditCard
-                                    aria-hidden="true"
-                                    className="size-[22px]"
-                                />
-                                <span className="font-semibold">Tarjeta</span>
-                                <span className="text-sm">
-                                    Pago con Redsys: todavía no está activo.
-                                </span>
-                            </div>
+                            {payment.available ? (
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {payment.methods.map((value) => (
+                                        <button
+                                            key={value}
+                                            type="button"
+                                            aria-pressed={method === value}
+                                            onClick={() => setMethod(value)}
+                                            className={`flex items-center gap-3 rounded-xl text-left ${method === value ? 'border-2 border-[#003c32] bg-[#f1f8f5] px-[15px] py-[13px]' : 'border border-[#c9d6d1] bg-white px-4 py-3.5'}`}
+                                        >
+                                            {value === 'bizum' ? (
+                                                <Smartphone
+                                                    aria-hidden="true"
+                                                    className="size-[22px] text-[#003c32]"
+                                                />
+                                            ) : (
+                                                <CreditCard
+                                                    aria-hidden="true"
+                                                    className="size-[22px] text-[#003c32]"
+                                                />
+                                            )}
+                                            <span className="flex flex-col">
+                                                <span className="font-semibold text-[#003c32]">
+                                                    {value === 'bizum'
+                                                        ? 'Bizum'
+                                                        : 'Tarjeta'}
+                                                </span>
+                                                <span className="text-sm text-[#3f4f4a]">
+                                                    Pago seguro en la pasarela
+                                                    del banco (Redsys).
+                                                </span>
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-3 rounded-xl border border-[#c9d6d1] px-4 py-3.5 text-[#52625d]">
+                                    <CreditCard
+                                        aria-hidden="true"
+                                        className="size-[22px]"
+                                    />
+                                    <span className="font-semibold">
+                                        Tarjeta
+                                    </span>
+                                    <span className="text-sm">
+                                        El pago con Redsys todavía no está
+                                        configurado.
+                                    </span>
+                                </div>
+                            )}
                         </section>
                     </div>
 
@@ -350,14 +413,28 @@ export default function StoreCheckout({
                         </div>
                         <button
                             type="button"
-                            disabled
-                            className="h-[52px] cursor-not-allowed rounded-xl bg-[#003c32] text-[17px] font-semibold text-white opacity-50"
+                            disabled={!canPay || paying}
+                            onClick={pay}
+                            className="h-[52px] rounded-xl bg-[#003c32] text-[17px] font-semibold text-white hover:bg-[#2d5c50] disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            Pagar con tarjeta
+                            {paying
+                                ? 'Conectando con el banco…'
+                                : `Pagar ${money(cart.total)}`}
                         </button>
+                        {payError && (
+                            <p
+                                role="alert"
+                                className="m-0 text-sm font-medium text-[#a3261b]"
+                            >
+                                {payError}
+                            </p>
+                        )}
                         <p className="m-0 text-[13px] text-[#52625d]">
-                            El pago con tarjeta se activará con Redsys. Hasta
-                            entonces no se puede confirmar el pedido.
+                            {!payment.available
+                                ? 'El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido.'
+                                : canPay
+                                  ? 'Irás a la pasarela segura del banco y volverás aquí al terminar.'
+                                  : 'Guarda tus datos y la entrega para poder pagar.'}
                         </p>
                     </aside>
                 </div>

@@ -1,6 +1,6 @@
 # Tienda «Suministros Arevantes» con Lunar — propuesta ECOM-01
 
-Fecha: 15/12/2026. Estado: **plan y decisiones aprobados el 15/12/2026**; fases 0, 1 y 2 implantadas en local (§8 y §9), sin publicar.
+Fecha: 15/12/2026. Estado: **plan y decisiones aprobados el 15/12/2026**; fases 0 a 3 implantadas en local (§8 a §10), sin publicar.
 Anexo del roadmap unificado, no un programa paralelo. La prioridad
 fiscal al 01/01/2027 se mantiene.
 
@@ -278,3 +278,40 @@ Diseño propuesto por Claude y aprobado por el usuario el 15/12/2026 (lienzo
 - El catálogo se ordena en memoria (hasta 1000 artículos): basta para la
   apertura; con más artículos habrá que paginar en la consulta.
 - La búsqueda usa el nombre de Arevantes, no el nombre web editado en Lunar.
+
+## 10. Implantado en local (15/12/2026) — fase 3, sin publicar
+
+- **Pasarela** (`RedsysGateway`): firma `HMAC_SHA256_V1` (clave por pedido con
+  3DES y HMAC-SHA256), entorno de pruebas o real (`STORE_REDSYS_ENV`), número de
+  pedido Redsys nuevo en cada intento. Sin `STORE_REDSYS_MERCHANT_CODE` y
+  `STORE_REDSYS_SECRET` el pago no se ofrece. Bizum solo con `STORE_REDSYS_BIZUM`.
+- **Pagar:** el checkout exige datos y entrega guardados y vuelve a comprobar el
+  stock. Lunar crea (o reutiliza) el pedido en `awaiting-payment` con una
+  transacción `intent` pendiente, y el comprador sale al TPV con el formulario
+  firmado.
+- **Confirmación:** la notificación en línea (`POST /redsys/notificacion`, sin
+  sesión ni CSRF, validada por firma) y el retorno OK/KO aplican la misma
+  respuesta con bloqueo e idempotencia: se comprueban firma, importe y moneda;
+  si se autoriza, la transacción pasa a `capture` y el pedido a
+  `payment-received`. Un pago denegado no toca el carrito y se puede reintentar.
+  Un segundo cobro sobre un pedido ya pagado se registra y se avisa en el log
+  para devolverlo.
+- **Arevantes** (`CreateStoreSalesOrder` en cola, 5 intentos): cliente `Person`
+  (solo se reutilizan los creados por la tienda, `data_source = store_web`, o el
+  de la cuenta del comprador), pedido de venta en borrador con su número de serie,
+  líneas que cuadran céntimo a céntimo con Lunar (envío como línea sin artículo),
+  notas con la referencia web y la autorización, y reserva en un almacén de la
+  tienda (primero el de recogida). Enlace en `store_order_links`, único por
+  pedido Lunar. Sin stock libre: `stock_status = pending`.
+- **Devoluciones:** el botón «Reembolsar» del panel de Lunar llama a Redsys
+  (operación 3) y guarda la transacción `refund`; nunca supera lo cobrado.
+
+**Pendiente o conocido (fase 3):**
+
+- El cobro (`SalesDocumentPayment`) y la factura son de la fase 4; hasta entonces
+  el pago consta en Lunar y en las notas del pedido de venta.
+- En local la notificación de Redsys no llega a `localhost`: la confirmación
+  entra por el retorno OK, que Redsys firma igual.
+- La devolución no genera todavía el abono de Arevantes (fase 4).
+- La reserva no se reparte entre almacenes, y nadie recibe aviso de los
+  pedidos pendientes de stock (fase 5).

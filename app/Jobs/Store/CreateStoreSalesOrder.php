@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Jobs\Store;
+
+use App\Models\Store\StoreOrderLink;
+use App\Services\Store\StoreSalesOrder;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
+
+/** Crea en Arevantes el pedido de venta de un pedido web pagado (con reintentos). */
+class CreateStoreSalesOrder implements ShouldBeUnique, ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 5;
+
+    public function __construct(public int $orderId)
+    {
+        $this->afterCommit();
+    }
+
+    public function uniqueId(): string
+    {
+        return (string) $this->orderId;
+    }
+
+    /** @return list<int> */
+    public function backoff(): array
+    {
+        return [60, 300, 900, 3600];
+    }
+
+    public function handle(StoreSalesOrder $orders): void
+    {
+        try {
+            $orders->create($this->orderId);
+        } catch (Throwable $exception) {
+            StoreOrderLink::updateOrCreate(['lunar_order_id' => $this->orderId], ['last_error' => mb_substr($exception->getMessage(), 0, 1000)]);
+            throw $exception;
+        }
+    }
+}

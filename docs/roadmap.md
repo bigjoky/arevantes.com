@@ -3,8 +3,8 @@
 ## ECOM-01 — Tienda «Suministros Arevantes» con Lunar, 15/12/2026
 
 Propuesta y decisiones en [ecommerce-lunar-plan.md](ecommerce-lunar-plan.md).
-Estado: plan aprobado el 15/12/2026; fases 0, 1 y 2 implantadas en local (sin
-publicar); fases 3–6 pendientes. Escaparate local en localhost:8000/tienda.
+Estado: plan aprobado el 15/12/2026; fases 0, 1, 2 y 3 implantadas en local
+(sin publicar); fases 4–6 pendientes. Escaparate local en localhost:8000/tienda.
 Fuente de verdad: Arevantes para artículo, stock, IVA, cliente (`Person`),
 documentos fiscales, cobros y contabilidad; Lunar para carrito, *merchandising*
 y precio web. Redsys, `ecommerce.arevantes.com`, panel de Lunar, B2C y B2B en
@@ -39,7 +39,23 @@ checkout sin pago y cuentas de comprador (guard `store`), detalle en el §9 del
 anexo. Verificación: 11 pruebas nuevas (`StorefrontTest`), tipos, lint,
 catálogo de traducciones de la tienda completo y `vite build`.
 
+Fase 3 (15/12/2026): pago con Redsys (redirección firmada HMAC_SHA256_V1,
+notificación en línea verificada e idempotente, retorno OK/KO, Bizum opcional y
+devolución desde el panel de Lunar por la API REST) y, al confirmarse el pago,
+pedido de venta de Arevantes con cliente y reserva en cola con reintentos; sin
+stock libre en un almacén de la tienda queda «pendiente de stock». Detalle en el
+§10 del anexo. Verificación: 8 pruebas nuevas (`StorePaymentTest`), 36 de tienda
+en SQLite y PostgreSQL, migración reversible en PostgreSQL.
+
 Pendiente (dependencias → criterio de aceptación):
+- Cobro en Arevantes del pago web (fase 4: Arevantes solo registra cobros contra
+  facturas) → el cobro se crea con la factura, con `idempotency_key` = pedido
+  Redsys, y concilia con la liquidación del TPV.
+- Contrato y claves reales de Redsys, y alta de Bizum (usuario) → pago real en
+  producción con `STORE_REDSYS_ENV=live`.
+- Reserva repartida entre varios almacenes y aviso al personal de pedidos web
+  «pendientes de stock» (fase 5) → el pedido se reserva o se avisa sin revisión
+  manual.
 - Tarifas de envío y recogida, plazos y condiciones de venta (usuario) → las
   opciones de entrega se pueden elegir y el pie enlaza las condiciones.
 - Recuperación de contraseña y verificación de correo del comprador → flujo

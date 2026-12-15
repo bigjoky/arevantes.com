@@ -4,6 +4,7 @@ use App\Http\Controllers\Storefront\BuyerController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CatalogController;
 use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,6 +23,10 @@ Route::delete('carrito/lineas/{line}', [CartController::class, 'destroy'])->wher
 
 Route::get('pedido', [CheckoutController::class, 'show'])->name('checkout');
 Route::post('pedido', [CheckoutController::class, 'update'])->middleware('throttle:30,1')->name('checkout.update');
+Route::post('pedido/pago', [PaymentController::class, 'start'])->middleware('throttle:20,1')->name('payment.start');
+Route::get('pedido/pago/ok', [PaymentController::class, 'ok'])->name('payment.ok');
+Route::get('pedido/pago/ko', [PaymentController::class, 'ko'])->name('payment.ko');
+Route::get('pedido/confirmado', [PaymentController::class, 'complete'])->name('payment.complete');
 
 Route::get('entrar', [BuyerController::class, 'login'])->name('login');
 Route::post('entrar', [BuyerController::class, 'authenticate'])->middleware('throttle:10,1')->name('login.store');
