@@ -4,6 +4,12 @@ import { Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { AccountingOperationFields } from '@/components/accounting/operation-fields';
 import {
+    LineDragHandle,
+    LineDropIndicator,
+    lineIndentStyle,
+    useLineTree,
+} from '@/components/documents/line-tree';
+import {
     FormActions,
     FormErrorSummary,
     FormSection,
@@ -30,6 +36,7 @@ import {
 } from '@/components/ui/select';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
+import { lineKey, removeLine } from '@/lib/line-tree';
 type Supplier = { id: number; legal_name: string; trade_name: string | null };
 type ApprovalRule = {
     id: number;
@@ -71,6 +78,8 @@ type Page<T> = {
     total: number;
 };
 type Line = {
+    uid: string;
+    depth: number;
     product_id: string;
     description: string;
     quantity: string;
@@ -563,6 +572,11 @@ export function PurchaseDialog({
         setLines((current) =>
             current.map((line, p) => (p === i ? { ...line, ...data } : line)),
         );
+    const tree = useLineTree({
+        lines,
+        onChange: setLines,
+        describe: (line) => line.description,
+    });
 
     return (
         <Dialog
@@ -648,16 +662,33 @@ export function PurchaseDialog({
                                 title="Purchase lines"
                                 description="Choose catalog products or custom lines. Custom lines do not affect inventory."
                             >
-                                <div className="grid gap-3">
+                                <div className="relative grid gap-3">
+                                    <LineDropIndicator tree={tree} />
                                     {lines.map((line, i) => (
                                         <article
-                                            key={i}
-                                            className="grid gap-4 rounded-md border p-3"
+                                            key={line.uid}
+                                            {...tree.rowProps(i)}
+                                            style={lineIndentStyle(
+                                                tree.depth(i),
+                                                'margin',
+                                            )}
+                                            className={`grid gap-4 rounded-md border p-3 ${tree.isDragging(i) ? 'opacity-50' : ''}`}
                                         >
+                                            <input
+                                                type="hidden"
+                                                name={`lines[${i}][depth]`}
+                                                value={line.depth}
+                                            />
                                             <div className="flex items-center justify-between gap-3">
-                                                <h3 className="text-sm font-medium">
-                                                    Line {i + 1}
-                                                </h3>
+                                                <div className="flex items-center gap-2">
+                                                    <LineDragHandle
+                                                        tree={tree}
+                                                        index={i}
+                                                    />
+                                                    <h3 className="text-sm font-medium">
+                                                        Line
+                                                    </h3>
+                                                </div>
                                                 <div className="flex items-center gap-2">
                                                     <Badge variant="secondary">
                                                         {money(
@@ -677,13 +708,9 @@ export function PurchaseDialog({
                                                         onClick={() =>
                                                             setLines(
                                                                 (current) =>
-                                                                    current.filter(
-                                                                        (
-                                                                            _,
-                                                                            position,
-                                                                        ) =>
-                                                                            position !==
-                                                                            i,
+                                                                    removeLine(
+                                                                        current,
+                                                                        i,
                                                                     ),
                                                             )
                                                         }
@@ -982,6 +1009,8 @@ function SelectField({
     );
 }
 const blank = (): Line => ({
+    uid: lineKey(),
+    depth: 1,
     product_id: '',
     description: '',
     quantity: '1',

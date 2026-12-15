@@ -5,6 +5,7 @@ namespace App\Services\Documents;
 use App\Models\SalesDocument;
 use App\Models\SalesDocumentLine;
 use App\Services\Quotes\QuoteCalculator;
+use App\Support\Documents\LineHierarchy;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -102,7 +103,7 @@ class SalesDocumentConversion
 
                 return [
                     'source_line_id' => $line->id,
-                    ...$line->only(['product_id', 'unit_id', 'description', 'unit_price', 'discount_percent', 'tax_percent']),
+                    ...$line->only(['product_id', 'unit_id', 'depth', 'description', 'unit_price', 'discount_percent', 'tax_percent']),
                     'quantity' => $quantity,
                 ];
             })->filter()->values()->all();
@@ -110,7 +111,7 @@ class SalesDocumentConversion
                 throw ValidationException::withMessages(['quantities' => __('Select at least one quantity to convert.')]);
             }
 
-            $totals = $this->calculator->calculate($lines);
+            $totals = $this->calculator->calculate(LineHierarchy::normalize($lines));
             $issued = $targetType === 'invoice' ? null : $this->numbers->next($targetType, $issueDate);
             $document = SalesDocument::create([
                 'type' => $targetType,
@@ -129,7 +130,7 @@ class SalesDocumentConversion
                 'customer_snapshot' => $source->customer_snapshot,
                 'notes' => __('Converted from :number.', ['number' => $source->number]),
             ]);
-            $document->lines()->createMany($totals['lines']);
+            LineHierarchy::link($document->lines()->createMany($totals['lines']));
             $source->update(['locked_at' => $source->locked_at ?: now()]);
             $this->refresh($source);
 

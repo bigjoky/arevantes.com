@@ -16,6 +16,7 @@ import DocumentCustody, {
     originalDownloadAllowed,
 } from '@/components/document-custody';
 import type { CustodyStatus } from '@/components/document-custody';
+import { lineIndentStyle } from '@/components/documents/line-tree';
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import HistoricalDocumentDate from '@/components/historical-document-date';
 import { Badge } from '@/components/ui/badge';
@@ -76,6 +77,7 @@ type Document = {
     source_document: { id: number; number: string; type: string } | null;
     lines: {
         id: number;
+        depth?: number;
         description: string;
         quantity: string;
         unit_price: string;
@@ -372,7 +374,10 @@ export default function SalesShow({
                         <tbody>
                             {document.lines.map((line) => (
                                 <tr key={line.id} className="border-b">
-                                    <td className="py-3 font-medium">
+                                    <td
+                                        className="py-3 font-medium"
+                                        style={lineIndentStyle(line.depth ?? 1)}
+                                    >
                                         {line.description}
                                     </td>
                                     <td>{Number(line.quantity)}</td>

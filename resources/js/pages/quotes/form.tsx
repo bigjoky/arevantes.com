@@ -10,6 +10,12 @@ import {
 } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import {
+    LineDragHandle,
+    LineDropIndicator,
+    lineIndentStyle,
+    useLineTree,
+} from '@/components/documents/line-tree';
+import {
     FormActions,
     FormErrorSummary,
     FormSection,
@@ -31,6 +37,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
 import { serviceLabels } from '@/lib/business-lines';
 import type { ServiceType } from '@/lib/business-lines';
+import { normalizeDepths, removeLine as removeTreeLine } from '@/lib/line-tree';
 
 type Customer = {
     id: number;
@@ -199,7 +206,7 @@ export default function QuoteForm({
             quote?.lines.map((line) => ({
                 ...line,
                 client_key: `line-${line.id}`,
-                depth: 1,
+                depth: line.depth ?? 1,
                 total_with_tax: line.total_with_tax ?? '',
                 product_id: line.product_id,
                 unit_id: line.unit_id,
@@ -299,7 +306,7 @@ export default function QuoteForm({
             return {
                 ...source,
                 client_key: key,
-                depth: 1,
+                depth: source.depth ?? 1,
                 option_group: source.option_group
                     ? groupKeys.get(source.option_group) || ''
                     : '',
@@ -341,7 +348,7 @@ export default function QuoteForm({
             ...data,
             service_type:
                 data.service_type || selectedTemplate.service_type || '',
-            lines: [...existing, ...imported],
+            lines: normalizeDepths([...existing, ...imported]),
         }));
         setExpandedLines(
             (keys) =>
@@ -420,11 +427,13 @@ export default function QuoteForm({
         }
     };
     const removeLine = (index: number) => {
-        form.setData(
-            'lines',
-            form.data.lines.filter((_, position) => position !== index),
-        );
+        form.setData('lines', removeTreeLine(form.data.lines, index));
     };
+    const tree = useLineTree({
+        lines: form.data.lines,
+        onChange: (lines) => form.setData('lines', lines),
+        describe: (line) => line.description,
+    });
     const updateComponent = (
         lineIndex: number,
         componentIndex: number,
@@ -943,10 +952,16 @@ export default function QuoteForm({
                                 <Plus /> {translate('Add line', locale)}
                             </Button>
                         </div>
-                        <div className="w-full min-w-0 [scrollbar-gutter:stable] overflow-x-auto overscroll-x-contain border-y">
-                            <table className="commercial-quote-lines-table w-full min-w-[58rem] text-sm">
+                        <div className="relative w-full min-w-0 [scrollbar-gutter:stable] overflow-x-auto overscroll-x-contain border-y">
+                            <LineDropIndicator tree={tree} />
+                            <table className="commercial-quote-lines-table w-full min-w-[60rem] text-sm">
                                 <thead>
                                     <tr className="border-b text-left text-muted-foreground">
+                                        <th className="w-16 py-2">
+                                            <span className="sr-only">
+                                                {translate('Orden', locale)}
+                                            </span>
+                                        </th>
                                         <th className="py-2">
                                             {translate('Catalog item', locale)}
                                         </th>
@@ -974,9 +989,21 @@ export default function QuoteForm({
                                 <tbody>
                                     {form.data.lines.map((line, index) => (
                                         <Fragment key={line.client_key}>
-                                            <tr className="align-top">
+                                            <tr
+                                                {...tree.rowProps(index)}
+                                                className={`align-top ${tree.isDragging(index) ? 'opacity-50' : ''}`}
+                                            >
+                                                <td className="py-2 pr-1">
+                                                    <LineDragHandle
+                                                        tree={tree}
+                                                        index={index}
+                                                    />
+                                                </td>
                                                 <td
                                                     className="py-2 pr-2"
+                                                    style={lineIndentStyle(
+                                                        tree.depth(index),
+                                                    )}
                                                     data-label={translate(
                                                         'Catalog item',
                                                         locale,
@@ -1239,9 +1266,12 @@ export default function QuoteForm({
                                                     </div>
                                                 </td>
                                             </tr>
-                                            <tr className="border-b bg-muted/20">
+                                            <tr
+                                                {...tree.rowEndProps(index)}
+                                                className={`border-b bg-muted/20 ${tree.isDragging(index) ? 'opacity-50' : ''}`}
+                                            >
                                                 <td
-                                                    colSpan={8}
+                                                    colSpan={9}
                                                     className="max-w-0 px-3 pt-2 pb-4"
                                                 >
                                                     <div className="mb-2 flex flex-wrap items-center justify-between gap-3">

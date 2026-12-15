@@ -3,6 +3,7 @@
 namespace App\Services\Documents;
 
 use App\Models\PurchaseDocument;
+use App\Support\Documents\LineHierarchy;
 use Illuminate\Support\Facades\DB;
 
 class PurchaseOrderConversion
@@ -51,7 +52,7 @@ class PurchaseOrderConversion
                 'quote_notes' => $request->quote_notes,
                 'locked_at' => now(),
             ]);
-            $order->lines()->createMany($request->lines->map(fn ($line) => $line->only(['product_id', 'position', 'description', 'quantity', 'unit_price', 'estimated_unit_price', 'discount_percent', 'tax_percent', 'subtotal', 'tax_amount', 'total']))->all());
+            LineHierarchy::link($order->lines()->createMany($request->lines->map(fn ($line) => $line->only(['product_id', 'position', 'depth', 'description', 'quantity', 'unit_price', 'estimated_unit_price', 'discount_percent', 'tax_percent', 'subtotal', 'tax_amount', 'total']))->all()));
             $requiresApproval = $this->approvals->request($order, $userId);
             $request->update(['status' => 'accepted', 'is_selected' => true, 'locked_at' => now()]);
             app(PurchaseWorkflow::class)->record($request, 'converted_to_order', $userId, $fromStatus, 'accepted', ['order' => $order->number]);

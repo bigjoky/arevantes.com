@@ -2,6 +2,7 @@ import { Form, Head } from '@inertiajs/react';
 import { Check, Download, X } from 'lucide-react';
 import { useState } from 'react';
 import BrandLogo from '@/components/brand-logo';
+import { lineIndentStyle } from '@/components/documents/line-tree';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 type Line = {
@@ -156,7 +157,12 @@ export default function SharedDocument({
                             <tbody>
                                 {document.lines.map((line) => (
                                     <tr key={line.id} className="border-b">
-                                        <td className="py-3">
+                                        <td
+                                            className="py-3"
+                                            style={lineIndentStyle(
+                                                line.depth ?? 1,
+                                            )}
+                                        >
                                             <div className="font-medium">
                                                 {line.description}
                                             </div>

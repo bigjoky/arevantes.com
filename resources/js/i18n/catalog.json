@@ -1,5 +1,8 @@
 {
-    "Fixed assets": { "en": "Fixed assets", "es": "Inmovilizado" },
+    "Fixed assets": {
+        "en": "Fixed assets",
+        "es": "Inmovilizado"
+    },
     "Acquisition register. Depreciation and asset corrections are not available yet.": {
         "en": "Acquisition register. Depreciation and asset corrections are not available yet.",
         "es": "Registro de adquisiciones. La amortización y las correcciones de activos todavía no están disponibles."
@@ -20,8 +23,14 @@
         "en": "Acquisition cost",
         "es": "Coste de adquisición"
     },
-    "Creditor account": { "en": "Creditor account", "es": "Cuenta acreedora" },
-    "Created by": { "en": "Created by", "es": "Registrado por" },
+    "Creditor account": {
+        "en": "Creditor account",
+        "es": "Cuenta acreedora"
+    },
+    "Created by": {
+        "en": "Created by",
+        "es": "Registrado por"
+    },
     "Capitalization entry": {
         "en": "Capitalization entry",
         "es": "Asiento de capitalización"
@@ -27655,7 +27664,7 @@
         "es": "Evidencias"
     },
     "Sin coste": {
-        "en": "No cost",
+        "en": "Free",
         "es": "Sin coste"
     },
     "No hay mermas registradas con estos filtros.": {
@@ -28454,10 +28463,6 @@
         "en": "Days left:",
         "es": "Días restantes:"
     },
-    "Adjuntar": {
-        "en": "Attach",
-        "es": "Adjuntar"
-    },
     "Archivo (PDF o imagen)": {
         "en": "File (PDF or image)",
         "es": "Archivo (PDF o imagen)"
@@ -28569,10 +28574,6 @@
     "Contestación al requerimiento": {
         "en": "Answer to the requirement",
         "es": "Contestación al requerimiento"
-    },
-    "Resolución": {
-        "en": "Resolution",
-        "es": "Resolución"
     },
     "Otro documento": {
         "en": "Other document",
@@ -28793,10 +28794,6 @@
     "Las tarifas de envío y recogida todavía no están configuradas, así que no se puede elegir la entrega.": {
         "en": "Shipping and pick-up rates are not configured yet, so delivery cannot be chosen.",
         "es": "Las tarifas de envío y recogida todavía no están configuradas, así que no se puede elegir la entrega."
-    },
-    "Sin coste": {
-        "en": "Free",
-        "es": "Sin coste"
     },
     "Códigos postales que empiezan por 07": {
         "en": "Postcodes starting with 07",
@@ -29721,5 +29718,49 @@
     "Ahora mismo no hay unidades suficientes para este formato. Prueba con otro.": {
         "en": "There are not enough units for this format right now. Try another one.",
         "es": "Ahora mismo no hay unidades suficientes para este formato. Prueba con otro."
+    },
+    "Línea :number": {
+        "en": "Line :number",
+        "es": "Línea :number"
+    },
+    "Posición :position de :total, nivel :depth.": {
+        "en": "Position :position of :total, level :depth.",
+        "es": "Posición :position de :total, nivel :depth."
+    },
+    "Has cogido «:line».": {
+        "en": "Picked up “:line”.",
+        "es": "Has cogido «:line»."
+    },
+    "Usa las flechas arriba y abajo para moverla, izquierda y derecha para cambiar el nivel, Intro para soltarla y Escape para cancelar.": {
+        "en": "Use the up and down arrows to move it, left and right to change its level, Enter to drop it and Escape to cancel.",
+        "es": "Usa las flechas arriba y abajo para moverla, izquierda y derecha para cambiar el nivel, Intro para soltarla y Escape para cancelar."
+    },
+    "La línea se queda donde estaba.": {
+        "en": "The line stays where it was.",
+        "es": "La línea se queda donde estaba."
+    },
+    "Línea movida a la posición :position, nivel :depth.": {
+        "en": "Line moved to position :position, level :depth.",
+        "es": "Línea movida a la posición :position, nivel :depth."
+    },
+    "Movimiento cancelado.": {
+        "en": "Move cancelled.",
+        "es": "Movimiento cancelado."
+    },
+    "Mover «:line»": {
+        "en": "Move “:line”",
+        "es": "Mover «:line»"
+    },
+    "Arrastra para mover la línea; desplázala a la derecha o a la izquierda para cambiar su nivel. Con el teclado, pulsa Espacio para cogerla y usa las flechas.": {
+        "en": "Drag to move the line; move it right or left to change its level. With the keyboard, press Space to pick it up and use the arrow keys.",
+        "es": "Arrastra para mover la línea; desplázala a la derecha o a la izquierda para cambiar su nivel. Con el teclado, pulsa Espacio para cogerla y usa las flechas."
+    },
+    "Nivel :depth": {
+        "en": "Level :depth",
+        "es": "Nivel :depth"
+    },
+    "dentro de «:line»": {
+        "en": "inside “:line”",
+        "es": "dentro de «:line»"
     }
 }
