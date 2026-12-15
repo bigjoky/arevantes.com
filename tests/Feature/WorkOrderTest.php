@@ -273,7 +273,7 @@ class WorkOrderTest extends TestCase
             'kind' => 'survey',
         ], $commercial->id);
 
-        $this->assertSame('Electrical · Technical survey', $order->template->name);
+        $this->assertSame('Electricidad · Estudio técnico', $order->template->name);
         $this->assertContains('electrical_survey', $order->required_skills);
         $this->assertCount(3, $order->required_evidence);
         $order->checklistItems()->update(['completed_at' => now(), 'completed_by' => $commercial->id]);
