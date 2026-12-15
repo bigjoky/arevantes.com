@@ -2162,5 +2162,14 @@
     "Added to the cart.": "Añadido al carrito.",
     "This product is no longer available.": "Este artículo ya no está disponible.",
     "This product is out of stock.": "Este artículo no tiene stock.",
-    "{1} Only :count unit is available.|[2,*] Only :count units are available.": "{1} Solo queda :count unidad.|[2,*] Solo quedan :count unidades."
+    "{1} Only :count unit is available.|[2,*] Only :count units are available.": "{1} Solo queda :count unidad.|[2,*] Solo quedan :count unidades.",
+    "The payment was not completed. Nothing has been charged; you can try again.": "El pago no se ha completado. No se ha cobrado nada; puedes intentarlo de nuevo.",
+    "Redsys payments are confirmed by the bank notification.": "Los pagos con Redsys se confirman con la notificación del banco.",
+    "Only a completed charge can be refunded.": "Solo se puede devolver un cobro completado.",
+    "The refund exceeds the amount still available to refund.": "La devolución supera el importe que queda por devolver.",
+    "Redsys did not accept the refund. Try again or refund it from the bank console.": "Redsys no ha aceptado la devolución. Inténtalo de nuevo o hazla desde el portal del banco.",
+    "Card payment is not available yet.": "El pago con tarjeta todavía no está disponible.",
+    "Save your details and delivery before paying.": "Guarda tus datos y la entrega antes de pagar.",
+    "Some products in your cart are no longer available in that quantity. Review the cart.": "Algún artículo del carrito ya no está disponible en esa cantidad. Revisa el carrito.",
+    "This cart has already been paid.": "Este carrito ya está pagado."
 }

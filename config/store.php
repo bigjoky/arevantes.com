@@ -28,6 +28,18 @@ return [
         'pickup' => env('STORE_PICKUP_PRICE'),
     ],
 
+    // TPV virtual Redsys (fase 3). Sin código de comercio y clave, el pago no se
+    // ofrece. Las claves reales se configuran en el servidor, nunca en el repositorio.
+    'redsys' => [
+        'environment' => env('STORE_REDSYS_ENV', 'test') === 'live' ? 'live' : 'test',
+        'merchant_code' => env('STORE_REDSYS_MERCHANT_CODE'),
+        'terminal' => env('STORE_REDSYS_TERMINAL', '1'),
+        'secret' => env('STORE_REDSYS_SECRET'),
+        'merchant_name' => env('STORE_REDSYS_MERCHANT_NAME', 'Suministros Arevantes'),
+        // Bizum solo si el comercio lo tiene contratado con su banco.
+        'bizum' => (bool) env('STORE_REDSYS_BIZUM', false),
+    ],
+
     'panel' => [
         'enabled' => (bool) env('STORE_PANEL_ENABLED', true),
         'path' => 'lunar',

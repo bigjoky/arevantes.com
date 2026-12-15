@@ -27,6 +27,14 @@ class Storefront
         return config('store.domain') ? '' : '/'.trim((string) config('store.path'), '/');
     }
 
+    /** URL absoluta del escaparate (retornos y notificación de Redsys). */
+    public function url(string $path = ''): string
+    {
+        $path = ltrim($path, '/');
+
+        return config('store.domain') ? 'https://'.config('store.domain').'/'.$path : url($this->base().'/'.$path);
+    }
+
     public function shared(): array
     {
         $buyer = $this->cart->buyer();

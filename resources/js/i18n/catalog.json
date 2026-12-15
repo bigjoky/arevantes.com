@@ -28977,5 +28977,85 @@
     "Editar ficha web": {
         "en": "Edit web listing",
         "es": "Editar ficha web"
+    },
+    "Bizum": {
+        "en": "Bizum",
+        "es": "Bizum"
+    },
+    "Pago seguro en la pasarela del banco (Redsys).": {
+        "en": "Secure payment on the bank's gateway (Redsys).",
+        "es": "Pago seguro en la pasarela del banco (Redsys)."
+    },
+    "El pago con Redsys todavía no está configurado.": {
+        "en": "Redsys payment is not configured yet.",
+        "es": "El pago con Redsys todavía no está configurado."
+    },
+    "Conectando con el banco…": {
+        "en": "Connecting to the bank…",
+        "es": "Conectando con el banco…"
+    },
+    "El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido.": {
+        "en": "Payment will be enabled once the Redsys terminal is configured. Until then the order cannot be confirmed.",
+        "es": "El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido."
+    },
+    "Irás a la pasarela segura del banco y volverás aquí al terminar.": {
+        "en": "You'll go to the bank's secure gateway and come back here when done.",
+        "es": "Irás a la pasarela segura del banco y volverás aquí al terminar."
+    },
+    "Guarda tus datos y la entrega para poder pagar.": {
+        "en": "Save your details and delivery to be able to pay.",
+        "es": "Guarda tus datos y la entrega para poder pagar."
+    },
+    "Pedido confirmado": {
+        "en": "Order confirmed",
+        "es": "Pedido confirmado"
+    },
+    "Hemos recibido el pago del pedido": {
+        "en": "We have received the payment for order",
+        "es": "Hemos recibido el pago del pedido"
+    },
+    ". Prepararemos el envío o la recogida y te avisaremos": {
+        "en": ". We'll prepare the shipment or pick-up and let you know",
+        "es": ". Prepararemos el envío o la recogida y te avisaremos"
+    },
+    "Estamos comprobando el pago": {
+        "en": "We're checking the payment",
+        "es": "Estamos comprobando el pago"
+    },
+    "El banco todavía no nos ha confirmado el pago del pedido": {
+        "en": "The bank hasn't confirmed the payment yet for order",
+        "es": "El banco todavía no nos ha confirmado el pago del pedido"
+    },
+    ". Recarga esta página en un momento.": {
+        "en": ". Reload this page in a moment.",
+        "es": ". Recarga esta página en un momento."
+    },
+    "El pago no se ha completado": {
+        "en": "The payment was not completed",
+        "es": "El pago no se ha completado"
+    },
+    "No se ha cobrado nada. Puedes volver al pedido e intentarlo de nuevo.": {
+        "en": "Nothing has been charged. You can go back to the order and try again.",
+        "es": "No se ha cobrado nada. Puedes volver al pedido e intentarlo de nuevo."
+    },
+    "Entrega:": {
+        "en": "Delivery:",
+        "es": "Entrega:"
+    },
+    "Pago": {
+        "en": "Payment",
+        "es": "Pago"
+    },
+    "Conectando con la pasarela del banco…": {
+        "en": "Connecting to the bank's gateway…",
+        "es": "Conectando con la pasarela del banco…"
+    },
+    "Si no pasa nada en unos segundos, pulsa el botón.": {
+        "en": "If nothing happens in a few seconds, press the button.",
+        "es": "Si no pasa nada en unos segundos, pulsa el botón."
+    },
+    "Ir a pagar": {
+        "en": "Go to payment",
+        "es": "Ir a pagar"
     }
 }

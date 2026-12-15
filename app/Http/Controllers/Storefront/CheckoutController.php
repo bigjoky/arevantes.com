@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Services\Store\StoreCart;
+use App\Services\Store\StoreCheckoutPayment;
 use App\Services\Store\Storefront;
 use App\Services\Store\StoreSetup;
 use App\Services\Store\StoreShipping;
@@ -17,12 +18,12 @@ use Inertia\Response;
 use Lunar\Facades\ShippingManifest;
 
 /**
- * Datos del comprador y entrega. El pago (Redsys) es la fase 3: hasta entonces el
- * pedido no se confirma ni se crea, y la pantalla lo dice.
+ * Datos del comprador y entrega. El pago lo lleva PaymentController (Redsys);
+ * sin TPV configurado el pago no se ofrece y la pantalla lo dice.
  */
 class CheckoutController extends Controller
 {
-    public function __construct(private StoreCart $cart, private Storefront $storefront, private StoreShipping $shipping, private StoreSetup $setup) {}
+    public function __construct(private StoreCart $cart, private Storefront $storefront, private StoreShipping $shipping, private StoreSetup $setup, private StoreCheckoutPayment $payments) {}
 
     public function show(): Response|RedirectResponse
     {
@@ -50,7 +51,7 @@ class CheckoutController extends Controller
                 'city' => '',
             ],
             'ready' => $cart->getShippingOption() !== null && $saved !== [],
-            'payment' => ['available' => false],
+            'payment' => ['available' => $this->payments->available(), 'methods' => $this->payments->methods()],
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Storefront\PaymentController;
 use App\Http\Middleware\EnsureStorefrontEnabled;
 use App\Http\Middleware\EnsureStorePanelAccess;
 use App\Jobs\Store\SyncStoreStock;
@@ -9,7 +10,9 @@ use App\Models\Product;
 use App\Models\StockMovementLine;
 use App\Models\StockReservation;
 use App\Models\Store\StoreProductLink;
+use App\Services\Store\Redsys\RedsysPayment;
 use App\Services\Store\StoreCatalogPublisher;
+use App\Services\Store\StoreCheckoutPayment;
 use App\Services\Store\StoreShipping;
 use App\Services\Store\StoreVariantGuard;
 use Closure;
@@ -23,6 +26,7 @@ use Lunar\Admin\LunarPanelProvider;
 use Lunar\Admin\Models\Staff;
 use Lunar\Admin\Support\Facades\LunarPanel;
 use Lunar\Base\ShippingModifiers;
+use Lunar\Facades\Payments;
 use Lunar\Facades\Telemetry;
 use Lunar\Models\ProductVariant;
 use ReflectionFunction;
@@ -66,6 +70,7 @@ class StoreServiceProvider extends ServiceProvider
         $this->followArevantesCatalog();
 
         $this->app->make(ShippingModifiers::class)->add(StoreShipping::class);
+        Payments::extend(StoreCheckoutPayment::DRIVER, fn ($app) => $app->make(RedsysPayment::class));
         $this->registerStorefront();
     }
 
@@ -79,6 +84,11 @@ class StoreServiceProvider extends ServiceProvider
         $domain = config('store.domain');
         ($domain ? $routes->domain($domain) : $routes->prefix(trim((string) config('store.path'), '/')))
             ->group(base_path('routes/store.php'));
+
+        // Notificación de Redsys: servidor a servidor, sin sesión ni CSRF; la valida su firma.
+        $notify = Route::middleware([EnsureStorefrontEnabled::class, 'throttle:120,1'])->name('storefront.');
+        ($domain ? $notify->domain($domain) : $notify->prefix(trim((string) config('store.path'), '/')))
+            ->post('redsys/notificacion', [PaymentController::class, 'notify'])->name('payment.notify');
     }
 
     /** El stock, la referencia y el IVA de lo publicado siguen a Arevantes. */

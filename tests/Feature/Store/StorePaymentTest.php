@@ -1,0 +1,237 @@
+<?php
+
+namespace Tests\Feature\Store;
+
+use App\Models\Person;
+use App\Models\Product;
+use App\Models\SalesDocument;
+use App\Models\StockReservation;
+use App\Models\Store\StoreOrderLink;
+use App\Models\Store\StoreProductLink;
+use App\Models\TaxRate;
+use App\Models\Unit;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\Inventory\StockLedger;
+use App\Services\Store\Redsys\RedsysGateway;
+use App\Services\Store\Redsys\RedsysSignatureException;
+use App\Services\Store\StoreCatalogPublisher;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
+use Lunar\Models\Order;
+use Lunar\Models\Transaction;
+use Tests\TestCase;
+
+class StorePaymentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    // Clave pública del entorno de pruebas de Redsys (no es un secreto).
+    private const TEST_KEY = 'sq7HjrUOBfKmC576ILgskD5srU870gJ7';
+
+    private Warehouse $warehouse;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'store.enabled' => true,
+            'store.shipping.peninsula' => '6.05',
+            'store.shipping.pickup' => '0',
+            'store.redsys' => ['environment' => 'test', 'merchant_code' => '999008881', 'terminal' => '1', 'secret' => self::TEST_KEY, 'merchant_name' => 'Suministros Arevantes', 'bizum' => false],
+        ]);
+        $this->warehouse = Warehouse::create(['code' => 'BAE', 'name' => 'Baena', 'address' => 'Calle Mayor 1', 'postal_code' => '14850', 'city' => 'Baena', 'is_default' => true, 'is_usable' => true, 'is_active' => true]);
+        $this->admin = User::factory()->create(['role' => 'administrator']);
+    }
+
+    private function published(float $stock = 7): StoreProductLink
+    {
+        $product = Product::create([
+            'type' => 'product', 'sku' => 'MT-16', 'name' => 'Magnetotérmico 16 A', 'description' => 'Curva C',
+            'unit_id' => Unit::firstOrFail()->id, 'tax_rate_id' => TaxRate::where('is_default', true)->firstOrFail()->id,
+            'sale_price' => 12.5, 'cost_price' => 6, 'track_stock' => true, 'is_active' => true, 'business_lines' => ['supplies_store'],
+        ]);
+        app(StockLedger::class)->post(['type' => 'receipt', 'warehouse_id' => $this->warehouse->id, 'lines' => [['product_id' => $product->id, 'quantity' => $stock, 'unit_cost' => 6]]], $this->admin->id);
+
+        return app(StoreCatalogPublisher::class)->publish($product, $this->admin)->fresh();
+    }
+
+    /** Carrito con 2 unidades y entrega a península guardada; devuelve los parámetros enviados a Redsys. */
+    private function checkoutAndPay(string $delivery = 'ship-peninsula'): array
+    {
+        $link = $this->published();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 2])->assertSessionHasNoErrors();
+        $this->post('/tienda/pedido', [
+            'customer_type' => 'retail', 'name' => 'Ana Ruiz', 'company_name' => '', 'tax_identifier' => '', 'email' => 'Ana@Example.test',
+            'phone' => '600000000', 'delivery' => $delivery, 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
+        ])->assertSessionHasNoErrors();
+
+        $fields = null;
+        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+            $page->component('store/pay')->where('endpoint', 'https://sis-t.redsys.es:25443/sis/realizarPago');
+            $fields = $page->toArray()['props']['fields'];
+        });
+        $this->assertSame('HMAC_SHA256_V1', $fields['Ds_SignatureVersion']);
+        $params = json_decode(base64_decode($fields['Ds_MerchantParameters']), true);
+        // La firma enviada es la que calcularía Redsys con la clave del comercio.
+        $this->assertSame($this->signature($fields['Ds_MerchantParameters'], $params['DS_MERCHANT_ORDER'], urlSafe: false), $fields['Ds_Signature']);
+
+        return $params;
+    }
+
+    /** Implementación independiente de la firma de Redsys (3DES + HMAC-SHA256). */
+    private function signature(string $encoded, string $order, bool $urlSafe = true): string
+    {
+        $key = openssl_encrypt(str_pad($order, (int) ceil(strlen($order) / 8) * 8, "\0"), 'des-ede3-cbc', base64_decode(self::TEST_KEY), OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, str_repeat("\0", 8));
+        $signature = base64_encode(hash_hmac('sha256', $encoded, $key, true));
+
+        return $urlSafe ? strtr($signature, '+/', '-_') : $signature;
+    }
+
+    private function redsysResponse(array $request, string $code = '0000', ?string $amount = null): array
+    {
+        $encoded = strtr(base64_encode(json_encode([
+            'Ds_Date' => '15%2F12%2F2026', 'Ds_Hour' => '12%3A00', 'Ds_Amount' => $amount ?? $request['DS_MERCHANT_AMOUNT'], 'Ds_Currency' => '978',
+            'Ds_Order' => $request['DS_MERCHANT_ORDER'], 'Ds_MerchantCode' => '999008881', 'Ds_Terminal' => '1', 'Ds_Response' => $code,
+            'Ds_AuthorisationCode' => '123456', 'Ds_TransactionType' => '0', 'Ds_Card_Number' => '454881******0003', 'Ds_Card_Country' => '724',
+        ])), '+/', '-_');
+
+        return ['Ds_SignatureVersion' => 'HMAC_SHA256_V1', 'Ds_MerchantParameters' => $encoded, 'Ds_Signature' => $this->signature($encoded, $request['DS_MERCHANT_ORDER'])];
+    }
+
+    public function test_checkout_offers_payment_only_with_a_configured_terminal(): void
+    {
+        $link = $this->published();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1]);
+        $this->get('/tienda/pedido')->assertInertia(fn (Assert $page) => $page->where('payment.available', true)->where('payment.methods', ['card']));
+
+        config(['store.redsys.secret' => null]);
+        $this->get('/tienda/pedido')->assertInertia(fn (Assert $page) => $page->where('payment.available', false));
+        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertSessionHasErrors('payment');
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_paying_requires_saved_details_and_delivery(): void
+    {
+        $link = $this->published();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1]);
+
+        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertSessionHasErrors('payment');
+        $this->post('/tienda/pedido/pago', ['method' => 'bizum'])->assertSessionHasErrors('payment');
+    }
+
+    public function test_a_signed_notification_confirms_the_order_once_and_creates_the_sales_order_with_a_reservation(): void
+    {
+        $request = $this->checkoutAndPay();
+        $this->assertSame('3630', $request['DS_MERCHANT_AMOUNT']); // 2 × 15,13 + 6,05 envío
+        $this->assertSame('978', $request['DS_MERCHANT_CURRENCY']);
+        $this->assertStringEndsWith('/tienda/redsys/notificacion', $request['DS_MERCHANT_MERCHANTURL']);
+        $order = Order::firstOrFail();
+        $this->assertNull($order->placed_at);
+
+        $notification = $this->redsysResponse($request);
+        $this->post('/tienda/redsys/notificacion', $notification)->assertOk()->assertSee('OK');
+        $this->post('/tienda/redsys/notificacion', $notification)->assertOk(); // reintento de Redsys
+        $this->get('/tienda/pedido/pago/ok?'.http_build_query($notification))->assertRedirect('/tienda/pedido/confirmado');
+
+        $order->refresh();
+        $this->assertNotNull($order->placed_at);
+        $this->assertSame('payment-received', $order->status);
+        $capture = Transaction::where('type', 'capture')->sole();
+        $this->assertTrue((bool) $capture->success);
+        $this->assertSame('0003', $capture->last_four);
+        $this->assertSame('123456', $capture->meta['authorisation_code']);
+
+        $link = StoreOrderLink::sole();
+        $this->assertSame('reserved', $link->stock_status);
+        $document = SalesDocument::with('lines')->findOrFail($link->sales_document_id);
+        $this->assertSame('order', $document->type);
+        $this->assertSame('pending', $document->fulfillment_status);
+        $this->assertSame('36.30', $document->amount);
+        $this->assertCount(2, $document->lines); // artículo y envío
+        $this->assertStringContainsString($order->reference, $document->notes);
+        $this->assertSame(2.0, (float) StockReservation::where('sales_document_id', $document->id)->sum('quantity'));
+        $person = Person::findOrFail($document->person_id);
+        $this->assertSame('ana@example.test', $person->email);
+        $this->assertSame('store_web', $person->data_source);
+        $this->assertSame(1, SalesDocument::count());
+
+        $this->get('/tienda/pedido/confirmado')->assertInertia(fn (Assert $page) => $page
+            ->component('store/order-complete')->where('order.status', 'paid')->where('order.total', 36.3));
+        $this->get('/tienda/carrito')->assertInertia(fn (Assert $page) => $page->has('cart.lines', 0));
+    }
+
+    public function test_tampered_or_unknown_notifications_change_nothing(): void
+    {
+        $request = $this->checkoutAndPay();
+        $notification = $this->redsysResponse($request);
+
+        $this->post('/tienda/redsys/notificacion', [...$notification, 'Ds_Signature' => $this->signature($notification['Ds_MerchantParameters'], 'OTRO00000000')])->assertStatus(400);
+        $this->post('/tienda/redsys/notificacion', $this->redsysResponse($request, amount: '1'))->assertOk();
+
+        $this->assertNull(Order::firstOrFail()->placed_at);
+        $this->assertSame('failed', Transaction::sole()->status);
+        $this->assertSame(0, SalesDocument::count());
+    }
+
+    public function test_a_denied_payment_keeps_the_cart_and_allows_a_new_attempt(): void
+    {
+        $request = $this->checkoutAndPay();
+        $this->get('/tienda/pedido/pago/ko?'.http_build_query($this->redsysResponse($request, '0190')))->assertRedirect('/tienda/pedido');
+
+        $this->assertNull(Order::firstOrFail()->placed_at);
+        $this->get('/tienda/carrito')->assertInertia(fn (Assert $page) => $page->has('cart.lines', 1));
+
+        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk();
+        $this->assertSame(1, Order::count());
+        $this->assertSame(2, Transaction::count());
+        $this->assertSame(0, SalesDocument::count());
+    }
+
+    public function test_without_free_stock_the_sales_order_stays_pending_of_stock(): void
+    {
+        $request = $this->checkoutAndPay();
+        $product = Product::where('sku', 'MT-16')->firstOrFail();
+        StockReservation::create(['warehouse_id' => $this->warehouse->id, 'product_id' => $product->id, 'quantity' => 6, 'status' => 'active']);
+
+        $this->post('/tienda/redsys/notificacion', $this->redsysResponse($request))->assertOk();
+
+        $link = StoreOrderLink::sole();
+        $this->assertSame('pending', $link->stock_status);
+        $this->assertNotNull($link->sales_document_id);
+        $this->assertSame('pending', Order::firstOrFail()->meta['arevantes_stock_status']);
+    }
+
+    public function test_refunds_from_the_panel_go_through_redsys(): void
+    {
+        $request = $this->checkoutAndPay();
+        $this->post('/tienda/redsys/notificacion', $this->redsysResponse($request))->assertOk();
+        $capture = Transaction::where('type', 'capture')->sole();
+
+        $sent = null;
+        Http::fake(function ($httpRequest) use (&$sent) {
+            $sent = json_decode(base64_decode($httpRequest['Ds_MerchantParameters']), true);
+            $encoded = strtr(base64_encode(json_encode(['Ds_Order' => $sent['DS_MERCHANT_ORDER'], 'Ds_Amount' => $sent['DS_MERCHANT_AMOUNT'], 'Ds_Response' => '0900'])), '+/', '-_');
+
+            return Http::response(['Ds_SignatureVersion' => 'HMAC_SHA256_V1', 'Ds_MerchantParameters' => $encoded, 'Ds_Signature' => $this->signature($encoded, $sent['DS_MERCHANT_ORDER'])]);
+        });
+
+        $this->assertFalse($capture->refund(5000)->success); // más de lo cobrado
+        $this->assertTrue($capture->refund(1513, 'Devuelve una unidad')->success);
+        $this->assertSame('3', $sent['DS_MERCHANT_TRANSACTIONTYPE']);
+        $this->assertSame($capture->reference, $sent['DS_MERCHANT_ORDER']);
+        $this->assertSame('1513', $sent['DS_MERCHANT_AMOUNT']);
+        $refund = Transaction::where('type', 'refund')->sole();
+        $this->assertTrue((bool) $refund->success);
+        $this->assertSame($capture->id, $refund->parent_transaction_id);
+    }
+
+    public function test_gateway_rejects_incomplete_responses(): void
+    {
+        $this->expectException(RedsysSignatureException::class);
+        app(RedsysGateway::class)->verify('HMAC_SHA256_V1', null, 'x');
+    }
+}
