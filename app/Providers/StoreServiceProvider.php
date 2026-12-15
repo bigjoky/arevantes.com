@@ -16,7 +16,13 @@ use App\Services\Store\StoreCheckoutPayment;
 use App\Services\Store\StoreShipping;
 use App\Services\Store\StoreVariantGuard;
 use Closure;
+use App\Support\CompanyBrand;
+use Filament\Actions\Action;
+use Filament\FontProviders\LocalFontProvider;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
+use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
@@ -52,7 +58,21 @@ class StoreServiceProvider extends ServiceProvider
             ->path(config('store.panel.path'))
             ->brandName(config('store.name'))
             // Arevantes autentica (con su doble factor) y decide quién entra.
-            ->middleware([EnsureStorePanelAccess::class], isPersistent: true))
+            ->middleware([EnsureStorePanelAccess::class], isPersistent: true)
+            // Misma apariencia que Arevantes: no debe parecer otra aplicación.
+            ->colors(['primary' => Color::hex('#007e59'), 'gray' => Color::Neutral])
+            ->font('Instrument Sans', provider: LocalFontProvider::class)
+            ->brandLogo(asset(ltrim(CompanyBrand::LOGO, '/')))
+            ->darkModeBrandLogo(asset(ltrim(CompanyBrand::DARK_LOGO, '/')))
+            ->brandLogoHeight('1.75rem')
+            ->favicon(asset('favicon.svg'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => view('store.panel-theme')->render())
+            ->navigationItems([
+                NavigationItem::make('Volver a Arevantes')->url('/dashboard')->icon('heroicon-o-arrow-uturn-left')->sort(-100),
+            ])
+            ->userMenuItems([
+                Action::make('arevantes')->label('Volver a Arevantes')->url('/dashboard')->icon('heroicon-o-arrow-uturn-left'),
+            ]))
             ->disableTwoFactorAuth()
             ->register();
     }
