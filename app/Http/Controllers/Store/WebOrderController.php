@@ -21,6 +21,6 @@ class WebOrderController extends Controller
             $overview = $orders->overview($tab);
         }
 
-        return Inertia::render('store/web-orders', [...$overview, 'tab' => $tab, 'panelUrl' => '/'.trim((string) config('store.panel.path'), '/').'/orders']);
+        return Inertia::render('web-orders/index', [...$overview, 'tab' => $tab, 'panelUrl' => '/'.trim((string) config('store.panel.path'), '/').'/orders']);
     }
 }
