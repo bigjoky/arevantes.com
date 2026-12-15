@@ -175,4 +175,26 @@ assert.equal(activeNavigation(items, '/accounting?view=mappings&area=overview'),
 assert.equal(activeNavigation(items, '/accounting/entries/42'), 'accounting.entries');
 assert.equal(activeNavigation(items, '/accounting?view=journal&area=entries'), 'accounting.entries');
 
+const storeItems = [
+    {
+        id: 'supply',
+        href: '/supply',
+        navigable: true,
+        children: [
+            { id: 'supply.products', href: '/catalog', links: [] },
+            {
+                id: 'supply.store',
+                href: '/store/web-orders',
+                links: [
+                    { title: 'Pedidos de la tienda', href: '/store/admin/orders' },
+                    { title: 'Configuración de la tienda', href: '/store/admin/settings' },
+                ],
+            },
+        ],
+    },
+];
+assert.equal(activeNavigation(storeItems, '/store/admin/orders/7'), 'supply.store');
+assert.equal(activeNavigation(storeItems, '/store/admin/customer-groups'), 'supply.store');
+assert.equal(activeNavigation(items, '/store/admin/customer-groups'), undefined);
+
 console.log('Workspace navigation assertions passed.');
