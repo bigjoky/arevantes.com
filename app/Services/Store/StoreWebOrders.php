@@ -44,7 +44,7 @@ class StoreWebOrders
      */
     public function detail(int $orderId): array
     {
-        $order = Order::query()->whereNotNull('placed_at')->with('shippingLines')->findOrFail($orderId);
+        $order = Order::query()->whereNotNull('placed_at')->with(['shippingLines', 'lines', 'transactions'])->findOrFail($orderId);
         $link = StoreOrderLink::query()->where('lunar_order_id', $order->id)
             ->with(['salesDocument:id,number,fulfillment_status,status', 'invoice:id,number,status,invoice_kind,locked_at', 'warehouse:id,name'])->first();
         $this->reservedIn = StockReservation::query()->where('sales_document_id', $link?->sales_document_id ?? 0)
@@ -62,6 +62,22 @@ class StoreWebOrders
             'shipping_address' => $address && ! str_starts_with((string) $order->shippingLines->first()?->identifier, 'pickup-')
                 ? array_filter(['line_one' => $address->line_one, 'line_two' => $address->line_two, 'postcode' => $address->postcode, 'city' => $address->city, 'state' => $address->state])
                 : null,
+            'status_label' => (string) config("lunar.orders.statuses.{$order->status}.label", $order->status),
+            'order_lines' => $order->lines->where('type', '!=', 'shipping')->map(fn ($line) => [
+                'description' => $line->description, 'option' => $line->option ?: null, 'identifier' => $line->identifier,
+                'quantity' => (int) $line->quantity, 'unit_price' => $line->unit_price->value / 100, 'total' => $line->total->value / 100,
+            ])->values()->all(),
+            'totals' => [
+                'sub_total' => $order->sub_total->value / 100, 'discount' => $order->discount_total->value / 100,
+                'shipping' => $order->shipping_total->value / 100, 'tax' => $order->tax_total->value / 100, 'total' => $order->total->value / 100,
+            ],
+            'transactions' => $order->transactions->sortBy('id')->map(fn ($transaction) => [
+                'id' => $transaction->id, 'type' => $transaction->type, 'success' => (bool) $transaction->success,
+                'driver' => $transaction->driver, 'method' => data_get($transaction->meta, 'method'), 'reference' => $transaction->reference,
+                'amount' => $transaction->amount->value / 100, 'notes' => $transaction->notes, 'created_at' => $transaction->created_at?->toIso8601String(),
+                'refundable' => $transaction->type === 'capture' && $transaction->success ? app(StoreOrderActions::class)->refundable($transaction) / 100 : null,
+            ])->values()->all(),
+            'credit_note' => data_get($order->meta, 'arevantes_credit_note'),
             'lines' => $document ? $document->lines->filter(fn ($line) => $line->product_id)->map(fn ($line) => [
                 'product_id' => $line->product_id,
                 'sku' => $line->product?->sku,

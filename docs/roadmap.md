@@ -159,12 +159,25 @@ en la parte terminada y no se pierde ninguna función de Lunar.
   filtros se abren en un desplegable en vez de la fila de filtros de
   facturación; el cambio de claro a oscuro en Arevantes se aplica al panel al
   recargar.
-- Etapa 3, operación diaria nativa (depende de la 2 solo en criterio visual).
-  Ficha del pedido web con devolución en «Pedidos web»; clientes de la tienda y
-  concesión de la cuenta de empresa en Arevantes, con el correo al momento (deja
-  de hacer falta la tarea cada cinco minutos); el escritorio de Lunar se sustituye
-  por «Resumen del mes». Aceptación: un pedido se gestiona de principio a fin sin
-  abrir `/lunar`.
+- Etapa 3, operación diaria nativa (implantada en local, pendiente de publicar).
+  Ficha del pedido web en Arevantes (`/store/web-orders/{id}`, enlazada desde la
+  lista): artículos y totales, cobros y devoluciones, preparación por almacén,
+  pedido de venta, factura y rectificativa, y cliente y entrega. Acciones con
+  `manage-store-orders`: cambiar el estado (el que ve el cliente; sin correos,
+  como en Lunar, que no tiene ninguno configurado) y devolver dinero por la
+  pasarela con importe, motivo y confirmación expresa; la devolución sigue el
+  mismo camino que en Lunar (Redsys registra la devolución y, si es total, se
+  emite la rectificativa). «Clientes de la tienda» (`/store/customers`):
+  compradores con NIF, contacto, pedidos e importe, filtros (piden cuenta de
+  empresa, empresas, particulares) y búsqueda; conceder y retirar la cuenta de
+  empresa. El aviso por correo sale al conceder, una sola vez, y solo con
+  `STORE_CUSTOMER_MAIL_APPROVED` (la tarea cada cinco minutos queda para lo que
+  se conceda desde el panel de Lunar y ahora también respeta esa aprobación).
+  El escritorio de Lunar lleva a «Resumen del mes». Verificación: pruebas del
+  recorrido completo (ficha, estado, devolución rechazada por importe o sin
+  confirmar y devolución total con su rectificativa; conceder sin y con correo;
+  permisos) y revisión en el navegador. La ficha completa del cliente
+  (direcciones) y la lista de pedidos de Lunar siguen en el panel.
 - Etapa 4, catálogo y precios nativos (depende de la 3). Precios por grupo de
   cliente, descuentos y colecciones desde la ficha del artículo y una pantalla de
   promociones en Arevantes. Aceptación: publicar, poner precio de empresa y crear

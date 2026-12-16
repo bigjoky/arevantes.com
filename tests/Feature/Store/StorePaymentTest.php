@@ -398,6 +398,58 @@ class StorePaymentTest extends TestCase
         $this->get('/store/web-orders/summary?month=enero')->assertSessionHasErrors('month');
     }
 
+    public function test_staff_manage_a_web_order_from_arevantes_without_the_store_panel(): void
+    {
+        $invoice = $this->paidOrder();
+        $order = Order::firstOrFail();
+        $capture = Transaction::where('type', 'capture')->sole();
+
+        $this->actingAs($this->admin)->get('/store/web-orders/'.$order->id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('web-orders/show')
+            ->where('order.reference', $order->reference)
+            ->where('order.status_label', 'Pagado')
+            ->where('order.totals.total', 36.3)
+            ->where('order.transactions.0.refundable', 36.3)
+            ->where('order.invoice.number', $invoice->number)
+            ->has('order.order_lines', 1)
+            ->where('statuses.dispatched', 'Enviado'));
+
+        $this->post('/store/web-orders/'.$order->id.'/status', ['status' => 'dispatched'])->assertSessionHasNoErrors();
+        $this->assertSame('dispatched', $order->fresh()->status);
+        $this->post('/store/web-orders/'.$order->id.'/status', ['status' => 'inventado'])->assertSessionHasErrors('status');
+
+        Http::fake(function ($httpRequest) {
+            $sent = json_decode(base64_decode($httpRequest['Ds_MerchantParameters']), true);
+            $encoded = strtr(base64_encode(json_encode(['Ds_Order' => $sent['DS_MERCHANT_ORDER'], 'Ds_Amount' => $sent['DS_MERCHANT_AMOUNT'], 'Ds_Response' => '0900'])), '+/', '-_');
+
+            return Http::response(['Ds_SignatureVersion' => 'HMAC_SHA256_V1', 'Ds_MerchantParameters' => $encoded, 'Ds_Signature' => $this->signature($encoded, $sent['DS_MERCHANT_ORDER'])]);
+        });
+        $refund = fn (array $data) => $this->post('/store/web-orders/'.$order->id.'/refund', ['transaction' => $capture->id, 'notes' => 'Devuelto en tienda', ...$data]);
+
+        $refund(['amount' => '36.30'])->assertSessionHasErrors('confirm');
+        $refund(['amount' => '50', 'confirm' => true])->assertSessionHasErrors('amount');
+        $refund(['amount' => '1', 'transaction' => 999999, 'confirm' => true])->assertSessionHasErrors('transaction');
+        $this->assertSame(0, Transaction::where('type', 'refund')->count());
+
+        $refund(['amount' => '36.30', 'confirm' => true])->assertSessionHasNoErrors();
+        $credit = SalesDocument::where('type', 'credit_note')->sole();
+        $this->assertSame('-36.30', $credit->amount);
+        $this->get('/store/web-orders/'.$order->id)->assertInertia(fn (Assert $page) => $page
+            ->where('order.credit_note', $credit->number)
+            ->where('order.transactions.0.refundable', 0)
+            ->where('order.transactions.1.type', 'refund'));
+
+        // Sin permiso de pedidos de la tienda no se ve ni se toca.
+        $technician = User::factory()->create(['role' => 'technician']);
+        $this->actingAs($technician)->get('/store/web-orders/'.$order->id)->assertForbidden();
+        $this->post('/store/web-orders/'.$order->id.'/refund', ['transaction' => $capture->id, 'amount' => '1', 'confirm' => true])->assertForbidden();
+    }
+
+    public function test_the_store_dashboard_is_the_monthly_summary(): void
+    {
+        $this->actingAs($this->admin)->get('/store/admin')->assertRedirect(route('store.web-orders.summary'));
+    }
+
     public function test_web_orders_need_the_store_orders_permission(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'technician']))->get('/store/web-orders')->assertForbidden();

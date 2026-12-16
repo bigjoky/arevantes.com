@@ -47,10 +47,14 @@ class StorePanelController extends Controller
         return redirect()->route('store.admin', ['path' => 'orders']);
     }
 
-    public function show(Request $request, string $path = ''): Response
+    public function show(Request $request, string $path = ''): Response|RedirectResponse
     {
         abort_unless(config('store.panel.enabled'), 404);
         $path = trim($path, '/');
+        // El escritorio de Lunar se sustituye por el resumen del mes de Arevantes.
+        if ($path === '') {
+            return redirect()->route('store.web-orders.summary');
+        }
         abort_if(str_contains($path, '..') || preg_match('#[^A-Za-z0-9/_\-.]#', $path), 404);
         $query = $request->getQueryString();
 
