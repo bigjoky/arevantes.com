@@ -37,6 +37,7 @@ class StoreProductPresenter
             'available_collections' => $link ? $this->pricing->collections() : [],
             'panel_url' => $link ? StorePanelAccess::link('products/'.$link->lunar_product_id.'/edit') : null,
             'content' => $link ? $this->catalog->content($link) : null,
+            'formats' => StoreFormats::present($product),
         ];
     }
 

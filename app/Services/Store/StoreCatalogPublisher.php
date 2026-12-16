@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lunar\FieldTypes\Text;
 use Lunar\FieldTypes\TranslatedText;
+use Lunar\Models\Brand;
 use Lunar\Models\CustomerGroup;
 use Lunar\Models\Price;
 use Lunar\Models\Product as LunarProduct;
@@ -105,8 +106,34 @@ class StoreCatalogPublisher
             ], fn ($value) => $value !== null))->save());
         }
 
+        $this->followBrand($product, $link);
+        app(StoreFormats::class)->sync($link);
+
         if ($link->isPublished() && $this->blockers($product) !== []) {
             $this->withdraw($product, null);
+        }
+    }
+
+    /** La marca del artículo es la misma en la tienda: se crea allí la primera vez. */
+    private function followBrand(Product $product, StoreProductLink $link): void
+    {
+        $lunarProduct = $link->lunarProduct()->first();
+        if (! $lunarProduct) {
+            return;
+        }
+        $brand = $product->brand()->first();
+        $lunarBrandId = null;
+        if ($brand) {
+            $lunarBrand = $brand->lunar_brand_id ? Brand::find($brand->lunar_brand_id) : null;
+            $lunarBrand ??= Brand::where('name', $brand->name)->first() ?? Brand::create(['name' => $brand->name]);
+            if ($lunarBrand->name !== $brand->name) {
+                $lunarBrand->forceFill(['name' => $brand->name])->save();
+            }
+            $brand->forceFill(['lunar_brand_id' => $lunarBrand->id])->save();
+            $lunarBrandId = $lunarBrand->id;
+        }
+        if ($lunarProduct->brand_id !== $lunarBrandId) {
+            $lunarProduct->forceFill(['brand_id' => $lunarBrandId])->save();
         }
     }
 

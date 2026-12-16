@@ -2,6 +2,7 @@
 
 namespace App\Services\Store;
 
+use App\Models\Store\StorePackLink;
 use App\Models\Store\StoreProductLink;
 use Lunar\Models\ProductVariant;
 
@@ -22,7 +23,8 @@ class StoreVariantGuard
             return;
         }
 
-        $linked = $variant->exists && StoreProductLink::where('lunar_variant_id', $variant->getKey())->exists();
+        $linked = $variant->exists && (StoreProductLink::where('lunar_variant_id', $variant->getKey())->exists()
+            || StorePackLink::where('lunar_variant_id', $variant->getKey())->exists());
         if (! $linked) {
             $variant->forceFill(['stock' => 0, 'backorder' => 0, 'purchasable' => 'in_stock']);
 

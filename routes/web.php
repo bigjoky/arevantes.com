@@ -100,6 +100,7 @@ use App\Http\Controllers\PurchaseDeliveryController;
 use App\Http\Controllers\PurchaseFiscalReviewController;
 use App\Http\Controllers\PurchaseInboxController;
 use App\Http\Controllers\PurchaseMailboxController;
+use App\Http\Controllers\ProductPhysicalController;
 use App\Http\Controllers\PurchaseSettingsController;
 use App\Http\Controllers\PurchaseWorkflowController;
 use App\Http\Controllers\QuickSupplierController;
@@ -466,6 +467,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('catalog/products/{product}/store-images/{media}/primary', [StoreWebCatalogController::class, 'primaryImage'])->whereNumber(['product', 'media'])->middleware('can:manage-store-catalog')->name('catalog.products.store-images.primary');
     Route::delete('catalog/products/{product}/store-images/{media}', [StoreWebCatalogController::class, 'destroyImage'])->whereNumber(['product', 'media'])->middleware('can:manage-store-catalog')->name('catalog.products.store-images.destroy');
     Route::put('catalog/products/{product}/store-prices', [StoreProductPublicationController::class, 'prices'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-prices');
+    Route::put('catalog/products/{product}/store-formats', [StoreProductPublicationController::class, 'formats'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-formats');
     Route::post('catalog/products/{product}/store-publication', [StoreProductPublicationController::class, 'store'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-publication.store');
     Route::delete('catalog/products/{product}/store-publication', [StoreProductPublicationController::class, 'destroy'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-publication.destroy');
     Route::get('catalog/settings', [CatalogController::class, 'settings'])->middleware(['can:manage-catalog', 'can:view-finance'])->name('catalog.settings');
@@ -725,6 +727,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('inventory/reservations/{reservation}', [InventoryController::class, 'releaseReservation'])->middleware('can:manage-catalog')->name('inventory.reservations.release');
     Route::post('catalog/products', [CatalogController::class, 'storeProduct'])->middleware('can:manage-catalog')->name('catalog.products.store');
     Route::post('catalog/products/{product}/replenishment-targets', [ReplenishmentTargetController::class, 'store'])->middleware('can:manage-catalog')->name('replenishment-targets.store');
+    Route::patch('catalog/products/{product}/physical', [ProductPhysicalController::class, 'update'])->whereNumber('product')->middleware('can:manage-catalog')->name('catalog.products.physical');
     Route::patch('catalog/products/{product}', [CatalogController::class, 'updateProduct'])->middleware('can:manage-catalog')->name('catalog.products.update');
     Route::delete('catalog/products/{product}', [CatalogController::class, 'destroyProduct'])->middleware('can:manage-catalog')->name('catalog.products.destroy');
     Route::post('catalog/suppliers/quick-lookup', [QuickSupplierController::class, 'lookup'])->middleware(['can:manage-catalog', 'throttle:20,1']);

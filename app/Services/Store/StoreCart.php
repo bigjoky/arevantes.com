@@ -58,15 +58,15 @@ class StoreCart
     /** Añade unidades sin superar el stock web del artículo. */
     public function add(int $variantId, int $quantity): void
     {
-        $link = $this->catalog->findByVariant($variantId);
-        if (! $link) {
+        $sellable = $this->catalog->findSellable($variantId);
+        if (! $sellable) {
             throw ValidationException::withMessages(['quantity' => __('This product is no longer available.')]);
         }
         $cart = $this->currentOrCreate();
-        $inCart = (int) $cart->lines()->where('purchasable_type', $link->variant->getMorphClass())->where('purchasable_id', $variantId)->sum('quantity');
-        $this->assertStock($link->variant->stock, $inCart + $quantity);
+        $inCart = (int) $cart->lines()->where('purchasable_type', $sellable['variant']->getMorphClass())->where('purchasable_id', $variantId)->sum('quantity');
+        $this->assertUnits($cart, $sellable, $inCart + $quantity);
 
-        $cart->add($link->variant, $quantity);
+        $cart->add($sellable['variant'], $quantity);
     }
 
     public function update(int $lineId, int $quantity): void
@@ -81,7 +81,11 @@ class StoreCart
 
             return;
         }
-        $this->assertStock((int) ($line->purchasable?->stock ?? 0), $quantity);
+        $sellable = $this->catalog->findSellable((int) $line->purchasable_id);
+        if (! $sellable) {
+            throw ValidationException::withMessages(['quantity' => __('This product is no longer available.')]);
+        }
+        $this->assertUnits($cart, $sellable, $quantity);
         $cart->updateLine($line->id, $quantity);
     }
 
@@ -102,7 +106,8 @@ class StoreCart
         $cart = $cart->calculate(force: true);
         $business = $customerType === 'business';
         $lines = $cart->lines->map(function (CartLine $line) use ($business) {
-            $link = $this->catalog->findByVariant((int) $line->purchasable_id);
+            $sellable = $this->catalog->findSellable((int) $line->purchasable_id);
+            $link = $sellable['link'] ?? null;
             $unitExcl = $this->euros($line->unitPrice);
             $unitIncl = $this->euros($line->unitPriceInclTax);
 
@@ -110,6 +115,7 @@ class StoreCart
                 'id' => $line->id,
                 'product_id' => $link?->lunar_product_id,
                 'name' => $link ? (string) ($link->lunarProduct->translateAttribute('name') ?: $link->product->name) : (string) $line->purchasable?->getDescription(),
+                'format' => $sellable['label'] ?? null,
                 'sku' => $line->purchasable?->sku,
                 'image' => $link?->lunarProduct->getThumbnailImage() ?: null,
                 'quantity' => (int) $line->quantity,
@@ -139,6 +145,25 @@ class StoreCart
         $buyer = Auth::guard('store')->user();
 
         return $buyer instanceof StoreBuyer ? $buyer : null;
+    }
+
+    /**
+     * El stock se cuenta en unidades: las del artículo en el carrito (sueltas y en
+     * packs) más las pedidas de este formato no pueden superar las
+     * disponibles. El aviso dice cuántos de este formato quedan.
+     */
+    private function assertUnits(Cart $cart, array $sellable, int $wanted): void
+    {
+        $formats = app(StoreFormats::class);
+        // Las líneas de este mismo formato ya van en $wanted.
+        $used = $cart->lines()->where('purchasable_id', '!=', $sellable['variant']->id)->get()
+            ->sum(function (CartLine $line) use ($formats, $sellable) {
+                $resolved = $formats->resolve((int) $line->purchasable_id);
+
+                return $resolved && $resolved['link']->id === $sellable['link']->id ? $line->quantity * $resolved['units'] : 0;
+            });
+        $available = max(0, (int) $sellable['link']->variant->stock - $used);
+        $this->assertStock(intdiv($available, $sellable['units']), $wanted);
     }
 
     private function assertStock(int $stock, int $wanted): void

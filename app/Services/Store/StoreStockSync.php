@@ -63,6 +63,7 @@ class StoreStockSync
         if ($variant && ($variant->stock !== $stock || $variant->backorder !== 0 || $variant->purchasable !== 'in_stock')) {
             self::write(fn () => $variant->forceFill(['stock' => $stock, 'backorder' => 0, 'purchasable' => 'in_stock'])->save());
         }
+        app(StoreFormats::class)->syncStock($link, $stock);
         $link->forceFill(['synced_stock' => $stock, 'stock_synced_at' => now()])->save();
 
         return $stock;

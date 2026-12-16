@@ -2191,5 +2191,9 @@
     "Web texts saved.": "Textos web guardados.",
     "Image added.": "Imagen añadida.",
     "Image removed.": "Imagen quitada.",
-    "Only empty collections can be deleted. Remove its products first.": "Solo se pueden borrar colecciones vacías. Quita antes sus artículos."
+    "Only empty collections can be deleted. Remove its products first.": "Solo se pueden borrar colecciones vacías. Quita antes sus artículos.",
+    "Brand and dimensions saved.": "Marca y medidas guardadas.",
+    "Sales formats saved.": "Formatos de venta guardados.",
+    "Each pack type and size can only appear once.": "Cada tipo y tamaño de pack solo puede aparecer una vez.",
+    "If the product is not sold individually, it needs at least one active pack.": "Si el artículo no se vende por unidad suelta, necesita al menos un pack a la venta."
 }

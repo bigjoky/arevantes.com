@@ -182,7 +182,9 @@ export default function StoreHome({
                                     />
                                     <div className="flex flex-1 flex-col gap-1 px-3 pt-3 pb-3.5 sm:gap-1.5 sm:px-4 sm:pt-3.5 sm:pb-4">
                                         <span className="truncate text-xs text-[#62778b] sm:text-[13px]">
-                                            Ref. {product.sku}
+                                            {product.brand
+                                                ? `${product.brand} · Ref. ${product.sku}`
+                                                : `Ref. ${product.sku}`}
                                         </span>
                                         <span className="line-clamp-3 text-[15px] leading-snug font-semibold sm:text-base">
                                             {product.name}
@@ -191,7 +193,14 @@ export default function StoreHome({
                                             {money(product.price ?? 0)}
                                         </span>
                                         <span className="text-[13px] text-[#3f4f4a]">
+                                            {product.format &&
+                                            product.format !== 'Unidad'
+                                                ? `${product.format} · `
+                                                : ''}
                                             {taxNote(store.customer_type)}
+                                            {(product.formats?.length ?? 0) > 1
+                                                ? ' · más formatos'
+                                                : ''}
                                         </span>
                                         <StockBadge stock={product.stock} />
                                     </div>

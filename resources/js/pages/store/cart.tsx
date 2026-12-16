@@ -80,6 +80,9 @@ export default function StoreCartPage({
                                             </span>
                                         )}
                                         <span className="text-sm text-[#62778b]">
+                                            {line.format
+                                                ? `${line.format} · `
+                                                : ''}
                                             Ref. {line.sku} ·{' '}
                                             {money(line.unit_price)}{' '}
                                             {taxNote(store.customer_type)}

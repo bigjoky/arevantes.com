@@ -9,10 +9,24 @@ export type StoreShared = {
     delivery: { zones: string[]; pickups: string[] };
 };
 
+export type StoreFormat = {
+    variant_id: number;
+    label: string;
+    units: number;
+    sku: string | null;
+    price_excl: number | null;
+    price_incl: number | null;
+    price: number | null;
+    stock: number;
+};
+
 export type StoreProduct = {
     id: number;
     variant_id: number;
     name: string;
+    brand?: string | null;
+    format?: string | null;
+    formats?: StoreFormat[];
     sku: string;
     image: string | null;
     tax_rate: number;
@@ -23,12 +37,19 @@ export type StoreProduct = {
     description?: string;
     unit?: string | null;
     images?: string[];
+    dimensions?: {
+        length_cm: number;
+        width_cm: number;
+        height_cm: number;
+    } | null;
+    weight_kg?: number | null;
 };
 
 export type StoreCartLine = {
     id: number;
     product_id: number | null;
     name: string;
+    format?: string | null;
     sku: string | null;
     image: string | null;
     quantity: number;

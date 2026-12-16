@@ -7,7 +7,6 @@ use App\Models\Product;
 use App\Models\SalesDocument;
 use App\Models\Store\StoreBuyer;
 use App\Models\Store\StoreOrderLink;
-use App\Models\Store\StoreProductLink;
 use App\Models\Store\StoreTaxClassLink;
 use App\Models\TaxRate;
 use App\Services\Documents\DocumentNumber;
@@ -106,13 +105,18 @@ class StoreSalesOrder
                     'tax_percent' => (float) ($default?->rate ?? 0), 'total_with_tax' => $total,
                 ] : null;
             }
-            $product = StoreProductLink::where('lunar_variant_id', $line->purchasable_id)->first()?->product ?? new Product;
+            // Un pack entra en Arevantes como sus unidades: el stock y las reservas van por unidad.
+            $format = app(StoreFormats::class)->resolve((int) $line->purchasable_id);
+            $product = $format['link']->product ?? new Product;
+            $units = $format['units'] ?? 1;
             $rate = $product->tax_rate_id ? TaxRate::find($product->tax_rate_id) : $default;
+            $name = $product->name ?? $line->description;
 
             return [
                 'product_id' => $product->id, 'unit_id' => $product->unit_id, 'tax_rate_id' => $rate?->id,
-                'description' => $product->name ?? $line->description, 'quantity' => (int) $line->quantity,
-                'unit_price' => $line->unit_price->value / 100,
+                'description' => ($format['label'] ?? null) ? sprintf('%s (%d × %s)', $name, (int) $line->quantity, $format['label']) : $name,
+                'quantity' => (int) $line->quantity * $units,
+                'unit_price' => round($line->unit_price->value / 100 / $units, 2),
                 // Las promociones de la tienda quedan como descuento de la línea; el total manda.
                 'discount_percent' => $line->sub_total->value > 0 ? round($line->discount_total->value / $line->sub_total->value * 100, 2) : 0,
                 'tax_percent' => (float) ($rate?->rate ?? 0), 'total_with_tax' => $total,

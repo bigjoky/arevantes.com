@@ -6,6 +6,8 @@ use App\Jobs\Store\CreateStoreSalesOrder;
 use App\Models\JournalEntry;
 use App\Models\Person;
 use App\Models\Product;
+use App\Models\ProductBrand;
+use App\Models\ProductPack;
 use App\Models\SalesDocument;
 use App\Models\SalesDocumentPayment;
 use App\Models\StockReservation;
@@ -569,6 +571,89 @@ class StorePaymentTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => 'technician']))->get('/store/products')->assertForbidden();
         $this->post($base.'/store-images', ['image' => UploadedFile::fake()->image('tres.jpg')])->assertForbidden();
+    }
+
+    public function test_brands_dimensions_and_packs_are_managed_from_the_product_record(): void
+    {
+        $link = $this->published(25);
+        $base = '/catalog/products/'.$link->product_id;
+
+        // Marca y medidas: la marca se reutiliza sin distinguir mayúsculas y pasa a la tienda.
+        $this->actingAs($this->admin)->patch($base.'/physical', ['brand' => 'Schneider', 'length_cm' => '-1'])->assertSessionHasErrors('length_cm');
+        $this->patch($base.'/physical', [
+            'brand' => 'Schneider', 'length_cm' => '8', 'width_cm' => '1.8', 'height_cm' => '7', 'weight_kg' => '0.12',
+            'package_length_cm' => '10', 'package_width_cm' => '5', 'package_height_cm' => '8', 'package_weight_kg' => '0.15',
+        ])->assertSessionHasNoErrors();
+        $other = Product::create(['type' => 'product', 'sku' => 'MT-20', 'name' => 'Magnetotérmico 20 A', 'unit_id' => Unit::firstOrFail()->id,
+            'tax_rate_id' => TaxRate::where('is_default', true)->firstOrFail()->id, 'sale_price' => 14, 'cost_price' => 7, 'track_stock' => true, 'is_active' => true]);
+        $this->patch('/catalog/products/'.$other->id.'/physical', ['brand' => '  schneider '])->assertSessionHasNoErrors();
+        $this->assertSame(1, ProductBrand::count());
+        $this->assertSame(ProductBrand::sole()->id, $other->fresh()->brand_id);
+        $this->get('/catalog/'.$link->product_id)->assertInertia(fn (Assert $page) => $page
+            ->where('physical.brand', 'Schneider')->where('physical.brands', ['Schneider'])
+            ->where('physical.volume_m3', 0.000101)->where('physical.package_volume_m3', 0.0004));
+        $this->assertSame('Schneider', $link->lunarProduct()->first()->brand->name);
+
+        // Formatos: sin unidad suelta hace falta algún pack; cada tipo y tamaño, una vez.
+        $formats = $base.'/store-formats';
+        $this->put($formats, ['sold_individually' => false, 'packs' => []])->assertSessionHasErrors('packs');
+        $this->put($formats, ['sold_individually' => true, 'packs' => [['type' => 'box', 'units' => 10], ['type' => 'box', 'units' => 10]]])->assertSessionHasErrors('packs');
+        $this->put($formats, ['sold_individually' => true, 'packs' => [
+            ['type' => 'box', 'units' => 10, 'web_price' => '110', 'length_cm' => '20', 'width_cm' => '10', 'height_cm' => '15', 'is_active' => true],
+            ['type' => 'pack', 'units' => 5, 'is_active' => true],
+        ]])->assertSessionHasNoErrors();
+        [$box, $five] = ProductPack::orderBy('position')->get()->all();
+        $this->assertSame('Caja de 10 unidades', $box->label());
+        $this->assertEqualsWithDelta(0.003, $box->volume(), 0.0000001);
+        $boxVariant = $box->storeLink->variant;
+        $fiveVariant = $five->storeLink->variant;
+        // Stock en packs completos; precio propio o unidades × precio unitario.
+        $this->assertSame([2, 5], [$boxVariant->stock, $fiveVariant->stock]);
+        $this->assertSame(11000, Price::where('priceable_id', $boxVariant->id)->sole()->getRawOriginal('price'));
+        $this->assertSame(6250, Price::where('priceable_id', $fiveVariant->id)->sole()->getRawOriginal('price'));
+        $this->put($base.'/store-prices', ['base' => '13', 'collections' => []])->assertSessionHasNoErrors();
+        $this->assertSame(6500, Price::where('priceable_id', $fiveVariant->id)->sole()->getRawOriginal('price'));
+        $this->assertSame(11000, Price::where('priceable_id', $boxVariant->id)->sole()->getRawOriginal('price'));
+
+        $this->get('/tienda/productos/'.$link->lunar_product_id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('product.brand', 'Schneider')->where('product.formats.0.label', 'Unidad')
+            ->where('product.formats.1.label', 'Caja de 10 unidades')->where('product.formats.1.stock', 2)
+            ->where('product.formats.2.label', 'Paquete de 5 unidades')->where('product.dimensions.length_cm', 8));
+
+        // El carrito cuenta unidades: 2 cajas (20) dejan 5 sueltas y ningún paquete de 5 más.
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $boxVariant->id, 'quantity' => 2])->assertSessionHasNoErrors();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 6])->assertSessionHasErrors('quantity');
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 5])->assertSessionHasNoErrors();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $fiveVariant->id, 'quantity' => 1])->assertSessionHasErrors('quantity');
+        $this->get('/tienda/carrito')->assertInertia(fn (Assert $page) => $page->where('cart.lines.0.format', 'Caja de 10 unidades'));
+
+        $this->post('/tienda/pedido', [
+            'customer_type' => 'retail', 'name' => 'Ana Ruiz', 'company_name' => '', 'tax_identifier' => '', 'email' => 'ana@example.test',
+            'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
+        ])->assertSessionHasNoErrors();
+        $fields = null;
+        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+            $fields = $page->toArray()['props']['fields'];
+        });
+        $this->post('/tienda/redsys/notificacion', $this->redsysResponse(json_decode(base64_decode($fields['Ds_MerchantParameters']), true)))->assertOk();
+
+        // El pedido de venta lleva unidades: 20 de la caja y 5 sueltas, todas del mismo artículo.
+        $sale = SalesDocument::where('type', 'order')->sole();
+        $lines = $sale->lines->where('product_id', $link->product_id)->sortByDesc('quantity')->values();
+        $this->assertSame([20.0, 5.0], $lines->map(fn ($line) => (float) $line->quantity)->all());
+        $this->assertStringContainsString('2 × Caja de 10 unidades', $lines[0]->description);
+        $this->assertEqualsWithDelta(11.0, (float) $lines[0]->unit_price, 0.001);
+        $this->assertEqualsWithDelta((float) $sale->amount, Transaction::where('type', 'capture')->sole()->amount->value / 100, 0.001);
+
+        // Solo en pack: la unidad deja de venderse. Un pack quitado deja de estar a la venta.
+        $this->put($formats, ['sold_individually' => false, 'packs' => [['id' => $box->id, 'type' => 'box', 'units' => 10, 'web_price' => '110', 'is_active' => true]]])->assertSessionHasNoErrors();
+        $this->assertSame(1, ProductPack::count());
+        $this->assertTrue($fiveVariant->fresh()->trashed());
+        $this->get('/tienda/productos/'.$link->lunar_product_id)->assertInertia(fn (Assert $page) => $page
+            ->has('product.formats', 1)->where('product.variant_id', $boxVariant->id));
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1])->assertSessionHasErrors('quantity');
+
+        $this->actingAs(User::factory()->create(['role' => 'technician']))->put($formats, ['sold_individually' => true])->assertForbidden();
     }
 
     public function test_web_orders_need_the_store_orders_permission(): void

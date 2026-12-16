@@ -291,8 +291,43 @@ en la parte terminada y no se pierde ninguna función de Lunar.
   cuenta de administrador), del catálogo web completo y del menú; revisión en el
   navegador. Fuera de alcance: subcolecciones, marcas y variantes con opciones,
   que siguen en el panel para quien lo administra.
+- Marcas, medidas y formatos de venta (implantado en local, pendiente de
+  publicar). En la ficha del artículo, bloque «Marca y medidas» (permiso de
+  catálogo): marca (una sola lista; se elige o se escribe una nueva, sin
+  duplicar por mayúsculas), largo, ancho, alto y peso del artículo sin embalar y
+  del embalaje de una unidad, con el volumen calculado en m³ y litros. La marca
+  es la misma en la tienda: al publicar o guardar se crea o enlaza la marca de
+  Lunar, se ve en la ficha y la tarjeta web y sirve para buscar. En «Tienda
+  online», «Formatos de venta» (permiso de catálogo de la tienda): si se vende
+  por unidad suelta y sus packs (caja, paquete, blíster, bolsa, rollo o palé;
+  unidades, medidas y peso con su volumen, precio web propio o, si se deja
+  vacío, unidades × precio de la unidad de cada grupo, y a la venta o no). Cada
+  pack es otra variante del mismo artículo de Lunar con opción «Formato»; el
+  stock se sigue contando en unidades en Arevantes y cada pack ofrece los packs
+  completos que caben; el carrito suma las unidades de todos los formatos del
+  artículo. El pedido de venta recibe unidades (2 cajas de 10 = 20 unidades a
+  precio de caja ÷ 10, con «2 × Caja de 10 unidades» en la descripción), así que
+  reservas, salidas y factura no cambian. Por decisión del usuario los packs son
+  solo de la tienda online. Verificación: prueba de principio a fin (marca sin
+  duplicados y en Lunar, volúmenes, validaciones, precios propio y calculado y
+  su recálculo al cambiar el precio, stock por packs, carrito por unidades, pago
+  y pedido de venta en unidades, venta solo en pack, quitar un pack y permisos)
+  y revisión en el navegador.
 
 Pendiente (dependencias → criterio de aceptación):
+- Portes por volumen o peso: decisión del usuario sobre tarifas → el checkout
+  calcula el envío con el volumen y el peso de embalajes y packs (hoy los
+  portes son fijos por zona y las medidas no intervienen).
+- Filtro por marca en el escaparate: decisión de mostrarlo → selector de marca
+  en el catálogo web (hoy la marca se ve y se busca, pero no filtra).
+- Packs en presupuestos, pedidos y facturas de Arevantes: decisión del usuario
+  (hoy los packs son solo de la tienda) → elegir formato en la línea y que
+  cuente en unidades.
+- Código de barras propio de cada pack (EAN de la caja): depende de lo anterior
+  → leer la caja en almacén suma sus unidades.
+- Precio por unidad de los packs en el pedido de venta: se redondea a céntimos
+  (el total de la línea es el cobrado); si la gestoría quiere el precio exacto
+  → mostrar el pack como línea con su precio y su equivalencia en unidades.
 - Condiciones de empresa distintas del precio (pago aplazado o por
   transferencia, pedido mínimo, portes): decisión del usuario → se aplican por
   grupo de cliente en el checkout.

@@ -29565,5 +29565,145 @@
     "No hay artículos en esta vista.": {
         "en": "There are no products in this view.",
         "es": "No hay artículos en esta vista."
+    },
+    "Formatos de venta": {
+        "en": "Sales formats",
+        "es": "Formatos de venta"
+    },
+    "Se vende por unidad suelta": {
+        "en": "Sold as a single unit",
+        "es": "Se vende por unidad suelta"
+    },
+    "Sin packs: en la tienda solo se vende por unidad.": {
+        "en": "No packs: the store only sells single units.",
+        "es": "Sin packs: en la tienda solo se vende por unidad."
+    },
+    "Pack": {
+        "en": "Pack",
+        "es": "Pack"
+    },
+    "Unidades por pack": {
+        "en": "Units per pack",
+        "es": "Unidades por pack"
+    },
+    "Precio web del pack sin IVA (€)": {
+        "en": "Pack web price excl. VAT (€)",
+        "es": "Precio web del pack sin IVA (€)"
+    },
+    "Largo (cm)": {
+        "en": "Length (cm)",
+        "es": "Largo (cm)"
+    },
+    "Ancho (cm)": {
+        "en": "Width (cm)",
+        "es": "Ancho (cm)"
+    },
+    "Alto (cm)": {
+        "en": "Height (cm)",
+        "es": "Alto (cm)"
+    },
+    "Peso (kg)": {
+        "en": "Weight (kg)",
+        "es": "Peso (kg)"
+    },
+    "Volumen del pack:": {
+        "en": "Pack volume:",
+        "es": "Volumen del pack:"
+    },
+    "A la venta en la tienda": {
+        "en": "On sale in the store",
+        "es": "A la venta en la tienda"
+    },
+    "Quitar pack": {
+        "en": "Remove pack",
+        "es": "Quitar pack"
+    },
+    "Añadir pack": {
+        "en": "Add pack",
+        "es": "Añadir pack"
+    },
+    "Guardar formatos": {
+        "en": "Save formats",
+        "es": "Guardar formatos"
+    },
+    "Marca y medidas": {
+        "en": "Brand and dimensions",
+        "es": "Marca y medidas"
+    },
+    "Marca": {
+        "en": "Brand",
+        "es": "Marca"
+    },
+    "Medidas del artículo": {
+        "en": "Product dimensions",
+        "es": "Medidas del artículo"
+    },
+    "Volumen del artículo": {
+        "en": "Product volume",
+        "es": "Volumen del artículo"
+    },
+    "Peso del artículo": {
+        "en": "Product weight",
+        "es": "Peso del artículo"
+    },
+    "Medidas del embalaje": {
+        "en": "Packaging dimensions",
+        "es": "Medidas del embalaje"
+    },
+    "Volumen del embalaje": {
+        "en": "Packaging volume",
+        "es": "Volumen del embalaje"
+    },
+    "Peso con embalaje": {
+        "en": "Packed weight",
+        "es": "Peso con embalaje"
+    },
+    "Escribe una marca nueva o elige una existente": {
+        "en": "Type a new brand or choose an existing one",
+        "es": "Escribe una marca nueva o elige una existente"
+    },
+    "Artículo sin embalar": {
+        "en": "Unpacked product",
+        "es": "Artículo sin embalar"
+    },
+    "Volumen:": {
+        "en": "Volume:",
+        "es": "Volumen:"
+    },
+    "Embalaje de una unidad": {
+        "en": "Single-unit packaging",
+        "es": "Embalaje de una unidad"
+    },
+    "Guardar marca y medidas": {
+        "en": "Save brand and dimensions",
+        "es": "Guardar marca y medidas"
+    },
+    "· más formatos": {
+        "en": "· more formats",
+        "es": "· más formatos"
+    },
+    "Formato": {
+        "en": "Format",
+        "es": "Formato"
+    },
+    "por unidad": {
+        "en": "per unit",
+        "es": "por unidad"
+    },
+    "Medidas": {
+        "en": "Dimensions",
+        "es": "Medidas"
+    },
+    "cm": {
+        "en": "cm",
+        "es": "cm"
+    },
+    "Peso": {
+        "en": "Weight",
+        "es": "Peso"
+    },
+    "kg": {
+        "en": "kg",
+        "es": "kg"
     }
 }
