@@ -123,7 +123,7 @@ export default function WebOrder({
 }: {
     order: Order;
     statuses: Record<string, string>;
-    panelUrl: string;
+    panelUrl: string | null;
 }) {
     // Los intentos de pago (autorizaciones) no son movimientos de dinero.
     const movements = order.transactions.filter(
@@ -173,12 +173,14 @@ export default function WebOrder({
                             {charges.length > 0 && (
                                 <RefundDialog order={order} charges={charges} />
                             )}
-                            <Button variant="ghost" asChild>
-                                <Link href={panelUrl}>
-                                    Ver en el panel de la tienda
-                                    <ExternalLink className="size-3.5" />
-                                </Link>
-                            </Button>
+                            {panelUrl && (
+                                <Button variant="ghost" asChild>
+                                    <Link href={panelUrl}>
+                                        Ver en el panel de la tienda
+                                        <ExternalLink className="size-3.5" />
+                                    </Link>
+                                </Button>
+                            )}
                         </>
                     }
                 />

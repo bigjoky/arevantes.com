@@ -2143,5 +2143,12 @@
     "Choose who the promotion is for.": "Elige para quién es la promoción.",
     "Promotion created.": "Promoción creada.",
     "Promotion ended.": "Promoción terminada.",
-    "Store prices saved.": "Precios de la tienda guardados."
+    "Store prices saved.": "Precios de la tienda guardados.",
+    "Collection created.": "Colección creada.",
+    "Collection renamed.": "Colección renombrada.",
+    "Collection deleted.": "Colección borrada.",
+    "Web texts saved.": "Textos web guardados.",
+    "Image added.": "Imagen añadida.",
+    "Image removed.": "Imagen quitada.",
+    "Only empty collections can be deleted. Remove its products first.": "Solo se pueden borrar colecciones vacías. Quita antes sus artículos."
 }

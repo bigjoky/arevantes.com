@@ -186,7 +186,7 @@ const storeItems = [
                 id: 'supply.store',
                 href: '/store/web-orders',
                 links: [
-                    { title: 'Pedidos de la tienda', href: '/store/admin/orders' },
+                    { title: 'Artículos de la tienda', href: '/store/products' },
                     { title: 'Configuración de la tienda', href: '/store/admin/settings' },
                 ],
             },

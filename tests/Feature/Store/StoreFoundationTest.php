@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Store\StorePanelAccess;
 use App\Support\BusinessLineCatalog;
 use App\Support\WorkspaceNavigation;
 use Filament\Actions\CreateAction;
@@ -85,18 +86,36 @@ class StoreFoundationTest extends TestCase
         $this->assertSame(0, Staff::count());
     }
 
-    public function test_store_permissions_open_the_panel_with_a_linked_staff_account(): void
+    public function test_daily_store_permissions_no_longer_open_the_panel(): void
     {
-        $user = $this->userWith('manage-store-catalog');
+        // Etapa 5: pedidos y catálogo se llevan desde Arevantes; el panel es solo configuración.
+        $catalog = $this->userWith('manage-store-catalog');
+        $this->actingAs($catalog)->get(route('store.panel'))->assertRedirect(route('store.products.index'));
+        $this->get('/lunar')->assertForbidden();
+        $this->get('/store/admin/products')->assertForbidden();
 
-        $this->actingAs($user)->get(route('store.panel'))->assertRedirect(route('store.admin', ['path' => 'orders']));
+        $orders = $this->userWith('manage-store-orders');
+        $this->actingAs($orders)->get(route('store.panel'))->assertRedirect(route('store.web-orders.index'));
+        $this->get('/lunar')->assertForbidden();
+        $this->get('/store/admin/orders')->assertForbidden();
+        $this->assertSame(0, Staff::count());
+
+        // Los enlaces al panel solo se ofrecen a quien puede abrirlo.
+        $this->assertNull(StorePanelAccess::link('orders'));
+        $this->actingAs($this->userWith('manage-store-settings'));
+        $this->assertSame('/store/admin/orders', StorePanelAccess::link('orders'));
+    }
+
+    public function test_store_settings_open_the_panel_with_a_linked_staff_account(): void
+    {
+        $user = $this->userWith('manage-store-settings');
+
+        $this->actingAs($user)->get(route('store.panel'))->assertRedirect(route('store.admin.settings'));
         $this->get('/lunar')->assertOk();
 
         $staff = Staff::where('user_id', $user->id)->firstOrFail();
         $this->assertSame($user->email, $staff->email);
-        $this->assertFalse($staff->admin);
-        $this->assertTrue($staff->hasPermissionTo('catalog:manage-products', 'staff'));
-        $this->assertFalse($staff->hasPermissionTo('sales:manage-orders', 'staff'));
+        $this->assertTrue($staff->admin);
         $this->assertTrue(Auth::guard('staff')->check());
     }
 
@@ -119,11 +138,15 @@ class StoreFoundationTest extends TestCase
 
         $orders = $links($this->userWith('manage-store-orders'));
         $this->assertContains('/store/web-orders', $orders);
-        $this->assertContains('/store/admin/orders', $orders);
+        $this->assertNotContains('/store/admin/orders', $orders);
         $this->assertContains('/store/customers', $orders);
         $this->assertContains('/store/discounts', $orders);
         $this->assertNotContains('/store/admin/settings', $orders);
-        $this->assertNotContains('/store/admin/products', $orders);
+        $this->assertNotContains('/store/products', $orders);
+        $catalog = $links($this->userWith('manage-store-catalog'));
+        $this->assertContains('/store/products', $catalog);
+        $this->assertContains('/store/collections', $catalog);
+        $this->assertSame([], array_values(array_filter([...$orders, ...$catalog], fn (string $href) => str_starts_with($href, '/store/admin/'))));
 
         $this->assertContains('/store/admin/settings', $links($this->userWith('manage-store-catalog', 'manage-store-settings')));
         $this->assertSame([], array_values(array_filter($links($this->userWith()), fn (string $href) => str_starts_with($href, '/store/'))));
@@ -131,13 +154,13 @@ class StoreFoundationTest extends TestCase
 
     public function test_store_screens_open_inside_the_arevantes_frame(): void
     {
-        $user = $this->userWith('manage-store-orders');
+        $user = $this->userWith('manage-store-settings');
 
         $this->actingAs($user)->get('/store/admin/orders?tableSearch=PED')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('store-admin/show')->where('src', '/lunar/orders?tableSearch=PED')->where('base', '/lunar'));
         $this->get('/store/admin/../../dashboard')->assertNotFound();
-        $this->get('/store/admin/settings')->assertForbidden();
+        $this->actingAs($this->userWith('manage-store-orders'))->get('/store/admin/settings')->assertForbidden();
 
         $settings = $this->userWith('manage-store-catalog', 'manage-store-settings');
         $this->actingAs($settings)->get('/store/admin/settings')->assertOk()
@@ -148,7 +171,7 @@ class StoreFoundationTest extends TestCase
 
     public function test_only_the_store_panel_may_be_framed_and_only_by_arevantes(): void
     {
-        $this->actingAs($this->userWith('manage-store-catalog'))->get('/lunar')->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $this->actingAs($this->userWith('manage-store-settings'))->get('/lunar')->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $this->get('/dashboard')->assertHeader('X-Frame-Options', 'DENY');
         $this->get('/store/admin/products')->assertHeader('X-Frame-Options', 'DENY');
     }

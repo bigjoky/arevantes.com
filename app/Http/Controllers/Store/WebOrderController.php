@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Services\Store\StoreOrderActions;
+use App\Services\Store\StorePanelAccess;
 use App\Services\Store\StoreSalesSummary;
 use App\Services\Store\StoreWebOrders;
 use Carbon\CarbonImmutable;
@@ -26,7 +27,7 @@ class WebOrderController extends Controller
             $overview = $orders->overview($tab);
         }
 
-        return Inertia::render('web-orders/index', [...$overview, 'tab' => $tab, 'panelUrl' => '/store/admin/orders']);
+        return Inertia::render('web-orders/index', [...$overview, 'tab' => $tab, 'panelUrl' => StorePanelAccess::link('orders')]);
     }
 
     public function show(int $order, StoreWebOrders $orders, StoreOrderActions $actions): Response
@@ -34,7 +35,7 @@ class WebOrderController extends Controller
         return Inertia::render('web-orders/show', [
             'order' => $orders->detail($order),
             'statuses' => $actions->statuses(),
-            'panelUrl' => '/store/admin/orders/'.$order,
+            'panelUrl' => StorePanelAccess::link('orders/'.$order),
         ]);
     }
 

@@ -196,9 +196,24 @@ en la parte terminada y no se pierde ninguna función de Lunar.
 - Pendiente (etapa 4): cupones en el escaparate. Depende de decidir si se quieren
   códigos de cupón → campo de cupón en el carrito y en el checkout; hasta
   entonces solo se crean promociones automáticas desde Arevantes.
-- Etapa 5, retirada del panel para el día a día (depende de la 4). `/lunar` queda
-  solo para la configuración técnica de administración. Aceptación: los permisos
-  de catálogo y pedidos ya no dan acceso a `/lunar`.
+- Etapa 5, retirada del panel para el día a día (implantada en local, pendiente
+  de publicar). `/lunar` y `/store/admin/*` solo se abren con «Administrar la
+  tienda online» (`manage-store-settings`); los permisos de pedidos y de catálogo ya
+  no dan acceso al panel ni crean cuenta «staff». Nuevas pantallas en Arevantes:
+  «Artículos de la tienda» (`/store/products`: publicados, retirados, precio web
+  y de empresa, stock web y colecciones, con enlace a la ficha) y «Colecciones»
+  (`/store/collections`: crear, renombrar y borrar solo si está vacía). En la
+  ficha del artículo, nombre y descripción web e imágenes (añadir, principal,
+  quitar). El menú diario deja de enlazar al panel; los enlaces «Ver en el panel»
+  solo aparecen a quien lo administra; el aviso de petición de cuenta de empresa
+  lleva a «Clientes de la tienda». «Configuración de la tienda» reúne el panel
+  completo (pedidos, artículos y clientes en Lunar, árbol de colecciones, marcas
+  y descuentos avanzados). La búsqueda de clientes y artículos no distingue
+  mayúsculas también en PostgreSQL. Verificación: pruebas de acceso (pedidos y
+  catálogo reciben 403 en `/lunar` y `/store/admin/*`; configuración entra con
+  cuenta de administrador), del catálogo web completo y del menú; revisión en el
+  navegador. Fuera de alcance: subcolecciones, marcas y variantes con opciones,
+  que siguen en el panel para quien lo administra.
 
 Pendiente (dependencias → criterio de aceptación):
 - Condiciones de empresa distintas del precio (pago aplazado o por

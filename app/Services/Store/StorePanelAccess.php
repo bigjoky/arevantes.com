@@ -33,9 +33,21 @@ class StorePanelAccess
         return [...array_keys(self::PERMISSION_MAP), self::ADMIN_PERMISSION];
     }
 
+    /**
+     * Desde la etapa 5 el panel de Lunar es solo para la configuración técnica:
+     * pedidos, clientes, catálogo y promociones se llevan desde Arevantes.
+     */
     public function allows(User $user): bool
     {
-        return Gate::forUser($user)->any(self::abilities());
+        return Gate::forUser($user)->allows(self::ADMIN_PERMISSION);
+    }
+
+    /** Enlace a una pantalla del panel dentro de Arevantes, solo para quien puede abrirlo. */
+    public static function link(string $path): ?string
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && Gate::forUser($user)->allows(self::ADMIN_PERMISSION) ? '/store/admin/'.ltrim($path, '/') : null;
     }
 
     public function staffFor(User $user): Staff

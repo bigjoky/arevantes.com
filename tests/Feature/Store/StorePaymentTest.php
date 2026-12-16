@@ -22,7 +22,9 @@ use App\Services\Store\StoreCatalogPublisher;
 use App\Services\Store\StoreStockSync;
 use App\Services\Tax\VatReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
 use Lunar\FieldTypes\Text;
@@ -515,6 +517,58 @@ class StorePaymentTest extends TestCase
         $technician = User::factory()->create(['role' => 'technician']);
         $this->actingAs($technician)->get('/store/discounts')->assertForbidden();
         $this->put($prices, ['base' => '1'])->assertForbidden();
+    }
+
+    public function test_the_web_catalogue_is_managed_from_arevantes_without_the_panel(): void
+    {
+        Storage::fake(config('media-library.disk_name'));
+        $link = $this->published();
+        $base = '/catalog/products/'.$link->product_id;
+        $catalog = User::factory()->create(['role' => 'admin']);
+
+        // Textos de la ficha web.
+        $this->actingAs($catalog)->put($base.'/store-content', ['name' => ''])->assertSessionHasErrors('name');
+        $this->put($base.'/store-content', ['name' => 'Magnetotérmico 16 A curva C', 'description' => "Para cuadros <b>domésticos</b>.\nCurva C."])->assertSessionHasNoErrors();
+        $product = $link->lunarProduct->fresh();
+        $this->assertSame('Magnetotérmico 16 A curva C', $product->translateAttribute('name'));
+        $this->assertSame('Para cuadros &lt;b&gt;domésticos&lt;/b&gt;.<br>'."\n".'Curva C.', $product->translateAttribute('description'));
+
+        // Imágenes: la primera es la principal; se puede cambiar y quitar.
+        $this->post($base.'/store-images', ['image' => UploadedFile::fake()->create('nota.pdf', 10, 'application/pdf')])->assertSessionHasErrors('image');
+        $this->post($base.'/store-images', ['image' => UploadedFile::fake()->image('uno.jpg', 600, 600)])->assertSessionHasNoErrors();
+        $this->post($base.'/store-images', ['image' => UploadedFile::fake()->image('dos.png', 600, 600)])->assertSessionHasNoErrors();
+        [$first, $second] = $product->images()->orderBy('id')->get()->all();
+        $this->assertTrue((bool) $first->getCustomProperty('primary'));
+        $this->post($base.'/store-images/'.$second->id.'/primary')->assertSessionHasNoErrors();
+        $this->assertTrue((bool) $second->fresh()->getCustomProperty('primary'));
+        $this->assertFalse((bool) $first->fresh()->getCustomProperty('primary'));
+        $this->delete($base.'/store-images/'.$second->id)->assertSessionHasNoErrors();
+        $this->assertTrue((bool) $first->fresh()->getCustomProperty('primary'));
+        $this->get('/catalog/'.$link->product_id)->assertInertia(fn (Assert $page) => $page
+            ->where('store.content.name', 'Magnetotérmico 16 A curva C')->has('store.content.images', 1)->where('store.panel_url', '/store/admin/products/'.$link->lunar_product_id.'/edit'));
+
+        // Colecciones: crear, renombrar, asignar y borrar solo si está vacía.
+        $this->post('/store/collections', ['name' => 'Protección'])->assertSessionHasNoErrors();
+        $collection = Collection::sole();
+        $this->put('/store/collections/'.$collection->id, ['name' => 'Protección eléctrica'])->assertSessionHasNoErrors();
+        $this->put($base.'/store-prices', ['base' => '12.50', 'collections' => [$collection->id]])->assertSessionHasNoErrors();
+        $this->get('/store/collections')->assertInertia(fn (Assert $page) => $page
+            ->component('store-collections/index')->where('collections.0.name', 'Protección eléctrica')->where('collections.0.products', 1));
+        $this->delete('/store/collections/'.$collection->id)->assertSessionHasErrors('collection');
+        $this->get('/tienda')->assertInertia(fn (Assert $page) => $page->where('categories.0.name', 'Protección eléctrica'));
+
+        // Lista de artículos de la tienda.
+        $this->get('/store/products?search=magneto')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('store-products/index')->where('counts.published', 1)
+            ->where('products.0.name', 'Magnetotérmico 16 A curva C')->where('products.0.price', 12.5)->where('products.0.collections', 1));
+        $this->get('/store/products?filter=withdrawn')->assertInertia(fn (Assert $page) => $page->has('products', 0));
+
+        $this->put($base.'/store-prices', ['base' => '12.50', 'collections' => []])->assertSessionHasNoErrors();
+        $this->delete('/store/collections/'.$collection->id)->assertSessionHasNoErrors();
+        $this->assertSame(0, Collection::count());
+
+        $this->actingAs(User::factory()->create(['role' => 'technician']))->get('/store/products')->assertForbidden();
+        $this->post($base.'/store-images', ['image' => UploadedFile::fake()->image('tres.jpg')])->assertForbidden();
     }
 
     public function test_web_orders_need_the_store_orders_permission(): void
