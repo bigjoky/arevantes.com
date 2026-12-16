@@ -25,7 +25,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
+use Lunar\FieldTypes\Text;
+use Lunar\FieldTypes\TranslatedText;
+use Lunar\Models\Collection;
+use Lunar\Models\CollectionGroup;
+use Lunar\Models\CustomerGroup;
+use Lunar\Models\Discount;
 use Lunar\Models\Order;
+use Lunar\Models\Price;
 use Lunar\Models\Transaction;
 use Tests\TestCase;
 
@@ -448,6 +455,66 @@ class StorePaymentTest extends TestCase
     public function test_the_store_dashboard_is_the_monthly_summary(): void
     {
         $this->actingAs($this->admin)->get('/store/admin')->assertRedirect(route('store.web-orders.summary'));
+    }
+
+    public function test_staff_set_store_prices_collections_and_promotions_from_arevantes(): void
+    {
+        $link = $this->published();
+        $group = CollectionGroup::create(['name' => 'Tienda', 'handle' => 'tienda']);
+        $lighting = Collection::create(['collection_group_id' => $group->id, 'attribute_data' => collect(['name' => new TranslatedText(collect(['es' => new Text('Iluminación')]))])]);
+        $prices = '/catalog/products/'.$link->product_id.'/store-prices';
+
+        $this->actingAs($this->admin)->put($prices, ['base' => ''])->assertSessionHasErrors('base');
+        $this->put($prices, ['base' => '20', 'business' => '15.50', 'collections' => [$lighting->id]])->assertSessionHasNoErrors();
+        $business = CustomerGroup::where('handle', 'business')->firstOrFail();
+        $variantPrices = Price::where('priceable_id', $link->lunar_variant_id)->get();
+        $this->assertSame(2000, $variantPrices->firstWhere('customer_group_id', null)->getRawOriginal('price'));
+        $this->assertSame(1550, $variantPrices->firstWhere('customer_group_id', $business->id)->getRawOriginal('price'));
+        $this->assertSame([$lighting->id], $link->lunarProduct->collections()->pluck('lunar_collections.id')->all());
+
+        // Sin precio de empresa, la empresa paga el precio web.
+        $this->put($prices, ['base' => '20', 'business' => '', 'collections' => [$lighting->id]])->assertSessionHasNoErrors();
+        $this->assertNull(Price::where('priceable_id', $link->lunar_variant_id)->where('customer_group_id', $business->id)->first());
+
+        $this->post('/store/discounts', ['name' => 'Sin nada', 'type' => 'percentage', 'value' => '150', 'groups' => [], 'starts_at' => today()->toDateString()])
+            ->assertSessionHasErrors(['value', 'groups']);
+        $this->post('/store/discounts', [
+            'name' => '10 % en iluminación', 'type' => 'percentage', 'value' => '10', 'groups' => ['retail'],
+            'collections' => [$lighting->id], 'starts_at' => today()->toDateString(),
+        ])->assertSessionHasNoErrors();
+        $this->get('/store/discounts')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('store-discounts/index')->where('discounts.0.status', 'active')->where('discounts.0.value', 10)
+            ->where('discounts.0.groups', ['Particulares'])->where('discounts.0.collections', ['Iluminación']));
+        $this->get('/catalog/'.$link->product_id)->assertInertia(fn (Assert $page) => $page
+            ->where('store.web_price', 20)->where('store.collections', [$lighting->id]));
+
+        // El cliente ve el descuento en el carrito y el pedido de venta lo recoge.
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 2])->assertSessionHasNoErrors();
+        $this->get('/tienda/carrito')->assertInertia(fn (Assert $page) => $page->where('cart.discount_total', 4)->where('cart.sub_total', 36));
+        $this->post('/tienda/pedido', [
+            'customer_type' => 'retail', 'name' => 'Ana Ruiz', 'company_name' => '', 'tax_identifier' => '', 'email' => 'ana@example.test',
+            'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
+        ])->assertSessionHasNoErrors();
+        $fields = null;
+        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+            $fields = $page->toArray()['props']['fields'];
+        });
+        $this->post('/tienda/redsys/notificacion', $this->redsysResponse(json_decode(base64_decode($fields['Ds_MerchantParameters']), true)))->assertOk();
+
+        $paid = Transaction::where('type', 'capture')->sole()->amount->value / 100;
+        $sale = SalesDocument::where('type', 'order')->sole();
+        $this->assertEqualsWithDelta($paid, (float) $sale->amount, 0.001);
+        $line = $sale->lines->firstWhere('product_id', $link->product_id);
+        $this->assertEqualsWithDelta(10.0, (float) $line->discount_percent, 0.01);
+        $this->assertEqualsWithDelta(43.56, (float) $line->total, 0.001);
+
+        $discount = Discount::sole();
+        $this->post('/store/discounts/'.$discount->id.'/end')->assertSessionHasNoErrors();
+        $this->assertSame('expired', $discount->fresh()->status);
+
+        $technician = User::factory()->create(['role' => 'technician']);
+        $this->actingAs($technician)->get('/store/discounts')->assertForbidden();
+        $this->put($prices, ['base' => '1'])->assertForbidden();
     }
 
     public function test_web_orders_need_the_store_orders_permission(): void

@@ -2180,5 +2180,9 @@
     "Your business account in :store is active": "Tu cuenta de empresa en :store está activa",
     "Hello :name,": "Hola, :name:",
     "We have approved your business account. When you sign in you will see business prices without VAT and the conditions of your account.": "Hemos aprobado tu cuenta de empresa. Al entrar verás los precios de empresa sin IVA y las condiciones de tu cuenta.",
-    "Go to the store": "Ir a la tienda"
+    "Go to the store": "Ir a la tienda",
+    "Choose who the promotion is for.": "Elige para quién es la promoción.",
+    "Promotion created.": "Promoción creada.",
+    "Promotion ended.": "Promoción terminada.",
+    "Store prices saved.": "Precios de la tienda guardados."
 }

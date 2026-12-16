@@ -10,12 +10,13 @@ use Lunar\Models\ProductVariant;
 /** Estado de un artículo en la tienda, para la ficha de Arevantes. */
 class StoreProductPresenter
 {
-    public function __construct(private StoreCatalogPublisher $publisher, private StoreStockSync $stock) {}
+    public function __construct(private StoreCatalogPublisher $publisher, private StoreStockSync $stock, private StoreProductPricing $pricing) {}
 
     public function for(Product $product): array
     {
         $link = StoreProductLink::where('product_id', $product->id)->first();
         $price = $link ? $this->basePrice($link) : null;
+        $web = $link ? $this->pricing->for($link) : null;
         $cost = $product->cost_price === null ? null : (float) $product->cost_price;
 
         return [
@@ -31,7 +32,10 @@ class StoreProductPresenter
             'below_cost' => $price !== null && $cost !== null && $price < $cost,
             'published_at' => $link?->published_at?->toIso8601String(),
             'withdrawn_at' => $link?->withdrawn_at?->toIso8601String(),
-            'panel_url' => $link ? url(config('store.panel.path').'/products/'.$link->lunar_product_id.'/edit') : null,
+            'business_price' => $web['business'] ?? null,
+            'collections' => $web['collections'] ?? [],
+            'available_collections' => $link ? $this->pricing->collections() : [],
+            'panel_url' => $link ? '/store/admin/products/'.$link->lunar_product_id.'/edit' : null,
         ];
     }
 

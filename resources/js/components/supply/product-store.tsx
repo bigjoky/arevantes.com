@@ -1,6 +1,9 @@
-import { router } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { money, Panel } from '@/components/supply/workspace';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export type ProductStore = {
     status: 'not_published' | 'published' | 'withdrawn';
@@ -8,6 +11,13 @@ export type ProductStore = {
     web_stock: number | null;
     stock_synced_at: string | null;
     web_price: number | null;
+    business_price?: number | null;
+    collections?: number[];
+    available_collections?: {
+        id: number;
+        name: string;
+        group: string | null;
+    }[];
     below_cost: boolean;
     published_at: string | null;
     withdrawn_at: string | null;
@@ -21,9 +31,9 @@ const statusLabels: Record<ProductStore['status'], string> = {
 };
 
 /**
- * Estado del artículo en la tienda Suministros Arevantes. La ficha web y el
- * precio se gestionan en el panel de la tienda; la referencia, el IVA y el
- * stock siguen a este artículo.
+ * Estado del artículo en la tienda Suministros Arevantes. Precio web, precio de
+ * empresa y colecciones se gestionan aquí; textos e imágenes de la ficha web, en
+ * el panel de la tienda. La referencia, el IVA y el stock siguen a este artículo.
  */
 export default function ProductStorePanel({
     productId,
@@ -95,10 +105,133 @@ export default function ProductStorePanel({
                 )}
                 {store.panel_url && (
                     <Button asChild variant="ghost">
-                        <a href={store.panel_url}>Editar ficha web</a>
+                        <a href={store.panel_url}>Textos e imágenes web</a>
                     </Button>
                 )}
             </div>
+            {store.status !== 'not_published' && (
+                <StorePricesForm productId={productId} store={store} />
+            )}
         </Panel>
+    );
+}
+
+function StorePricesForm({
+    productId,
+    store,
+}: {
+    productId: number;
+    store: ProductStore;
+}) {
+    const form = useForm({
+        base: store.web_price?.toFixed(2) ?? '',
+        business: store.business_price?.toFixed(2) ?? '',
+        collections: store.collections ?? [],
+    });
+    const collections = store.available_collections ?? [];
+    const toggle = (id: number, checked: boolean) =>
+        form.setData(
+            'collections',
+            checked
+                ? [...form.data.collections, id]
+                : form.data.collections.filter((item) => item !== id),
+        );
+
+    return (
+        <form
+            className="grid gap-4 border-t p-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.put(`/catalog/products/${productId}/store-prices`, {
+                    preserveScroll: true,
+                });
+            }}
+        >
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                    <Label htmlFor="store-base-price">
+                        Precio web sin IVA (€)
+                    </Label>
+                    <Input
+                        id="store-base-price"
+                        type="number"
+                        inputMode="decimal"
+                        step="0.01"
+                        min="0.01"
+                        required
+                        value={form.data.base}
+                        onChange={(event) =>
+                            form.setData('base', event.target.value)
+                        }
+                    />
+                    {form.errors.base && (
+                        <p className="text-sm text-destructive">
+                            {form.errors.base}
+                        </p>
+                    )}
+                </div>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="store-business-price">
+                        Precio de empresa sin IVA (€)
+                    </Label>
+                    <Input
+                        id="store-business-price"
+                        type="number"
+                        inputMode="decimal"
+                        step="0.01"
+                        min="0.01"
+                        placeholder="Igual que el precio web"
+                        value={form.data.business}
+                        onChange={(event) =>
+                            form.setData('business', event.target.value)
+                        }
+                    />
+                    {form.errors.business && (
+                        <p className="text-sm text-destructive">
+                            {form.errors.business}
+                        </p>
+                    )}
+                </div>
+            </div>
+            <fieldset className="grid gap-2">
+                <legend className="mb-1 text-sm font-medium">
+                    Colecciones
+                </legend>
+                {collections.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        Aún no hay colecciones en la tienda.
+                    </p>
+                ) : (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {collections.map((collection) => (
+                            <label
+                                key={collection.id}
+                                className="flex items-center gap-2 text-sm"
+                            >
+                                <Checkbox
+                                    checked={form.data.collections.includes(
+                                        collection.id,
+                                    )}
+                                    onCheckedChange={(value) =>
+                                        toggle(collection.id, value === true)
+                                    }
+                                />
+                                {collection.name}
+                                {collection.group && (
+                                    <span className="text-muted-foreground">
+                                        · {collection.group}
+                                    </span>
+                                )}
+                            </label>
+                        ))}
+                    </div>
+                )}
+            </fieldset>
+            <div>
+                <Button type="submit" disabled={form.processing}>
+                    Guardar precios y colecciones
+                </Button>
+            </div>
+        </form>
     );
 }

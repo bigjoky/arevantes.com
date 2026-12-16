@@ -233,5 +233,45 @@
     "file": "resources/js/pages/store/checkout.tsx",
     "value": "bizum",
     "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store-discounts/index.tsx",
+    "value": "percentage",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store-discounts/index.tsx",
+    "value": "fixed",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store-discounts/index.tsx",
+    "value": "value",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store-discounts/index.tsx",
+    "value": "retail",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store-discounts/index.tsx",
+    "value": "starts_at",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store-discounts/index.tsx",
+    "value": "ends_at",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store-discounts/index.tsx",
+    "value": "min_spend",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/pages/store-discounts/index.tsx",
+    "value": "max_uses",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
   }
 ]

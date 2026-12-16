@@ -29321,5 +29321,153 @@
     "Devolver": {
         "en": "Refund",
         "es": "Devolver"
+    },
+    "Descuento aplicado": {
+        "en": "Discount applied",
+        "es": "Descuento aplicado"
+    },
+    "Textos e imágenes web": {
+        "en": "Web texts and images",
+        "es": "Textos e imágenes web"
+    },
+    "Precio web sin IVA (€)": {
+        "en": "Web price excl. VAT (€)",
+        "es": "Precio web sin IVA (€)"
+    },
+    "Precio de empresa sin IVA (€)": {
+        "en": "Business price excl. VAT (€)",
+        "es": "Precio de empresa sin IVA (€)"
+    },
+    "Igual que el precio web": {
+        "en": "Same as the web price",
+        "es": "Igual que el precio web"
+    },
+    "Colecciones": {
+        "en": "Collections",
+        "es": "Colecciones"
+    },
+    "Aún no hay colecciones en la tienda.": {
+        "en": "There are no collections in the store yet.",
+        "es": "Aún no hay colecciones en la tienda."
+    },
+    "Guardar precios y colecciones": {
+        "en": "Save prices and collections",
+        "es": "Guardar precios y colecciones"
+    },
+    "Promociones de la tienda": {
+        "en": "Store promotions",
+        "es": "Promociones de la tienda"
+    },
+    "Descuentos que se aplican solos en el carrito de Suministros Arevantes, para particulares, empresas o ambos. Los importes son sin IVA.": {
+        "en": "Discounts applied automatically in the Suministros Arevantes cart, for retail customers, businesses or both. Amounts exclude VAT.",
+        "es": "Descuentos que se aplican solos en el carrito de Suministros Arevantes, para particulares, empresas o ambos. Los importes son sin IVA."
+    },
+    "Promoción": {
+        "en": "Promotion",
+        "es": "Promoción"
+    },
+    "Descuento": {
+        "en": "Discount",
+        "es": "Descuento"
+    },
+    "Fechas": {
+        "en": "Dates",
+        "es": "Fechas"
+    },
+    "Todavía no hay promociones.": {
+        "en": "There are no promotions yet.",
+        "es": "Todavía no hay promociones."
+    },
+    "Cupón": {
+        "en": "Coupon",
+        "es": "Cupón"
+    },
+    "Otro tipo": {
+        "en": "Other type",
+        "es": "Otro tipo"
+    },
+    "Compra mínima": {
+        "en": "Minimum purchase",
+        "es": "Compra mínima"
+    },
+    "Solo en": {
+        "en": "Only in",
+        "es": "Solo en"
+    },
+    "sin fecha de fin": {
+        "en": "no end date",
+        "es": "sin fecha de fin"
+    },
+    "Avanzado": {
+        "en": "Advanced",
+        "es": "Avanzado"
+    },
+    "Terminar": {
+        "en": "End",
+        "es": "Terminar"
+    },
+    "Terminar la promoción": {
+        "en": "End the promotion",
+        "es": "Terminar la promoción"
+    },
+    "» deja de aplicarse ahora en los carritos. Los pedidos que ya la usaron no cambian.": {
+        "en": "” stops applying to carts now. Orders that already used it do not change.",
+        "es": "» deja de aplicarse ahora en los carritos. Los pedidos que ya la usaron no cambian."
+    },
+    "Terminar ahora": {
+        "en": "End now",
+        "es": "Terminar ahora"
+    },
+    "Nueva promoción": {
+        "en": "New promotion",
+        "es": "Nueva promoción"
+    },
+    "Se aplica sola en el carrito a quien cumpla las condiciones.": {
+        "en": "It is applied automatically in the cart to anyone who meets the conditions.",
+        "es": "Se aplica sola en el carrito a quien cumpla las condiciones."
+    },
+    "Por ejemplo, 10 % en iluminación": {
+        "en": "For example, 10% off lighting",
+        "es": "Por ejemplo, 10 % en iluminación"
+    },
+    "Importe fijo": {
+        "en": "Fixed amount",
+        "es": "Importe fijo"
+    },
+    "Porcentaje (%)": {
+        "en": "Percentage (%)",
+        "es": "Porcentaje (%)"
+    },
+    "Importe sin IVA (€)": {
+        "en": "Amount excl. VAT (€)",
+        "es": "Importe sin IVA (€)"
+    },
+    "Particulares": {
+        "en": "Retail customers",
+        "es": "Particulares"
+    },
+    "Empresas": {
+        "en": "Businesses",
+        "es": "Empresas"
+    },
+    "Solo en estas colecciones (opcional)": {
+        "en": "Only in these collections (optional)",
+        "es": "Solo en estas colecciones (opcional)"
+    },
+    "Hasta (opcional)": {
+        "en": "Until (optional)",
+        "es": "Hasta (opcional)"
+    },
+    "Compra mínima sin IVA (€, opcional)": {
+        "en": "Minimum purchase excl. VAT (€, optional)",
+        "es": "Compra mínima sin IVA (€, opcional)"
+    },
+    "Máximo de usos (opcional)": {
+        "en": "Maximum uses (optional)",
+        "es": "Máximo de usos (opcional)"
+    },
+    "Crear promoción": {
+        "en": "Create promotion",
+        "es": "Crear promoción"
     }
 }
