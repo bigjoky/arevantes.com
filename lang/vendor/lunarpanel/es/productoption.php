@@ -1,6 +1,6 @@
 <?php
 
-// Rótulos de Lunar en castellano normal (generado; solo las claves que cambian).
+// Rótulos de Lunar en castellano normal y traducciones que faltan en el paquete (solo las claves que cambian).
 return [
     'label' => 'Opción de producto',
     'plural_label' => 'Opciones de producto',
@@ -23,10 +23,16 @@ return [
                         'product_option' => [
                             'label' => 'Opción de producto',
                         ],
+                        'preselect' => [
+                            'label' => 'Preseleccionar todos los valores.',
+                        ],
                     ],
                 ],
                 'add-restricted-option' => [
                     'label' => 'Agregar opción',
+                ],
+                'save-variants' => [
+                    'label' => 'Guardar variantes',
                 ],
             ],
             'options-table' => [

@@ -1,6 +1,6 @@
 <?php
 
-// Rótulos de Lunar en castellano normal (generado; solo las claves que cambian).
+// Rótulos de Lunar en castellano normal y traducciones que faltan en el paquete (solo las claves que cambian).
 return [
     'table' => [
         'customer_reference' => [
@@ -97,6 +97,14 @@ return [
         ],
         'capture_payment' => [
             'label' => 'Capturar pago',
+        ],
+        'edit_tags' => [
+            'form' => [
+                'tags' => [
+                    'label' => 'Etiquetas',
+                    'helper_text' => 'Separa las etiquetas con Intro, Tab o coma (,).',
+                ],
+            ],
         ],
     ],
 ];

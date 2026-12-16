@@ -10,6 +10,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Support\BusinessLineCatalog;
 use App\Support\WorkspaceNavigation;
+use Filament\Actions\CreateAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Lunar\Admin\Filament\Resources\CustomerGroupResource;
 use Lunar\Admin\Models\Staff;
 use Lunar\Facades\Telemetry;
+use Lunar\Models\Customer;
 use ReflectionFunction;
 use Tests\TestCase;
 
@@ -157,5 +159,16 @@ class StoreFoundationTest extends TestCase
         $this->assertSame('Tipos de producto', __('lunarpanel::producttype.plural_label'));
         $this->assertSame('Nombre', __('lunarpanel::customergroup.table.name.label'));
         $this->assertSame('Grupos de clientes', CustomerGroupResource::getTitleCasePluralModelLabel());
+        // Claves que el castellano de Lunar no trae y aparecían sin traducir.
+        $this->assertSame('Publicados', __('lunarpanel::product.tabs.published'));
+        $this->assertSame('Cupón', __('lunarpanel::discount.table.coupon.label'));
+        $this->assertSame('Crear cliente', CreateAction::make()->model(Customer::class)->modelLabel('Cliente')->getLabel());
+    }
+
+    public function test_order_statuses_use_the_arevantes_status_colours(): void
+    {
+        $this->assertSame(['Pendiente de pago', '#e58600'], [config('lunar.orders.statuses.awaiting-payment.label'), config('lunar.orders.statuses.awaiting-payment.color')]);
+        $this->assertSame('#008354', config('lunar.orders.statuses.payment-received.color'));
+        $this->assertStringContainsString('.fi-tabs-item.fi-active', view('store.panel-theme')->render());
     }
 }

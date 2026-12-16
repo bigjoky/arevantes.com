@@ -1,6 +1,6 @@
 <?php
 
-// Rótulos de Lunar en castellano normal (generado; solo las claves que cambian).
+// Rótulos de Lunar en castellano normal y traducciones que faltan en el paquete (solo las claves que cambian).
 return [
     'form' => [
         'buy_x_get_y' => [
@@ -21,6 +21,9 @@ return [
         'min_qty' => [
             'label' => 'Cantidad de producto',
         ],
+        'stop' => [
+            'helper_text' => 'Cuando se aplica este descuento, se omiten los de menor prioridad. Da prioridades distintas a los descuentos para controlar el orden en que se aplican.',
+        ],
     ],
     'table' => [
         'starts_at' => [
@@ -28,6 +31,12 @@ return [
         ],
         'ends_at' => [
             'label' => 'Fecha de fin',
+        ],
+        'created_at' => [
+            'label' => 'Fecha de creación',
+        ],
+        'coupon' => [
+            'label' => 'Cupón',
         ],
     ],
     'relationmanagers' => [
@@ -73,6 +82,34 @@ return [
             'actions' => [
                 'attach' => [
                     'label' => 'Agregar variante de producto',
+                ],
+            ],
+        ],
+        'customers' => [
+            'title' => 'Clientes',
+            'description' => 'Elige a qué clientes se limita este descuento.',
+            'actions' => [
+                'attach' => [
+                    'label' => 'Añadir cliente',
+                ],
+            ],
+            'table' => [
+                'name' => [
+                    'label' => 'Nombre',
+                ],
+            ],
+        ],
+        'collection_conditions' => [
+            'title' => 'Condiciones de colección',
+            'description' => 'Elige las colecciones que debe cumplir el pedido para que se aplique el descuento.',
+            'actions' => [
+                'attach' => [
+                    'label' => 'Añadir condición',
+                ],
+            ],
+            'table' => [
+                'name' => [
+                    'label' => 'Nombre',
                 ],
             ],
         ],
