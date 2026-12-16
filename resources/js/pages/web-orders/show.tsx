@@ -1,3 +1,4 @@
+import '@/../css/billing.css';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { AlertTriangle, ExternalLink, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
@@ -124,6 +125,11 @@ export default function WebOrder({
     statuses: Record<string, string>;
     panelUrl: string;
 }) {
+    // Los intentos de pago (autorizaciones) no son movimientos de dinero.
+    const movements = order.transactions.filter(
+        (transaction) =>
+            transaction.type === 'capture' || transaction.type === 'refund',
+    );
     const charges = order.transactions.filter(
         (transaction) =>
             transaction.type === 'capture' &&
@@ -268,7 +274,7 @@ export default function WebOrder({
                             <h2 className="border-b px-4 py-3 text-sm font-medium">
                                 Cobros y devoluciones
                             </h2>
-                            {order.transactions.length === 0 ? (
+                            {movements.length === 0 ? (
                                 <p className="px-4 py-6 text-sm text-muted-foreground">
                                     Este pedido no tiene cobros registrados.
                                 </p>
@@ -286,53 +292,48 @@ export default function WebOrder({
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {order.transactions.map(
-                                                (transaction) => (
-                                                    <tr key={transaction.id}>
-                                                        <td>
-                                                            {date(
-                                                                transaction.created_at,
-                                                            )}
-                                                        </td>
-                                                        <td>
-                                                            {transactionType[
-                                                                transaction.type
-                                                            ] ??
-                                                                transaction.type}
-                                                            {transaction.method &&
-                                                                ` · ${transaction.method === 'bizum' ? 'Bizum' : 'Tarjeta'}`}
-                                                            {!transaction.success && (
-                                                                <Badge
-                                                                    variant="destructive"
-                                                                    className="ml-2"
-                                                                >
-                                                                    Fallido
-                                                                </Badge>
-                                                            )}
-                                                            {transaction.notes && (
-                                                                <small>
-                                                                    {
-                                                                        transaction.notes
-                                                                    }
-                                                                </small>
-                                                            )}
-                                                        </td>
-                                                        <td>
-                                                            {
-                                                                transaction.reference
-                                                            }
-                                                        </td>
-                                                        <td className="amount">
-                                                            {transaction.type ===
-                                                            'refund'
-                                                                ? `−${money(transaction.amount)}`
-                                                                : money(
-                                                                      transaction.amount,
-                                                                  )}
-                                                        </td>
-                                                    </tr>
-                                                ),
-                                            )}
+                                            {movements.map((transaction) => (
+                                                <tr key={transaction.id}>
+                                                    <td>
+                                                        {date(
+                                                            transaction.created_at,
+                                                        )}
+                                                    </td>
+                                                    <td>
+                                                        {transactionType[
+                                                            transaction.type
+                                                        ] ?? transaction.type}
+                                                        {transaction.method &&
+                                                            ` · ${transaction.method === 'bizum' ? 'Bizum' : 'Tarjeta'}`}
+                                                        {!transaction.success && (
+                                                            <Badge
+                                                                variant="destructive"
+                                                                className="ml-2"
+                                                            >
+                                                                Fallido
+                                                            </Badge>
+                                                        )}
+                                                        {transaction.notes && (
+                                                            <small>
+                                                                {
+                                                                    transaction.notes
+                                                                }
+                                                            </small>
+                                                        )}
+                                                    </td>
+                                                    <td>
+                                                        {transaction.reference}
+                                                    </td>
+                                                    <td className="amount">
+                                                        {transaction.type ===
+                                                        'refund'
+                                                            ? `−${money(transaction.amount)}`
+                                                            : money(
+                                                                  transaction.amount,
+                                                              )}
+                                                    </td>
+                                                </tr>
+                                            ))}
                                         </tbody>
                                     </table>
                                 </div>
