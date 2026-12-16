@@ -371,6 +371,7 @@ export default function StoreCheckout({
                                 >
                                     <span>
                                         {line.quantity} × {line.name}
+                                        {line.format ? ` (${line.format})` : ''}
                                     </span>
                                     <span className="font-medium">
                                         {money(line.line_total)}

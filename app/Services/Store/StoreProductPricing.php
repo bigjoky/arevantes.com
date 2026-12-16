@@ -56,6 +56,8 @@ class StoreProductPricing
             $link->lunarProduct()->firstOrFail()->collections()->sync(
                 Collection::whereIn('id', $collections)->pluck('id')->mapWithKeys(fn ($id) => [$id => ['position' => 1]])->all()
             );
+            // Los packs sin precio propio siguen al precio de la unidad.
+            app(StoreFormats::class)->reprice($link);
         });
     }
 

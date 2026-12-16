@@ -107,6 +107,7 @@ class SupplyWorkspaceController extends Controller
             'editor' => $this->editor(),
             'editableProduct' => Gate::allows('view-finance') ? $product->load('taxRate:id,name,rate', 'components.product.unit:id,name,symbol') : null,
             'store' => Gate::allows('manage-store-catalog') ? app(StoreProductPresenter::class)->for($product) : null,
+            'physical' => ProductPhysicalController::present($product),
         ]);
     }
 

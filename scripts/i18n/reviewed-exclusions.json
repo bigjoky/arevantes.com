@@ -273,5 +273,45 @@
     "file": "resources/js/pages/store-discounts/index.tsx",
     "value": "max_uses",
     "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/supply/product-formats.tsx",
+    "value": "length_cm",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/supply/product-formats.tsx",
+    "value": "width_cm",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/supply/product-formats.tsx",
+    "value": "height_cm",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/supply/product-formats.tsx",
+    "value": "weight_kg",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/supply/product-physical.tsx",
+    "value": "package_length_cm",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/supply/product-physical.tsx",
+    "value": "package_width_cm",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/supply/product-physical.tsx",
+    "value": "package_height_cm",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
+  },
+  {
+    "file": "resources/js/components/supply/product-physical.tsx",
+    "value": "package_weight_kg",
+    "reason": "Technical route, action, field or service identifier; must not be localized."
   }
 ]

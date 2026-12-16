@@ -1,4 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
+import StoreFormatsForm from '@/components/supply/product-formats';
+import type { StoreFormats } from '@/components/supply/product-formats';
 import { money, Panel } from '@/components/supply/workspace';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,6 +30,7 @@ export type ProductStore = {
         description: string;
         images: { id: number; url: string; primary: boolean }[];
     } | null;
+    formats?: StoreFormats;
 };
 
 const statusLabels: Record<ProductStore['status'], string> = {
@@ -119,6 +122,13 @@ export default function ProductStorePanel({
             </div>
             {store.status !== 'not_published' && (
                 <StorePricesForm productId={productId} store={store} />
+            )}
+            {store.formats && (
+                <StoreFormatsForm
+                    productId={productId}
+                    formats={store.formats}
+                    unitPrice={store.web_price}
+                />
             )}
             {store.content && (
                 <StoreContentForm
