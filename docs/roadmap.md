@@ -219,10 +219,23 @@ en la parte terminada y no se pierde ninguna función de Lunar.
   `/store/admin/orders` con `/sales` a 1440 y 375 px. Queda para la etapa 2: el
   contenido del panel (cabecera, pestañas, tablas, filtros) aún usa las piezas de
   Filament; en móvil el menú de Arevantes es el de su experiencia móvil.
-- Etapa 2, piezas de página (depende de la 1). Cabecera con ruta, título,
-  descripción y acción; pestañas subrayadas; tablas, filtros, insignias, botones
-  y formularios con los estilos de Arevantes. Aceptación: listado y ficha de
-  pedidos, clientes y productos sin diferencias visibles con sus equivalentes.
+- Etapa 2, piezas de página (implantada en local, pendiente de publicar). El
+  tema del panel (`resources/views/store/panel-theme.blade.php`) aplica a las
+  piezas de Filament los valores de Arevantes medidos en `/sales` y tomados de
+  `billing.css` y `app.css`, en claro y oscuro: ruta 11 px, título 30 px,
+  pestañas subrayadas a la izquierda, tabla en tarjeta con cabecera gris y filas
+  con línea fina, insignias de estado de facturación (estados de pedido en
+  ámbar, azul y verde con el mismo significado), botón principal verde de
+  Arevantes, acciones secundarias de contorno y campos con su borde y radio.
+  «Crear cliente» en vez de «Crear Cliente», y 26 textos que el castellano de
+  Lunar no traía (pestañas de productos, cupones, imágenes…) ya traducidos.
+  Verificación: listado y ficha de pedidos, clientes y productos comparados con
+  `/sales` a 1440 y 375 px, en claro y oscuro. Sigue siendo de Filament (se
+  resuelve en las etapas 3 y 4): la ficha del pedido y del artículo conservan su
+  distribución (columna lateral, navegación por secciones a la derecha) y los
+  filtros se abren en un desplegable en vez de la fila de filtros de
+  facturación; el cambio de claro a oscuro en Arevantes se aplica al panel al
+  recargar.
 - Etapa 3, operación diaria nativa (depende de la 2 solo en criterio visual).
   Ficha del pedido web con devolución en «Pedidos web»; clientes de la tienda y
   concesión de la cuenta de empresa en Arevantes, con el correo al momento (deja

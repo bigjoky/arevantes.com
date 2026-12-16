@@ -1,6 +1,6 @@
 <?php
 
-// Rótulos de Lunar en castellano normal (generado; solo las claves que cambian).
+// Rótulos de Lunar en castellano normal y traducciones que faltan en el paquete (solo las claves que cambian).
 return [
     'customer_groups' => [
         'title' => 'Grupos de clientes',
@@ -54,7 +54,15 @@ return [
             'create' => [
                 'label' => 'Crear medio',
             ],
+            'attach' => [
+                'label' => 'Añadir imagen',
+            ],
+            'detach' => [
+                'label' => 'Quitar',
+            ],
         ],
+        'all_media_attached' => 'No quedan imágenes del producto por añadir',
+        'variant_description' => 'Añade imágenes del producto a esta variante',
     ],
     'customer_group_pricing' => [
         'title' => 'Precios de grupo de clientes',
@@ -99,6 +107,9 @@ return [
                 'form' => [
                     'compare_price' => [
                         'label' => 'Precio comparativo',
+                    ],
+                    'price' => [
+                        'sync_price' => 'El precio se sincroniza con la moneda predeterminada.',
                     ],
                 ],
             ],

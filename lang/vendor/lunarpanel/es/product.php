@@ -1,6 +1,6 @@
 <?php
 
-// Rótulos de Lunar en castellano normal (generado; solo las claves que cambian).
+// Rótulos de Lunar en castellano normal y traducciones que faltan en el paquete (solo las claves que cambian).
 return [
     'table' => [
         'producttype' => [
@@ -16,6 +16,9 @@ return [
     'form' => [
         'producttype' => [
             'label' => 'Tipo de producto',
+        ],
+        'collections' => [
+            'select_collection' => 'Elige una colección',
         ],
     ],
     'pages' => [
@@ -38,5 +41,9 @@ return [
         'associations' => [
             'label' => 'Asociaciones de productos',
         ],
+    ],
+    'tabs' => [
+        'published' => 'Publicados',
+        'draft' => 'Borradores',
     ],
 ];
