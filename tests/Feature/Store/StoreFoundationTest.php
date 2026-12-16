@@ -120,7 +120,7 @@ class StoreFoundationTest extends TestCase
         $orders = $links($this->userWith('manage-store-orders'));
         $this->assertContains('/store/web-orders', $orders);
         $this->assertContains('/store/admin/orders', $orders);
-        $this->assertContains('/store/admin/customers', $orders);
+        $this->assertContains('/store/customers', $orders);
         $this->assertNotContains('/store/admin/settings', $orders);
         $this->assertNotContains('/store/admin/products', $orders);
 

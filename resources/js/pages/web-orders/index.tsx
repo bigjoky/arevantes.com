@@ -125,7 +125,12 @@ function OrderRow({ order }: { order: WebOrder }) {
         <article className="grid gap-4 py-4 lg:grid-cols-[1.2fr_1fr]">
             <div className="grid content-start gap-1 text-sm">
                 <h2 className="flex flex-wrap items-center gap-2 font-medium">
-                    Pedido {order.reference}
+                    <Link
+                        href={`/store/web-orders/${order.id}`}
+                        className="underline-offset-2 hover:underline"
+                    >
+                        Pedido {order.reference}
+                    </Link>
                     <span className="font-normal text-muted-foreground">
                         {money(order.total)}
                     </span>

@@ -238,6 +238,7 @@ class StorefrontTest extends TestCase
     public function test_buyers_are_emailed_once_when_their_business_account_is_granted(): void
     {
         Notification::fake();
+        config(['automation.approved.store_customer_mail' => true]);
         $this->post('/tienda/registro', [
             'customer_type' => 'business', 'name' => 'Ana Ruiz', 'company_name' => 'Instalaciones Ruiz SL', 'tax_identifier' => 'B12345678',
             'email' => 'ana@example.test', 'phone' => '600000000', 'password' => 'una-clave-larga-1', 'password_confirmation' => 'una-clave-larga-1',
@@ -254,6 +255,39 @@ class StorefrontTest extends TestCase
 
         Notification::assertSentToTimes($buyer, BusinessAccessGranted::class, 1);
         $this->assertNotNull($buyer->fresh()->business_notified_at);
+    }
+
+    public function test_staff_grant_and_remove_business_accounts_from_arevantes(): void
+    {
+        Notification::fake();
+        $this->post('/tienda/registro', [
+            'customer_type' => 'business', 'name' => 'Ana Ruiz', 'company_name' => 'Instalaciones Ruiz SL', 'tax_identifier' => 'B12345678',
+            'email' => 'ana@example.test', 'phone' => '600000000', 'password' => 'una-clave-larga-1', 'password_confirmation' => 'una-clave-larga-1',
+        ])->assertRedirect('/tienda/cuenta');
+        $buyer = StoreBuyer::firstOrFail();
+        auth('store')->logout();
+
+        $this->actingAs($this->admin)->get('/store/customers')->assertOk()->assertInertia(fn ($page) => $page
+            ->component('store-customers/index')->where('filter', 'pending')->where('counts.pending', 1)
+            ->where('customers.0.company_name', 'Instalaciones Ruiz SL')->where('customers.0.business', false)->where('mailEnabled', false));
+
+        // Con los correos a clientes desactivados se concede, pero no se avisa.
+        $this->post('/store/customers/'.$buyer->id.'/business')->assertSessionHasNoErrors();
+        $this->assertTrue($buyer->fresh()->isBusiness());
+        Notification::assertNothingSentTo($buyer);
+
+        $this->delete('/store/customers/'.$buyer->id.'/business')->assertSessionHasNoErrors();
+        $this->assertFalse($buyer->fresh()->isBusiness());
+
+        // Con los correos aprobados, el aviso sale al momento y una sola vez.
+        config(['automation.approved.store_customer_mail' => true]);
+        $this->post('/store/customers/'.$buyer->id.'/business')->assertSessionHasNoErrors();
+        $this->post('/store/customers/'.$buyer->id.'/business')->assertSessionHasNoErrors();
+        $this->artisan('store:notify-business-access')->assertSuccessful();
+        Notification::assertSentToTimes($buyer, BusinessAccessGranted::class, 1);
+        $this->get('/store/customers?filter=business')->assertInertia(fn ($page) => $page->where('customers.0.business', true)->whereNot('customers.0.notified_at', null));
+
+        $this->actingAs(User::factory()->create(['role' => 'technician']))->post('/store/customers/'.$buyer->id.'/business')->assertForbidden();
     }
 
     public function test_buyers_register_log_in_and_stay_out_of_arevantes(): void

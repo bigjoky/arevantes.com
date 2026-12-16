@@ -29185,5 +29185,141 @@
     "Ajustes técnicos de Suministros Arevantes. El día a día (pedidos, clientes, artículos y descuentos) está en el menú de la tienda.": {
         "en": "Technical settings for Suministros Arevantes. Day-to-day work (orders, customers, items and discounts) is in the store menu.",
         "es": "Ajustes técnicos de Suministros Arevantes. El día a día (pedidos, clientes, artículos y descuentos) está en el menú de la tienda."
+    },
+    "Clientes de la tienda": {
+        "en": "Store customers",
+        "es": "Clientes de la tienda"
+    },
+    "Compradores registrados en Suministros Arevantes. La cuenta de empresa les muestra precios sin IVA y las tarifas de empresa.": {
+        "en": "Buyers registered in Suministros Arevantes. A business account shows them prices without VAT and the business rates.",
+        "es": "Compradores registrados en Suministros Arevantes. La cuenta de empresa les muestra precios sin IVA y las tarifas de empresa."
+    },
+    "Los correos a clientes están desactivados: al conceder una cuenta de empresa no se envía el aviso hasta que se activen.": {
+        "en": "Customer emails are turned off: granting a business account sends no notice until they are turned on.",
+        "es": "Los correos a clientes están desactivados: al conceder una cuenta de empresa no se envía el aviso hasta que se activen."
+    },
+    "Nombre, empresa, NIF o correo": {
+        "en": "Name, company, tax ID or email",
+        "es": "Nombre, empresa, NIF o correo"
+    },
+    "No hay clientes en esta vista.": {
+        "en": "There are no customers in this view.",
+        "es": "No hay clientes en esta vista."
+    },
+    "Pide cuenta de empresa": {
+        "en": "Asks for a business account",
+        "es": "Pide cuenta de empresa"
+    },
+    "Avisado el": {
+        "en": "Notified on",
+        "es": "Avisado el"
+    },
+    "Conceder cuenta de empresa": {
+        "en": "Grant business account",
+        "es": "Conceder cuenta de empresa"
+    },
+    "Retirar cuenta de empresa": {
+        "en": "Remove business account",
+        "es": "Retirar cuenta de empresa"
+    },
+    "Retirar la cuenta de empresa": {
+        "en": "Remove the business account",
+        "es": "Retirar la cuenta de empresa"
+    },
+    "volverá a ver precios con IVA y dejará de tener las tarifas y descuentos de empresa. Se puede volver a conceder cuando quieras.": {
+        "en": "will see prices with VAT again and lose the business rates and discounts. You can grant it again at any time.",
+        "es": "volverá a ver precios con IVA y dejará de tener las tarifas y descuentos de empresa. Se puede volver a conceder cuando quieras."
+    },
+    "· empresa": {
+        "en": "· business",
+        "es": "· empresa"
+    },
+    "Ver en el panel de la tienda": {
+        "en": "View in the store panel",
+        "es": "Ver en el panel de la tienda"
+    },
+    "Envío": {
+        "en": "Shipping",
+        "es": "Envío"
+    },
+    "Cobros y devoluciones": {
+        "en": "Payments and refunds",
+        "es": "Cobros y devoluciones"
+    },
+    "Este pedido no tiene cobros registrados.": {
+        "en": "This order has no recorded payments.",
+        "es": "Este pedido no tiene cobros registrados."
+    },
+    "Fallido": {
+        "en": "Failed",
+        "es": "Fallido"
+    },
+    "Reservado en": {
+        "en": "Reserved in",
+        "es": "Reservado en"
+    },
+    "Sin reserva": {
+        "en": "Not reserved",
+        "es": "Sin reserva"
+    },
+    "En Arevantes": {
+        "en": "In Arevantes",
+        "es": "En Arevantes"
+    },
+    "Simplificada": {
+        "en": "Simplified",
+        "es": "Simplificada"
+    },
+    "Recogida": {
+        "en": "Pickup",
+        "es": "Recogida"
+    },
+    "Cambiar estado": {
+        "en": "Change status",
+        "es": "Cambiar estado"
+    },
+    "Cambiar estado del pedido": {
+        "en": "Change order status",
+        "es": "Cambiar estado del pedido"
+    },
+    "El estado es el que ve el cliente en «Mi cuenta». La preparación y la entrega se registran en el pedido de venta.": {
+        "en": "The status is what the customer sees in “My account”. Preparation and delivery are recorded on the sales order.",
+        "es": "El estado es el que ve el cliente en «Mi cuenta». La preparación y la entrega se registran en el pedido de venta."
+    },
+    "Guardar estado": {
+        "en": "Save status",
+        "es": "Guardar estado"
+    },
+    "Devolver dinero": {
+        "en": "Refund money",
+        "es": "Devolver dinero"
+    },
+    "Devolver dinero al cliente": {
+        "en": "Refund money to the customer",
+        "es": "Devolver dinero al cliente"
+    },
+    "Se devuelve por la pasarela con la que pagó. Si se devuelve todo el pedido, la factura rectificativa se emite sola; si es una parte, queda avisado para prepararla desde la factura.": {
+        "en": "The refund goes through the gateway they paid with. If the whole order is refunded, the credit note is issued automatically; for a part, a reminder is left to prepare it from the invoice.",
+        "es": "Se devuelve por la pasarela con la que pagó. Si se devuelve todo el pedido, la factura rectificativa se emite sola; si es una parte, queda avisado para prepararla desde la factura."
+    },
+    "Importe (€)": {
+        "en": "Amount (€)",
+        "es": "Importe (€)"
+    },
+    "Queda por devolver de este cobro:": {
+        "en": "Still refundable from this payment:",
+        "es": "Queda por devolver de este cobro:"
+    },
+    "Confirmo que se devuelvan": {
+        "en": "I confirm a refund of",
+        "es": "Confirmo que se devuelvan"
+    },
+    "al cliente. No se puede deshacer.": {
+        "en": "to the customer. It cannot be undone.",
+        "es": "al cliente. No se puede deshacer."
+    },
+    "Devolver": {
+        "en": "Refund",
+        "es": "Devolver"
     }
 }

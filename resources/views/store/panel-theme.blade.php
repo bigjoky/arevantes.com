@@ -29,6 +29,11 @@
             }
             return;
         }
+        // El escritorio de Lunar se sustituye por «Resumen del mes» de Arevantes.
+        if (window.location.pathname.replace(/\/$/, '') === base) {
+            window.top.location.assign('/store/web-orders/summary');
+            return;
+        }
         document.documentElement.classList.add('av-embedded');
         const announce = function () {
             window.parent.postMessage({
