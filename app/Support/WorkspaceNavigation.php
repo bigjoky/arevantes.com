@@ -102,7 +102,7 @@ class WorkspaceNavigation
                 ['inventory', 'Inventario', ['/inventory' => 'Inventario', '/inventory/reservations' => null, '/inventory/movements' => null, '/inventory/warehouses' => null, '/inventory/serials' => null, '/inventory/counts' => null, '/inventory/losses' => null, '/inventory/requests' => null], null, []],
                 ['suppliers', 'Proveedores', ['/suppliers' => 'Proveedores', '/supplier-intelligence' => null, '/supplier-quality' => null], null, []],
                 ['purchases', 'Compras', ['/purchases' => 'Compras', '/purchase-receipts' => null, '/purchase-inbox' => null, '/supply-control' => null, '/supply-analytics' => null, '/replenishment' => null], null, []],
-                ['store', 'Tienda online', ['/store/web-orders' => 'Pedidos web', '/store/web-orders/summary' => 'Resumen del mes', '/store/admin/orders' => 'Pedidos de la tienda', '/store/customers' => 'Clientes', '/store/admin/discounts' => 'Descuentos', '/store/admin/products' => 'Artículos publicados', '/store/admin/collection-groups' => 'Colecciones', '/store/admin/brands' => 'Marcas', '/store/admin/settings' => 'Configuración de la tienda'], null, []],
+                ['store', 'Tienda online', ['/store/web-orders' => 'Pedidos web', '/store/web-orders/summary' => 'Resumen del mes', '/store/admin/orders' => 'Pedidos de la tienda', '/store/customers' => 'Clientes', '/store/discounts' => 'Descuentos', '/store/admin/products' => 'Artículos publicados', '/store/admin/collection-groups' => 'Colecciones', '/store/admin/brands' => 'Marcas', '/store/admin/settings' => 'Configuración de la tienda'], null, []],
             ], '/supply'],
             ['billing', 'Facturación', 'badge-euro', [
                 ['customers', 'Facturas de clientes', ['/sales' => 'Facturas de clientes'], null, []],
@@ -203,7 +203,7 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Resumen del mes', route('store.web-orders.summary', absolute: false))),
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Pedidos de la tienda', route('store.admin', ['path' => 'orders'], absolute: false))),
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Clientes', route('store.customers.index', absolute: false))),
-                $this->when($user, 'manage-store-orders', fn () => $this->item('Descuentos', route('store.admin', ['path' => 'discounts'], absolute: false))),
+                $this->when($user, 'manage-store-orders', fn () => $this->item('Descuentos', route('store.discounts.index', absolute: false))),
                 $this->when($user, 'manage-store-catalog', fn () => $this->item('Artículos publicados', route('store.admin', ['path' => 'products'], absolute: false))),
                 $this->when($user, 'manage-store-catalog', fn () => $this->item('Colecciones', route('store.admin', ['path' => 'collection-groups'], absolute: false))),
                 $this->when($user, 'manage-store-catalog', fn () => $this->item('Marcas', route('store.admin', ['path' => 'brands'], absolute: false))),

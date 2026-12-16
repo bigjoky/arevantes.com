@@ -121,6 +121,7 @@ class StoreFoundationTest extends TestCase
         $this->assertContains('/store/web-orders', $orders);
         $this->assertContains('/store/admin/orders', $orders);
         $this->assertContains('/store/customers', $orders);
+        $this->assertContains('/store/discounts', $orders);
         $this->assertNotContains('/store/admin/settings', $orders);
         $this->assertNotContains('/store/admin/products', $orders);
 

@@ -112,7 +112,9 @@ class StoreSalesOrder
             return [
                 'product_id' => $product->id, 'unit_id' => $product->unit_id, 'tax_rate_id' => $rate?->id,
                 'description' => $product->name ?? $line->description, 'quantity' => (int) $line->quantity,
-                'unit_price' => $line->unit_price->value / 100, 'discount_percent' => 0,
+                'unit_price' => $line->unit_price->value / 100,
+                // Las promociones de la tienda quedan como descuento de la línea; el total manda.
+                'discount_percent' => $line->sub_total->value > 0 ? round($line->discount_total->value / $line->sub_total->value * 100, 2) : 0,
                 'tax_percent' => (float) ($rate?->rate ?? 0), 'total_with_tax' => $total,
             ];
         })->filter()->values()->all();

@@ -10,6 +10,14 @@ export function CartTotals({
 }) {
     return (
         <dl className="m-0 grid grid-cols-2 gap-y-2 text-[15px]">
+            {(cart.discount_total ?? 0) > 0 && (
+                <>
+                    <dt className="text-[#3f4f4a]">Descuento aplicado</dt>
+                    <dd className="m-0 text-right">
+                        −{money(cart.discount_total ?? 0)}
+                    </dd>
+                </>
+            )}
             <dt className="text-[#3f4f4a]">Base imponible</dt>
             <dd className="m-0 text-right">{money(cart.sub_total)}</dd>
             <dt className="text-[#3f4f4a]">IVA</dt>

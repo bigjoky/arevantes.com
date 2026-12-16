@@ -42,6 +42,7 @@ export type StoreCart = {
     lines: StoreCartLine[];
     count: number;
     sub_total: number;
+    discount_total?: number;
     tax_total: number;
     shipping_total: number | null;
     total: number;

@@ -97,7 +97,7 @@ class StoreCart
     public function summary(?Cart $cart, string $customerType): array
     {
         if (! $cart || ! $cart->lines()->exists()) {
-            return ['lines' => [], 'count' => 0, 'sub_total' => 0, 'tax_total' => 0, 'shipping_total' => null, 'total' => 0, 'shipping_option' => null];
+            return ['lines' => [], 'count' => 0, 'sub_total' => 0, 'discount_total' => 0, 'tax_total' => 0, 'shipping_total' => null, 'total' => 0, 'shipping_option' => null];
         }
         $cart = $cart->calculate(force: true);
         $business = $customerType === 'business';
@@ -124,7 +124,9 @@ class StoreCart
         return [
             'lines' => $lines,
             'count' => array_sum(array_column($lines, 'quantity')),
-            'sub_total' => $this->euros($cart->subTotal),
+            // Base imponible ya descontada; el descuento se muestra aparte.
+            'sub_total' => $this->euros($cart->subTotalDiscounted ?? $cart->subTotal),
+            'discount_total' => $cart->discountTotal ? $this->euros($cart->discountTotal) : 0,
             'tax_total' => $this->euros($cart->taxTotal),
             'shipping_total' => $option ? $this->euros($cart->shippingSubTotal) + $this->euros($cart->shippingTaxTotal) : null,
             'total' => $this->euros($cart->total),

@@ -119,6 +119,7 @@ use App\Http\Controllers\StockCountController;
 use App\Http\Controllers\StockCountPlanController;
 use App\Http\Controllers\StockLossController;
 use App\Http\Controllers\Store\StoreCustomerController;
+use App\Http\Controllers\Store\StoreDiscountController;
 use App\Http\Controllers\Store\StorePanelController;
 use App\Http\Controllers\Store\WebOrderController;
 use App\Http\Controllers\Store\StoreProductPublicationController;
@@ -430,6 +431,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('store/customers', [StoreCustomerController::class, 'index'])->middleware('can:manage-store-orders')->name('store.customers.index');
     Route::post('store/customers/{buyer}/business', [StoreCustomerController::class, 'grant'])->whereNumber('buyer')->middleware('can:manage-store-orders')->name('store.customers.grant');
     Route::delete('store/customers/{buyer}/business', [StoreCustomerController::class, 'revoke'])->whereNumber('buyer')->middleware('can:manage-store-orders')->name('store.customers.revoke');
+    Route::get('store/discounts', [StoreDiscountController::class, 'index'])->middleware('can:manage-store-orders')->name('store.discounts.index');
+    Route::post('store/discounts', [StoreDiscountController::class, 'store'])->middleware('can:manage-store-orders')->name('store.discounts.store');
+    Route::post('store/discounts/{discount}/end', [StoreDiscountController::class, 'end'])->whereNumber('discount')->middleware('can:manage-store-orders')->name('store.discounts.end');
+    Route::put('catalog/products/{product}/store-prices', [StoreProductPublicationController::class, 'prices'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-prices');
     Route::post('catalog/products/{product}/store-publication', [StoreProductPublicationController::class, 'store'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-publication.store');
     Route::delete('catalog/products/{product}/store-publication', [StoreProductPublicationController::class, 'destroy'])->whereNumber('product')->middleware('can:manage-store-catalog')->name('catalog.products.store-publication.destroy');
     Route::get('catalog/settings', [CatalogController::class, 'settings'])->middleware(['can:manage-catalog', 'can:view-finance'])->name('catalog.settings');

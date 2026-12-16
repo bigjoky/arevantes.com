@@ -178,10 +178,24 @@ en la parte terminada y no se pierde ninguna función de Lunar.
   confirmar y devolución total con su rectificativa; conceder sin y con correo;
   permisos) y revisión en el navegador. La ficha completa del cliente
   (direcciones) y la lista de pedidos de Lunar siguen en el panel.
-- Etapa 4, catálogo y precios nativos (depende de la 3). Precios por grupo de
-  cliente, descuentos y colecciones desde la ficha del artículo y una pantalla de
-  promociones en Arevantes. Aceptación: publicar, poner precio de empresa y crear
-  un descuento sin abrir `/lunar`.
+- Etapa 4, catálogo y precios nativos (implantada en local, pendiente de publicar).
+  En la ficha del artículo, bloque «Tienda online»: precio web y precio de
+  empresa sin IVA (vacío = paga el precio web) y colecciones en las que aparece;
+  «Textos e imágenes web» abre la ficha de Lunar dentro de Arevantes.
+  «Promociones de la tienda» (`/store/discounts`, permiso de pedidos de la
+  tienda, como en Lunar): descuentos automáticos por porcentaje o importe fijo,
+  para particulares, empresas o ambos, opcionalmente limitados a colecciones,
+  con compra mínima, fechas y máximo de usos; «Terminar» cierra la promoción sin
+  borrarla. El carrito muestra el descuento aplicado y la base ya descontada, y
+  el pedido de venta recoge el porcentaje de descuento de cada línea (el total
+  sigue siendo el cobrado). Verificación: prueba de principio a fin (precios,
+  colección, promoción del 10 % limitada a la colección, carrito, pago y pedido
+  de venta con el descuento; validaciones y permisos) y revisión en el
+  navegador. Siguen en el panel: crear colecciones y marcas, textos e imágenes,
+  cupones y condiciones avanzadas de descuento (enlace «Avanzado»).
+- Pendiente (etapa 4): cupones en el escaparate. Depende de decidir si se quieren
+  códigos de cupón → campo de cupón en el carrito y en el checkout; hasta
+  entonces solo se crean promociones automáticas desde Arevantes.
 - Etapa 5, retirada del panel para el día a día (depende de la 4). `/lunar` queda
   solo para la configuración técnica de administración. Aceptación: los permisos
   de catálogo y pedidos ya no dan acceso a `/lunar`.
