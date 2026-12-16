@@ -34,7 +34,7 @@ type Props = {
     orders: WebOrder[];
     counts: Record<string, number>;
     tab: string;
-    panelUrl: string;
+    panelUrl: string | null;
 };
 
 const tabs: Record<string, string> = {
@@ -78,13 +78,15 @@ export default function WebOrders({ orders, counts, tab, panelUrl }: Props) {
                             <ChartColumn className="size-3.5" />
                             Resumen del mes
                         </Link>
-                        <a
-                            href={panelUrl}
-                            className="inline-flex items-center gap-1 text-sm underline underline-offset-2"
-                        >
-                            Abrir en el panel de la tienda
-                            <ExternalLink className="size-3.5" />
-                        </a>
+                        {panelUrl && (
+                            <a
+                                href={panelUrl}
+                                className="inline-flex items-center gap-1 text-sm underline underline-offset-2"
+                            >
+                                Abrir en el panel de la tienda
+                                <ExternalLink className="size-3.5" />
+                            </a>
+                        )}
                     </div>
                 </header>
                 <nav className="grid grid-cols-2 border-y sm:grid-cols-4">

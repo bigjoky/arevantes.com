@@ -295,7 +295,7 @@ class AppServiceProvider extends ServiceProvider
             'view-analytics-operations', 'view-analytics-supply', 'view-analytics-finance',
             'manage-store-catalog', 'manage-store-orders', 'manage-store-settings',
         ];
-        Gate::define('access-store-panel', fn (User $user) => Gate::forUser($user)->any(StorePanelAccess::abilities()));
+        Gate::define('access-store-panel', fn (User $user) => Gate::forUser($user)->allows(StorePanelAccess::ADMIN_PERMISSION));
         Gate::define('manage-ledger-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
         Gate::define('assign-accounting-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
         Gate::define('configure-accounting', fn (User $user) => $user->hasRole('admin') && $user->can('manage-accounting') && $user->can('view-finance'));

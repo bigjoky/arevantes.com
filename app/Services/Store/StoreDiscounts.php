@@ -42,7 +42,7 @@ class StoreDiscounts
                     'max_uses' => $discount->max_uses,
                     'groups' => $discount->customerGroups->where('pivot.enabled', true)->map(fn ($group) => $groups[$group->id] ?? $group->name)->values()->all(),
                     'collections' => $discount->collections->where('pivot.type', 'limitation')->map(fn ($collection) => (string) $collection->translateAttribute('name'))->values()->all(),
-                    'panel_url' => '/store/admin/discounts/'.$discount->id.'/edit',
+                    'panel_url' => StorePanelAccess::link('discounts/'.$discount->id.'/edit'),
                 ];
             })->all();
     }

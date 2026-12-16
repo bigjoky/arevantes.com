@@ -29469,5 +29469,101 @@
     "Crear promoción": {
         "en": "Create promotion",
         "es": "Crear promoción"
+    },
+    "Nombre en la web": {
+        "en": "Name on the website",
+        "es": "Nombre en la web"
+    },
+    "Descripción en la web": {
+        "en": "Description on the website",
+        "es": "Descripción en la web"
+    },
+    "Guardar textos web": {
+        "en": "Save web texts",
+        "es": "Guardar textos web"
+    },
+    "Imágenes": {
+        "en": "Images",
+        "es": "Imágenes"
+    },
+    "Este artículo aún no tiene imágenes en la web.": {
+        "en": "This product has no web images yet.",
+        "es": "Este artículo aún no tiene imágenes en la web."
+    },
+    "Imagen principal": {
+        "en": "Main image",
+        "es": "Imagen principal"
+    },
+    "Hacer principal": {
+        "en": "Make main",
+        "es": "Hacer principal"
+    },
+    "Imagen para la web": {
+        "en": "Image for the website",
+        "es": "Imagen para la web"
+    },
+    "Añadir imagen": {
+        "en": "Add image",
+        "es": "Añadir imagen"
+    },
+    "Colecciones de la tienda": {
+        "en": "Store collections",
+        "es": "Colecciones de la tienda"
+    },
+    "Las colecciones son las categorías del escaparate. Cada artículo se asigna a sus colecciones desde su ficha.": {
+        "en": "Collections are the storefront categories. Each product is assigned to its collections from its record.",
+        "es": "Las colecciones son las categorías del escaparate. Cada artículo se asigna a sus colecciones desde su ficha."
+    },
+    "Nueva colección": {
+        "en": "New collection",
+        "es": "Nueva colección"
+    },
+    "Colección": {
+        "en": "Collection",
+        "es": "Colección"
+    },
+    "Cambiar nombre": {
+        "en": "Rename",
+        "es": "Cambiar nombre"
+    },
+    "Borrar": {
+        "en": "Delete",
+        "es": "Borrar"
+    },
+    "Todavía no hay colecciones.": {
+        "en": "There are no collections yet.",
+        "es": "Todavía no hay colecciones."
+    },
+    "Es el nombre que ven los clientes en el escaparate.": {
+        "en": "This is the name customers see in the storefront.",
+        "es": "Es el nombre que ven los clientes en el escaparate."
+    },
+    "Artículos de la tienda": {
+        "en": "Store products",
+        "es": "Artículos de la tienda"
+    },
+    "Artículos de Arevantes enlazados con Suministros Arevantes. Precios, colecciones, textos e imágenes se cambian en la ficha de cada artículo; para publicar uno nuevo, ábrelo en Productos.": {
+        "en": "Arevantes products linked to Suministros Arevantes. Prices, collections, texts and images are changed on each product record; to publish a new one, open it in Products.",
+        "es": "Artículos de Arevantes enlazados con Suministros Arevantes. Precios, colecciones, textos e imágenes se cambian en la ficha de cada artículo; para publicar uno nuevo, ábrelo en Productos."
+    },
+    "Nombre o referencia": {
+        "en": "Name or reference",
+        "es": "Nombre o referencia"
+    },
+    "Precio web": {
+        "en": "Web price",
+        "es": "Precio web"
+    },
+    "Precio empresa": {
+        "en": "Business price",
+        "es": "Precio empresa"
+    },
+    "Retirado": {
+        "en": "Withdrawn",
+        "es": "Retirado"
+    },
+    "No hay artículos en esta vista.": {
+        "en": "There are no products in this view.",
+        "es": "No hay artículos en esta vista."
     }
 }

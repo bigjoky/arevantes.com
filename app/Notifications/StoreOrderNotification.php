@@ -29,7 +29,7 @@ class StoreOrderNotification extends Notification
                 'failed' => __('Web order :reference could not be passed to Arevantes.', $this->context),
                 'business_request' => __(':name asks for a business account in the online store.', $this->context),
             },
-            'url' => $this->event === 'business_request' ? '/'.trim((string) config('store.panel.path'), '/').'/customers' : route('store.web-orders.index', ['tab' => 'attention'], false),
+            'url' => $this->event === 'business_request' ? route('store.customers.index', ['filter' => 'pending'], false) : route('store.web-orders.index', ['tab' => 'attention'], false),
             'event' => $this->event,
         ];
     }

@@ -32,7 +32,7 @@ type Discount = {
     max_uses: number | null;
     groups: string[];
     collections: string[];
-    panel_url: string;
+    panel_url: string | null;
 };
 type Collection = { id: number; name: string; group: string | null };
 
@@ -144,15 +144,17 @@ function DiscountRow({ discount }: { discount: Discount }) {
             <td className="amount">
                 <div className="flex items-center justify-end gap-2">
                     {!ended && <EndDiscount discount={discount} />}
-                    <Button variant="ghost" size="sm" asChild>
-                        <Link
-                            href={discount.panel_url}
-                            aria-label={`Condiciones avanzadas de ${discount.name}`}
-                        >
-                            Avanzado
-                            <ExternalLink className="size-3.5" />
-                        </Link>
-                    </Button>
+                    {discount.panel_url && (
+                        <Button variant="ghost" size="sm" asChild>
+                            <Link
+                                href={discount.panel_url}
+                                aria-label={`Condiciones avanzadas de ${discount.name}`}
+                            >
+                                Avanzado
+                                <ExternalLink className="size-3.5" />
+                            </Link>
+                        </Button>
+                    )}
                 </div>
             </td>
         </tr>

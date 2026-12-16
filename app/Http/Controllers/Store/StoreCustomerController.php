@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Models\Store\StoreBuyer;
 use App\Services\Store\StoreBusinessAccess;
+use App\Services\Store\StorePanelAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,10 +22,12 @@ class StoreCustomerController extends Controller
     {
         $data = $request->validate(['filter' => ['nullable', Rule::in(self::FILTERS)], 'search' => ['nullable', 'string', 'max:100']]);
         $search = trim((string) ($data['search'] ?? ''));
+        // Sin distinguir mayúsculas también en PostgreSQL.
+        $like = '%'.mb_strtolower($search).'%';
         $buyers = StoreBuyer::query()->with('customer.customerGroups')->latest('id')
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                ->where('name', 'like', "%{$search}%")->orWhere('company_name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%")->orWhere('tax_identifier', 'like', "%{$search}%")))
+                ->whereRaw('lower(name) like ?', [$like])->orWhereRaw('lower(company_name) like ?', [$like])
+                ->orWhereRaw('lower(email) like ?', [$like])->orWhereRaw('lower(tax_identifier) like ?', [$like])))
             ->limit(500)->get();
         $orders = Order::query()->whereNotNull('placed_at')->whereIn('customer_id', $buyers->pluck('lunar_customer_id')->filter())
             ->selectRaw('customer_id, count(*) as orders, sum(total) as total')->groupBy('customer_id')->get()->keyBy('customer_id');
@@ -42,7 +45,7 @@ class StoreCustomerController extends Controller
             'orders' => (int) ($orders->get($buyer->lunar_customer_id)?->orders ?? 0),
             'spent' => (int) ($orders->get($buyer->lunar_customer_id)?->total ?? 0) / 100,
             'created_at' => $buyer->created_at?->toIso8601String(),
-            'panel_url' => $buyer->lunar_customer_id ? '/store/admin/customers/'.$buyer->lunar_customer_id.'/edit' : null,
+            'panel_url' => $buyer->lunar_customer_id ? StorePanelAccess::link('customers/'.$buyer->lunar_customer_id.'/edit') : null,
         ]);
         $groups = [
             'pending' => $rows->filter(fn ($row) => $row['requested'] && ! $row['business']),
