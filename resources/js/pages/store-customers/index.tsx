@@ -1,3 +1,4 @@
+import '@/../css/billing.css';
 import { Head, Link, router } from '@inertiajs/react';
 import { Building2, ExternalLink, Search, UsersRound } from 'lucide-react';
 import { useState } from 'react';
