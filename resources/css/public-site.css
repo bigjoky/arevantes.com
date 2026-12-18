@@ -381,6 +381,12 @@
 .av-footer {
     padding: 35px max(5.5vw, 24px) 22px;
 }
+/* Pie de la web reutilizado fuera de .av-site (tienda): sin alto mínimo de página. */
+.av-site.av-footer-host {
+    min-height: 0;
+    margin-top: 24px;
+    border-top: 1px solid #e5e7e1;
+}
 .av-footer-top,
 .av-footer-bottom {
     display: flex;
