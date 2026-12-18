@@ -27,6 +27,7 @@ use App\Models\CompanyProfile;
 use App\Models\CorporateTaxReturn;
 use App\Models\CrmActivity;
 use App\Models\DocumentSeries;
+use App\Models\ExpenseClaim;
 use App\Models\FieldServiceProfile;
 use App\Models\FinancialAlertAction;
 use App\Models\FinancialBudget;
@@ -69,6 +70,7 @@ use App\Models\ServiceCorrectiveProposal;
 use App\Models\ServiceCorrectiveProposalApplication;
 use App\Models\ServiceCycleDeviation;
 use App\Models\ServiceTicket;
+use App\Models\StockLoss;
 use App\Models\StockMovement;
 use App\Models\StockReservation;
 use App\Models\Supplier;
@@ -91,6 +93,7 @@ use App\Observers\SalesDocumentFinancialObserver;
 use App\Observers\SupplierPriceObserver;
 use App\Observers\WorkOrderObserver;
 use App\Policies\CrmActivityPolicy;
+use App\Services\Ai\CustomerPrivacyShield;
 use App\Services\Finance\ReceivedInvoiceIdentity;
 use App\Services\Mailbox\NativeImapPurchaseMailboxClient;
 use App\Services\Security\PermissionResolver;
@@ -122,6 +125,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(PurchaseMailboxClient::class, NativeImapPurchaseMailboxClient::class);
         $this->app->singleton(PermissionResolver::class);
+        // Con estado: el contexto y el trabajo que llama a la IA deben compartir instancia.
+        $this->app->scoped(CustomerPrivacyShield::class);
     }
 
     /**
@@ -172,9 +177,11 @@ class AppServiceProvider extends ServiceProvider
         HrLeaveBalance::observe(AuditableObserver::class);
         HrLeavePolicy::observe(AuditableObserver::class);
         HrLeaveRequest::observe(AuditableObserver::class);
+        ExpenseClaim::observe(AuditableObserver::class);
         Supplier::observe(AuditableObserver::class);
         Product::observe(AuditableObserver::class);
         StockReservation::observe(AuditableObserver::class);
+        StockLoss::observe(AuditableObserver::class);
         StockMovement::observe(AuditableObserver::class);
         InstallationMaterialRequirement::observe(AuditableObserver::class);
         Supplier::observe(PartyLedgerObserver::class);
@@ -272,7 +279,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CrmActivity::class, CrmActivityPolicy::class);
         $permissions = [
             'manage-admin', 'manage-access', 'export-audit', 'view-system-health',
-            'record-commercial-field', 'supervise-commercial-field', 'manage-customers', 'manage-quotes', 'approve-quotes', 'view-installations', 'manage-installations', 'sync-installations', 'publish-customer-documents',
+            'record-commercial-field', 'supervise-commercial-field', 'manage-customers', 'manage-quotes', 'approve-quotes', 'view-installations', 'manage-installations', 'manage-installation-assets', 'sync-installations', 'publish-customer-documents',
             'use-ai', 'manage-operations', 'manage-catalog', 'view-finance', 'manage-treasury',
             'manage-accounting', 'approve-payments', 'approve-budgets', 'manage-tax', 'issue-invoices', 'prepare-credit-notes',
             'view-purchases', 'manage-purchases', 'receive-purchases', 'approve-purchase-invoices',
@@ -280,6 +287,7 @@ class AppServiceProvider extends ServiceProvider
             'view-analytics', 'view-analytics-executive', 'view-analytics-sales',
             'view-analytics-operations', 'view-analytics-supply', 'view-analytics-finance',
         ];
+        Gate::define('review-material-requests', fn (User $user) => Gate::forUser($user)->any(['manage-purchases', 'manage-catalog']));
         Gate::define('manage-ledger-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
         Gate::define('assign-accounting-accounts', fn (User $user) => $user->can('manage-accounting') && $user->can('view-finance'));
         Gate::define('configure-accounting', fn (User $user) => $user->hasRole('admin') && $user->can('manage-accounting') && $user->can('view-finance'));
@@ -288,6 +296,8 @@ class AppServiceProvider extends ServiceProvider
         foreach ($permissions as $permission) {
             Gate::define($permission, fn (User $user) => app(PermissionResolver::class)->allows($user, $permission));
         }
+        // Con la IA del servidor apagada nadie usa IA, ni siquiera un admin.
+        Gate::define('use-ai', fn (User $user) => config('ai.enabled') && app(PermissionResolver::class)->allows($user, 'use-ai'));
     }
 
     private function configureAreviaRateLimits(): void
@@ -297,6 +307,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('arevia-messages', fn (Request $request) => Limit::perMinute(config('arevia.rate_limits.messages_per_minute', 8))->by($key($request)));
         RateLimiter::for('arevia-briefings', fn (Request $request) => Limit::perMinute(config('arevia.rate_limits.briefings_per_minute', 4))->by($key($request)));
         RateLimiter::for('arevia-actions', fn (Request $request) => Limit::perMinute(config('arevia.rate_limits.actions_per_minute', 12))->by($key($request)));
+        RateLimiter::for('mobile-monitoring-refresh', fn (Request $request) => Limit::perMinute(6)->by($key($request)));
     }
 
     /**

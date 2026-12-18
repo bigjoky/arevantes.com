@@ -13,12 +13,17 @@ use App\Models\PurchaseDocument;
 use App\Models\PurchaseInboxDocument;
 use App\Models\SalesDocument;
 use App\Models\User;
+use App\Services\Mobile\CommercialAccess;
+use App\Services\Mobile\MobileInstallationAccess;
 use Illuminate\Support\Facades\Gate;
 
 class BusinessContextBuilder
 {
-    public function build(User $user): string
+    public function __construct(private MobileInstallationAccess $installations, private CommercialAccess $commercial) {}
+
+    public function build(User $user, string $channel = 'web'): string
     {
+        $scoped = $channel === 'mobile' && ! $user->hasRole('admin');
         $company = CompanyProfile::first();
         $year = FiscalYear::where('year', now()->year)->first();
         $lines = [
@@ -28,14 +33,15 @@ class BusinessContextBuilder
         ];
 
         if (Gate::forUser($user)->allows('manage-customers')) {
-            $lines[] = 'Customers: '.Person::where('category', 'customer')->count().'.';
-            $open = Opportunity::whereNotIn('stage', ['won', 'lost']);
+            $lines[] = 'Customers: '.($scoped ? $this->commercial->customers($user) : Person::where('category', 'customer'))->count().'.';
+            $opportunities = Opportunity::query()->when($scoped, fn ($query) => $query->where('owner_user_id', $user->id));
+            $open = (clone $opportunities)->whereNotIn('stage', ['won', 'lost']);
             $weighted = (clone $open)->get()->sum(fn (Opportunity $item) => (float) $item->estimated_value * $item->probability / 100);
-            $lines[] = 'Sales opportunities: '.$this->counts(Opportunity::query(), 'stage').' · open pipeline '.number_format((float) (clone $open)->sum('estimated_value'), 2, '.', '').' EUR · weighted forecast '.number_format($weighted, 2, '.', '').' EUR.';
+            $lines[] = 'Sales opportunities: '.$this->counts($opportunities, 'stage').' · open pipeline '.number_format((float) (clone $open)->sum('estimated_value'), 2, '.', '').' EUR · weighted forecast '.number_format($weighted, 2, '.', '').' EUR.';
         }
 
         if (Gate::forUser($user)->allows('view-installations')) {
-            $lines[] = 'Installations: '.$this->counts(Installation::query(), 'status').'.';
+            $lines[] = 'Installations: '.$this->counts($scoped ? $this->installations->visible($user) : Installation::query(), 'status').'.';
         }
 
         if (Gate::forUser($user)->allows('manage-catalog')) {

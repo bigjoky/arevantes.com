@@ -72,4 +72,9 @@ return [
         'private_key' => env('APNS_PRIVATE_KEY'),
     ],
 
+    // Apps (TEAMID.bundle) autorizadas a usar las passkeys de este dominio (apple-app-site-association).
+    'apple' => [
+        'webcredentials_apps' => array_values(array_filter(array_map('trim', explode(',', (string) env('APPLE_WEBCREDENTIALS_APPS', 'WUD9845E2R.com.arevantes.mobile'))))),
+    ],
+
 ];

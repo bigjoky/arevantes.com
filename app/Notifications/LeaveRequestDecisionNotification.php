@@ -21,15 +21,16 @@ class LeaveRequestDecisionNotification extends Notification
     }
 
     /**
-     * @return array{message: string, url: string}
+     * @return array{message: string, url: string, leave_request_id: int}
      */
     public function toArray(object $notifiable): array
     {
         return [
-            'message' => __('Your leave request has been :status.', [
-                'status' => $this->leave->status,
-            ]),
+            'message' => $this->leave->status === 'approved'
+                ? __('Your leave request has been approved.')
+                : __('Your leave request has been rejected.'),
             'url' => route('my-human-resources.index'),
+            'leave_request_id' => $this->leave->id,
         ];
     }
 }

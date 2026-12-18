@@ -99,9 +99,9 @@ class WorkspaceNavigation
             ], '/operations'],
             ['supply', 'Almacén y compras', 'boxes', [
                 ['products', 'Productos', ['/catalog' => 'Productos', '/catalog/settings' => null], null, []],
-                ['inventory', 'Inventario', ['/inventory' => 'Inventario', '/inventory/reservations' => null, '/inventory/movements' => null, '/inventory/warehouses' => null, '/inventory/serials' => null, '/inventory/counts' => null], null, []],
+                ['inventory', 'Inventario', ['/inventory' => 'Inventario', '/inventory/reservations' => null, '/inventory/movements' => null, '/inventory/warehouses' => null, '/inventory/serials' => null, '/inventory/counts' => null, '/inventory/losses' => null, '/inventory/requests' => null], null, []],
                 ['suppliers', 'Proveedores', ['/suppliers' => 'Proveedores', '/supplier-intelligence' => null, '/supplier-quality' => null], null, []],
-                ['purchases', 'Compras', ['/purchases' => 'Compras', '/purchase-inbox' => null, '/supply-control' => null, '/supply-analytics' => null, '/replenishment' => null], null, []],
+                ['purchases', 'Compras', ['/purchases' => 'Compras', '/purchase-receipts' => null, '/purchase-inbox' => null, '/supply-control' => null, '/supply-analytics' => null, '/replenishment' => null], null, []],
             ], '/supply'],
             ['billing', 'Facturación', 'badge-euro', [
                 ['customers', 'Facturas de clientes', ['/sales' => 'Facturas de clientes'], null, []],
@@ -125,9 +125,10 @@ class WorkspaceNavigation
                 ['periods', 'Periodos fiscales', ['/fiscal/periodos' => 'Periodos fiscales'], 'view-finance', []],
             ], '/fiscal'],
             ['company', 'Empresa', 'settings-2', [
-                ['staff', 'Personal', ['/company/staff' => 'Personal', '/my-human-resources' => 'Mi RR. HH.', '/human-resources' => null, '/human-resources/employees' => null, '/human-resources/leave' => null, '/human-resources/tasks' => null, '/human-resources/departments' => null, '/staff' => null], null, []],
+                ['staff', 'Personal', ['/company/staff' => 'Personal', '/my-human-resources' => 'Mi RR. HH.', '/expense-claims' => 'Gastos comunicados', '/human-resources' => null, '/human-resources/employees' => null, '/human-resources/leave' => null, '/human-resources/tasks' => null, '/human-resources/departments' => null, '/staff' => null], null, []],
                 ['documents', 'Documentos', ['/company/documents' => 'Documentos', '/knowledge' => null], null, []],
                 ['settings', 'Configuración', ['/company/settings' => 'Configuración', '/company-fiscal' => null], null, []],
+                ['usage', 'Uso de la plataforma', ['/admin/usage' => 'Uso de la plataforma'], 'manage-admin', []],
             ], '/company'],
         ];
     }
@@ -182,6 +183,7 @@ class WorkspaceNavigation
             ]),
             $this->whenAny($user, ['manage-catalog', 'view-purchases'], fn () => $this->item('Almacén y compras', route('supply.index', absolute: false))),
             $this->section('PUR', 'Purchases', 'shopping-cart', [
+                $this->when($user, 'receive-purchases', fn () => $this->item('Goods arrivals', route('purchase-receipts.index', absolute: false))),
                 $this->when($user, 'manage-purchases', fn () => $this->item('Document inbox', route('purchase-inbox.index', absolute: false))),
                 $this->when($user, 'view-purchases', fn () => $this->item('Purchases', route('purchases.index', absolute: false))),
                 $this->when($user, 'view-purchases', fn () => $this->item('Order control', route('supply-control.index', absolute: false))),
@@ -198,6 +200,8 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-catalog', fn () => $this->item('Configuration', route('catalog.settings', absolute: false))),
                 $this->when($user, 'view-purchases', fn () => $this->item('Serial traceability', route('inventory.serials.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Stock counts', route('stock-counts.index', absolute: false))),
+                $this->when($user, 'manage-catalog', fn () => $this->item('Reported stock losses', route('stock-losses.index', absolute: false))),
+                $this->when($user, 'review-material-requests', fn () => $this->item('Material requests', route('material-requests.index', absolute: false))),
             ]),
             $this->section('AST', 'Assets', 'boxes', [
                 $this->when($user, 'manage-operations', fn () => $this->item('Installed equipment', route('assets.index', absolute: false))),
@@ -207,6 +211,7 @@ class WorkspaceNavigation
             ]),
             $this->section('FIN', 'Finance', 'wallet-cards', [
                 $this->when($user, 'view-finance', fn () => $this->item('Expenses', route('expenses.index', absolute: false))),
+                $user->hasRole('admin') ? $this->item('Submitted expenses', route('expense-claims.index', absolute: false)) : null,
                 $this->when($user, 'view-finance', fn () => $this->item('Overview', route('finance.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Banking', route('banking.index', absolute: false))),
             ]),

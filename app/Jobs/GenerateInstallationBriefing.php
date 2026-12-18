@@ -6,6 +6,7 @@ use App\Ai\Agents\InstallationAdvisor;
 use App\Ai\Agents\InstallationSnapshot;
 use App\Models\AiGeneration;
 use App\Services\Ai\AiActionProposalService;
+use App\Services\Ai\CustomerPrivacyShield;
 use App\Services\Ai\InstallationBriefingPrompt;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -31,6 +32,11 @@ class GenerateInstallationBriefing implements ShouldQueue
             'installation.quotes',
             'user',
         ])->findOrFail($this->generationId);
+        if (! config('ai.enabled')) {
+            $generation->update(['status' => 'failed', 'error' => 'AI is disabled.', 'completed_at' => now()]);
+
+            return;
+        }
         $generation->update(['status' => 'processing', 'started_at' => now(), 'error' => null]);
         $started = hrtime(true);
 
@@ -56,8 +62,8 @@ class GenerateInstallationBriefing implements ShouldQueue
                 'status' => 'completed',
                 'provider' => $response->meta->provider,
                 'model' => $response->meta->model,
-                'structured_response' => $structured,
-                'raw_response' => $response->text,
+                'structured_response' => app(CustomerPrivacyShield::class)->restore($structured),
+                'raw_response' => app(CustomerPrivacyShield::class)->restore($response->text),
                 'usage' => $response->usage->toArray(),
                 'duration_ms' => (int) ((hrtime(true) - $started) / 1_000_000),
                 'completed_at' => now(),

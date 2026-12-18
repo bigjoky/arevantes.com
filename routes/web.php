@@ -34,6 +34,7 @@ use App\Http\Controllers\CustomerTagController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentDeliveryController;
 use App\Http\Controllers\EngineeringDossierController;
+use App\Http\Controllers\ExpenseClaimController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseFiscalReviewController;
 use App\Http\Controllers\ExpenseIssuerLookupController;
@@ -66,6 +67,7 @@ use App\Http\Controllers\KnowledgeSourceController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MaintenancePlanMaterialController;
+use App\Http\Controllers\MaterialRequestController;
 use App\Http\Controllers\MaterialRequirementController;
 use App\Http\Controllers\MaterialTransportController;
 use App\Http\Controllers\MyHumanResourcesController;
@@ -93,6 +95,8 @@ use App\Http\Controllers\PurchaseFiscalReviewController;
 use App\Http\Controllers\ReceivedInvoiceController;
 use App\Http\Controllers\PurchaseInboxController;
 use App\Http\Controllers\PurchaseMailboxController;
+use App\Http\Controllers\ProductBarcodeController;
+use App\Http\Controllers\PurchaseReceiptController;
 use App\Http\Controllers\PurchaseSettingsController;
 use App\Http\Controllers\PurchaseWorkflowController;
 use App\Http\Controllers\QuoteController;
@@ -112,6 +116,8 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StaffAccessController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StockCountController;
+use App\Http\Controllers\StockCountPlanController;
+use App\Http\Controllers\StockLossController;
 use App\Http\Controllers\SupplierContactController;
 use App\Http\Controllers\SupplierIntelligenceController;
 use App\Http\Controllers\SupplierInvoiceDocumentController;
@@ -152,6 +158,9 @@ Route::get('servicios/{service}', PublicServiceController::class)
     ->whereIn('service', ['energia', 'electricidad', 'seguridad'])
     ->name('services.show');
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('.well-known/apple-app-site-association', fn () => response()->json([
+    'webcredentials' => ['apps' => config('services.apple.webcredentials_apps')],
+]))->name('apple-app-site-association');
 Route::post('contact', WebsiteContactController::class)->middleware('throttle:5,1')->name('website.contact');
 Route::post('performance/web-vitals', [WebVitalController::class, 'store'])
     ->middleware('throttle:20,1')
@@ -378,7 +387,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('work-orders/{workOrder}/materials', [WorkOrderMaterialsController::class, 'reserve'])->middleware('can:manage-catalog')->name('work-orders.materials.reserve');
     Route::post('work-orders/{workOrder}/materials/reserve-kit', [WorkOrderMaterialsController::class, 'reserveKit'])->middleware('can:manage-catalog')->name('work-orders.materials.reserve-kit');
     Route::post('work-orders/{workOrder}/materials/{reservation}/consume', [WorkOrderMaterialsController::class, 'consume'])->middleware('can:manage-operations')->name('work-orders.materials.consume');
-    Route::delete('work-orders/{workOrder}/materials/{reservation}', [WorkOrderMaterialsController::class, 'release'])->middleware('can:manage-catalog')->name('work-orders.materials.release');
+    Route::delete('work-orders/{workOrder}/materials/{reservation}', [WorkOrderMaterialsController::class, 'release'])->name('work-orders.materials.release');
+    Route::post('work-orders/{workOrder}/materials/{reservation}/return', [WorkOrderMaterialsController::class, 'giveBack'])->middleware('can:manage-operations')->name('work-orders.materials.return');
     Route::post('work-orders/{workOrder}/timer', [WorkOrderController::class, 'start'])->middleware('can:manage-operations')->name('work-orders.timer.start');
     Route::patch('time-entries/{timeEntry}/stop', [WorkOrderController::class, 'stop'])->middleware('can:manage-operations')->name('time-entries.stop');
     Route::post('work-orders/{workOrder}/time-entries', [WorkOrderController::class, 'storeTime'])->middleware('can:manage-installations')->name('work-orders.time-entries.store');
@@ -418,10 +428,27 @@ Route::middleware(['auth'])->group(function () {
     Route::get('inventory/manage', [InventoryController::class, 'index'])->middleware('can:manage-catalog')->name('inventory.manage');
     Route::get('inventory', [SupplyWorkspaceController::class, 'inventory'])->middleware('can:manage-catalog')->name('inventory.index');
     Route::get('inventory/serials', [SerialTraceabilityController::class, 'index'])->middleware('can:view-purchases')->name('inventory.serials.index');
+    Route::get('inventory/losses', [StockLossController::class, 'index'])->middleware('can:manage-catalog')->name('stock-losses.index');
+    Route::get('inventory/losses/{loss}/photo', [StockLossController::class, 'photo'])->whereNumber('loss')->middleware('can:manage-catalog')->name('stock-losses.photo');
+    Route::post('inventory/losses/{loss}/confirm', [StockLossController::class, 'confirm'])->whereNumber('loss')->middleware('can:manage-catalog')->name('stock-losses.confirm');
+    Route::post('inventory/losses/{loss}/reject', [StockLossController::class, 'reject'])->whereNumber('loss')->middleware('can:manage-catalog')->name('stock-losses.reject');
+    Route::get('inventory/requests', [MaterialRequestController::class, 'index'])->middleware('can:review-material-requests')->name('material-requests.index');
+    Route::post('inventory/requests', [MaterialRequestController::class, 'store'])->middleware('can:review-material-requests')->name('material-requests.store');
+    Route::post('inventory/requests/{materialRequest}/approve', [MaterialRequestController::class, 'approve'])->whereNumber('materialRequest')->middleware('can:review-material-requests')->name('material-requests.approve');
+    Route::post('inventory/requests/{materialRequest}/reject', [MaterialRequestController::class, 'reject'])->whereNumber('materialRequest')->middleware('can:review-material-requests')->name('material-requests.reject');
+    Route::get('purchase-receipts', [PurchaseReceiptController::class, 'index'])->middleware('can:receive-purchases')->name('purchase-receipts.index');
+    Route::get('purchase-receipts/unexpected/{receipt}/photo', [PurchaseReceiptController::class, 'unexpectedPhoto'])->whereNumber('receipt')->middleware('can:manage-purchases')->name('purchase-receipts.unexpected.photo');
+    Route::post('purchase-receipts/unexpected/{receipt}/resolve', [PurchaseReceiptController::class, 'resolve'])->whereNumber('receipt')->middleware('can:manage-purchases')->name('purchase-receipts.unexpected.resolve');
+    Route::get('purchases/{purchaseDocument}/receipt-photos/{photo}', [PurchaseReceiptController::class, 'photo'])->whereNumber(['purchaseDocument', 'photo'])->middleware('can:view-purchases')->name('purchase-receipts.photo');
     Route::get('inventory/counts', [StockCountController::class, 'index'])->middleware('can:manage-catalog')->name('stock-counts.index');
     Route::post('inventory/counts', [StockCountController::class, 'store'])->middleware('can:manage-catalog')->name('stock-counts.store');
+    Route::post('inventory/counts/prepare', [StockCountPlanController::class, 'prepare'])->middleware('can:manage-catalog')->name('stock-counts.prepare');
+    Route::put('inventory/counts/plans/{warehouse}', [StockCountPlanController::class, 'update'])->middleware('can:manage-catalog')->name('stock-counts.plans.update');
+    Route::patch('inventory/counts/products', [StockCountPlanController::class, 'product'])->middleware('can:manage-catalog')->name('stock-counts.products.update');
+    Route::post('inventory/counts/{stockCount}/approve', [StockCountController::class, 'approve'])->whereNumber('stockCount')->middleware('can:manage-catalog')->name('stock-counts.approve');
+    Route::post('inventory/counts/{stockCount}/recount', [StockCountController::class, 'recount'])->whereNumber('stockCount')->middleware('can:manage-catalog')->name('stock-counts.recount');
     Route::get('inventory/counts/{stockCount}', [StockCountController::class, 'show'])->middleware('can:manage-catalog')->name('stock-counts.show');
-    Route::patch('inventory/counts/{stockCount}', [StockCountController::class, 'update'])->middleware('can:manage-catalog')->name('stock-counts.update');
+    Route::patch('inventory/counts/{stockCount}', [StockCountController::class, 'update'])->whereNumber('stockCount')->middleware('can:manage-catalog')->name('stock-counts.update');
     Route::post('inventory/counts/{stockCount}/post', [StockCountController::class, 'post'])->middleware('can:manage-catalog')->name('stock-counts.post');
     Route::delete('inventory/counts/{stockCount}', [StockCountController::class, 'destroy'])->middleware('can:manage-catalog')->name('stock-counts.destroy');
     Route::get('purchases', [SupplyWorkspaceController::class, 'purchases'])->middleware('can:view-purchases')->name('purchases.index');
@@ -435,6 +462,13 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('purchase-inbox/{inboxDocument}', [PurchaseInboxController::class, 'update'])->middleware('can:manage-purchases')->name('purchase-inbox.update');
     Route::post('purchase-inbox/{inboxDocument}/convert', [PurchaseInboxController::class, 'convert'])->middleware('can:manage-purchases')->name('purchase-inbox.convert');
     Route::post('purchase-inbox/{inboxDocument}/reject', [PurchaseInboxController::class, 'reject'])->middleware('can:manage-purchases')->name('purchase-inbox.reject');
+    // Solo administradores: lo comprueba el controlador.
+    Route::get('expense-claims', [ExpenseClaimController::class, 'index'])->name('expense-claims.index');
+    Route::get('expense-claims/{claim}', [ExpenseClaimController::class, 'show'])->whereNumber('claim')->name('expense-claims.show');
+    Route::get('expense-claims/{claim}/receipt', [ExpenseClaimController::class, 'receipt'])->whereNumber('claim')->name('expense-claims.receipt');
+    Route::post('expense-claims/{claim}/approve', [ExpenseClaimController::class, 'approve'])->whereNumber('claim')->name('expense-claims.approve');
+    Route::post('expense-claims/{claim}/reject', [ExpenseClaimController::class, 'reject'])->whereNumber('claim')->name('expense-claims.reject');
+    Route::post('expense-claims/{claim}/reimburse', [ExpenseClaimController::class, 'reimburse'])->whereNumber('claim')->name('expense-claims.reimburse');
     Route::get('expenses', [ExpenseController::class, 'index'])->middleware('can:view-finance')->name('expenses.index');
     Route::get('finance', [FinanceController::class, 'index'])->middleware('can:view-finance')->name('finance.index');
     Route::post('finance/forecast-items', [FinanceController::class, 'storeForecast'])->middleware('can:manage-treasury')->name('finance.forecast-items.store');
@@ -639,6 +673,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('inventory/reservations/{reservation}', [InventoryController::class, 'releaseReservation'])->middleware('can:manage-catalog')->name('inventory.reservations.release');
     Route::post('catalog/products', [CatalogController::class, 'storeProduct'])->middleware('can:manage-catalog')->name('catalog.products.store');
     Route::post('catalog/products/{product}/replenishment-targets', [ReplenishmentTargetController::class, 'store'])->middleware('can:manage-catalog')->name('replenishment-targets.store');
+    Route::post('catalog/products/{product}/barcodes', [ProductBarcodeController::class, 'store'])->middleware('can:manage-catalog')->name('catalog.products.barcodes.store');
+    Route::delete('catalog/products/{product}/barcodes/{barcode}', [ProductBarcodeController::class, 'destroy'])->middleware('can:manage-catalog')->name('catalog.products.barcodes.destroy');
     Route::patch('catalog/products/{product}', [CatalogController::class, 'updateProduct'])->middleware('can:manage-catalog')->name('catalog.products.update');
     Route::delete('catalog/products/{product}', [CatalogController::class, 'destroyProduct'])->middleware('can:manage-catalog')->name('catalog.products.destroy');
     Route::post('catalog/suppliers/quick-lookup', [\App\Http\Controllers\QuickSupplierController::class, 'lookup'])->middleware(['can:manage-catalog', 'throttle:20,1']);
@@ -759,12 +795,12 @@ Route::middleware(['auth'])->group(function () {
     Route::post('installations/{installation}/huawei/sync', [InstallationHuaweiController::class, 'sync'])
         ->middleware('can:sync-installations')
         ->name('installations.huawei.sync');
-    Route::post('installations/{installation}/assets', [InstallationAssetController::class, 'store'])->middleware('can:manage-installations')->name('installations.assets.store');
-    Route::patch('installations/{installation}/assets/{asset}', [InstallationAssetController::class, 'update'])->middleware('can:manage-installations')->name('installations.assets.update');
+    Route::post('installations/{installation}/assets', [InstallationAssetController::class, 'store'])->middleware('can:manage-installation-assets')->name('installations.assets.store');
+    Route::patch('installations/{installation}/assets/{asset}', [InstallationAssetController::class, 'update'])->middleware('can:manage-installation-assets')->name('installations.assets.update');
     Route::post('installations/{installation}/assets/{asset}/events', [InstallationAssetController::class, 'storeEvent'])->middleware('can:manage-operations')->name('installations.assets.events.store');
-    Route::post('installations/{installation}/assets/{asset}/rmas', [AssetRmaController::class, 'store'])->middleware('can:manage-installations')->name('installations.assets.rmas.store');
-    Route::patch('installations/{installation}/assets/{asset}/rmas/{rma}', [AssetRmaController::class, 'update'])->middleware('can:manage-installations')->name('installations.assets.rmas.update');
-    Route::post('installations/{installation}/assets/{asset}/replacement', [InstallationAssetController::class, 'replace'])->middleware('can:manage-installations')->name('installations.assets.replace');
+    Route::post('installations/{installation}/assets/{asset}/rmas', [AssetRmaController::class, 'store'])->middleware('can:manage-installation-assets')->name('installations.assets.rmas.store');
+    Route::patch('installations/{installation}/assets/{asset}/rmas/{rma}', [AssetRmaController::class, 'update'])->middleware('can:manage-installation-assets')->name('installations.assets.rmas.update');
+    Route::post('installations/{installation}/assets/{asset}/replacement', [InstallationAssetController::class, 'replace'])->middleware('can:manage-installation-assets')->name('installations.assets.replace');
     Route::resource('installations', InstallationController::class)
         ->except(['index', 'show'])
         ->middleware('can:manage-installations');

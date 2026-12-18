@@ -13,7 +13,7 @@ class DeviceController extends Controller
     public function update(Request $request, string $deviceId): JsonResponse
     {
         $data = $request->validate([
-            'push_token' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/i'],
+            'push_token' => ['required', 'string', 'regex:/^(?:[a-f0-9]{2}){32,100}$/i'],
             'environment' => ['required', Rule::in(['development', 'production'])],
             'app_version' => ['nullable', 'string', 'max:40'],
         ]);

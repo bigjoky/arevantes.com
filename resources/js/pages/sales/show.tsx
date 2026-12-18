@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { useDocumentCreation } from '@/hooks/use-document-creation';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
+import { formatCadastralReference } from '@/lib/cadastral-reference';
 
 type Payment = {
     id: number;
@@ -59,6 +60,18 @@ type Document = {
     can_record_payment?: boolean;
     notes: string | null;
     customer_snapshot: Record<string, string | null>;
+    site_snapshot: {
+        project_reference?: string | null;
+        site_name?: string | null;
+        address?: string | null;
+        cadastral_reference?: string | null;
+    } | null;
+    installation: {
+        id: number;
+        project_reference: string | null;
+        site_name: string | null;
+        cadastral_reference: string | null;
+    } | null;
     quote: { id: number; number: string } | null;
     source_document: { id: number; number: string; type: string } | null;
     lines: {
@@ -158,6 +171,12 @@ export default function SalesShow({
         document.customer_snapshot.company_name ||
         `${document.customer_snapshot.first_name || ''} ${document.customer_snapshot.last_name || ''}`.trim();
     const isInvoice = document.type === 'invoice';
+    // Issued documents print the reference frozen at issue; drafts follow the installation.
+    const cadastralReference = document.locked_at
+        ? document.site_snapshot?.cadastral_reference
+        : document.type === 'credit_note'
+          ? document.site_snapshot?.cadastral_reference
+          : document.installation?.cadastral_reference;
     const canIssue =
         document.can_issue_invoice &&
         ['invoice', 'credit_note'].includes(document.type) &&
@@ -315,6 +334,15 @@ export default function SalesShow({
                         label="Due date"
                         value={
                             document.due_date ? date(document.due_date) : '—'
+                        }
+                    />
+                    <Info
+                        label={translate('Cadastral reference', locale)}
+                        value={
+                            formatCadastralReference(cadastralReference) ||
+                            (document.installation || document.site_snapshot
+                                ? translate('Not recorded', locale)
+                                : translate('No linked installation', locale))
                         }
                     />
                     <Info
@@ -534,6 +562,28 @@ export default function SalesShow({
                             Assign the final fiscal number and lock its
                             financial content.
                         </p>
+                        {isInvoice &&
+                            document.installation &&
+                            !document.installation.cadastral_reference && (
+                                <p
+                                    role="status"
+                                    className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+                                >
+                                    {translate(
+                                        'The linked installation has no cadastral reference. Once issued, the invoice will be printed without it.',
+                                        locale,
+                                    )}{' '}
+                                    <Link
+                                        className="font-medium underline"
+                                        href={`/installations/${document.installation.id}/edit`}
+                                    >
+                                        {translate(
+                                            'Add cadastral reference',
+                                            locale,
+                                        )}
+                                    </Link>
+                                </p>
+                            )}
                         <Form
                             action={`/sales/${document.id}/issue`}
                             method="post"

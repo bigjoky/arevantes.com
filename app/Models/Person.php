@@ -147,6 +147,11 @@ class Person extends Model
         return $this->hasMany(Opportunity::class);
     }
 
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class);
+    }
+
     public function contacts(): HasMany
     {
         return $this->hasMany(CustomerContact::class)->orderByDesc('is_primary')->orderBy('first_name');

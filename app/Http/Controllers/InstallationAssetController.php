@@ -5,13 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Installation;
 use App\Models\InstallationAsset;
 use App\Models\SerialNumber;
+use App\Services\AfterSales\InstallationAssetRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class InstallationAssetController extends Controller
 {
+    public function __construct(private readonly InstallationAssetRegistry $assets) {}
+
     public function store(Request $request, Installation $installation): RedirectResponse
     {
         $data = $this->validated($request);
@@ -23,12 +25,7 @@ class InstallationAssetController extends Controller
             $data['warranty_starts_on'] ??= $serial->warranty_starts_on;
             $data['warranty_ends_on'] ??= $serial->warranty_ends_on;
         }
-        $asset = DB::transaction(function () use ($installation, $data, $request): InstallationAsset {
-            $asset = $this->createAsset($installation, $data);
-            $asset->events()->create(['recorded_by' => $request->user()->id, 'type' => 'commissioned', 'summary' => __('Asset commissioned'), 'occurred_at' => $asset->commissioned_at ?: now()]);
-
-            return $asset;
-        });
+        $asset = $this->assets->register($installation, $data, $request->user()->id);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Asset :tag registered.', ['tag' => $asset->asset_tag])]);
     }
@@ -61,14 +58,7 @@ class InstallationAssetController extends Controller
     {
         $this->ensureInstallation($installation, $asset);
         $data = $this->validated($request);
-        $replacement = DB::transaction(function () use ($installation, $asset, $data, $request): InstallationAsset {
-            $replacement = $this->createAsset($installation, $data);
-            $asset->update(['status' => 'replaced', 'removed_at' => now(), 'replaced_by_asset_id' => $replacement->id]);
-            $asset->events()->create(['recorded_by' => $request->user()->id, 'type' => 'replacement', 'summary' => __('Replaced by :tag', ['tag' => $replacement->asset_tag]), 'occurred_at' => now()]);
-            $replacement->events()->create(['recorded_by' => $request->user()->id, 'type' => 'commissioned', 'summary' => __('Replacement asset commissioned'), 'occurred_at' => $replacement->commissioned_at ?: now()]);
-
-            return $replacement;
-        });
+        $replacement = $this->assets->replace($installation, $asset, $data, $request->user()->id);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Replacement :tag registered.', ['tag' => $replacement->asset_tag])]);
     }
@@ -100,21 +90,5 @@ class InstallationAssetController extends Controller
     private function ensureInstallation(Installation $installation, InstallationAsset $asset): void
     {
         abort_unless($asset->installation_id === $installation->id, 404);
-    }
-
-    /** @param array<string, mixed> $data */
-    private function createAsset(Installation $installation, array $data): InstallationAsset
-    {
-        $asset = $installation->assets()->create([
-            ...$data,
-            'asset_tag' => $data['asset_tag'] ?? 'TMP-'.str()->uuid(),
-        ]);
-        if (blank($data['asset_tag'] ?? null)) {
-            $asset->update([
-                'asset_tag' => 'AST-'.now()->format('Y').'-'.str_pad((string) $asset->id, 6, '0', STR_PAD_LEFT),
-            ]);
-        }
-
-        return $asset;
     }
 }

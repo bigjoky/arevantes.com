@@ -27186,5 +27186,33 @@
     "VAT amount": {
         "en": "VAT amount",
         "es": "Cuota IVA"
+    },
+    "Cadastral reference": {
+        "en": "Cadastral reference",
+        "es": "Referencia catastral"
+    },
+    "Referencia catastral": {
+        "en": "Cadastral reference",
+        "es": "Referencia catastral"
+    },
+    "20 characters of the dwelling where the work is done. It is printed on the invoices of this installation.": {
+        "en": "20 characters of the dwelling where the work is done. It is printed on the invoices of this installation.",
+        "es": "20 caracteres de la vivienda donde se realiza la instalación. Se imprime en las facturas de esta instalación."
+    },
+    "Not recorded": {
+        "en": "Not recorded",
+        "es": "Sin registrar"
+    },
+    "No linked installation": {
+        "en": "No linked installation",
+        "es": "Sin instalación vinculada"
+    },
+    "The linked installation has no cadastral reference. Once issued, the invoice will be printed without it.": {
+        "en": "The linked installation has no cadastral reference. Once issued, the invoice will be printed without it.",
+        "es": "La instalación vinculada no tiene referencia catastral. Si se emite así, la factura se imprimirá sin ella."
+    },
+    "Add cadastral reference": {
+        "en": "Add cadastral reference",
+        "es": "Añadir referencia catastral"
     }
 }

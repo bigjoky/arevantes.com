@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CrmActivity;
 use App\Services\Crm\LeadResponseSla;
 use App\Services\Crm\OpportunitySalesCycle;
+use App\Services\Mobile\CustomerContact;
 use App\Support\Time\BusinessTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class ActivityController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $activities = CrmActivity::query()
-            ->with('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude')
+            ->with(['vehicle:id,name,registration', 'installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference'])
             ->where('assigned_user_id', $request->user()->id)
             ->whereNotNull('installation_id')
             ->whereNull('work_order_id')
@@ -44,7 +45,7 @@ class ActivityController extends Controller
     {
         $this->ensureAccess($request, $activity);
         abort_if($activity->work_order_id !== null || $activity->installation_id === null, 404);
-        $activity->load('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude');
+        $activity->load('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference');
 
         return response()->json(['data' => [...$this->summary($activity), 'notes' => $activity->notes]]);
     }
@@ -73,7 +74,7 @@ class ActivityController extends Controller
 
             return $locked;
         });
-        $activity->load('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude');
+        $activity->load('installation:id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference');
 
         return response()->json(['data' => $this->summary($activity)]);
     }
@@ -96,6 +97,7 @@ class ActivityController extends Controller
             'starts_at' => $activity->starts_at?->toISOString(),
             'due_at' => $activity->due_at?->toISOString(),
             'updated_at' => $activity->updated_at->toISOString(),
+            'vehicle' => $activity->vehicle?->only(['id', 'name', 'registration']),
             'installation' => $activity->installation ? [
                 'id' => $activity->installation->id,
                 'project_reference' => $activity->installation->project_reference,
@@ -103,8 +105,10 @@ class ActivityController extends Controller
                 'address' => $activity->installation->site_address_line_1,
                 'city' => $activity->installation->site_city,
                 'postal_code' => $activity->installation->site_postal_code,
+                'cadastral_reference' => $activity->installation->cadastral_reference,
                 'latitude' => $activity->installation->site_latitude !== null ? (float) $activity->installation->site_latitude : null,
                 'longitude' => $activity->installation->site_longitude !== null ? (float) $activity->installation->site_longitude : null,
+                ...CustomerContact::forInstallation($activity->installation),
             ] : null,
         ];
     }

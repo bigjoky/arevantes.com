@@ -9,6 +9,7 @@ use App\Models\AiAuditLog;
 use App\Models\AiGeneration;
 use App\Models\CrmActivity;
 use App\Models\Installation;
+use App\Models\User;
 use App\Services\Ai\AiActionProposalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,19 +19,12 @@ class InstallationAiController extends Controller
     public function briefing(Request $request, Installation $installation): JsonResponse
     {
         $mode = $request->validate(['mode' => ['nullable', 'in:quick,operational']])['mode'] ?? 'operational';
-        if (! InstallationAdvisor::isFaked() && ! InstallationSnapshot::isFaked() && ! $this->providerIsConfigured()) {
+        $generation = self::queueBriefing($installation, $request->user(), $mode);
+        if (! $generation) {
             return response()->json(['message' => __('The AI provider is not configured.')], 422);
         }
 
-        $generation = $installation->aiGenerations()->create([
-            'user_id' => $request->user()->id,
-            'status' => 'queued',
-            'mode' => $mode,
-            'prompt_version' => $mode === 'quick' ? 'installation-snapshot-v1' : 'installation-operational-v1',
-        ]);
-        GenerateInstallationBriefing::dispatch($generation->id);
-
-        return response()->json(['generation' => $this->payload($generation->refresh())], 202);
+        return response()->json(['generation' => $this->payload($generation)], 202);
     }
 
     public function status(Installation $installation, AiGeneration $aiGeneration): JsonResponse
@@ -114,7 +108,27 @@ class InstallationAiController extends Controller
         ];
     }
 
-    private function providerIsConfigured(): bool
+    /**
+     * Encola un resumen de la instalación; null si el proveedor de IA no está configurado.
+     */
+    public static function queueBriefing(Installation $installation, User $user, string $mode): ?AiGeneration
+    {
+        if (! InstallationAdvisor::isFaked() && ! InstallationSnapshot::isFaked() && ! self::providerIsConfigured()) {
+            return null;
+        }
+
+        $generation = $installation->aiGenerations()->create([
+            'user_id' => $user->id,
+            'status' => 'queued',
+            'mode' => $mode,
+            'prompt_version' => $mode === 'quick' ? 'installation-snapshot-v1' : 'installation-operational-v1',
+        ]);
+        GenerateInstallationBriefing::dispatch($generation->id);
+
+        return $generation->refresh();
+    }
+
+    private static function providerIsConfigured(): bool
     {
         $configuration = config('ai.providers.'.config('ai.default'), []);
 

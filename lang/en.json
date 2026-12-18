@@ -662,5 +662,6 @@
     "Enter a reason for the vehicle assignment change.": "Enter a reason for the vehicle assignment change.",
     "The technician has no linked staff record. Absences cannot be checked.": "The technician has no linked staff record. Absences cannot be checked.",
     "Review and confirm the affected vehicle assignments before changing its status.": "Review and confirm the affected vehicle assignments before changing its status.",
-    "The assignee has no linked staff record. Absences cannot be checked.": "The assignee has no linked staff record. Absences cannot be checked."
+    "The assignee has no linked staff record. Absences cannot be checked.": "The assignee has no linked staff record. Absences cannot be checked.",
+    "The cadastral reference must have 20 characters and valid control characters.": "The cadastral reference must have 20 characters and valid control characters."
 }

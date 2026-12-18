@@ -3,13 +3,20 @@
 namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Product;
 use App\Models\StockReservation;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderChecklistItem;
 use App\Rules\SafeUpload;
+use App\Services\Inventory\StockAvailability;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
+use App\Services\Inventory\WorkOrderMaterialRemover;
+use App\Services\Mobile\CustomerContact;
+use App\Services\Mobile\MobileInstallationAccess;
+use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderStateManager;
@@ -22,6 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class WorkOrderController extends Controller
 {
@@ -39,7 +47,7 @@ class WorkOrderController extends Controller
             ? CarbonImmutable::parse($validated['updated_after'])->setTimezone(config('app.timezone'))
             : null;
         $query = $this->accessible($request)
-            ->with(['installation:id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude', 'assignedUser:id,name', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
+            ->with(['installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference', 'assignedUser:id,name', 'vehicle:id,name,registration', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
             ->when($updatedAfter, fn (Builder $query, CarbonImmutable $date) => $query->where('updated_at', '>', $date))
             ->when($validated['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status));
         $perPage = $validated['per_page'] ?? 30;
@@ -89,7 +97,7 @@ class WorkOrderController extends Controller
     public function show(Request $request, WorkOrder $workOrder, WorkOrderPlanningReadiness $readiness): JsonResponse
     {
         $this->ensureAccess($request, $workOrder);
-        $workOrder->load(['installation', 'assignedUser:id,name', 'timeEntries.user:id,name', 'checklistItems', 'attachments', 'stockReservations.product:id,sku,name,track_serials', 'stockReservations.warehouse:id,code,name', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category']);
+        $workOrder->load(['installation', 'assignedUser:id,name', 'timeEntries.user:id,name', 'checklistItems', 'attachments', 'stockReservations' => fn ($query) => $query->listed()->orderBy('id'), 'stockReservations.product:id,sku,name,track_serials', 'stockReservations.warehouse:id,code,name', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category']);
 
         return response()->json(['data' => [...$this->summary($workOrder),
             'instructions' => $workOrder->instructions,
@@ -109,7 +117,7 @@ class WorkOrderController extends Controller
                 'mime_type' => $attachment->mime_type, 'size' => $attachment->size, 'caption' => $attachment->caption,
                 'evidence_key' => $attachment->evidence_key,
             ]),
-            'materials' => $workOrder->stockReservations->map(fn (StockReservation $reservation) => $this->material($reservation)),
+            'materials' => $workOrder->stockReservations->map(fn (StockReservation $reservation) => $this->material($reservation, $workOrder)),
             'planning_readiness' => $readiness->for($workOrder),
         ]]);
     }
@@ -186,7 +194,68 @@ class WorkOrderController extends Controller
         ]);
         $updated = $consumer->consume($workOrder, $reservation, (float) $data['quantity'], $data['serials'] ?? null, $request->user()->id);
 
-        return response()->json(['data' => $this->material($updated)]);
+        return response()->json(['data' => $this->material($updated, $workOrder)]);
+    }
+
+    public function releaseMaterial(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialRemover $remover): JsonResponse
+    {
+        $this->ensureAccess($request, $workOrder);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+
+        return response()->json(['data' => $this->material($remover->release($workOrder, $reservation, $data['reason'] ?? null), $workOrder)]);
+    }
+
+    public function returnMaterial(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialRemover $remover): JsonResponse
+    {
+        $this->ensureAccess($request, $workOrder);
+        $data = $request->validate([
+            'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
+            'serials' => ['nullable', 'string', 'max:10000'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+        $updated = $remover->giveBack($workOrder, $reservation, (float) $data['quantity'], $data['serials'] ?? null, $data['reason'] ?? null, $request->user()->id);
+
+        return response()->json(['data' => $this->material($updated, $workOrder)]);
+    }
+
+    /** Material no reservado: reserva y consume en una sola operación, con las mismas comprobaciones que la web. */
+    public function consumeUnplannedMaterial(Request $request, WorkOrder $workOrder, StockAvailability $availability, WorkOrderMaterialConsumer $consumer, FinancialClearanceGuard $financialClearance): JsonResponse
+    {
+        $this->ensureAccess($request, $workOrder);
+        if ($installation = $workOrder->loadMissing('installation')->installation) {
+            $financialClearance->assertAllows($installation, 'reserve');
+        }
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('is_usable', true)->where('is_active', true)],
+            'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('track_stock', true)->where('is_active', true)],
+            'quantity' => ['required', 'numeric', 'gt:0'],
+            'serials' => ['nullable', 'string', 'max:10000'],
+        ]);
+
+        $reservation = DB::transaction(function () use ($data, $workOrder, $availability, $consumer, $request): StockReservation {
+            Warehouse::query()->whereKey($data['warehouse_id'])->lockForUpdate()->firstOrFail();
+            $product = Product::findOrFail($data['product_id']);
+            $quantity = (float) $data['quantity'];
+            if ($product->track_serials && floor($quantity) !== $quantity) {
+                throw ValidationException::withMessages(['quantity' => __('Serialized products must be reserved in whole units.')]);
+            }
+            if ($availability->available((int) $data['warehouse_id'], (int) $data['product_id']) < $quantity) {
+                throw ValidationException::withMessages(['quantity' => __('The requested quantity is not available.')]);
+            }
+            $reservation = StockReservation::create([
+                'warehouse_id' => $data['warehouse_id'],
+                'product_id' => $data['product_id'],
+                'quantity' => $quantity,
+                'installation_id' => $workOrder->installation_id,
+                'work_order_id' => $workOrder->id,
+                'consumed_quantity' => 0,
+                'status' => 'active',
+            ]);
+
+            return $consumer->consume($workOrder, $reservation, $quantity, $data['serials'] ?? null, $request->user()->id);
+        });
+
+        return response()->json(['data' => $this->material($reservation, $workOrder)], 201);
     }
 
     public function stopTimer(Request $request, TimeEntry $timeEntry): JsonResponse
@@ -307,10 +376,7 @@ class WorkOrderController extends Controller
 
     private function accessible(Request $request): Builder
     {
-        return WorkOrder::query()
-            ->where(fn (Builder $query) => $query
-                ->whereDoesntHave('serviceTicket.serviceCycleCommitment')
-                ->orWhereHas('serviceTicket.serviceCycleCommitment', fn (Builder $query) => $query->where('schedule_status', 'confirmed')))
+        return MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())
             ->when($request->user()->hasRole('technician'), fn (Builder $query) => $query->where('assigned_user_id', $request->user()->id));
     }
 
@@ -344,6 +410,7 @@ class WorkOrderController extends Controller
             'allowed_transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? [],
             'scheduled_start' => $order->scheduled_start?->toISOString(), 'scheduled_end' => $order->scheduled_end?->toISOString(),
             'updated_at' => $order->updated_at->toISOString(), 'assigned_user' => $order->assignedUser?->only(['id', 'name']),
+            'vehicle' => $order->vehicle?->only(['id', 'name', 'registration']),
             'priority' => $order->relationLoaded('activities') ? ($order->activities->first()?->priority ?? ($order->kind === 'repair' ? 'high' : 'normal')) : ($order->kind === 'repair' ? 'high' : 'normal'),
             'signed_by_name' => $order->signed_by_name, 'signed_at' => $order->signed_at?->toISOString(),
             'required_evidence' => $order->required_evidence ?? [], 'evidence_progress' => $evidence->progress($order),
@@ -355,8 +422,10 @@ class WorkOrderController extends Controller
                 'site_name' => $order->installation->site_name, 'address' => $order->installation->site_address_line_1,
                 'service_type' => $order->installation->service_type,
                 'city' => $order->installation->site_city, 'postal_code' => $order->installation->site_postal_code,
+                'cadastral_reference' => $order->installation->cadastral_reference,
                 'latitude' => $order->installation->site_latitude !== null ? (float) $order->installation->site_latitude : null,
-                'longitude' => $order->installation->site_longitude !== null ? (float) $order->installation->site_longitude : null] : null,
+                'longitude' => $order->installation->site_longitude !== null ? (float) $order->installation->site_longitude : null,
+                ...CustomerContact::forInstallation($order->installation)] : null,
             'checklist' => $order->relationLoaded('checklistItems') ? $order->checklistItems->map(fn ($item) => [
                 'id' => $item->id, 'position' => $item->position, 'label' => $item->label, 'is_required' => $item->is_required,
                 'completed_at' => $item->completed_at?->toISOString(), 'notes' => $item->notes,
@@ -417,14 +486,17 @@ class WorkOrderController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function material(StockReservation $reservation): array
+    private function material(StockReservation $reservation, WorkOrder $order): array
     {
         return [
             'id' => $reservation->id,
             'status' => $reservation->status,
             'quantity' => (float) $reservation->quantity,
             'consumed_quantity' => (float) $reservation->consumed_quantity,
-            'remaining_quantity' => max(0, round((float) $reservation->quantity - (float) $reservation->consumed_quantity, 3)),
+            'remaining_quantity' => $reservation->status === 'active' ? max(0, round((float) $reservation->quantity - (float) $reservation->consumed_quantity, 3)) : 0,
+            'consumed_serials' => app(WorkOrderMaterialRemover::class)->consumedSerials($order, $reservation),
+            'can_release' => WorkOrderMaterialRemover::canRelease($order, $reservation),
+            'can_return' => WorkOrderMaterialRemover::canReturn($order, $reservation),
             'product' => $reservation->product?->only(['id', 'sku', 'name', 'track_serials']),
             'warehouse' => $reservation->warehouse?->only(['id', 'code', 'name']),
         ];

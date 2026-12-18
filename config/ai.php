@@ -4,6 +4,10 @@ return [
 
     'assistant_name' => env('AI_ASSISTANT_NAME', 'Arevia'),
 
+    // Interruptor general de la IA del servidor (Arevia, resúmenes y embeddings).
+    // Con false nadie tiene el permiso use-ai y los jobs de IA no llaman a ningún proveedor.
+    'enabled' => (bool) env('AI_ENABLED', true),
+
     /*
     |--------------------------------------------------------------------------
     | Default AI Provider Names

@@ -5,14 +5,22 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\SerialNumber;
 use App\Models\StockCount;
+use App\Models\StockCountPlan;
+use App\Models\StockLoss;
 use App\Models\StockMovementLine;
+use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\Inventory\StockCountPresenter;
+use App\Services\Inventory\StockCounts;
+use App\Services\Inventory\StockCountSchedule;
 use App\Services\Inventory\StockLedger;
+use App\Services\Security\PermissionResolver;
 use App\Services\Supply\SupplyNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -20,17 +28,45 @@ use Inertia\Response;
 
 class StockCountController extends Controller
 {
-    public function index(): Response
+    private const TABS = ['review' => ['review'], 'open' => ['draft', 'pending', 'recount'], 'history' => ['posted', 'cancelled'], 'schedule' => []];
+
+    public function index(Request $request, StockCountSchedule $schedule, PermissionResolver $permissions): Response
     {
+        $data = $request->validate(['tab' => ['nullable', Rule::in(array_keys(self::TABS))], 'overdue' => ['nullable', 'boolean']]);
+        $totals = StockCount::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $tab = $data['tab'] ?? ($totals->get('review') ? 'review' : 'open');
+        $overdue = $tab === 'open' && ($data['overdue'] ?? false);
+        $warehouses = Warehouse::with('responsible:id,name')->where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get(['id', 'code', 'name', 'kind', 'responsible_user_id']);
+
         return Inertia::render('inventory/counts/index', [
-            'counts' => StockCount::with(['warehouse:id,code,name', 'creator:id,name', 'poster:id,name', 'movement:id,number'])
-                ->withCount('lines')
-                ->withCount(['lines as discrepancy_lines_count' => fn ($query) => $query->where('discrepancy_count', '>', 0)])
-                ->latest('started_at')
-                ->limit(100)
-                ->get(),
-            'warehouses' => Warehouse::where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get(['id', 'code', 'name']),
+            'tab' => $tab,
+            'overdue' => $overdue,
+            'totals' => collect(self::TABS)->except('schedule')->map(fn (array $statuses) => (int) $totals->only($statuses)->sum()),
+            'counts' => $tab === 'schedule' ? null : StockCount::with(['warehouse:id,code,name', 'creator:id,name', 'assignee:id,name', 'submitter:id,name', 'movement:id,number'])
+                ->withCount(['lines', 'lines as discrepancy_lines_count' => fn ($query) => $query->where('discrepancy_count', '>', 0)])
+                ->whereIn('status', self::TABS[$tab])
+                ->when($overdue, fn ($query) => $query->whereIn('status', ['pending', 'recount'])->whereDate('due_on', '<', today()))
+                ->latest('started_at')->latest('id')->paginate(30)->withQueryString()
+                // El recuento es ciego mientras se cuenta.
+                ->through(fn (StockCount $count) => [...$count->toArray(), 'discrepancy_lines_count' => in_array($count->status, ['pending', 'recount'], true) ? null : $count->discrepancy_lines_count]),
+            'warehouses' => $warehouses->map(fn (Warehouse $warehouse) => $warehouse->only(['id', 'code', 'name', 'kind', 'responsible'])),
+            'schedule' => $tab === 'schedule' ? $this->schedule($warehouses, $schedule, $permissions) : null,
         ]);
+    }
+
+    /**
+     * @param  Collection<int, Warehouse>  $warehouses
+     * @return array<string, mixed>
+     */
+    private function schedule(Collection $warehouses, StockCountSchedule $schedule, PermissionResolver $permissions): array
+    {
+        return [
+            'automatic' => (bool) config('automation.approved.stock_counts'),
+            'plans' => StockCountPlan::with(['warehouse.responsible:id,name', 'assignee:id,name'])->whereIn('warehouse_id', $warehouses->pluck('id'))->get()
+                ->mapWithKeys(fn (StockCountPlan $plan) => [$plan->warehouse_id => [...$plan->only(['every_days', 'assigned_user_id', 'max_products', 'days_to_complete', 'is_active']), 'status' => $plan->is_active ? $schedule->present($plan) : null]]),
+            'people' => User::with(['permissionProfile.permissions', 'permissionOverrides'])->orderBy('name')->get()->filter(fn (User $user) => $permissions->allows($user, 'manage-operations'))->map(fn (User $user) => $user->only(['id', 'name']))->values(),
+            'products' => Product::where('track_stock', true)->where(fn ($query) => $query->where('is_active', true)->orWhereNotNull('count_every_days'))->orderBy('name')->get(['id', 'sku', 'name', 'count_every_days']),
+        ];
     }
 
     public function store(Request $request, SupplyNumber $numbers): RedirectResponse
@@ -92,11 +128,49 @@ class StockCountController extends Controller
         return to_route('stock-counts.show', $count)->with('toast', ['type' => 'success', 'message' => __('Stock count started.')]);
     }
 
-    public function show(StockCount $stockCount): Response
+    public function show(Request $request, StockCount $stockCount, StockCountPresenter $presenter): Response
     {
+        if ($stockCount->origin !== null) {
+            return $this->review($request, $stockCount, $presenter);
+        }
         $stockCount->load(['warehouse:id,code,name', 'creator:id,name', 'poster:id,name', 'movement:id,number', 'lines.product:id,sku,name,cost_price']);
 
         return Inertia::render('inventory/counts/show', ['count' => $stockCount]);
+    }
+
+    private function review(Request $request, StockCount $stockCount, StockCountPresenter $presenter): Response
+    {
+        $detail = $presenter->detail($stockCount, $request->user());
+        $productIds = array_column(array_column($detail['lines'], 'product'), 'id');
+        $reviewing = $stockCount->status === 'review';
+        $finance = Gate::allows('view-finance') && in_array($stockCount->status, ['review', 'posted'], true);
+
+        return Inertia::render('inventory/counts/review', [
+            'count' => [...$detail, 'movement' => $stockCount->movement?->only(['id', 'number']), 'reviewer' => $stockCount->reviewer?->only(['id', 'name'])],
+            'costs' => $finance ? $stockCount->lines()->pluck('unit_cost', 'product_id') : null,
+            // Para decidir: lo que dice el libro ahora y las mermas que aún no se han descontado.
+            'current' => $reviewing ? StockMovementLine::where('warehouse_id', $stockCount->warehouse_id)->whereIn('product_id', $productIds)->groupBy('product_id')->selectRaw('product_id, sum(quantity) as total')->pluck('total', 'product_id') : [],
+            'pendingLosses' => $reviewing ? StockLoss::where('warehouse_id', $stockCount->warehouse_id)->whereIn('product_id', $productIds)->where('status', 'pending')->groupBy('product_id')->selectRaw('product_id, sum(quantity) as total')->pluck('total', 'product_id') : [],
+        ]);
+    }
+
+    public function approve(Request $request, StockCount $stockCount, StockCounts $counts): RedirectResponse
+    {
+        $counts->approve($stockCount, $request->user(), $request->validate(['notes' => ['nullable', 'string', 'max:2000']])['notes'] ?? null);
+
+        return back()->with('toast', ['type' => 'success', 'message' => __('Stock count posted.')]);
+    }
+
+    public function recount(Request $request, StockCount $stockCount, StockCounts $counts): RedirectResponse
+    {
+        $data = $request->validate([
+            'product_ids' => ['required', 'array', 'min:1'],
+            'product_ids.*' => ['integer', 'distinct'],
+            'notes' => ['required', 'string', 'min:3', 'max:2000'],
+        ]);
+        $counts->recount($stockCount, $request->user(), array_map(intval(...), $data['product_ids']), $data['notes']);
+
+        return back()->with('toast', ['type' => 'success', 'message' => __('Recount requested.')]);
     }
 
     public function update(Request $request, StockCount $stockCount): RedirectResponse
@@ -154,8 +228,13 @@ class StockCountController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Stock count posted.')]);
     }
 
-    public function destroy(StockCount $stockCount): RedirectResponse
+    public function destroy(StockCount $stockCount, StockCounts $counts): RedirectResponse
     {
+        if ($stockCount->origin !== null) {
+            $counts->cancel($stockCount);
+
+            return to_route('stock-counts.index', ['tab' => 'open'])->with('toast', ['type' => 'success', 'message' => __('Open stock count discarded.')]);
+        }
         abort_unless($stockCount->status === 'draft', 422);
         $stockCount->delete();
 

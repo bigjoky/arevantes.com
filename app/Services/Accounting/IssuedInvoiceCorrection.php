@@ -111,7 +111,9 @@ class IssuedInvoiceCorrection
                     $data['billing_percentage'] = round($totals['amount'] / (float) $quote->amount * 100, 2);
                 }
                 unset($data['lines']);
-                $invoice->fill([...$data, ...array_diff_key($totals, ['lines' => true]), 'customer_snapshot' => $customer->customerSnapshot(), 'paid_amount' => $paid])->save();
+                $invoice->fill([...$data, ...array_diff_key($totals, ['lines' => true]), 'customer_snapshot' => $customer->customerSnapshot(), 'paid_amount' => $paid]);
+                $invoice->refreshSiteSnapshot();
+                $invoice->save();
                 $kept = [];
                 foreach ($totals['lines'] as $lineData) {
                     $id = $lineData['id'] ?? null;

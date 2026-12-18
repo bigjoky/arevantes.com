@@ -909,6 +909,13 @@ function SettingsPanel({ tab, c }: { tab: string; c: Capability }) {
                             </Link>
                         </Button>
                     )}
+                    {c.backups && (
+                        <Button variant="outline" asChild>
+                            <Link href="/admin/usage">
+                                Uso de la plataforma
+                            </Link>
+                        </Button>
+                    )}
                     <p className="company-note">
                         No se exportan secretos ni se ejecutan restauraciones
                         desde esta pantalla.

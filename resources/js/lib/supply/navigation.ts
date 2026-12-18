@@ -7,6 +7,7 @@ const keys = new Set([
     'status',
     'supplier',
     'type',
+    'low',
     'page',
     'period',
     'date_from',

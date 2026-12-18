@@ -184,6 +184,7 @@ class CustomerProfile
                 'document_downloaded' => __('Document :number downloaded from portal', ['number' => $event->metadata['number'] ?? '']),
                 'certificate_downloaded' => __('Certificate :name downloaded', ['name' => $event->metadata['name'] ?? '']),
                 'document_accepted' => __('Document :number accepted in portal', ['number' => $event->metadata['number'] ?? '']),
+                'document_accepted_in_person' => __('Quote :number signed in person by :name', ['number' => $event->metadata['number'] ?? '', 'name' => $event->metadata['signed_by_name'] ?? '']),
                 'preferences_updated' => __('Portal notification preferences updated'),
                 'survey_submitted' => __('Satisfaction survey received (:score/5)', ['score' => $event->metadata['score'] ?? '']),
                 default => str($event->event_type)->headline()->toString(),

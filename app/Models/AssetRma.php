@@ -9,7 +9,7 @@ class AssetRma extends Model
 {
     public const ACTIVE_STATUSES = ['requested', 'approved', 'shipped', 'received'];
 
-    protected $fillable = ['installation_asset_id', 'work_order_id', 'service_ticket_id', 'opened_by', 'closed_by', 'number', 'provider', 'external_reference', 'status', 'reason', 'resolution', 'requested_at', 'shipped_at', 'resolved_at'];
+    protected $fillable = ['client_uuid', 'installation_asset_id', 'work_order_id', 'service_ticket_id', 'opened_by', 'closed_by', 'number', 'provider', 'external_reference', 'status', 'reason', 'resolution', 'requested_at', 'shipped_at', 'resolved_at'];
 
     protected function casts(): array
     {

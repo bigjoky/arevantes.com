@@ -97,6 +97,7 @@
     ];
     $statusLabels = ['draft' => 'Borrador', 'sent' => 'Enviada', 'accepted' => 'Aceptada', 'rejected' => 'Rechazada', 'expired' => 'Caducada'];
     $projectName = $document->opportunity?->title ?: ($document->installation?->site_name ?: null);
+    $cadastralReference = \App\Support\CadastralReference::format($document->installation?->cadastral_reference);
 @endphp
 
 <header>
@@ -163,6 +164,9 @@
             <td><div class="label">Oportunidad</div><div class="context-value">{{ $document->opportunity->code }}</div></td>
         @elseif($document->installation)
             <td><div class="label">Proyecto</div><div class="context-value">{{ $document->installation->project_reference ?: $document->installation->site_name }}</div></td>
+        @endif
+        @if($cadastralReference)
+            <td><div class="label">Referencia catastral</div><div class="context-value" style="font-family: DejaVu Sans Mono, monospace">{{ $cadastralReference }}</div></td>
         @endif
     </tr>
 </table>

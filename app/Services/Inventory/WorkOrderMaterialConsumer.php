@@ -41,6 +41,7 @@ class WorkOrderMaterialConsumer
                 'warehouse_id' => $locked->warehouse_id,
                 'installation_id' => $order->installation_id,
                 'work_order_id' => $order->id,
+                'stock_reservation_id' => $locked->id,
                 'reference' => $operationKey ? $order->number.' / '.$reservation->id : $order->number,
                 'notes' => __('Material consumed on work order :number.', ['number' => $order->number]),
                 'lines' => [[

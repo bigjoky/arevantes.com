@@ -65,6 +65,37 @@ class CatalogTest extends TestCase
         $this->assertSame([], $product->fresh()->business_lines);
     }
 
+    public function test_product_prices_accept_comma_decimals_and_thousands_separators(): void
+    {
+        $user = User::factory()->create(['role' => 'commercial']);
+        $unit = Unit::firstOrFail();
+        $tax = TaxRate::where('is_default', true)->firstOrFail();
+
+        $this->actingAs($user)->post(route('catalog.products.store'), [
+            'type' => 'product', 'sku' => 'DEC-INV', 'name' => 'Decimal inverter', 'unit_id' => $unit->id, 'tax_rate_id' => $tax->id,
+            'cost_price' => '997,52', 'sale_price' => '1.234,56', 'track_stock' => true, 'track_serials' => false, 'is_active' => true,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $product = Product::where('sku', 'DEC-INV')->firstOrFail();
+        $this->assertSame('997.52', $product->cost_price);
+        $this->assertSame('1234.56', $product->sale_price);
+
+        $this->actingAs($user)->patch(route('catalog.products.update', $product), [
+            'type' => 'product', 'sku' => 'DEC-INV', 'name' => 'Decimal inverter', 'unit_id' => $unit->id, 'tax_rate_id' => $tax->id,
+            'cost_price' => '998.10', 'sale_price' => '1 250,00 €', 'track_stock' => true, 'track_serials' => false, 'is_active' => true,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame('998.10', $product->fresh()->cost_price);
+        $this->assertSame('1250.00', $product->fresh()->sale_price);
+
+        $this->actingAs($user)->patch(route('catalog.products.update', $product), [
+            'type' => 'product', 'sku' => 'DEC-INV', 'name' => 'Decimal inverter', 'unit_id' => $unit->id, 'tax_rate_id' => $tax->id,
+            'cost_price' => '9,97,52', 'sale_price' => '10', 'track_stock' => true, 'track_serials' => false, 'is_active' => true,
+        ])->assertSessionHasErrors('cost_price');
+
+        $this->assertSame('998.10', $product->fresh()->cost_price);
+    }
+
     public function test_a_composite_product_reuses_catalog_items_and_exposes_a_resolved_quote_template(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);

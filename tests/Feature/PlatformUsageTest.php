@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\WorkspaceNavigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -63,5 +64,17 @@ class PlatformUsageTest extends TestCase
         $this->artisan('data:prune-retention')->assertSuccessful();
         $this->assertSame(['new.route'], DB::table('platform_usage_days')->pluck('route_name')->all());
         $this->artisan('platform:usage-report --census')->assertSuccessful();
+    }
+
+    public function test_usage_report_is_visible_in_the_company_menu_for_administrators_only(): void
+    {
+        $child = fn (User $user) => collect(app(WorkspaceNavigation::class)->for($user))
+            ->firstWhere('id', 'company')['children'] ?? [];
+
+        $admin = collect($child(User::factory()->create(['role' => 'admin'])))->firstWhere('id', 'company.usage');
+        $this->assertSame('/admin/usage', $admin['href'] ?? null);
+        $this->assertSame('Uso de la plataforma', $admin['title'] ?? null);
+
+        $this->assertNull(collect($child(User::factory()->create(['role' => 'technician'])))->firstWhere('id', 'company.usage'));
     }
 }
