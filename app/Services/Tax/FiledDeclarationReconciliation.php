@@ -5,6 +5,7 @@ namespace App\Services\Tax;
 use App\Models\CompanyProfile;
 use App\Models\FiledTaxDeclaration;
 use App\Models\TaxReturn;
+use App\Services\Tax\Filing\DeclarationFileBoxes;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Storage;
 
@@ -64,6 +65,8 @@ final class FiledDeclarationReconciliation
             'design_current' => $current !== null && $current['version'] === $filing->design_version
                 && ($projection['version'] ?? null) === $filing->design_version,
             'receipt' => $this->receipt($filing),
+            // Against the Arevantes file it was imported from: any difference keeps the filing from matching.
+            'file' => app(DeclarationFileBoxes::class)->compare($filing),
             'boxes' => $rows,
             'settlement' => $filing->periodicity === 'monthly'
                 ? ['available' => false, 'state' => 'monthly_settlement_unavailable', 'box' => '46']

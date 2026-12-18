@@ -30,6 +30,7 @@ use App\Services\Tax\Calendar\FiscalCalendarLoader;
 use App\Services\Tax\Calendar\FiscalObligationLinks;
 use App\Services\Tax\Calendar\FiscalObligationRegistry;
 use App\Services\Tax\CompanyCensus;
+use App\Services\Tax\Filing\DeclarationDraftService;
 use App\Services\Tax\ImportVat;
 use App\Services\Tax\IssuedFiscalEventEvidence;
 use App\Services\Tax\IssuedFiscalReviewService;
@@ -502,6 +503,33 @@ class FiscalConcurrencyTest extends TestCase
         $this->assertEqualsCanonicalizing(['ok', 'rejected'], array_column($confirmed, 'status'), json_encode($confirmed));
         $this->assertContains(['revision'], array_column($confirmed, 'errors'));
         $this->assertSame([1, 2], [TaxDeclarationDraft::where('status', 'confirmed')->count(), TaxDeclarationDraft::max('version')]);
+    }
+
+    public function test_concurrent_filings_from_one_exported_file_record_one_filing_linked_to_it(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $this->travelTo(now()->setDate(2026, 4, 25));
+        // Files go to a throwaway disk, never to the application's private storage.
+        config(['filesystems.disks.fiscal-race' => ['driver' => 'local', 'root' => sys_get_temp_dir().'/fiscal-race-filings'],
+            'filesystems.private' => 'fiscal-race']);
+        $company = CompanyProfile::firstOrFail();
+        $company->update(['tax_id' => 'B12345674', 'legal_name' => 'Arevantes Instalaciones, S.L.', 'phone' => '600 123 456']);
+        CompanyCensusVersion::create(['company_profile_id' => $company->id, 'year' => 2026, 'status' => 'reviewed',
+            'settings' => ['model303' => 'yes', 'vat_regime' => 'general', 'periodicity' => 'quarterly', 'territory' => 'common',
+                'cash_accounting' => 'no', 'cash_recipient' => 'no', 'prorrata' => 'none', 'redeme' => 'no', 'sii' => 'no'],
+            'company_snapshot' => app(CompanyCensus::class)->identity($company->fresh()), 'company_fingerprint' => app(CompanyCensus::class)->fingerprint($company->fresh()),
+            'author_name' => 'Synthetic reviewer', 'source_reference' => 'Synthetic census', 'reason' => 'Synthetic census for tests']);
+        $service = app(DeclarationDraftService::class);
+        $draft = $service->save(['model' => '303', 'fiscal_year' => 2026, 'period' => '1T', 'filing_kind' => 'original', 'revision' => 'new',
+            'reason' => 'Synthetic concurrent 303 draft', 'fields' => ['DP30303#20' => ['value' => '0', 'reason' => 'No compensation carried from 4T 2025']]], $user);
+        $export = $service->export($service->confirm($draft, (string) $draft->id, $user), $user);
+
+        $results = $this->race('filed-declaration', $user->id, payload: $this->filedPayload(['fiscal_year' => 2026, 'period' => '1T',
+            'receipt_number' => '303FILE', 'filed_on' => '2026-04-20', 'boxes' => ['71' => '0.00'],
+            'tax_declaration_export_id' => $export->id, 'matches_export' => true]));
+        $this->assertEqualsCanonicalizing(['ok', 'rejected'], array_column($results, 'status'), json_encode($results));
+        $this->assertContains(['tax_declaration_export_id'], array_column($results, 'errors'));
+        $this->assertSame($export->id, FiledTaxDeclaration::where('model', '303')->where('fiscal_year', 2026)->sole()->tax_declaration_export_id);
     }
 
     private function filedPayload(array $overrides = []): array
