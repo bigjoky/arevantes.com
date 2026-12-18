@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Services\Store;
+
+use App\Jobs\Store\CreateStoreSalesOrder;
+use App\Services\Store\Redsys\RedsysGateway;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Lunar\Exceptions\DisallowMultipleCartOrdersException;
+use Lunar\Models\Cart;
+use Lunar\Models\Order;
+use Lunar\Models\Transaction;
+
+/**
+ * Pago del pedido web con Redsys. Lunar guarda el pedido y sus transacciones;
+ * al confirmarse el pago se encola el pedido de venta de Arevantes.
+ */
+class StoreCheckoutPayment
+{
+    public const DRIVER = 'redsys';
+
+    public function __construct(
+        private RedsysGateway $redsys,
+        private StoreCart $carts,
+        private Storefront $storefront,
+    ) {}
+
+    public function available(): bool
+    {
+        return config('store.enabled') && $this->redsys->configured();
+    }
+
+    /** @return list<string> */
+    public function methods(): array
+    {
+        return $this->redsys->bizum() ? ['card', 'bizum'] : ['card'];
+    }
+
+    /**
+     * Prepara el pedido (borrador de Lunar) y el formulario firmado hacia Redsys.
+     *
+     * @return array{order: Order, endpoint: string, fields: array<string, string>}
+     */
+    public function start(Cart $cart, string $method): array
+    {
+        if (! $this->available() || ! in_array($method, $this->methods(), true)) {
+            throw ValidationException::withMessages(['payment' => __('Card payment is not available yet.')]);
+        }
+        $checkout = (array) ($cart->meta['checkout'] ?? []);
+        if ($checkout === [] || ! $cart->getShippingOption() || ! $cart->billingAddress) {
+            throw ValidationException::withMessages(['payment' => __('Save your details and delivery before paying.')]);
+        }
+        foreach ($this->carts->summary($cart, 'retail')['lines'] as $line) {
+            if (! $line['available'] || $line['quantity'] > $line['stock']) {
+                throw ValidationException::withMessages(['payment' => __('Some products in your cart are no longer available in that quantity. Review the cart.')]);
+            }
+        }
+
+        return DB::transaction(function () use ($cart, $method, $checkout): array {
+            try {
+                $order = $cart->createOrder();
+            } catch (DisallowMultipleCartOrdersException) {
+                throw ValidationException::withMessages(['payment' => __('This cart has already been paid.')]);
+            }
+            $order->update(['meta' => [...(array) ($order->meta ?? []), 'checkout' => $checkout, 'store_buyer_id' => $this->carts->buyer()?->id]]);
+            $reference = $this->redsys->newOrderNumber();
+            Transaction::create([
+                'order_id' => $order->id, 'success' => false, 'type' => 'intent', 'driver' => self::DRIVER,
+                'amount' => $order->total->value, 'reference' => $reference, 'status' => 'pending',
+                'card_type' => $method, 'meta' => ['method' => $method],
+            ]);
+            $parameters = [
+                'DS_MERCHANT_AMOUNT' => (string) $order->total->value,
+                'DS_MERCHANT_ORDER' => $reference,
+                'DS_MERCHANT_MERCHANTCODE' => (string) config('store.redsys.merchant_code'),
+                'DS_MERCHANT_CURRENCY' => '978',
+                'DS_MERCHANT_TRANSACTIONTYPE' => '0',
+                'DS_MERCHANT_TERMINAL' => (string) config('store.redsys.terminal'),
+                'DS_MERCHANT_MERCHANTURL' => $this->storefront->url('redsys/notificacion'),
+                'DS_MERCHANT_URLOK' => $this->storefront->url('pedido/pago/ok'),
+                'DS_MERCHANT_URLKO' => $this->storefront->url('pedido/pago/ko'),
+                'DS_MERCHANT_PRODUCTDESCRIPTION' => mb_substr('Pedido '.$order->reference, 0, 125),
+                'DS_MERCHANT_TITULAR' => mb_substr((string) ($checkout['name'] ?? ''), 0, 60),
+                'DS_MERCHANT_MERCHANTNAME' => mb_substr((string) config('store.redsys.merchant_name'), 0, 25),
+                'DS_MERCHANT_CONSUMERLANGUAGE' => '001',
+            ];
+            if ($method === 'bizum') {
+                $parameters['DS_MERCHANT_PAYMETHODS'] = 'z';
+            }
+
+            return ['order' => $order, 'endpoint' => $this->redsys->endpoint(), 'fields' => $this->redsys->sign($parameters)];
+        });
+    }
+
+    /**
+     * Aplica una respuesta ya verificada de Redsys. Idempotente: la notificación
+     * y el retorno del comprador pueden llegar los dos, y Redsys reintenta.
+     */
+    public function apply(array $response): ?Transaction
+    {
+        $reference = (string) ($response['ds_order'] ?? '');
+        $placed = false;
+        $transaction = DB::transaction(function () use ($reference, $response, &$placed): ?Transaction {
+            $intent = Transaction::query()->where('driver', self::DRIVER)->where('reference', $reference)->whereIn('type', ['intent', 'capture'])->lockForUpdate()->first();
+            if (! $intent) {
+                Log::warning('Redsys: respuesta de un pedido desconocido.', ['ds_order' => $reference]);
+
+                return null;
+            }
+            $order = Order::query()->lockForUpdate()->findOrFail($intent->order_id);
+            if ($intent->status !== 'pending') {
+                return $intent;
+            }
+            $code = $response['ds_response'] ?? null;
+            $amountMatches = (string) ($response['ds_amount'] ?? '') === (string) $intent->amount->value && (string) ($response['ds_currency'] ?? '') === '978';
+            $meta = [...(array) $intent->meta, 'ds_response' => $code, 'authorisation_code' => trim((string) ($response['ds_authorisationcode'] ?? '')), 'card_country' => $response['ds_card_country'] ?? null, 'card_brand' => $response['ds_card_brand'] ?? null];
+            if (! RedsysGateway::authorized($code) || ! $amountMatches) {
+                $intent->update(['status' => 'failed', 'meta' => $meta, 'notes' => $amountMatches ? 'Redsys: pago no autorizado ('.$code.').' : 'Redsys: el importe no coincide con el pedido.']);
+
+                return $intent;
+            }
+            $number = preg_replace('/\D/', '', (string) ($response['ds_card_number'] ?? ''));
+            $intent->update([
+                'type' => 'capture', 'success' => true, 'status' => 'paid', 'captured_at' => now(), 'meta' => $meta,
+                'last_four' => $number !== '' ? substr($number, -4) : null,
+            ]);
+            if (! $order->placed_at) {
+                $order->update(['placed_at' => now(), 'status' => 'payment-received']);
+                $placed = true;
+            } else {
+                Log::warning('Redsys: cobro adicional sobre un pedido ya pagado; revisar devolución.', ['order' => $order->id, 'ds_order' => $reference]);
+            }
+
+            return $intent;
+        });
+        if ($placed && $transaction) {
+            CreateStoreSalesOrder::dispatch($transaction->order_id);
+        }
+
+        return $transaction;
+    }
+}

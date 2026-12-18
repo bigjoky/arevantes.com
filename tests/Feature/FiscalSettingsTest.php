@@ -38,7 +38,9 @@ class FiscalSettingsTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->post(route('fiscal-settings.years.store'), ['year' => 2027])->assertRedirect();
         $year = FiscalYear::where('year', 2027)->firstOrFail();
-        $this->assertCount(14, $year->series);
+        // 14 series de Arevantes + WEB y WEBS de la tienda.
+        $this->assertCount(16, $year->series);
+        $this->assertEqualsCanonicalizing(['WEB', 'WEBS'], $year->series->whereIn('document_type', ['web_invoice', 'web_simplified_invoice'])->pluck('prefix')->all());
         $this->post(route('fiscal-settings.years.close', $year))->assertSessionHasErrors('confirmation');
         $this->travelTo('2028-01-10');
         $this->post(route('fiscal-settings.years.close', $year), ['confirmation' => '2027'])->assertSessionHasErrors('year');

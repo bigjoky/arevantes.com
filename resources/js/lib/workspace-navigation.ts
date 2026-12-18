@@ -83,6 +83,18 @@ export function activeNavigation(
     // Legacy accounting deep links retain their destination without requiring new query keys.
     const current = new URL(url, 'http://localhost');
 
+    // Store screens without a menu entry of their own (technical settings, record
+    // details) belong to the Tienda online section.
+    if (
+        best < 0 &&
+        current.pathname.startsWith('/store/admin/') &&
+        items.some((module) =>
+            module.children?.some((child) => child.id === 'supply.store'),
+        )
+    ) {
+        return 'supply.store';
+    }
+
     if (best < 0 && current.pathname === '/accounting') {
         const view =
             current.searchParams.get('view') ??

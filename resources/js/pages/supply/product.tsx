@@ -3,6 +3,10 @@ import type { ComponentProps } from 'react';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import ProductBarcodes from '@/components/supply/product-barcodes';
 import type { Barcode } from '@/components/supply/product-barcodes';
+import ProductPhysicalPanel from '@/components/supply/product-physical';
+import type { ProductPhysical } from '@/components/supply/product-physical';
+import ProductStorePanel from '@/components/supply/product-store';
+import type { ProductStore } from '@/components/supply/product-store';
 import { useSupplyDetailNavigation } from '@/components/supply/workspace';
 import {
     Empty,
@@ -36,6 +40,8 @@ export default function ProductShow({
     capabilities,
     editor,
     editableProduct,
+    store,
+    physical,
 }: {
     product: Product & {
         description: string | null;
@@ -55,6 +61,8 @@ export default function ProductShow({
     capabilities: Capabilities;
     editor: ProductEditor | null;
     editableProduct: ComponentProps<typeof ProductDialog>['product'];
+    store: ProductStore | null;
+    physical: ProductPhysical;
 }) {
     const { tab, setTab, back } = useSupplyDetailNavigation('/catalog', tabs);
 
@@ -134,11 +142,22 @@ export default function ProductShow({
                                 </div>
                             </dl>
                         </Panel>
+                        <ProductPhysicalPanel
+                            productId={product.id}
+                            physical={physical}
+                            editable={capabilities.catalog}
+                        />
                         <ProductBarcodes
                             productId={product.id}
                             barcodes={barcodes}
                             editable={capabilities.catalog}
                         />
+                        {store && (
+                            <ProductStorePanel
+                                productId={product.id}
+                                store={store}
+                            />
+                        )}
                         {capabilities.finance && (
                             <Panel title="Precios">
                                 <dl>

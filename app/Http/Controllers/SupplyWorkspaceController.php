@@ -19,6 +19,7 @@ use App\Services\Accounting\SupplierPaymentSourceResolver;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\PurchaseInvoiceMatcher;
 use App\Services\Inventory\StockPositionService;
+use App\Services\Store\StoreProductPresenter;
 use App\Services\Supply\SupplyToday;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -105,6 +106,8 @@ class SupplyWorkspaceController extends Controller
             'capabilities' => $this->capabilities(),
             'editor' => $this->editor(),
             'editableProduct' => Gate::allows('view-finance') ? $product->load('taxRate:id,name,rate', 'components.product.unit:id,name,symbol') : null,
+            'store' => Gate::allows('manage-store-catalog') ? app(StoreProductPresenter::class)->for($product) : null,
+            'physical' => ProductPhysicalController::present($product),
         ]);
     }
 

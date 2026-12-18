@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers\Storefront;
+
+use App\Http\Controllers\Controller;
+use App\Models\Store\StoreBuyer;
+use App\Services\Store\StoreCart;
+use App\Services\Store\Storefront;
+use App\Services\Store\StoreSetup;
+use App\Services\Store\StoreStaffAlerts;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Lunar\Models\Customer;
+use Lunar\Models\CustomerGroup;
+use Lunar\Models\Order;
+
+/** Cuentas de comprador (guard `store`): separadas por completo de los usuarios de Arevantes. */
+class BuyerController extends Controller
+{
+    public function __construct(private Storefront $storefront, private StoreCart $cart, private StoreSetup $setup) {}
+
+    public function login(): Response|RedirectResponse
+    {
+        if ($this->cart->buyer()) {
+            return redirect($this->storefront->base().'/cuenta');
+        }
+
+        return Inertia::render('store/login', ['store' => $this->storefront->shared()]);
+    }
+
+    public function authenticate(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
+        if (! Auth::guard('store')->attempt($credentials, $request->boolean('remember'))) {
+            throw ValidationException::withMessages(['email' => __('These credentials do not match our records.')]);
+        }
+        $request->session()->regenerate();
+        $this->attachCart();
+
+        return redirect($this->storefront->base().'/cuenta');
+    }
+
+    public function register(): Response|RedirectResponse
+    {
+        if ($this->cart->buyer()) {
+            return redirect($this->storefront->base().'/cuenta');
+        }
+
+        return Inertia::render('store/register', ['store' => $this->storefront->shared()]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            // business = solicitud de cuenta de empresa; la concede el personal.
+            'customer_type' => ['required', Rule::in(['retail', 'business'])],
+            'name' => ['required', 'string', 'max:120'],
+            'company_name' => ['nullable', 'required_if:customer_type,business', 'string', 'max:160'],
+            'tax_identifier' => ['nullable', 'required_if:customer_type,business', 'string', 'regex:/^[A-Za-z0-9]{8,12}$/'],
+            'email' => ['required', 'email', 'max:160', Rule::unique('store_buyers', 'email')],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ]);
+        $data['tax_identifier'] = $data['tax_identifier'] ? strtoupper($data['tax_identifier']) : null;
+        $this->setup->ensure();
+
+        $buyer = DB::transaction(function () use ($data): StoreBuyer {
+            $customer = Customer::create([
+                'first_name' => $data['name'], 'last_name' => '',
+                'company_name' => $data['customer_type'] === 'business' ? $data['company_name'] : null,
+                'tax_identifier' => $data['tax_identifier'],
+            ]);
+            $group = CustomerGroup::where('handle', 'retail')->first();
+            if ($group) {
+                $customer->customerGroups()->sync([$group->id]);
+            }
+            $buyer = StoreBuyer::create($data);
+            $buyer->forceFill(['lunar_customer_id' => $customer->id])->save();
+
+            return $buyer;
+        });
+
+        Auth::guard('store')->login($buyer);
+        $request->session()->regenerate();
+        $this->attachCart();
+        if ($buyer->customer_type === 'business') {
+            app(StoreStaffAlerts::class)->send('business_request', ['name' => (string) ($buyer->company_name ?: $buyer->name)]);
+        }
+        $message = $buyer->customer_type === 'business'
+            ? __('Your account has been created. We will review your business access request and let you know.')
+            : __('Your account has been created.');
+
+        return redirect($this->storefront->base().'/cuenta')->with('toast', ['type' => 'success', 'message' => $message]);
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        // Solo cierra la sesión de comprador; nunca la de Arevantes.
+        Auth::guard('store')->logout();
+        $request->session()->forget('store.cart_id');
+        $request->session()->regenerateToken();
+
+        return redirect($this->storefront->base() ?: '/');
+    }
+
+    public function account(): Response|RedirectResponse
+    {
+        $buyer = $this->cart->buyer();
+        if (! $buyer) {
+            return redirect($this->storefront->base().'/entrar');
+        }
+        $orders = $buyer->lunar_customer_id
+            ? Order::where('customer_id', $buyer->lunar_customer_id)->whereNotNull('placed_at')->latest('placed_at')->limit(50)->get()
+                ->map(fn (Order $order) => ['reference' => $order->reference, 'status' => $order->status, 'placed_at' => $order->placed_at?->toDateString(), 'total' => $order->total ? $order->total->value / 100 : null])->values()
+            : collect();
+
+        return Inertia::render('store/account', [
+            'store' => $this->storefront->shared(),
+            'buyer' => [...$buyer->only(['name', 'company_name', 'tax_identifier', 'email', 'phone']), 'customer_type' => $this->storefront->customerType(), 'business_pending' => $buyer->businessPending()],
+            'orders' => $orders,
+        ]);
+    }
+
+    private function attachCart(): void
+    {
+        $buyer = $this->cart->buyer();
+        $cart = $this->cart->current();
+        if ($buyer && $cart && $buyer->lunar_customer_id) {
+            $cart->update(['customer_id' => $buyer->lunar_customer_id]);
+        }
+    }
+}

@@ -15,6 +15,7 @@ use App\Services\Accounting\SupplierMasterRecovery;
 use App\Services\AfterSales\ServiceWorkGenerator;
 use App\Services\AfterSales\SlaManager;
 use App\Services\Inventory\StockCounts;
+use App\Services\Store\StoreBusinessAccess;
 use App\Services\Website\WebsiteContactOutbox;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -89,6 +90,18 @@ Artisan::command('stock:prepare-counts', function (StockCounts $counts) {
 
 if (config('automation.approved.stock_counts')) {
     Schedule::command('stock:prepare-counts')->dailyAt('06:15')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
+}
+
+Artisan::command('store:notify-business-access', function (StoreBusinessAccess $access) {
+    $this->info($access->notifyGranted().' avisos de cuenta de empresa enviados.');
+})->purpose('Avisar por correo a los compradores a los que se ha concedido la cuenta de empresa');
+
+if (config('automation.approved.store_customer_mail')) {
+    Schedule::command('store:notify-business-access')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
+}
+
+if (config('automation.approved.store_stock')) {
+    Schedule::command('store:sync')->dailyAt('05:45')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
 }
 
 // Full legacy automation requires a separate, explicit review.

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
-use App\Models\CompanyProfile;
 use App\Models\Installation;
 use App\Models\Person;
 use App\Models\Product;
@@ -16,6 +15,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\CustomerPaymentCancellation;
 use App\Services\Accounting\IssuedInvoiceCorrection;
 use App\Services\Billing\BillingWorkspace;
+use App\Services\Billing\SalesDocumentIssuer;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Documents\DocumentPdf;
 use App\Services\Documents\QuoteBillingPlan;
@@ -36,7 +36,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -291,81 +290,11 @@ class SalesDocumentController extends Controller
             || $salesDocument->sourceDocument?->recurringServiceBilling()->exists();
         abort_if($isRecurring && ! $request->user()->can('manage-treasury'), 403);
         $data = $request->validate(['issue_date' => ['required', 'date'], 'due_date' => ['nullable', 'date', 'after_or_equal:issue_date']]);
-        $createdArchive = null;
-        $disk = Storage::disk(config('filesystems.private'));
-        try {
-            DB::transaction(function () use ($request, $salesDocument, $data, $accounting, $disk, &$createdArchive) {
-                if ($salesDocument->quote_id) {
-                    Quote::lockForUpdate()->findOrFail($salesDocument->quote_id);
-                }
-                $salesDocument = SalesDocument::query()->lockForUpdate()->findOrFail($salesDocument->id);
-                abort_unless(in_array($salesDocument->type, ['invoice', 'credit_note'], true) && $salesDocument->status === 'draft' && $salesDocument->locked_at === null, 422, __('Only draft invoices can be issued.'));
-                $isRecurring = $salesDocument->recurringServiceBilling()->exists()
-                    || $salesDocument->sourceDocument?->recurringServiceBilling()->exists();
-                abort_if($isRecurring && ! $request->user()->can('manage-treasury'), 403);
-                if ($salesDocument->type === 'invoice' && blank($data['due_date'] ?? null)) {
-                    $data['due_date'] = Carbon::parse($data['issue_date'])
-                        ->addDays($salesDocument->collect_before_invoice ? 0 : (int) (data_get($salesDocument->customer_snapshot, 'payment_terms_days') ?? 30))
-                        ->toDateString();
-                }
-                if ($salesDocument->type === 'credit_note') {
-                    $original = SalesDocument::lockForUpdate()->findOrFail($salesDocument->source_document_id);
-                    abort_unless($original->type === 'invoice' && $original->locked_at, 422);
-                    $credited = BigDecimal::of((string) $original->childDocuments()->where('type', 'credit_note')->where('status', '<>', 'draft')->sum('amount'))->abs();
-                    if ($credited->plus(BigDecimal::of($salesDocument->amount)->abs())->isGreaterThan($original->amount)) {
-                        throw ValidationException::withMessages(['issue_date' => __('Credit notes cannot exceed the original invoice amount.')]);
-                    }
-                }
-                if ($salesDocument->collect_before_invoice && round((float) $salesDocument->payments()->sum('amount'), 2) < (float) $salesDocument->amount) {
-                    throw ValidationException::withMessages(['issue_date' => __('Collect the full milestone amount before issuing its invoice.')]);
-                }
-                // The fiscal identity is frozen when the invoice is issued, not when its quote or draft was prepared;
-                // payment terms above keep the conditions agreed in the quote.
-                if ($salesDocument->type === 'invoice' && $salesDocument->person_id) {
-                    $salesDocument->customer_snapshot = Person::findOrFail($salesDocument->person_id)->customerSnapshot();
-                }
-                $issued = app(DocumentNumber::class)->next($salesDocument->type, $data['issue_date']);
-                $salesDocument->issuer_snapshot = CompanyProfile::firstOrFail()->documentSnapshot();
-                $salesDocument->update([...$data, 'document_series_id' => $issued['series']->id, 'number' => $issued['number'], 'status' => 'issued', 'issued_at' => now(), 'locked_at' => now()]);
-                $accounting->syncSalesDocument($salesDocument->refresh(), $request->user()->id);
-                $accounting->allocateCollectedPayments($salesDocument, $request->user()->id);
-                if ($salesDocument->collect_before_invoice) {
-                    $this->refreshPaymentStatus($salesDocument);
-                }
-                $bytes = app(DocumentPdf::class)->renderForArchiving($salesDocument->refresh());
-                $hash = hash('sha256', $bytes);
-                $path = 'issued-invoices/'.$salesDocument->id.'/'.$hash.'.pdf';
-                if (! $disk->exists($path)) {
-                    $createdArchive = $path;
-                    if (! $disk->put($path, $bytes)) {
-                        throw new \RuntimeException('The issued invoice PDF could not be archived.');
-                    }
-                }
-                if (! hash_equals($hash, hash('sha256', $disk->get($path)))) {
-                    throw new \RuntimeException('The issued invoice archive failed its integrity check.');
-                }
-                $salesDocument->forceFill(['archived_pdf_path' => $path, 'archived_pdf_hash' => $hash])->save();
-
-                if ($salesDocument->type === 'invoice') {
-                    $salesDocument->recurringServiceBilling?->update(['status' => 'issued', 'issued_by' => $request->user()->id, 'issued_at' => now()]);
-                } elseif ($salesDocument->type === 'credit_note') {
-                    $this->refreshPaymentStatus($original);
-                    $salesDocument->sourceDocument?->recurringServiceBilling?->update(['status' => 'credited']);
-                }
-            });
-
-        } catch (\Throwable $exception) {
-            if ($createdArchive !== null) {
-                try {
-                    if (! SalesDocument::whereKey($salesDocument->id)->where('archived_pdf_path', $createdArchive)->exists()) {
-                        $disk->delete($createdArchive);
-                    }
-                } catch (\Throwable $cleanupFailure) {
-                    report($cleanupFailure); // Preserve evidence when reference status cannot be established.
-                }
-            }
-            throw $exception;
-        }
+        app(SalesDocumentIssuer::class)->issue($salesDocument, $data, $request->user()->id, function (SalesDocument $locked) use ($request): void {
+            $isRecurring = $locked->recurringServiceBilling()->exists()
+                || $locked->sourceDocument?->recurringServiceBilling()->exists();
+            abort_if($isRecurring && ! $request->user()->can('manage-treasury'), 403);
+        });
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Invoice issued and locked.')]);
     }
@@ -454,24 +383,7 @@ class SalesDocumentController extends Controller
     public function creditNote(Request $request, SalesDocument $salesDocument): RedirectResponse
     {
         abort_unless($salesDocument->type === 'invoice' && $salesDocument->locked_at, 422, __('Only issued invoices can be corrected.'));
-        $document = DB::transaction(function () use ($request, $salesDocument) {
-            $salesDocument = SalesDocument::with('lines')->lockForUpdate()->findOrFail($salesDocument->id);
-            $existing = $salesDocument->childDocuments()->where('type', 'credit_note')->oldest('id')->first();
-            if ($existing) {
-                return $existing;
-            }
-            $negative = fn ($value) => (string) BigDecimal::of((string) $value)->abs()->negated();
-            $credit = SalesDocument::create([
-                'type' => 'credit_note', 'source_document_id' => $salesDocument->id, 'person_id' => $salesDocument->person_id, 'installation_id' => $salesDocument->installation_id,
-                'created_by' => $request->user()->id, 'number' => 'DRAFT-CN-'.Str::upper(Str::random(8)), 'status' => 'draft', 'issue_date' => now()->toDateString(),
-                'billing_percentage' => $salesDocument->billing_percentage, 'billing_sequence' => $salesDocument->billing_sequence, 'billing_label' => $salesDocument->billing_label,
-                'subtotal' => $negative($salesDocument->subtotal), 'discount_amount' => $negative($salesDocument->discount_amount), 'tax_amount' => $negative($salesDocument->tax_amount),
-                'amount' => $negative($salesDocument->amount), 'customer_snapshot' => $salesDocument->customer_snapshot, 'notes' => __('Correction of invoice :number', ['number' => $salesDocument->number]),
-            ]);
-            LineHierarchy::link($credit->lines()->createMany($salesDocument->lines->map(fn ($line) => [...$line->only(['product_id', 'unit_id', 'position', 'depth', 'description', 'unit_price', 'discount_percent', 'tax_percent']), 'quantity' => $negative($line->quantity), 'subtotal' => $negative($line->subtotal), 'discount_amount' => $negative($line->discount_amount), 'tax_amount' => $negative($line->tax_amount), 'total' => $negative($line->total)])->all()));
-
-            return $credit;
-        });
+        $document = app(SalesDocumentIssuer::class)->creditNoteDraft($salesDocument, $request->user()->id);
 
         return to_route('sales-documents.show', $document)->with('toast', ['type' => 'success', 'message' => __('Credit note draft created.')]);
     }

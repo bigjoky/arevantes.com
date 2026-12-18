@@ -1,0 +1,35 @@
+<?php
+
+use App\Http\Controllers\Storefront\BuyerController;
+use App\Http\Controllers\Storefront\CartController;
+use App\Http\Controllers\Storefront\CatalogController;
+use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\PaymentController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Escaparate público de «Suministros Arevantes». Se registra en el dominio de la
+| tienda (STORE_DOMAIN) o, sin dominio, bajo STORE_PATH en la misma instancia.
+*/
+
+Route::get('/', [CatalogController::class, 'index'])->name('home');
+Route::get('productos/{lunarProduct}', [CatalogController::class, 'show'])->whereNumber('lunarProduct')->name('product');
+
+Route::get('carrito', [CartController::class, 'show'])->name('cart');
+Route::post('carrito/lineas', [CartController::class, 'store'])->middleware('throttle:60,1')->name('cart.lines.store');
+Route::patch('carrito/lineas/{line}', [CartController::class, 'update'])->whereNumber('line')->name('cart.lines.update');
+Route::delete('carrito/lineas/{line}', [CartController::class, 'destroy'])->whereNumber('line')->name('cart.lines.destroy');
+
+Route::get('pedido', [CheckoutController::class, 'show'])->name('checkout');
+Route::post('pedido', [CheckoutController::class, 'update'])->middleware('throttle:30,1')->name('checkout.update');
+Route::post('pedido/pago', [PaymentController::class, 'start'])->middleware('throttle:20,1')->name('payment.start');
+Route::get('pedido/pago/ok', [PaymentController::class, 'ok'])->name('payment.ok');
+Route::get('pedido/pago/ko', [PaymentController::class, 'ko'])->name('payment.ko');
+Route::get('pedido/confirmado', [PaymentController::class, 'complete'])->name('payment.complete');
+
+Route::get('entrar', [BuyerController::class, 'login'])->name('login');
+Route::post('entrar', [BuyerController::class, 'authenticate'])->middleware('throttle:10,1')->name('login.store');
+Route::get('registro', [BuyerController::class, 'register'])->name('register');
+Route::post('registro', [BuyerController::class, 'store'])->middleware('throttle:10,1')->name('register.store');
+Route::post('salir', [BuyerController::class, 'logout'])->name('logout');
+Route::get('cuenta', [BuyerController::class, 'account'])->name('account');

@@ -34,6 +34,7 @@ createInertiaApp({
             case name.startsWith('services/'):
             case name.startsWith('shared/'):
             case name.startsWith('portal/'):
+            case name.startsWith('store/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
