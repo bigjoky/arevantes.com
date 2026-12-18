@@ -140,9 +140,7 @@ export default function StoreProductPage({
                             </div>
                             {format.units > 1 && format.price !== null && (
                                 <p className="m-0 text-sm text-[#62778b]">
-                                    {format.label}:{' '}
-                                    {money(format.price / format.units)} por
-                                    unidad
+                                    {`Sale a ${money(format.price / format.units)} por unidad`}
                                 </p>
                             )}
                             <StockBadge stock={format.stock} />
@@ -183,7 +181,9 @@ export default function StoreProductPage({
                                 </>
                             ) : (
                                 <p className="m-0 text-[15px] text-[#3f4f4a]">
-                                    Ahora mismo no hay unidades disponibles.
+                                    {format.units > 1
+                                        ? 'Ahora mismo no hay unidades suficientes para este formato. Prueba con otro.'
+                                        : 'Ahora mismo no hay unidades disponibles.'}
                                 </p>
                             )}
                         </div>
