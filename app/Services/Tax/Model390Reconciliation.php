@@ -4,6 +4,7 @@ namespace App\Services\Tax;
 
 use App\Models\CompanyProfile;
 use App\Models\FiledTaxDeclaration;
+use App\Services\Tax\Filing\DeclarationFileBoxes;
 use Brick\Math\BigDecimal;
 
 /**
@@ -70,6 +71,7 @@ final class Model390Reconciliation
             'design_current' => $design !== null && $design['version'] === $filing->design_version,
             'provisional' => (bool) ($design['provisional'] ?? true),
             'receipt' => $this->boxes->receipt($filing),
+            'file' => app(DeclarationFileBoxes::class)->compare($filing),
             'obligation' => app(Model390Obligation::class)->check(CompanyProfile::find($filing->company_profile_id), $year),
             'boxes' => $rows,
             'periodic_checks' => $this->periodicChecks($declared, $periodic, $year),

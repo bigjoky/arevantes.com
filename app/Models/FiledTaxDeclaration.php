@@ -14,7 +14,7 @@ class FiledTaxDeclaration extends Model
 
     protected $fillable = ['company_profile_id', 'model', 'fiscal_year', 'period', 'periodicity', 'filing_kind',
         'corrects_filing_id', 'receipt_number', 'csv', 'filed_on', 'design_version', 'design_source', 'boxes',
-        'receipt_path', 'receipt_original_name', 'receipt_sha256', 'created_by', 'author_name', 'reason'];
+        'receipt_path', 'receipt_original_name', 'receipt_sha256', 'created_by', 'author_name', 'reason', 'tax_declaration_export_id'];
 
     protected function casts(): array
     {
@@ -35,6 +35,12 @@ class FiledTaxDeclaration extends Model
     public function correctedBy(): HasOne
     {
         return $this->hasOne(self::class, 'corrects_filing_id');
+    }
+
+    /** The Arevantes file the filing was imported from, if any. */
+    public function export(): BelongsTo
+    {
+        return $this->belongsTo(TaxDeclarationExport::class, 'tax_declaration_export_id');
     }
 
     /** Declared-party records of a filed 347; other models have none. */

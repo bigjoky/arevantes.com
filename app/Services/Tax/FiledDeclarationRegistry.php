@@ -4,7 +4,9 @@ namespace App\Services\Tax;
 
 use App\Models\CompanyProfile;
 use App\Models\FiledTaxDeclaration;
+use App\Models\TaxDeclarationExport;
 use App\Models\User;
+use App\Services\Tax\Filing\DeclarationFileBoxes;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
@@ -15,7 +17,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Records a 303, 390 or 347 already filed with the AEAT exactly as its receipt shows it. Reference only: never touches
- * books, settlements, closings or treasury, and never derives a box the receipt does not show.
+ * books, settlements, closings or treasury, and never derives a box the receipt does not show. A filing imported from an
+ * Arevantes file may name that file: its boxes are then proposed from the file and the person confirms that they match
+ * the receipt (user decision, 15/12/2026); any difference typed stays visible in the comparison with the file.
  */
 final class FiledDeclarationRegistry
 {
@@ -26,6 +30,10 @@ final class FiledDeclarationRegistry
         $period = (string) ($data['period'] ?? '');
         $model = (string) ($data['model'] ?? '');
         $kind = (string) ($data['filing_kind'] ?? '');
+        $export = $this->export($data, $model, $year, $period, $kind);
+        if ($export && $model === '347' && empty($data['records'])) {
+            $data['records'] = app(DeclarationFileBoxes::class)->fromExport($export)['records'];
+        }
         $records = [];
         if ($model === '390') {
             // The annual summary has one period, "0A", and its own design per fiscal year.
@@ -98,7 +106,7 @@ final class FiledDeclarationRegistry
         $path = $receipt->storeAs("filed-tax-declarations/{$year}", Str::uuid().'.pdf', config('filesystems.private'));
 
         try {
-            return DB::transaction(function () use ($data, $user, $model, $year, $period, $periodicity, $kind, $design, $filedOn, $boxes, $receipt, $path, $disk, $records) {
+            return DB::transaction(function () use ($data, $user, $model, $year, $period, $periodicity, $kind, $design, $filedOn, $boxes, $receipt, $path, $disk, $records, $export) {
                 // One company row lock serializes every filing of the company, so a chain never forks.
                 $company = CompanyProfile::lockForUpdate()->firstOrFail();
                 if ($model === '303' && FiledTaxDeclaration::where(['company_profile_id' => $company->id, 'model' => '303', 'fiscal_year' => $year])
@@ -113,6 +121,9 @@ final class FiledDeclarationRegistry
                 }
                 $chain = FiledTaxDeclaration::where(['company_profile_id' => $company->id, 'model' => $model,
                     'fiscal_year' => $year, 'period' => $period]);
+                if ($export && FiledTaxDeclaration::where('tax_declaration_export_id', $export->id)->exists()) {
+                    $this->fail('tax_declaration_export_id', 'A filing is already recorded for this file.');
+                }
                 if (FiledTaxDeclaration::where(['model' => $model, 'receipt_number' => $data['receipt_number']])->exists()) {
                     $this->fail('receipt_number', 'This receipt number is already recorded.');
                 }
@@ -140,7 +151,8 @@ final class FiledDeclarationRegistry
                     'filed_on' => $filedOn->toDateString(), 'design_version' => $design['version'], 'design_source' => $design['source'],
                     'boxes' => $boxes, 'receipt_path' => $path, 'receipt_original_name' => $receipt->getClientOriginalName(),
                     'receipt_sha256' => hash('sha256', $disk->get($path)),
-                    'created_by' => $user->id, 'author_name' => $user->name, 'reason' => $data['reason']]);
+                    'created_by' => $user->id, 'author_name' => $user->name, 'reason' => $data['reason'],
+                    'tax_declaration_export_id' => $export?->id]);
                 foreach ($model === '347' ? $records : [] as $record) {
                     $filing->records()->create($record);
                 }
@@ -152,6 +164,26 @@ final class FiledDeclarationRegistry
 
             throw $exception;
         }
+    }
+
+    /** The Arevantes file the filing was imported from: a file of a confirmed version of this same declaration. */
+    private function export(array $data, string $model, int $year, string $period, string $kind): ?TaxDeclarationExport
+    {
+        if (! filled($data['tax_declaration_export_id'] ?? null)) {
+            return null;
+        }
+        $export = TaxDeclarationExport::with('draft')->find((int) $data['tax_declaration_export_id']);
+        $draft = $export?->draft;
+        if (! $draft || $draft->status !== 'confirmed' || $draft->model !== $model || (int) $draft->fiscal_year !== $year
+            || $draft->period !== $period || $draft->filing_kind !== $kind
+            || ($kind !== 'original' && $draft->corrected_receipt_number !== ($data['corrected_receipt_number'] ?? null))) {
+            $this->fail('tax_declaration_export_id', 'The file does not belong to this declaration, period and type of filing.');
+        }
+        if (! filter_var($data['matches_export'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $this->fail('matches_export', 'Confirm that the boxes match the receipt of the AEAT.');
+        }
+
+        return $export;
     }
 
     /** The latest filing of the period: the one no other filing corrects. */

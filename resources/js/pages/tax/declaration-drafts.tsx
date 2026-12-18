@@ -1,5 +1,11 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
+import DeclarationFiling from '@/components/tax/declaration-filing';
+import type {
+    AeatLink,
+    FilingForm,
+    RecordedFiling,
+} from '@/components/tax/declaration-filing';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
 
@@ -63,7 +69,11 @@ type Props = {
         author: string;
         created_at: string;
         version: number | null;
+        filed: boolean;
     }[];
+    aeat: AeatLink;
+    filing: FilingForm | null;
+    filings: RecordedFiling[];
 };
 
 const checkLabels: Record<string, string> = {
@@ -722,6 +732,16 @@ export default function DeclarationDrafts(props: Props) {
                                         {file.created_at
                                             .slice(0, 16)
                                             .replace('T', ' ')}
+                                        {' · '}
+                                        <a
+                                            className="underline"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            href={`/tax/declarations/exports/${file.id}/pdf`}
+                                        >
+                                            {t('Draft PDF')}
+                                        </a>
+                                        {file.filed && ` · ${t('Filed')}`}
                                         <span className="block text-xs break-all">
                                             SHA-256 {file.sha256}
                                         </span>
@@ -730,6 +750,17 @@ export default function DeclarationDrafts(props: Props) {
                             </ul>
                         )}
                     </section>
+
+                    <DeclarationFiling
+                        t={t}
+                        target={target}
+                        aeat={props.aeat}
+                        confirmed={draft?.status === 'confirmed'}
+                        exportsCount={exports.length}
+                        latestExportId={exports[0]?.id ?? null}
+                        form={props.filing}
+                        filings={props.filings}
+                    />
 
                     <section className="flex flex-col gap-2">
                         <h2 className="font-semibold">{t('Versions')}</h2>
@@ -744,7 +775,15 @@ export default function DeclarationDrafts(props: Props) {
                                         {item.created_at
                                             .slice(0, 16)
                                             .replace('T', ' ')}{' '}
-                                        · {item.reason}
+                                        · {item.reason} ·{' '}
+                                        <a
+                                            className="underline"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            href={`/tax/declarations/drafts/${item.id}/pdf`}
+                                        >
+                                            {t('Draft PDF')}
+                                        </a>
                                     </li>
                                 ))}
                             </ul>
