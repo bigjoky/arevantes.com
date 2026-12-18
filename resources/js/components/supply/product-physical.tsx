@@ -54,6 +54,42 @@ export function volumeOf(
     return (values[0] * values[1] * values[2]) / 1_000_000;
 }
 
+/** Campo numérico de una medida; `name` es el campo del formulario. */
+export function DimensionInput({
+    id,
+    name,
+    label,
+    value,
+    error,
+    step = '0.01',
+    onChange,
+}: {
+    id: string;
+    name: string;
+    label: string;
+    value: string;
+    error?: string;
+    step?: string;
+    onChange: (name: string, value: string) => void;
+}) {
+    return (
+        <div className="grid gap-1.5">
+            <Label htmlFor={id}>{label}</Label>
+            <Input
+                id={id}
+                name={name}
+                type="number"
+                inputMode="decimal"
+                step={step}
+                min="0"
+                value={value}
+                onChange={(event) => onChange(name, event.target.value)}
+            />
+            {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+    );
+}
+
 function measures(
     length: number | null,
     width: number | null,
@@ -161,36 +197,21 @@ function PhysicalForm({
     physical: ProductPhysical;
     onDone: () => void;
 }) {
-    const initial = (field: DimensionField) =>
-        physical[field] === null ? '' : String(physical[field]);
+    const text = (value: number | null) =>
+        value === null ? '' : String(value);
     const form = useForm({
         brand: physical.brand ?? '',
-        length_cm: initial('length_cm'),
-        width_cm: initial('width_cm'),
-        height_cm: initial('height_cm'),
-        weight_kg: initial('weight_kg'),
-        package_length_cm: initial('package_length_cm'),
-        package_width_cm: initial('package_width_cm'),
-        package_height_cm: initial('package_height_cm'),
-        package_weight_kg: initial('package_weight_kg'),
+        length_cm: text(physical.length_cm),
+        width_cm: text(physical.width_cm),
+        height_cm: text(physical.height_cm),
+        weight_kg: text(physical.weight_kg),
+        package_length_cm: text(physical.package_length_cm),
+        package_width_cm: text(physical.package_width_cm),
+        package_height_cm: text(physical.package_height_cm),
+        package_weight_kg: text(physical.package_weight_kg),
     });
-    const field = (name: DimensionField, label: string, step = '0.01') => (
-        <div className="grid gap-1.5">
-            <Label htmlFor={`physical-${name}`}>{label}</Label>
-            <Input
-                id={`physical-${name}`}
-                type="number"
-                inputMode="decimal"
-                step={step}
-                min="0"
-                value={form.data[name]}
-                onChange={(event) => form.setData(name, event.target.value)}
-            />
-            {form.errors[name] && (
-                <p className="text-sm text-destructive">{form.errors[name]}</p>
-            )}
-        </div>
-    );
+    const update = (name: string, value: string) =>
+        form.setData(name as DimensionField, value);
 
     return (
         <form
@@ -231,10 +252,39 @@ function PhysicalForm({
                     Artículo sin embalar
                 </legend>
                 <div className="grid gap-3 sm:grid-cols-4">
-                    {field('length_cm', 'Largo (cm)')}
-                    {field('width_cm', 'Ancho (cm)')}
-                    {field('height_cm', 'Alto (cm)')}
-                    {field('weight_kg', 'Peso (kg)', '0.001')}
+                    <DimensionInput
+                        id="physical-length_cm"
+                        value={form.data.length_cm}
+                        error={form.errors.length_cm}
+                        onChange={update}
+                        name="length_cm"
+                        label="Largo (cm)"
+                    />
+                    <DimensionInput
+                        id="physical-width_cm"
+                        value={form.data.width_cm}
+                        error={form.errors.width_cm}
+                        onChange={update}
+                        name="width_cm"
+                        label="Ancho (cm)"
+                    />
+                    <DimensionInput
+                        id="physical-height_cm"
+                        value={form.data.height_cm}
+                        error={form.errors.height_cm}
+                        onChange={update}
+                        name="height_cm"
+                        label="Alto (cm)"
+                    />
+                    <DimensionInput
+                        id="physical-weight_kg"
+                        value={form.data.weight_kg}
+                        error={form.errors.weight_kg}
+                        onChange={update}
+                        name="weight_kg"
+                        label="Peso (kg)"
+                        step="0.001"
+                    />
                 </div>
                 <p className="text-sm text-muted-foreground">
                     Volumen:{' '}
@@ -252,10 +302,39 @@ function PhysicalForm({
                     Embalaje de una unidad
                 </legend>
                 <div className="grid gap-3 sm:grid-cols-4">
-                    {field('package_length_cm', 'Largo (cm)')}
-                    {field('package_width_cm', 'Ancho (cm)')}
-                    {field('package_height_cm', 'Alto (cm)')}
-                    {field('package_weight_kg', 'Peso (kg)', '0.001')}
+                    <DimensionInput
+                        id="physical-package_length_cm"
+                        value={form.data.package_length_cm}
+                        error={form.errors.package_length_cm}
+                        onChange={update}
+                        name="package_length_cm"
+                        label="Largo (cm)"
+                    />
+                    <DimensionInput
+                        id="physical-package_width_cm"
+                        value={form.data.package_width_cm}
+                        error={form.errors.package_width_cm}
+                        onChange={update}
+                        name="package_width_cm"
+                        label="Ancho (cm)"
+                    />
+                    <DimensionInput
+                        id="physical-package_height_cm"
+                        value={form.data.package_height_cm}
+                        error={form.errors.package_height_cm}
+                        onChange={update}
+                        name="package_height_cm"
+                        label="Alto (cm)"
+                    />
+                    <DimensionInput
+                        id="physical-package_weight_kg"
+                        value={form.data.package_weight_kg}
+                        error={form.errors.package_weight_kg}
+                        onChange={update}
+                        name="package_weight_kg"
+                        label="Peso (kg)"
+                        step="0.001"
+                    />
                 </div>
                 <p className="text-sm text-muted-foreground">
                     Volumen:{' '}
