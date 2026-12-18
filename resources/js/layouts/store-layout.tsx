@@ -48,7 +48,7 @@ export default function StoreLayout({
     const accountLabel = store.buyer ? 'Mi cuenta' : 'Entrar';
 
     return (
-        <div className="min-h-dvh bg-[#fafaf7] font-sans text-[#092d30]">
+        <div className="flex min-h-dvh flex-col bg-[#fafaf7] font-sans text-[#092d30]">
             <Head title={`${title} · ${store.name}`} />
             {band && (
                 <div className="bg-[#003c32] px-4 py-2 text-center text-[13px] text-[#e4f0eb] sm:px-6 sm:text-sm">
@@ -126,7 +126,7 @@ export default function StoreLayout({
                     )}
                 </div>
             </header>
-            <main>{children}</main>
+            <main className="flex-1">{children}</main>
             <footer className="mt-6 border-t border-[#e6ebe8] bg-white">
                 <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-6 text-sm text-[#62778b] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:px-6">
                     <span className="flex items-center gap-3">
