@@ -3,7 +3,9 @@ import { Search, ShoppingCart, User } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import BrandLogo from '@/components/brand-logo';
+import { PublicSiteFooter } from '@/components/public/site-footer';
 import type { StoreShared } from '@/types/store';
+import '../../css/public-site.css';
 
 function deliveryBand(store: StoreShared): string | null {
     const parts: string[] = [];
@@ -127,25 +129,9 @@ export default function StoreLayout({
                 </div>
             </header>
             <main className="flex-1">{children}</main>
-            <footer className="mt-6 border-t border-[#e6ebe8] bg-white">
-                <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-6 text-sm text-[#62778b] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:px-6">
-                    <span className="flex items-center gap-3">
-                        <BrandLogo surface="light" className="h-5 w-auto" />
-                        <span>Suministros · AREVANTES, S.L.</span>
-                    </span>
-                    <span className="flex flex-wrap gap-x-6 gap-y-2">
-                        <a href="/aviso-legal" className="text-[#003c32]">
-                            Aviso legal
-                        </a>
-                        <a href="/privacidad" className="text-[#003c32]">
-                            Privacidad
-                        </a>
-                        <a href="/cookies" className="text-[#003c32]">
-                            Cookies
-                        </a>
-                    </span>
-                </div>
-            </footer>
+            <div className="av-site av-footer-host">
+                <PublicSiteFooter />
+            </div>
         </div>
     );
 }
