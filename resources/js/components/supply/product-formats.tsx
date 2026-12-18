@@ -1,5 +1,9 @@
 import { useForm } from '@inertiajs/react';
-import { formatVolume, volumeOf } from '@/components/supply/product-physical';
+import {
+    DimensionInput,
+    formatVolume,
+    volumeOf,
+} from '@/components/supply/product-physical';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -66,30 +70,8 @@ export default function StoreFormatsForm({
                 position === index ? { ...pack, [key]: value } : pack,
             ),
         );
-    const packField = (
-        index: number,
-        key: 'length_cm' | 'width_cm' | 'height_cm' | 'weight_kg',
-        label: string,
-        step = '0.01',
-    ) => (
-        <div className="grid gap-1.5">
-            <Label htmlFor={`pack-${index}-${key}`}>{label}</Label>
-            <Input
-                id={`pack-${index}-${key}`}
-                type="number"
-                inputMode="decimal"
-                step={step}
-                min="0"
-                value={text(form.data.packs[index][key])}
-                onChange={(event) => setPack(index, key, event.target.value)}
-            />
-            {errors[`packs.${index}.${key}`] && (
-                <p className="text-sm text-destructive">
-                    {errors[`packs.${index}.${key}`]}
-                </p>
-            )}
-        </div>
-    );
+    const updatePack = (index: number) => (name: string, value: string) =>
+        setPack(index, name as keyof StorePack, value);
 
     return (
         <form
@@ -216,15 +198,39 @@ export default function StoreFormatsForm({
                             </div>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-4">
-                            {packField(index, 'length_cm', 'Largo (cm)')}
-                            {packField(index, 'width_cm', 'Ancho (cm)')}
-                            {packField(index, 'height_cm', 'Alto (cm)')}
-                            {packField(
-                                index,
-                                'weight_kg',
-                                'Peso (kg)',
-                                '0.001',
-                            )}
+                            <DimensionInput
+                                id={`pack-${index}-length_cm`}
+                                name="length_cm"
+                                label="Largo (cm)"
+                                value={text(pack.length_cm)}
+                                error={errors[`packs.${index}.length_cm`]}
+                                onChange={updatePack(index)}
+                            />
+                            <DimensionInput
+                                id={`pack-${index}-width_cm`}
+                                name="width_cm"
+                                label="Ancho (cm)"
+                                value={text(pack.width_cm)}
+                                error={errors[`packs.${index}.width_cm`]}
+                                onChange={updatePack(index)}
+                            />
+                            <DimensionInput
+                                id={`pack-${index}-height_cm`}
+                                name="height_cm"
+                                label="Alto (cm)"
+                                value={text(pack.height_cm)}
+                                error={errors[`packs.${index}.height_cm`]}
+                                onChange={updatePack(index)}
+                            />
+                            <DimensionInput
+                                id={`pack-${index}-weight_kg`}
+                                name="weight_kg"
+                                label="Peso (kg)"
+                                step="0.001"
+                                value={text(pack.weight_kg)}
+                                error={errors[`packs.${index}.weight_kg`]}
+                                onChange={updatePack(index)}
+                            />
                         </div>
                         <p className="text-sm text-muted-foreground">
                             Volumen del pack:{' '}

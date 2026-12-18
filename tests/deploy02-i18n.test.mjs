@@ -111,6 +111,26 @@ const reviewedContract = {
         'bank_match_confirmed',
         'bank_match_corrected',
     ],
+    'resources/js/components/store/cart-totals.tsx': ['business'],
+    'resources/js/components/supply/product-formats.tsx': [
+        'length_cm',
+        'width_cm',
+        'height_cm',
+        'weight_kg',
+    ],
+    'resources/js/components/supply/product-physical.tsx': [
+        'package_length_cm',
+        'package_width_cm',
+        'package_height_cm',
+        'package_weight_kg',
+    ],
+    'resources/js/components/supply/product-store.tsx': ['not_published'],
+    'resources/js/pages/store-discounts/index.tsx': [
+        'percentage',
+        'fixed',
+        'retail',
+    ],
+    'resources/js/pages/store/checkout.tsx': ['ship', 'baleares', 'bizum'],
 };
 const contractKeys = Object.entries(reviewedContract)
     .flatMap(([file, values]) => values.map((value) => `${file}:${value}`))

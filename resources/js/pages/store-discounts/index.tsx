@@ -209,17 +209,30 @@ function NewDiscount({
     today: string;
 }) {
     const [open, setOpen] = useState(false);
-    const form = useForm({
+    // El tipo y los destinatarios los elige quien crea la promoción.
+    const form = useForm<{
+        name: string;
+        type: '' | 'percentage' | 'fixed';
+        value: string;
+        min_spend: string;
+        groups: string[];
+        collections: number[];
+        starts_at: string;
+        ends_at: string;
+        max_uses: string;
+    }>({
         name: '',
-        type: 'percentage' as 'percentage' | 'fixed',
+        type: '',
         value: '',
         min_spend: '',
-        groups: ['retail', 'business'] as string[],
-        collections: [] as number[],
+        groups: [],
+        collections: [],
         starts_at: today,
         ends_at: '',
         max_uses: '',
     });
+    const set = (changes: Partial<typeof form.data>) =>
+        form.setData((data) => ({ ...data, ...changes }));
     const toggleGroup = (group: string, checked: boolean) =>
         form.setData(
             'groups',
@@ -234,10 +247,8 @@ function NewDiscount({
                 ? [...form.data.collections, id]
                 : form.data.collections.filter((item) => item !== id),
         );
-    const error = (field: keyof typeof form.errors) =>
-        form.errors[field] && (
-            <p className="text-sm text-destructive">{form.errors[field]}</p>
-        );
+    const error = (message?: string) =>
+        message && <p className="text-sm text-destructive">{message}</p>;
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -277,10 +288,10 @@ function NewDiscount({
                             placeholder="Por ejemplo, 10 % en iluminación"
                             value={form.data.name}
                             onChange={(event) =>
-                                form.setData('name', event.target.value)
+                                set({ name: event.target.value })
                             }
                         />
-                        {error('name')}
+                        {error(form.errors.name)}
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-1.5">
@@ -289,15 +300,18 @@ function NewDiscount({
                                 id="discount-type"
                                 className="h-9 rounded-md border bg-background px-3 text-sm"
                                 value={form.data.type}
+                                required
                                 onChange={(event) =>
-                                    form.setData(
-                                        'type',
-                                        event.target.value as
+                                    set({
+                                        type: event.target.value as
                                             | 'percentage'
                                             | 'fixed',
-                                    )
+                                    })
                                 }
                             >
+                                <option value="" disabled>
+                                    Elige el tipo
+                                </option>
                                 <option value="percentage">Porcentaje</option>
                                 <option value="fixed">Importe fijo</option>
                             </select>
@@ -322,10 +336,10 @@ function NewDiscount({
                                 required
                                 value={form.data.value}
                                 onChange={(event) =>
-                                    form.setData('value', event.target.value)
+                                    set({ value: event.target.value })
                                 }
                             />
-                            {error('value')}
+                            {error(form.errors.value)}
                         </div>
                     </div>
                     <fieldset className="grid gap-2">
@@ -333,25 +347,20 @@ function NewDiscount({
                             Para
                         </legend>
                         <div className="flex flex-wrap gap-4">
-                            {[
-                                ['retail', 'Particulares'],
-                                ['business', 'Empresas'],
-                            ].map(([key, label]) => (
-                                <label
-                                    key={key}
-                                    className="flex items-center gap-2 text-sm"
-                                >
-                                    <Checkbox
-                                        checked={form.data.groups.includes(key)}
-                                        onCheckedChange={(value) =>
-                                            toggleGroup(key, value === true)
-                                        }
-                                    />
-                                    {label}
-                                </label>
-                            ))}
+                            <GroupOption
+                                value="retail"
+                                label="Particulares"
+                                groups={form.data.groups}
+                                onToggle={toggleGroup}
+                            />
+                            <GroupOption
+                                value="business"
+                                label="Empresas"
+                                groups={form.data.groups}
+                                onToggle={toggleGroup}
+                            />
                         </div>
-                        {error('groups')}
+                        {error(form.errors.groups)}
                     </fieldset>
                     {collections.length > 0 && (
                         <fieldset className="grid gap-2">
@@ -390,13 +399,10 @@ function NewDiscount({
                                 required
                                 value={form.data.starts_at}
                                 onChange={(event) =>
-                                    form.setData(
-                                        'starts_at',
-                                        event.target.value,
-                                    )
+                                    set({ starts_at: event.target.value })
                                 }
                             />
-                            {error('starts_at')}
+                            {error(form.errors.starts_at)}
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="discount-ends">
@@ -408,10 +414,10 @@ function NewDiscount({
                                 min={form.data.starts_at}
                                 value={form.data.ends_at}
                                 onChange={(event) =>
-                                    form.setData('ends_at', event.target.value)
+                                    set({ ends_at: event.target.value })
                                 }
                             />
-                            {error('ends_at')}
+                            {error(form.errors.ends_at)}
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="discount-min">
@@ -425,13 +431,10 @@ function NewDiscount({
                                 min="0"
                                 value={form.data.min_spend}
                                 onChange={(event) =>
-                                    form.setData(
-                                        'min_spend',
-                                        event.target.value,
-                                    )
+                                    set({ min_spend: event.target.value })
                                 }
                             />
-                            {error('min_spend')}
+                            {error(form.errors.min_spend)}
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="discount-uses">
@@ -445,10 +448,10 @@ function NewDiscount({
                                 step="1"
                                 value={form.data.max_uses}
                                 onChange={(event) =>
-                                    form.setData('max_uses', event.target.value)
+                                    set({ max_uses: event.target.value })
                                 }
                             />
-                            {error('max_uses')}
+                            {error(form.errors.max_uses)}
                         </div>
                     </div>
                     <DialogFooter>
@@ -459,5 +462,27 @@ function NewDiscount({
                 </form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+function GroupOption({
+    value,
+    label,
+    groups,
+    onToggle,
+}: {
+    value: string;
+    label: string;
+    groups: string[];
+    onToggle: (group: string, checked: boolean) => void;
+}) {
+    return (
+        <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+                checked={groups.includes(value)}
+                onCheckedChange={(checked) => onToggle(value, checked === true)}
+            />
+            {label}
+        </label>
     );
 }
