@@ -8,6 +8,14 @@ export const serviceLabels = {
 
 export type ServiceType = keyof typeof serviceLabels;
 
+/** Áreas de un artículo: las de instalación más la tienda online, que no es un tipo de instalación. */
+export const productLineLabels = {
+    ...serviceLabels,
+    supplies_store: 'Suministros Arevantes store',
+} as const;
+
+export type ProductLine = keyof typeof productLineLabels;
+
 const legacyServiceLabels: Record<string, string> = {
     solar_pv: serviceLabels.solar,
 };

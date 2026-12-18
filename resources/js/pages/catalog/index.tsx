@@ -31,8 +31,8 @@ import {
 } from '@/components/ui/select';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
-import { serviceLabels } from '@/lib/business-lines';
-import type { ServiceType } from '@/lib/business-lines';
+import { productLineLabels } from '@/lib/business-lines';
+import type { ProductLine } from '@/lib/business-lines';
 
 type Unit = { id: number; name: string; symbol: string };
 type TaxRate = { id: number; name: string; rate: string; is_default: boolean };
@@ -47,7 +47,7 @@ type Product = {
     sku: string | null;
     name: string;
     description: string | null;
-    business_lines: ServiceType[] | null;
+    business_lines: ProductLine[] | null;
     sale_price: string;
     cost_price: string;
     track_stock: boolean;
@@ -201,7 +201,7 @@ export default function CatalogIndex({
                                                                         className="text-[10px]"
                                                                     >
                                                                         {
-                                                                            serviceLabels[
+                                                                            productLineLabels[
                                                                                 line
                                                                             ]
                                                                         }
@@ -680,7 +680,7 @@ export function ProductDialog({
                                     value="1"
                                 />
                                 <div className="grid gap-2 sm:grid-cols-2">
-                                    {Object.entries(serviceLabels).map(
+                                    {Object.entries(productLineLabels).map(
                                         ([line, label]) => (
                                             <label
                                                 key={line}
@@ -691,7 +691,7 @@ export function ProductDialog({
                                                     name="business_lines[]"
                                                     value={line}
                                                     defaultChecked={product?.business_lines?.includes(
-                                                        line as ServiceType,
+                                                        line as ProductLine,
                                                     )}
                                                     className="size-4"
                                                 />

@@ -1133,6 +1133,46 @@ paths:
                   data: { $ref: '#/components/schemas/StockCountDetail' }
         '403': { description: Without manage-catalog }
         '422': { description: Not waiting for review or products outside the count }
+  /store/web-orders:
+    get:
+      operationId: listStoreWebOrders
+      description: Pedidos pagados de la tienda online con su pedido de venta, reserva, factura y lo que requiere atención. Requiere el permiso de pedidos de la tienda. Solo lectura; el albarán y la expedición se hacen en Arevantes.
+      parameters:
+        - { name: tab, in: query, schema: { type: string, enum: [attention, to_prepare, dispatched, all], default: to_prepare } }
+      responses:
+        '200':
+          description: Web orders of the selected view (máx. 100) and counts per view
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StoreWebOrder' } }
+                  counts:
+                    type: object
+                    properties:
+                      attention: { type: integer }
+                      to_prepare: { type: integer }
+                      dispatched: { type: integer }
+                      all: { type: integer }
+        '403': { description: Missing store orders permission }
+  /store/web-orders/{order}:
+    get:
+      operationId: showStoreWebOrder
+      description: Un pedido web con sus líneas y el almacén y la cantidad reservada de cada artículo, para prepararlo.
+      parameters:
+        - { name: order, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Web order to prepare
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StoreWebOrderDetail' }
+        '403': { description: Missing store orders permission }
+        '404': { description: Unknown or unpaid web order }
   /stock/losses:
     get:
       operationId: listStockLosses
@@ -2903,6 +2943,71 @@ components:
             code: { type: string }
             name: { type: string }
         created_at: { type: string, format: date-time }
+    StoreWebOrder:
+      type: object
+      properties:
+        id: { type: integer }
+        reference: { type: [string, 'null'] }
+        placed_at: { type: [string, 'null'], format: date-time }
+        customer: { type: string }
+        customer_type: { type: string, enum: [retail, business] }
+        email: { type: [string, 'null'] }
+        total: { type: number, description: "IVA incluido, en euros" }
+        delivery: { type: [string, 'null'] }
+        pickup: { type: boolean }
+        status: { type: string, description: "Estado del pedido en la tienda: payment-received, dispatched…" }
+        stock_status: { type: [string, 'null'], enum: [reserved, pending, not_needed, null] }
+        warehouse: { type: [string, 'null'], description: "Almacenes con reserva, separados por « + » si el pedido se reparte" }
+        fulfillment: { type: [string, 'null'], description: "Estado de entrega del pedido de venta" }
+        sales_document:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: string }
+        invoice:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: [string, 'null'] }
+            issued: { type: boolean }
+            simplified: { type: boolean }
+        issues: { type: array, items: { type: string }, description: "Avisos en castellano; vacío si no requiere atención" }
+    StoreWebOrderDetail:
+      allOf:
+        - { $ref: '#/components/schemas/StoreWebOrder' }
+        - type: object
+          properties:
+            phone: { type: [string, 'null'] }
+            shipping_address:
+              type: [object, 'null']
+              description: Nulo en recogida en almacén
+              properties:
+                line_one: { type: string }
+                line_two: { type: string }
+                postcode: { type: string }
+                city: { type: string }
+                state: { type: string }
+            lines:
+              type: array
+              items:
+                type: object
+                properties:
+                  product_id: { type: integer }
+                  sku: { type: [string, 'null'] }
+                  name: { type: [string, 'null'] }
+                  quantity: { type: number }
+                  reserved:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        warehouse:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            code: { type: [string, 'null'] }
+                            name: { type: [string, 'null'] }
+                        quantity: { type: number }
     StockLoss:
       type: object
       properties:
