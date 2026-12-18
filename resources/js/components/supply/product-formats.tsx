@@ -116,7 +116,7 @@ export default function StoreFormatsForm({
                         <legend className="px-1 text-sm font-medium">
                             Pack {index + 1}
                         </legend>
-                        <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="grid items-start gap-3 sm:grid-cols-3">
                             <div className="grid gap-1.5">
                                 <Label htmlFor={`pack-${index}-type`}>
                                     Tipo
