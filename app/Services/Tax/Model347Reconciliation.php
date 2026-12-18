@@ -5,6 +5,7 @@ namespace App\Services\Tax;
 use App\Models\CompanyProfile;
 use App\Models\Filed347Record;
 use App\Models\FiledTaxDeclaration;
+use App\Services\Tax\Filing\DeclarationFileBoxes;
 use Brick\Math\BigDecimal;
 
 /**
@@ -63,6 +64,7 @@ final class Model347Reconciliation
             'provisional' => (bool) (Model347Design::for($year)['provisional'] ?? true),
             'obligation' => app(Model347Obligation::class)->check(CompanyProfile::find($filing->company_profile_id), $year, $projection),
             'records' => $rows,
+            'file' => app(DeclarationFileBoxes::class)->compare($filing),
             'duplicates' => $duplicates,
             'summary_checks' => array_merge(...array_map(fn ($link) => $this->summary($link), $chain)),
             'erp' => ['year_complete' => $projection['year_complete'] ?? false, 'excluded' => $reasons->where('reason', '!=', null)
