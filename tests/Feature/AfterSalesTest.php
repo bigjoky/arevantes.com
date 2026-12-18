@@ -105,7 +105,7 @@ class AfterSalesTest extends TestCase
         $this->assertSame($order->id, $ticket->refresh()->work_order_id);
         $this->assertSame($technician->id, $order->assigned_user_id);
         $this->assertGreaterThanOrEqual(8, $order->checklistItems()->count());
-        $this->assertTrue($order->checklistItems()->where('label', 'Complete charging test')->exists());
+        $this->assertTrue($order->checklistItems()->where('label', 'Hacer la prueba de carga')->exists());
         $this->post(route('after-sales.tickets.work-order', $ticket))->assertUnprocessable();
         $this->assertNotNull($ticket->refresh()->first_response_due_at);
         $this->assertNotNull($ticket->resolution_due_at);

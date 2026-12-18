@@ -74,8 +74,8 @@ class BusinessLinesTest extends TestCase
         $electrical = collect($template->for('electrical'))->pluck('label');
         $security = collect($template->for('security'))->pluck('label');
 
-        $this->assertTrue($electrical->contains('Record certificate and functional test'));
-        $this->assertTrue($security->contains('Complete alarm, recording and handover tests'));
+        $this->assertTrue($electrical->contains('Registrar el certificado y la prueba de funcionamiento'));
+        $this->assertTrue($security->contains('Hacer las pruebas de alarma, grabación y entrega'));
     }
 
     public function test_the_public_website_accepts_electrical_and_security_leads(): void

@@ -30,7 +30,10 @@ class JobSnapshot
             return null;
         }
 
-        return hash('sha256', json_encode([$message->id, $conversation->id, $user->id, $message->context_module, $turn->id, $turn->content, $turn->page_url, $turn->updated_at?->toISOString()], JSON_THROW_ON_ERROR));
+        $scope = [$message->channel ?: 'web', $turn->channel ?: 'web', $turn->context_type, $turn->context_id];
+
+        // Sin cambios en la huella de la web, para no bloquear lo que ya estuviera en cola.
+        return hash('sha256', json_encode([$message->id, $conversation->id, $user->id, $message->context_module, $turn->id, $turn->content, $turn->page_url, $turn->updated_at?->toISOString(), ...($scope === ['web', 'web', null, null] ? [] : $scope)], JSON_THROW_ON_ERROR));
     }
 
     public static function geocode(Installation $installation): ?string

@@ -49,6 +49,303 @@ documentación) con aviso expreso de que no sustituye al impreso oficial.
 | Otros ayuntamientos | No disponible | Añadir la entrada en `MunicipalityCatalog` con sus impresos y normas revisados en fuente oficial |
 | Tasa urbanística y epígrafe de la declaración | No disponible; el PDF no calcula tasas | Confirmar con la GMU el epígrafe y la tasa aplicables a autoconsumo antes de automatizarlos |
 
+## ECOM-01 — Tienda «Suministros Arevantes» con Lunar, 15/12/2026
+
+Propuesta y decisiones en [ecommerce-lunar-plan.md](ecommerce-lunar-plan.md).
+Estado: plan aprobado el 15/12/2026; fases 0, 1, 2 y 3 implantadas en local
+(sin publicar); fases 4–6 pendientes. Escaparate local en localhost:8000/tienda.
+Fuente de verdad: Arevantes para artículo, stock, IVA, cliente (`Person`),
+documentos fiscales, cobros y contabilidad; Lunar para carrito, *merchandising*
+y precio web. Redsys, `ecommerce.arevantes.com`, panel de Lunar, B2C y B2B en
+península y Baleares, tarifas propias y recogida, cuenta y compra como invitado.
+Bloqueos conocidos: colisión de la tabla `permissions` con spatie (renombrar
+antes de migrar); factura simplificada de venta inexistente (fase fiscal en la
+rama fiscal unificada); textos legales, claves de Redsys y DNS a cargo del usuario.
+Criterio de aceptación por fase en el anexo. Nada publicado.
+
+Implantado (fases 0 y 1, detalle en el §8 del anexo):
+- Lunar 1.5 sin tocar paquetes existentes; tablas de spatie con prefijo `lunar_`;
+  telemetría desactivada; *bindings* de rutas de Lunar retirados; `Gate::after`
+  de Lunar limitado a `Staff`; tienda tras `STORE_ENABLED` (apagada por defecto).
+- Panel `/lunar` con la sesión de Arevantes: permisos `manage-store-catalog`,
+  `manage-store-orders` y `manage-store-settings` (solo perfil administrador)
+  generan el `Staff` enlazado; revocar cierra el panel. Enlace «Tienda online».
+- Área «Tienda Suministros Arevantes» en el artículo; publicar/retirar desde la
+  ficha de suministros con bloqueos (área, activo, tipo producto, control de
+  stock, SKU, IVA). SKU, IVA y stock siguen a Arevantes; el panel no los edita.
+- Stock web = disponible de los almacenes `STORE_WAREHOUSES` (entero hacia
+  abajo), por eventos y `store:sync` (programado solo con `STORE_STOCK_SYNC_APPROVED`).
+
+Verificación: 17 pruebas de tienda (126 aserciones) en SQLite y PostgreSQL; suite
+completa en SQLite sin fallos propios (3 por ejecución concurrente, pasan solas);
+en PostgreSQL quedan 5 fallos que también fallan sin estos cambios (decimales,
+búsqueda y transacción abortada en `MobileInstallationWriteTest`); migrar,
+revertir y volver a migrar limpio en PostgreSQL (se corrigió el `down()` de la
+migración de Lunar `fix_last_four`); tsc, ESLint y `vite build` correctos.
+
+Fase 2 (15/12/2026, diseño propuesto y aprobado): escaparate, ficha, carrito,
+checkout sin pago y cuentas de comprador (guard `store`), detalle en el §9 del
+anexo. Verificación: 11 pruebas nuevas (`StorefrontTest`), tipos, lint,
+catálogo de traducciones de la tienda completo y `vite build`.
+
+Fase 3 (15/12/2026): pago con Redsys (redirección firmada HMAC_SHA256_V1,
+notificación en línea verificada e idempotente, retorno OK/KO, Bizum opcional y
+devolución desde el panel de Lunar por la API REST) y, al confirmarse el pago,
+pedido de venta de Arevantes con cliente y reserva en cola con reintentos; sin
+stock libre en un almacén de la tienda queda «pendiente de stock». Detalle en el
+§10 del anexo. Verificación: 8 pruebas nuevas (`StorePaymentTest`), 36 de tienda
+en SQLite y PostgreSQL, migración reversible en PostgreSQL.
+
+Cambio de criterio (15/12/2026, usuario): sin selector Particular/Empresa. El
+tipo de cliente lo decide la cuenta: quien se registra como empresa queda en
+«Particulares» con la solicitud en revisión, y el personal concede el acceso
+metiendo al cliente en el grupo «Empresas» del panel de Lunar. Con acceso de
+empresa ve precios sin IVA y Lunar le aplica los precios y descuentos de ese
+grupo en catálogo y carrito; el checkout exige razón social y NIF. Invitados y
+particulares, precios con IVA. Verificación: 38 pruebas de tienda.
+
+Fase 4 (15/12/2026): factura y cobro en Arevantes. Al confirmarse el pago, el
+pedido de venta se factura con sus mismas líneas, se registra el cobro de Redsys
+(clave de idempotencia derivada de la transacción, 572 contra 438) y la factura
+se emite al momento, porque el IVA se devenga con el cobro anticipado (art.
+75.Dos LIVA). Particulares: factura simplificada, serie WEBS (título «Factura
+simplificada»), hasta `STORE_SIMPLIFIED_INVOICE_LIMIT` (3.000 €). Empresas y
+particulares que dan su NIF: factura completa, serie WEB. Por encima del límite
+sin NIF queda un borrador cobrado y el enlace del pedido lo indica: el personal
+completa el NIF y lo emite. La emisión es la misma que la de la pantalla de
+ventas (servicio `SalesDocumentIssuer`: numeración, identidad fiscal, asiento,
+PDF archivado con huella). Devolución total desde el panel de Lunar →
+rectificativa emitida. Las series WEB y WEBS se crean para cada ejercicio y se
+copian al abrir uno nuevo. Corregido de paso: con «Recogida en almacén» el pago
+fallaba porque la dirección no tenía municipio. Verificación: 42 pruebas de
+tienda en SQLite y PostgreSQL; la factura web entra en el libro de IVA
+repercutido y cuadra con el diario.
+
+Fase 5, primera tanda (15/12/2026): operación desde Arevantes.
+- «Pedidos web» (Almacén → Pedidos web, permiso `manage-store-orders`): cada
+  pedido pagado con su pedido de venta, reserva, factura y entrega, en pestañas
+  «Requieren atención», «Por preparar», «Enviados o recogidos» y «Todos». La
+  atención incluye pedidos sin pasar a Arevantes, errores, falta de stock,
+  factura sin emitir y devoluciones parciales.
+- La preparación y la expedición son las de siempre (albarán del pedido de
+  venta). Al quedar entregado, el pedido de Lunar pasa a «Enviado» y el cliente
+  lo ve en «Mi cuenta».
+- Avisos en la campana a quien gestiona la tienda: pedido sin stock libre,
+  factura que necesita NIF, pedido que no pudo pasar a Arevantes y solicitud de
+  cuenta de empresa.
+- Panel de Lunar con la apariencia de Arevantes: tipografía, escala verde de
+  los temas claro y oscuro, logo, barra lateral, modo elegido en Arevantes,
+  estados de pedido en castellano y acceso «Volver a Arevantes».
+- Comprobado en local con una compra real en el sandbox de Redsys (tarjeta de
+  pruebas, 3DS): factura WEBS-2026-00001 emitida y cobrada. En local, Redsys no
+  devuelve al cliente ni notifica a `http://localhost`; la confirmación de esa
+  operación autorizada se pasó con la clave de pruebas. En producción llega por
+  la notificación firmada.
+Verificación: 45 pruebas de tienda.
+
+Fase 5, segunda tanda (15/12/2026):
+- Reserva repartida: si ningún almacén de la web cubre el pedido entero pero
+  entre todos sí, se reserva en varios (primero el de recogida). Si ni así, no se
+  reserva nada y queda «pendiente de stock». «Pedidos web» muestra los almacenes.
+- Correo al comprador cuando se le concede la cuenta de empresa, una sola vez
+  (`store:notify-business-access`, cada cinco minutos solo con
+  `STORE_CUSTOMER_MAIL_APPROVED`).
+- API móvil v1, aditiva y de solo lectura: `GET /store/web-orders` y
+  `GET /store/web-orders/{order}` con líneas y reservas por almacén (permiso de
+  pedidos de la tienda; OpenAPI actualizado).
+- «Resumen del mes» (`/store/web-orders/summary`): ventas facturadas (base, IVA,
+  ticket medio, simplificadas y abonos), por tipo de cliente y entrega, artículos
+  más vendidos y cobros de la pasarela por día con lo conciliado y lo pendiente
+  en Bancos. La conciliación sigue siendo cobro a cobro en Bancos.
+Verificación: 49 pruebas de tienda; migración probada en PostgreSQL.
+
+Escaparate adaptable y con la marca de Arevantes (15/12/2026): logotipo
+unificado de la plataforma, colores de Arevantes, cabecera compacta y fija en
+móvil, filtros en franja hasta escritorio y rejillas por tamaño en catálogo, ficha,
+carrito y pedido. Comprobado a 375, 768 y 1440 px sin desbordes.
+
+ECOM-01-UI — Integrar la gestión de la tienda en Arevantes, por etapas. Hoy el
+panel de Lunar se parece a Arevantes pero es otra aplicación: menú lateral propio
+con secciones técnicas (canales, monedas, idiomas) arriba, sin la barra superior
+de Arevantes (búsqueda global, avisos, acción rápida, empresa y ejercicio),
+usuario abajo, pestañas en píldora, tablas y filtros de Filament, escritorio con
+otros gráficos y rótulos en mayúsculas de palabra («Grupos De Clientes»).
+Criterio de cada etapa: quien gestiona la tienda no percibe cambio de aplicación
+en la parte terminada y no se pierde ninguna función de Lunar.
+- Etapa 1, marco común (implantada en local, pendiente de publicar). Las
+  pantallas de Lunar se abren en `/store/admin/…` dentro del marco de Arevantes:
+  menú lateral, barra superior, empresa, ejercicio y usuario son los de
+  Arevantes, y el panel incrustado oculta su menú y su barra. En «Almacén y
+  compras» hay una sección «Tienda online» (pedidos web, resumen del mes,
+  pedidos, clientes y descuentos con `manage-store-orders`; artículos,
+  colecciones y marcas con `manage-store-catalog`). Las secciones técnicas
+  (grupos de clientes, canales, monedas, idiomas, tipos de producto, atributos,
+  opciones, etiquetas, impuestos, personal y actividad) pasan a «Configuración de
+  la tienda», solo con `manage-store-settings`. 190 rótulos de Lunar en
+  castellano normal (`lang/vendor/lunarpanel/es`). Abrir `/lunar/…` fuera del
+  marco lleva a su pantalla en `/store/admin/…`. Seguridad: el panel no pasaba
+  por las cabeceras de Arevantes y podía enmarcarse desde cualquier sitio; ahora
+  solo Arevantes puede enmarcarlo (`X-Frame-Options: SAMEORIGIN`,
+  `frame-ancestors 'self'`) y el resto de páginas sigue en `DENY`.
+  Verificación: pruebas de tienda y navegación, y comparación de
+  `/store/admin/orders` con `/sales` a 1440 y 375 px. Queda para la etapa 2: el
+  contenido del panel (cabecera, pestañas, tablas, filtros) aún usa las piezas de
+  Filament; en móvil el menú de Arevantes es el de su experiencia móvil.
+- Etapa 2, piezas de página (implantada en local, pendiente de publicar). El
+  tema del panel (`resources/views/store/panel-theme.blade.php`) aplica a las
+  piezas de Filament los valores de Arevantes medidos en `/sales` y tomados de
+  `billing.css` y `app.css`, en claro y oscuro: ruta 11 px, título 30 px,
+  pestañas subrayadas a la izquierda, tabla en tarjeta con cabecera gris y filas
+  con línea fina, insignias de estado de facturación (estados de pedido en
+  ámbar, azul y verde con el mismo significado), botón principal verde de
+  Arevantes, acciones secundarias de contorno y campos con su borde y radio.
+  «Crear cliente» en vez de «Crear Cliente», y 26 textos que el castellano de
+  Lunar no traía (pestañas de productos, cupones, imágenes…) ya traducidos.
+  Verificación: listado y ficha de pedidos, clientes y productos comparados con
+  `/sales` a 1440 y 375 px, en claro y oscuro. Sigue siendo de Filament (se
+  resuelve en las etapas 3 y 4): la ficha del pedido y del artículo conservan su
+  distribución (columna lateral, navegación por secciones a la derecha) y los
+  filtros se abren en un desplegable en vez de la fila de filtros de
+  facturación; el cambio de claro a oscuro en Arevantes se aplica al panel al
+  recargar.
+- Etapa 3, operación diaria nativa (implantada en local, pendiente de publicar).
+  Ficha del pedido web en Arevantes (`/store/web-orders/{id}`, enlazada desde la
+  lista): artículos y totales, cobros y devoluciones, preparación por almacén,
+  pedido de venta, factura y rectificativa, y cliente y entrega. Acciones con
+  `manage-store-orders`: cambiar el estado (el que ve el cliente; sin correos,
+  como en Lunar, que no tiene ninguno configurado) y devolver dinero por la
+  pasarela con importe, motivo y confirmación expresa; la devolución sigue el
+  mismo camino que en Lunar (Redsys registra la devolución y, si es total, se
+  emite la rectificativa). «Clientes de la tienda» (`/store/customers`):
+  compradores con NIF, contacto, pedidos e importe, filtros (piden cuenta de
+  empresa, empresas, particulares) y búsqueda; conceder y retirar la cuenta de
+  empresa. El aviso por correo sale al conceder, una sola vez, y solo con
+  `STORE_CUSTOMER_MAIL_APPROVED` (la tarea cada cinco minutos queda para lo que
+  se conceda desde el panel de Lunar y ahora también respeta esa aprobación).
+  El escritorio de Lunar lleva a «Resumen del mes». Verificación: pruebas del
+  recorrido completo (ficha, estado, devolución rechazada por importe o sin
+  confirmar y devolución total con su rectificativa; conceder sin y con correo;
+  permisos) y revisión en el navegador. La ficha completa del cliente
+  (direcciones) y la lista de pedidos de Lunar siguen en el panel.
+- Etapa 4, catálogo y precios nativos (implantada en local, pendiente de publicar).
+  En la ficha del artículo, bloque «Tienda online»: precio web y precio de
+  empresa sin IVA (vacío = paga el precio web) y colecciones en las que aparece;
+  «Textos e imágenes web» abre la ficha de Lunar dentro de Arevantes.
+  «Promociones de la tienda» (`/store/discounts`, permiso de pedidos de la
+  tienda, como en Lunar): descuentos automáticos por porcentaje o importe fijo,
+  para particulares, empresas o ambos, opcionalmente limitados a colecciones,
+  con compra mínima, fechas y máximo de usos; «Terminar» cierra la promoción sin
+  borrarla. El carrito muestra el descuento aplicado y la base ya descontada, y
+  el pedido de venta recoge el porcentaje de descuento de cada línea (el total
+  sigue siendo el cobrado). Verificación: prueba de principio a fin (precios,
+  colección, promoción del 10 % limitada a la colección, carrito, pago y pedido
+  de venta con el descuento; validaciones y permisos) y revisión en el
+  navegador. Siguen en el panel: crear colecciones y marcas, textos e imágenes,
+  cupones y condiciones avanzadas de descuento (enlace «Avanzado»).
+- Pendiente (etapa 4): cupones en el escaparate. Depende de decidir si se quieren
+  códigos de cupón → campo de cupón en el carrito y en el checkout; hasta
+  entonces solo se crean promociones automáticas desde Arevantes.
+- Etapa 5, retirada del panel para el día a día (implantada en local, pendiente
+  de publicar). `/lunar` y `/store/admin/*` solo se abren con «Administrar la
+  tienda online» (`manage-store-settings`); los permisos de pedidos y de catálogo ya
+  no dan acceso al panel ni crean cuenta «staff». Nuevas pantallas en Arevantes:
+  «Artículos de la tienda» (`/store/products`: publicados, retirados, precio web
+  y de empresa, stock web y colecciones, con enlace a la ficha) y «Colecciones»
+  (`/store/collections`: crear, renombrar y borrar solo si está vacía). En la
+  ficha del artículo, nombre y descripción web e imágenes (añadir, principal,
+  quitar). El menú diario deja de enlazar al panel; los enlaces «Ver en el panel»
+  solo aparecen a quien lo administra; el aviso de petición de cuenta de empresa
+  lleva a «Clientes de la tienda». «Configuración de la tienda» reúne el panel
+  completo (pedidos, artículos y clientes en Lunar, árbol de colecciones, marcas
+  y descuentos avanzados). La búsqueda de clientes y artículos no distingue
+  mayúsculas también en PostgreSQL. Verificación: pruebas de acceso (pedidos y
+  catálogo reciben 403 en `/lunar` y `/store/admin/*`; configuración entra con
+  cuenta de administrador), del catálogo web completo y del menú; revisión en el
+  navegador. Fuera de alcance: subcolecciones, marcas y variantes con opciones,
+  que siguen en el panel para quien lo administra.
+- Marcas, medidas y formatos de venta (implantado en local, pendiente de
+  publicar). En la ficha del artículo, bloque «Marca y medidas» (permiso de
+  catálogo): marca (una sola lista; se elige o se escribe una nueva, sin
+  duplicar por mayúsculas), largo, ancho, alto y peso del artículo sin embalar y
+  del embalaje de una unidad, con el volumen calculado en m³ y litros. La marca
+  es la misma en la tienda: al publicar o guardar se crea o enlaza la marca de
+  Lunar, se ve en la ficha y la tarjeta web y sirve para buscar. En «Tienda
+  online», «Formatos de venta» (permiso de catálogo de la tienda): si se vende
+  por unidad suelta y sus packs (caja, paquete, blíster, bolsa, rollo o palé;
+  unidades, medidas y peso con su volumen, precio web propio o, si se deja
+  vacío, unidades × precio de la unidad de cada grupo, y a la venta o no). Cada
+  pack es otra variante del mismo artículo de Lunar con opción «Formato»; el
+  stock se sigue contando en unidades en Arevantes y cada pack ofrece los packs
+  completos que caben; el carrito suma las unidades de todos los formatos del
+  artículo. El pedido de venta recibe unidades (2 cajas de 10 = 20 unidades a
+  precio de caja ÷ 10, con «2 × Caja de 10 unidades» en la descripción), así que
+  reservas, salidas y factura no cambian. Por decisión del usuario los packs son
+  solo de la tienda online. Verificación: prueba de principio a fin (marca sin
+  duplicados y en Lunar, volúmenes, validaciones, precios propio y calculado y
+  su recálculo al cambiar el precio, stock por packs, carrito por unidades, pago
+  y pedido de venta en unidades, venta solo en pack, quitar un pack y permisos) y
+  revisión en el navegador a 1440 px (volumen al escribir las medidas; caja de
+  10 en el artículo de prueba: selector de formato, precio con IVA y «Sin
+  stock» con 9 unidades; promoción nueva sin tipo ni destinatarios marcados).
+
+Pendiente (dependencias → criterio de aceptación):
+- Portes por volumen o peso: decisión del usuario sobre tarifas → el checkout
+  calcula el envío con el volumen y el peso de embalajes y packs (hoy los
+  portes son fijos por zona y las medidas no intervienen).
+- Filtro por marca en el escaparate: decisión de mostrarlo → selector de marca
+  en el catálogo web (hoy la marca se ve y se busca, pero no filtra).
+- Packs en presupuestos, pedidos y facturas de Arevantes: decisión del usuario
+  (hoy los packs son solo de la tienda) → elegir formato en la línea y que
+  cuente en unidades.
+- Código de barras propio de cada pack (EAN de la caja): depende de lo anterior
+  → leer la caja en almacén suma sus unidades.
+- Precio por unidad de los packs en el pedido de venta: se redondea a céntimos
+  (el total de la línea es el cobrado); si la gestoría quiere el precio exacto
+  → mostrar el pack como línea con su precio y su equivalencia en unidades.
+- Condiciones de empresa distintas del precio (pago aplazado o por
+  transferencia, pedido mínimo, portes): decisión del usuario → se aplican por
+  grupo de cliente en el checkout.
+- Activar en producción el correo de cuenta de empresa
+  (`STORE_CUSTOMER_MAIL_APPROVED=true`, con el correo saliente configurado) → el
+  comprador recibe el aviso a los pocos minutos de concedérsela.
+- Conciliación del cobro web con la liquidación del TPV (abono neto de
+  comisiones en el banco) → el cobro registrado en 572 casa con el movimiento
+  bancario y la comisión de Redsys queda como gasto.
+- Confirmar con la gestoría el límite de la factura simplificada en la tienda
+  (3.000 € como venta al por menor, art. 4 RD 1619/2012) → ajustar
+  `STORE_SIMPLIFIED_INVOICE_LIMIT` si procede.
+- Rectificativa de devoluciones parciales (Lunar no indica qué líneas ni qué
+  tipo de IVA se devuelven) → el personal la prepara desde la factura; queda
+  anotada en el pedido de Lunar (`arevantes_refund_pending`).
+- Registro en tesorería del dinero devuelto por Redsys (Arevantes no tiene pagos
+  a clientes) → la rectificativa deja saldo a favor del cliente hasta poder
+  registrar la salida.
+- Factura descargable desde «Mi cuenta» del comprador → el cliente obtiene el
+  PDF archivado sin pedirlo.
+- Contrato y claves reales de Redsys, y alta de Bizum (usuario) → pago real en
+  producción con `STORE_REDSYS_ENV=live`.
+- Conciliación automática de las remesas de Redsys (depende de un extracto real
+  del banco con abonos de TPV para conocer su texto y si llegan brutos o netos de
+  comisión) → la remesa diaria se casa sola con sus cobros y la comisión se
+  contabiliza como gasto.
+- Preparar y expedir desde la app (albarán, salida de almacén y lectura de
+  códigos) → el móvil hace lo que hoy hace la oficina con «Pedidos web».
+- Tarifas de envío y recogida, plazos y condiciones de venta (usuario) → las
+  opciones de entrega se pueden elegir y el pie enlaza las condiciones.
+- Recuperación de contraseña y verificación de correo del comprador → flujo
+  probado con correo local.
+- Limitar `ecommerce.arevantes.com` al escaparate (DNS y despliegue, fase 6) →
+  las rutas de Arevantes no responden en ese dominio.
+- Pago Redsys (fase 3; claves de pruebas del usuario) → cobro de pruebas
+  registrado en Arevantes y conciliable.
+- Factura simplificada y libro de IVA de la venta web (fase 4; rama fiscal
+  unificada) → pedido pagado genera documento fiscal numerado.
+- Pedido a reserva y salida de stock, envíos y recogida (fases 5–6) → la
+  reserva del pedido reduce el stock web y la expedición lo consume.
+- Actualizaciones masivas de reservas sin eventos → cubiertas por `store:sync`
+  hasta que se emitan eventos; revisión de traducciones del panel; revisión
+  visual en localhost:8000 tras integrar.
+
 ## VEN-RC — Referencia catastral de la vivienda en instalaciones y facturas, 08/12/2026
 
 La referencia catastral es un dato del emplazamiento, no del cliente: se guarda

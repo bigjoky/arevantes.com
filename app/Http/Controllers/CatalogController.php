@@ -108,7 +108,7 @@ class CatalogController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'business_lines' => ['sometimes', 'array'],
-            'business_lines.*' => ['required', 'distinct', Rule::in(BusinessLineCatalog::INSTALLATION_TYPES)],
+            'business_lines.*' => ['required', 'distinct', Rule::in(BusinessLineCatalog::PRODUCT_LINES)],
             'business_lines_submitted' => ['sometimes', 'boolean'],
             'unit_id' => ['required', 'exists:units,id'],
             'tax_rate_id' => ['required', 'exists:tax_rates,id'],

@@ -37,6 +37,16 @@ type Warehouse = {
     city: string | null;
     is_default: boolean;
     is_active: boolean;
+    kind: 'warehouse' | 'van';
+    responsible_user_id: number | null;
+    operational_vehicle_id: number | null;
+    responsible: { id: number; name: string } | null;
+    vehicle: Vehicle | null;
+};
+type Vehicle = { id: number; name: string; registration: string };
+type VanOptions = {
+    people: { id: number; name: string }[];
+    vehicles: Vehicle[];
 };
 type Product = {
     id: number;
@@ -109,6 +119,8 @@ type Line = {
 type Tab = 'stock' | 'reservations' | 'movements' | 'warehouses';
 
 export default function InventoryIndex({
+    people,
+    vehicles,
     warehouses,
     products,
     positions,
@@ -120,6 +132,8 @@ export default function InventoryIndex({
     initialSection,
 }: {
     initialSection: Tab;
+    people: VanOptions['people'];
+    vehicles: Vehicle[];
     warehouses: Warehouse[];
     products: Product[];
     positions: StockPosition[];
@@ -165,7 +179,7 @@ export default function InventoryIndex({
                             installations={installations}
                         />
                     ) : tab === 'warehouses' ? (
-                        <WarehouseDialog />
+                        <WarehouseDialog people={people} vehicles={vehicles} />
                     ) : null}
                 </header>
                 {planningRequestId && (
@@ -672,6 +686,11 @@ export default function InventoryIndex({
                                             {warehouse.is_default && (
                                                 <Badge>Default</Badge>
                                             )}
+                                            {warehouse.kind === 'van' && (
+                                                <Badge variant="outline">
+                                                    Furgoneta
+                                                </Badge>
+                                            )}
                                         </div>
                                         <p className="text-sm text-muted-foreground">
                                             {warehouse.code} ·{' '}
@@ -683,8 +702,26 @@ export default function InventoryIndex({
                                                 .filter(Boolean)
                                                 .join(', ') || 'No address'}
                                         </p>
+                                        {warehouse.kind === 'van' && (
+                                            <p className="text-sm text-muted-foreground">
+                                                {warehouse.responsible?.name ??
+                                                    'Sin responsable'}
+                                                {warehouse.vehicle &&
+                                                    ` · ${warehouse.vehicle.name} (${warehouse.vehicle.registration})`}
+                                            </p>
+                                        )}
+                                        <Link
+                                            className="text-sm underline underline-offset-2"
+                                            href={`/inventory?view=stock&warehouse=${warehouse.id}`}
+                                        >
+                                            Ver existencias
+                                        </Link>
                                     </div>
-                                    <WarehouseDialog warehouse={warehouse} />
+                                    <WarehouseDialog
+                                        warehouse={warehouse}
+                                        people={people}
+                                        vehicles={vehicles}
+                                    />
                                 </div>
                             </div>
                         ))}
@@ -776,6 +813,8 @@ function MovementDialog({
     const [open, setOpen] = useState(false);
     const [type, setType] = useState('receipt');
     const [lines, setLines] = useState<Line[]>([blankLine()]);
+    // Evita anotar dos veces el mismo movimiento si se reenvía el formulario.
+    const [operationKey, setOperationKey] = useState(() => crypto.randomUUID());
     const change = (i: number, data: Partial<Line>) =>
         setLines(
             lines.map((line, p) => (p === i ? { ...line, ...data } : line)),
@@ -800,11 +839,17 @@ function MovementDialog({
                     action="/inventory/movements"
                     method="post"
                     onSuccess={() => {
+                        setOperationKey(crypto.randomUUID());
                         setOpen(false);
                         setLines([blankLine()]);
                     }}
                     className="grid gap-5"
                 >
+                    <input
+                        type="hidden"
+                        name="operation_key"
+                        value={operationKey}
+                    />
                     <input type="hidden" name="type" value={type} />
                     <div className="grid gap-4 sm:grid-cols-3">
                         <SelectField
@@ -1005,8 +1050,13 @@ function MovementDialog({
         </Dialog>
     );
 }
-function WarehouseDialog({ warehouse }: { warehouse?: Warehouse }) {
+function WarehouseDialog({
+    warehouse,
+    people,
+    vehicles,
+}: VanOptions & { warehouse?: Warehouse }) {
     const [open, setOpen] = useState(false);
+    const [kind, setKind] = useState<string>(warehouse?.kind ?? 'warehouse');
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -1067,6 +1117,74 @@ function WarehouseDialog({ warehouse }: { warehouse?: Warehouse }) {
                             name="city"
                             value={warehouse?.city}
                         />
+                    </div>
+                    <div className="grid gap-4 text-sm sm:grid-cols-2">
+                        <label className="grid gap-2">
+                            Tipo
+                            <select
+                                name="kind"
+                                className="h-9 rounded-md border bg-transparent px-3"
+                                value={kind}
+                                onChange={(event) =>
+                                    setKind(event.target.value)
+                                }
+                            >
+                                <option value="warehouse">Almacén</option>
+                                <option value="van">Furgoneta</option>
+                            </select>
+                        </label>
+                        {kind === 'van' && (
+                            <>
+                                <label className="grid gap-2">
+                                    Responsable
+                                    <select
+                                        name="responsible_user_id"
+                                        className="h-9 rounded-md border bg-transparent px-3"
+                                        defaultValue={
+                                            warehouse?.responsible_user_id ?? ''
+                                        }
+                                    >
+                                        <option value="">
+                                            Sin responsable
+                                        </option>
+                                        {people.map((person) => (
+                                            <option
+                                                key={person.id}
+                                                value={person.id}
+                                            >
+                                                {person.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="grid gap-2">
+                                    Vehículo
+                                    <select
+                                        name="operational_vehicle_id"
+                                        className="h-9 rounded-md border bg-transparent px-3"
+                                        defaultValue={
+                                            warehouse?.operational_vehicle_id ??
+                                            ''
+                                        }
+                                    >
+                                        <option value="">Sin vehículo</option>
+                                        {vehicles.map((vehicle) => (
+                                            <option
+                                                key={vehicle.id}
+                                                value={vehicle.id}
+                                            >
+                                                {vehicle.name} ·{' '}
+                                                {vehicle.registration}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <p className="text-muted-foreground sm:col-span-2">
+                                    El responsable puede mover material entre su
+                                    furgoneta y los almacenes desde la app.
+                                </p>
+                            </>
+                        )}
                     </div>
                     <Bool
                         name="is_usable"

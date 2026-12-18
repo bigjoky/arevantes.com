@@ -27215,6 +27215,1082 @@
         "en": "Add cadastral reference",
         "es": "Añadir referencia catastral"
     },
+    "Suministros Arevantes store": {
+        "en": "Suministros Arevantes store",
+        "es": "Tienda Suministros Arevantes"
+    },
+    "Envío o recogida": {
+        "en": "Delivery or pick-up",
+        "es": "Envío o recogida"
+    },
+    "Se elige en el pedido": {
+        "en": "Chosen at checkout",
+        "es": "Se elige en el pedido"
+    },
+    "El total incluye el IVA de la factura.": {
+        "en": "The total includes the VAT on the invoice.",
+        "es": "El total incluye el IVA de la factura."
+    },
+    "Particular": {
+        "en": "Individual",
+        "es": "Particular"
+    },
+    "Tipo de cliente": {
+        "en": "Customer type",
+        "es": "Tipo de cliente"
+    },
+    "Quitar una unidad": {
+        "en": "Remove one unit",
+        "es": "Quitar una unidad"
+    },
+    "Añadir una unidad": {
+        "en": "Add one unit",
+        "es": "Añadir una unidad"
+    },
+    "Sin stock": {
+        "en": "Out of stock",
+        "es": "Sin stock"
+    },
+    "1 disponible": {
+        "en": "1 available",
+        "es": "1 disponible"
+    },
+    "Suministros": {
+        "en": "Suministros",
+        "es": "Suministros"
+    },
+    "Busca por nombre o referencia": {
+        "en": "Search by name or reference",
+        "es": "Busca por nombre o referencia"
+    },
+    "Buscar artículos": {
+        "en": "Search products",
+        "es": "Buscar artículos"
+    },
+    "Mi cuenta": {
+        "en": "My account",
+        "es": "Mi cuenta"
+    },
+    "Entrar": {
+        "en": "Sign in",
+        "es": "Entrar"
+    },
+    "Carrito ·": {
+        "en": "Cart ·",
+        "es": "Carrito ·"
+    },
+    "Suministros Arevantes · AREVANTES, S.L.": {
+        "en": "Suministros Arevantes · AREVANTES, S.L.",
+        "es": "Suministros Arevantes · AREVANTES, S.L."
+    },
+    "Tus datos": {
+        "en": "Your details",
+        "es": "Tus datos"
+    },
+    "Pedidos": {
+        "en": "Orders",
+        "es": "Pedidos"
+    },
+    "Todavía no tienes pedidos.": {
+        "en": "You don't have any orders yet.",
+        "es": "Todavía no tienes pedidos."
+    },
+    "Carrito": {
+        "en": "Cart",
+        "es": "Carrito"
+    },
+    "Tu carrito está vacío": {
+        "en": "Your cart is empty",
+        "es": "Tu carrito está vacío"
+    },
+    "Ver el catálogo": {
+        "en": "Browse the catalogue",
+        "es": "Ver el catálogo"
+    },
+    "Ref.": {
+        "en": "Ref.",
+        "es": "Ref."
+    },
+    "Este artículo ya no está a la venta: quítalo para continuar.": {
+        "en": "This product is no longer for sale: remove it to continue.",
+        "es": "Este artículo ya no está a la venta: quítalo para continuar."
+    },
+    "Finalizar pedido": {
+        "en": "Checkout",
+        "es": "Finalizar pedido"
+    },
+    "Quita los artículos que ya no están a la venta para continuar.": {
+        "en": "Remove the products that are no longer for sale to continue.",
+        "es": "Quita los artículos que ya no están a la venta para continuar."
+    },
+    "Seguir comprando": {
+        "en": "Continue shopping",
+        "es": "Seguir comprando"
+    },
+    "1. ¿Cómo quieres comprar?": {
+        "en": "1. How do you want to buy?",
+        "es": "1. ¿Cómo quieres comprar?"
+    },
+    "Compras con tu cuenta:": {
+        "en": "You're buying with your account:",
+        "es": "Compras con tu cuenta:"
+    },
+    "Entrar en mi cuenta": {
+        "en": "Sign in to my account",
+        "es": "Entrar en mi cuenta"
+    },
+    "Tus datos y pedidos guardados.": {
+        "en": "Your saved details and orders.",
+        "es": "Tus datos y pedidos guardados."
+    },
+    "Comprar como invitado": {
+        "en": "Buy as a guest",
+        "es": "Comprar como invitado"
+    },
+    "Solo con tu correo. Puedes crear la cuenta después.": {
+        "en": "Just your email. You can create an account later.",
+        "es": "Solo con tu correo. Puedes crear la cuenta después."
+    },
+    "2. Tus datos": {
+        "en": "2. Your details",
+        "es": "2. Tus datos"
+    },
+    "3. Entrega": {
+        "en": "3. Delivery",
+        "es": "3. Entrega"
+    },
+    "Las tarifas de envío y recogida todavía no están configuradas, así que no se puede elegir la entrega.": {
+        "en": "Shipping and pick-up rates are not configured yet, so delivery cannot be chosen.",
+        "es": "Las tarifas de envío y recogida todavía no están configuradas, así que no se puede elegir la entrega."
+    },
+    "Sin coste": {
+        "en": "Free",
+        "es": "Sin coste"
+    },
+    "Códigos postales que empiezan por 07": {
+        "en": "Postcodes starting with 07",
+        "es": "Códigos postales que empiezan por 07"
+    },
+    "Península, salvo Ceuta y Melilla": {
+        "en": "Mainland Spain, except Ceuta and Melilla",
+        "es": "Península, salvo Ceuta y Melilla"
+    },
+    "Tarifa pendiente de configurar": {
+        "en": "Rate not configured yet",
+        "es": "Tarifa pendiente de configurar"
+    },
+    "Población": {
+        "en": "Town",
+        "es": "Población"
+    },
+    "Guardar datos y entrega": {
+        "en": "Save details and delivery",
+        "es": "Guardar datos y entrega"
+    },
+    "Datos y entrega guardados.": {
+        "en": "Details and delivery saved.",
+        "es": "Datos y entrega guardados."
+    },
+    "4. Pago": {
+        "en": "4. Payment",
+        "es": "4. Pago"
+    },
+    "Tarjeta": {
+        "en": "Card",
+        "es": "Tarjeta"
+    },
+    "Pago con Redsys: todavía no está activo.": {
+        "en": "Redsys payment: not active yet.",
+        "es": "Pago con Redsys: todavía no está activo."
+    },
+    "Tu pedido": {
+        "en": "Your order",
+        "es": "Tu pedido"
+    },
+    "Pagar con tarjeta": {
+        "en": "Pay by card",
+        "es": "Pagar con tarjeta"
+    },
+    "El pago con tarjeta se activará con Redsys. Hasta entonces no se puede confirmar el pedido.": {
+        "en": "Card payment will be enabled with Redsys. Until then the order cannot be confirmed.",
+        "es": "El pago con tarjeta se activará con Redsys. Hasta entonces no se puede confirmar el pedido."
+    },
+    "Catálogo": {
+        "en": "Catalogue",
+        "es": "Catálogo"
+    },
+    "Material para tus instalaciones, con el stock de nuestros almacenes": {
+        "en": "Supplies for your installations, with stock from our warehouses",
+        "es": "Material para tus instalaciones, con el stock de nuestros almacenes"
+    },
+    "Precios sin IVA y factura a nombre de tu empresa. Disponibilidad actualizada desde nuestros almacenes.": {
+        "en": "Prices excluding VAT and invoices in your company name. Availability updated from our warehouses.",
+        "es": "Precios sin IVA y factura a nombre de tu empresa. Disponibilidad actualizada desde nuestros almacenes."
+    },
+    "Precios con IVA incluido. Disponibilidad actualizada desde nuestros almacenes.": {
+        "en": "Prices including VAT. Availability updated from our warehouses.",
+        "es": "Precios con IVA incluido. Disponibilidad actualizada desde nuestros almacenes."
+    },
+    "Todo el catálogo": {
+        "en": "Whole catalogue",
+        "es": "Todo el catálogo"
+    },
+    "Disponibilidad": {
+        "en": "Availability",
+        "es": "Disponibilidad"
+    },
+    "Solo con stock": {
+        "en": "In stock only",
+        "es": "Solo con stock"
+    },
+    "Precio ascendente": {
+        "en": "Price: low to high",
+        "es": "Precio ascendente"
+    },
+    "Precio descendente": {
+        "en": "Price: high to low",
+        "es": "Precio descendente"
+    },
+    "1 artículo": {
+        "en": "1 product",
+        "es": "1 artículo"
+    },
+    "Precios sin IVA (se añade en el pedido)": {
+        "en": "Prices excluding VAT (added at checkout)",
+        "es": "Precios sin IVA (se añade en el pedido)"
+    },
+    "Precios con IVA incluido": {
+        "en": "Prices including VAT",
+        "es": "Precios con IVA incluido"
+    },
+    "Ningún artículo coincide con la búsqueda": {
+        "en": "No products match your search",
+        "es": "Ningún artículo coincide con la búsqueda"
+    },
+    "Todavía no hay artículos publicados": {
+        "en": "No products published yet",
+        "es": "Todavía no hay artículos publicados"
+    },
+    "Ver todo el catálogo": {
+        "en": "See the whole catalogue",
+        "es": "Ver todo el catálogo"
+    },
+    "Páginas": {
+        "en": "Pages",
+        "es": "Páginas"
+    },
+    "Contraseña": {
+        "en": "Password",
+        "es": "Contraseña"
+    },
+    "Recordarme en este equipo": {
+        "en": "Remember me on this device",
+        "es": "Recordarme en este equipo"
+    },
+    "¿No tienes cuenta?": {
+        "en": "Don't have an account?",
+        "es": "¿No tienes cuenta?"
+    },
+    "Crear cuenta": {
+        "en": "Create account",
+        "es": "Crear cuenta"
+    },
+    "Añadir al carrito": {
+        "en": "Add to cart",
+        "es": "Añadir al carrito"
+    },
+    "Puedes comprar hasta lo que hay en almacén ahora mismo.": {
+        "en": "You can buy up to what is in stock right now.",
+        "es": "Puedes comprar hasta lo que hay en almacén ahora mismo."
+    },
+    "Ahora mismo no hay unidades disponibles.": {
+        "en": "No units are available right now.",
+        "es": "Ahora mismo no hay unidades disponibles."
+    },
+    "Teléfono (opcional)": {
+        "en": "Phone (optional)",
+        "es": "Teléfono (opcional)"
+    },
+    "Repite la contraseña": {
+        "en": "Repeat the password",
+        "es": "Repite la contraseña"
+    },
+    "¿Ya tienes cuenta?": {
+        "en": "Already have an account?",
+        "es": "¿Ya tienes cuenta?"
+    },
+    "Tienda online": {
+        "en": "Online store",
+        "es": "Tienda online"
+    },
+    "Stock web": {
+        "en": "Web stock",
+        "es": "Stock web"
+    },
+    "Precio web sin IVA": {
+        "en": "Web price excluding VAT",
+        "es": "Precio web sin IVA"
+    },
+    "El precio web está por debajo del precio de compra.": {
+        "en": "The web price is below the purchase price.",
+        "es": "El precio web está por debajo del precio de compra."
+    },
+    "Retirar de la tienda": {
+        "en": "Withdraw from the store",
+        "es": "Retirar de la tienda"
+    },
+    "Publicar en la tienda": {
+        "en": "Publish in the store",
+        "es": "Publicar en la tienda"
+    },
+    "Editar ficha web": {
+        "en": "Edit web listing",
+        "es": "Editar ficha web"
+    },
+    "Bizum": {
+        "en": "Bizum",
+        "es": "Bizum"
+    },
+    "Pago seguro en la pasarela del banco (Redsys).": {
+        "en": "Secure payment on the bank's gateway (Redsys).",
+        "es": "Pago seguro en la pasarela del banco (Redsys)."
+    },
+    "El pago con Redsys todavía no está configurado.": {
+        "en": "Redsys payment is not configured yet.",
+        "es": "El pago con Redsys todavía no está configurado."
+    },
+    "Conectando con el banco…": {
+        "en": "Connecting to the bank…",
+        "es": "Conectando con el banco…"
+    },
+    "El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido.": {
+        "en": "Payment will be enabled once the Redsys terminal is configured. Until then the order cannot be confirmed.",
+        "es": "El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido."
+    },
+    "Irás a la pasarela segura del banco y volverás aquí al terminar.": {
+        "en": "You'll go to the bank's secure gateway and come back here when done.",
+        "es": "Irás a la pasarela segura del banco y volverás aquí al terminar."
+    },
+    "Guarda tus datos y la entrega para poder pagar.": {
+        "en": "Save your details and delivery to be able to pay.",
+        "es": "Guarda tus datos y la entrega para poder pagar."
+    },
+    "Pedido confirmado": {
+        "en": "Order confirmed",
+        "es": "Pedido confirmado"
+    },
+    "Hemos recibido el pago del pedido": {
+        "en": "We have received the payment for order",
+        "es": "Hemos recibido el pago del pedido"
+    },
+    ". Prepararemos el envío o la recogida y te avisaremos": {
+        "en": ". We'll prepare the shipment or pick-up and let you know",
+        "es": ". Prepararemos el envío o la recogida y te avisaremos"
+    },
+    "Estamos comprobando el pago": {
+        "en": "We're checking the payment",
+        "es": "Estamos comprobando el pago"
+    },
+    "El banco todavía no nos ha confirmado el pago del pedido": {
+        "en": "The bank hasn't confirmed the payment yet for order",
+        "es": "El banco todavía no nos ha confirmado el pago del pedido"
+    },
+    ". Recarga esta página en un momento.": {
+        "en": ". Reload this page in a moment.",
+        "es": ". Recarga esta página en un momento."
+    },
+    "El pago no se ha completado": {
+        "en": "The payment was not completed",
+        "es": "El pago no se ha completado"
+    },
+    "No se ha cobrado nada. Puedes volver al pedido e intentarlo de nuevo.": {
+        "en": "Nothing has been charged. You can go back to the order and try again.",
+        "es": "No se ha cobrado nada. Puedes volver al pedido e intentarlo de nuevo."
+    },
+    "Entrega:": {
+        "en": "Delivery:",
+        "es": "Entrega:"
+    },
+    "Pago": {
+        "en": "Payment",
+        "es": "Pago"
+    },
+    "Conectando con la pasarela del banco…": {
+        "en": "Connecting to the bank's gateway…",
+        "es": "Conectando con la pasarela del banco…"
+    },
+    "Si no pasa nada en unos segundos, pulsa el botón.": {
+        "en": "If nothing happens in a few seconds, press the button.",
+        "es": "Si no pasa nada en unos segundos, pulsa el botón."
+    },
+    "Ir a pagar": {
+        "en": "Go to payment",
+        "es": "Ir a pagar"
+    },
+    "Cuenta de empresa · precios sin IVA": {
+        "en": "Business account · prices excluding VAT",
+        "es": "Cuenta de empresa · precios sin IVA"
+    },
+    "Cuenta de empresa: la factura va a nombre de la empresa.": {
+        "en": "Business account: the invoice is issued to the company.",
+        "es": "Cuenta de empresa: la factura va a nombre de la empresa."
+    },
+    "Para precios de empresa, entra con una cuenta de empresa.": {
+        "en": "For business prices, sign in with a business account.",
+        "es": "Para precios de empresa, entra con una cuenta de empresa."
+    },
+    "Soy una empresa y quiero cuenta de empresa": {
+        "en": "I'm a business and want a business account",
+        "es": "Soy una empresa y quiero cuenta de empresa"
+    },
+    "Revisaremos tus datos y activaremos los precios y condiciones de empresa.": {
+        "en": "We'll review your details and enable business prices and terms.",
+        "es": "Revisaremos tus datos y activaremos los precios y condiciones de empresa."
+    },
+    "Particular (cuenta de empresa en revisión)": {
+        "en": "Individual (business account under review)",
+        "es": "Particular (cuenta de empresa en revisión)"
+    },
+    "Pedidos web": {
+        "en": "Web orders",
+        "es": "Pedidos web"
+    },
+    "Pedidos pagados en Suministros Arevantes y lo que han generado aquí: pedido de venta, reserva y factura.": {
+        "en": "Orders paid in Suministros Arevantes and what they created here: sales order, reservation and invoice.",
+        "es": "Pedidos pagados en Suministros Arevantes y lo que han generado aquí: pedido de venta, reserva y factura."
+    },
+    "Abrir en el panel de la tienda": {
+        "en": "Open in the store panel",
+        "es": "Abrir en el panel de la tienda"
+    },
+    "No hay pedidos web en esta vista.": {
+        "en": "There are no web orders in this view.",
+        "es": "No hay pedidos web en esta vista."
+    },
+    "Pedido de venta": {
+        "en": "Sales order",
+        "es": "Pedido de venta"
+    },
+    "· simplificada": {
+        "en": "· simplified",
+        "es": "· simplificada"
+    },
+    "Resumen del mes": {
+        "en": "Monthly summary",
+        "es": "Resumen del mes"
+    },
+    "Resumen de la tienda online": {
+        "en": "Online store summary",
+        "es": "Resumen de la tienda online"
+    },
+    "Ventas facturadas en el mes y cobros de la pasarela por día, con lo ya conciliado con el banco.": {
+        "en": "Sales invoiced in the month and gateway payments by day, with what is already reconciled with the bank.",
+        "es": "Ventas facturadas en el mes y cobros de la pasarela por día, con lo ya conciliado con el banco."
+    },
+    "Pedidos facturados": {
+        "en": "Invoiced orders",
+        "es": "Pedidos facturados"
+    },
+    "IVA repercutido": {
+        "en": "Output VAT",
+        "es": "IVA repercutido"
+    },
+    "Ticket medio (IVA incl.)": {
+        "en": "Average ticket (VAT incl.)",
+        "es": "Ticket medio (IVA incl.)"
+    },
+    "con factura simplificada ·": {
+        "en": "with simplified invoice ·",
+        "es": "con factura simplificada ·"
+    },
+    "abonos por": {
+        "en": "credit notes for",
+        "es": "abonos por"
+    },
+    "Por tipo de cliente": {
+        "en": "By customer type",
+        "es": "Por tipo de cliente"
+    },
+    "Por entrega": {
+        "en": "By delivery",
+        "es": "Por entrega"
+    },
+    "Artículos más vendidos": {
+        "en": "Best-selling items",
+        "es": "Artículos más vendidos"
+    },
+    "Artículo": {
+        "en": "Item",
+        "es": "Artículo"
+    },
+    "Unidades": {
+        "en": "Units",
+        "es": "Unidades"
+    },
+    "Cobros de la pasarela por día": {
+        "en": "Gateway payments by day",
+        "es": "Cobros de la pasarela por día"
+    },
+    "Conciliar en Bancos": {
+        "en": "Reconcile in Banking",
+        "es": "Conciliar en Bancos"
+    },
+    "El banco abona los cobros de tarjeta en una remesa por día. Cada fila es lo que debería aparecer en el extracto; se concilia cobro a cobro en Bancos.": {
+        "en": "The bank pays card payments in one batch per day. Each row is what should appear on the statement; it is reconciled payment by payment in Banking.",
+        "es": "El banco abona los cobros de tarjeta en una remesa por día. Cada fila es lo que debería aparecer en el extracto; se concilia cobro a cobro en Bancos."
+    },
+    "Sin ventas facturadas este mes.": {
+        "en": "No invoiced sales this month.",
+        "es": "Sin ventas facturadas este mes."
+    },
+    "Suministros · AREVANTES, S.L.": {
+        "en": "Suministros · AREVANTES, S.L.",
+        "es": "Suministros · AREVANTES, S.L."
+    },
+    "Configuración de la tienda": {
+        "en": "Store settings",
+        "es": "Configuración de la tienda"
+    },
+    "Ajustes técnicos de Suministros Arevantes. El día a día (pedidos, clientes, artículos y descuentos) está en el menú de la tienda.": {
+        "en": "Technical settings for Suministros Arevantes. Day-to-day work (orders, customers, items and discounts) is in the store menu.",
+        "es": "Ajustes técnicos de Suministros Arevantes. El día a día (pedidos, clientes, artículos y descuentos) está en el menú de la tienda."
+    },
+    "Clientes de la tienda": {
+        "en": "Store customers",
+        "es": "Clientes de la tienda"
+    },
+    "Compradores registrados en Suministros Arevantes. La cuenta de empresa les muestra precios sin IVA y las tarifas de empresa.": {
+        "en": "Buyers registered in Suministros Arevantes. A business account shows them prices without VAT and the business rates.",
+        "es": "Compradores registrados en Suministros Arevantes. La cuenta de empresa les muestra precios sin IVA y las tarifas de empresa."
+    },
+    "Los correos a clientes están desactivados: al conceder una cuenta de empresa no se envía el aviso hasta que se activen.": {
+        "en": "Customer emails are turned off: granting a business account sends no notice until they are turned on.",
+        "es": "Los correos a clientes están desactivados: al conceder una cuenta de empresa no se envía el aviso hasta que se activen."
+    },
+    "Nombre, empresa, NIF o correo": {
+        "en": "Name, company, tax ID or email",
+        "es": "Nombre, empresa, NIF o correo"
+    },
+    "No hay clientes en esta vista.": {
+        "en": "There are no customers in this view.",
+        "es": "No hay clientes en esta vista."
+    },
+    "Pide cuenta de empresa": {
+        "en": "Asks for a business account",
+        "es": "Pide cuenta de empresa"
+    },
+    "Avisado el": {
+        "en": "Notified on",
+        "es": "Avisado el"
+    },
+    "Conceder cuenta de empresa": {
+        "en": "Grant business account",
+        "es": "Conceder cuenta de empresa"
+    },
+    "Retirar cuenta de empresa": {
+        "en": "Remove business account",
+        "es": "Retirar cuenta de empresa"
+    },
+    "Retirar la cuenta de empresa": {
+        "en": "Remove the business account",
+        "es": "Retirar la cuenta de empresa"
+    },
+    "volverá a ver precios con IVA y dejará de tener las tarifas y descuentos de empresa. Se puede volver a conceder cuando quieras.": {
+        "en": "will see prices with VAT again and lose the business rates and discounts. You can grant it again at any time.",
+        "es": "volverá a ver precios con IVA y dejará de tener las tarifas y descuentos de empresa. Se puede volver a conceder cuando quieras."
+    },
+    "· empresa": {
+        "en": "· business",
+        "es": "· empresa"
+    },
+    "Ver en el panel de la tienda": {
+        "en": "View in the store panel",
+        "es": "Ver en el panel de la tienda"
+    },
+    "Envío": {
+        "en": "Shipping",
+        "es": "Envío"
+    },
+    "Cobros y devoluciones": {
+        "en": "Payments and refunds",
+        "es": "Cobros y devoluciones"
+    },
+    "Este pedido no tiene cobros registrados.": {
+        "en": "This order has no recorded payments.",
+        "es": "Este pedido no tiene cobros registrados."
+    },
+    "Fallido": {
+        "en": "Failed",
+        "es": "Fallido"
+    },
+    "Reservado en": {
+        "en": "Reserved in",
+        "es": "Reservado en"
+    },
+    "Sin reserva": {
+        "en": "Not reserved",
+        "es": "Sin reserva"
+    },
+    "En Arevantes": {
+        "en": "In Arevantes",
+        "es": "En Arevantes"
+    },
+    "Simplificada": {
+        "en": "Simplified",
+        "es": "Simplificada"
+    },
+    "Recogida": {
+        "en": "Pickup",
+        "es": "Recogida"
+    },
+    "Cambiar estado": {
+        "en": "Change status",
+        "es": "Cambiar estado"
+    },
+    "Cambiar estado del pedido": {
+        "en": "Change order status",
+        "es": "Cambiar estado del pedido"
+    },
+    "El estado es el que ve el cliente en «Mi cuenta». La preparación y la entrega se registran en el pedido de venta.": {
+        "en": "The status is what the customer sees in “My account”. Preparation and delivery are recorded on the sales order.",
+        "es": "El estado es el que ve el cliente en «Mi cuenta». La preparación y la entrega se registran en el pedido de venta."
+    },
+    "Guardar estado": {
+        "en": "Save status",
+        "es": "Guardar estado"
+    },
+    "Devolver dinero": {
+        "en": "Refund money",
+        "es": "Devolver dinero"
+    },
+    "Devolver dinero al cliente": {
+        "en": "Refund money to the customer",
+        "es": "Devolver dinero al cliente"
+    },
+    "Se devuelve por la pasarela con la que pagó. Si se devuelve todo el pedido, la factura rectificativa se emite sola; si es una parte, queda avisado para prepararla desde la factura.": {
+        "en": "The refund goes through the gateway they paid with. If the whole order is refunded, the credit note is issued automatically; for a part, a reminder is left to prepare it from the invoice.",
+        "es": "Se devuelve por la pasarela con la que pagó. Si se devuelve todo el pedido, la factura rectificativa se emite sola; si es una parte, queda avisado para prepararla desde la factura."
+    },
+    "Importe (€)": {
+        "en": "Amount (€)",
+        "es": "Importe (€)"
+    },
+    "Queda por devolver de este cobro:": {
+        "en": "Still refundable from this payment:",
+        "es": "Queda por devolver de este cobro:"
+    },
+    "Confirmo que se devuelvan": {
+        "en": "I confirm a refund of",
+        "es": "Confirmo que se devuelvan"
+    },
+    "al cliente. No se puede deshacer.": {
+        "en": "to the customer. It cannot be undone.",
+        "es": "al cliente. No se puede deshacer."
+    },
+    "Devolver": {
+        "en": "Refund",
+        "es": "Devolver"
+    },
+    "Descuento aplicado": {
+        "en": "Discount applied",
+        "es": "Descuento aplicado"
+    },
+    "Textos e imágenes web": {
+        "en": "Web texts and images",
+        "es": "Textos e imágenes web"
+    },
+    "Precio web sin IVA (€)": {
+        "en": "Web price excl. VAT (€)",
+        "es": "Precio web sin IVA (€)"
+    },
+    "Precio de empresa sin IVA (€)": {
+        "en": "Business price excl. VAT (€)",
+        "es": "Precio de empresa sin IVA (€)"
+    },
+    "Igual que el precio web": {
+        "en": "Same as the web price",
+        "es": "Igual que el precio web"
+    },
+    "Colecciones": {
+        "en": "Collections",
+        "es": "Colecciones"
+    },
+    "Aún no hay colecciones en la tienda.": {
+        "en": "There are no collections in the store yet.",
+        "es": "Aún no hay colecciones en la tienda."
+    },
+    "Guardar precios y colecciones": {
+        "en": "Save prices and collections",
+        "es": "Guardar precios y colecciones"
+    },
+    "Promociones de la tienda": {
+        "en": "Store promotions",
+        "es": "Promociones de la tienda"
+    },
+    "Descuentos que se aplican solos en el carrito de Suministros Arevantes, para particulares, empresas o ambos. Los importes son sin IVA.": {
+        "en": "Discounts applied automatically in the Suministros Arevantes cart, for retail customers, businesses or both. Amounts exclude VAT.",
+        "es": "Descuentos que se aplican solos en el carrito de Suministros Arevantes, para particulares, empresas o ambos. Los importes son sin IVA."
+    },
+    "Promoción": {
+        "en": "Promotion",
+        "es": "Promoción"
+    },
+    "Descuento": {
+        "en": "Discount",
+        "es": "Descuento"
+    },
+    "Fechas": {
+        "en": "Dates",
+        "es": "Fechas"
+    },
+    "Todavía no hay promociones.": {
+        "en": "There are no promotions yet.",
+        "es": "Todavía no hay promociones."
+    },
+    "Cupón": {
+        "en": "Coupon",
+        "es": "Cupón"
+    },
+    "Otro tipo": {
+        "en": "Other type",
+        "es": "Otro tipo"
+    },
+    "Compra mínima": {
+        "en": "Minimum purchase",
+        "es": "Compra mínima"
+    },
+    "Solo en": {
+        "en": "Only in",
+        "es": "Solo en"
+    },
+    "sin fecha de fin": {
+        "en": "no end date",
+        "es": "sin fecha de fin"
+    },
+    "Avanzado": {
+        "en": "Advanced",
+        "es": "Avanzado"
+    },
+    "Terminar": {
+        "en": "End",
+        "es": "Terminar"
+    },
+    "Terminar la promoción": {
+        "en": "End the promotion",
+        "es": "Terminar la promoción"
+    },
+    "» deja de aplicarse ahora en los carritos. Los pedidos que ya la usaron no cambian.": {
+        "en": "” stops applying to carts now. Orders that already used it do not change.",
+        "es": "» deja de aplicarse ahora en los carritos. Los pedidos que ya la usaron no cambian."
+    },
+    "Terminar ahora": {
+        "en": "End now",
+        "es": "Terminar ahora"
+    },
+    "Nueva promoción": {
+        "en": "New promotion",
+        "es": "Nueva promoción"
+    },
+    "Se aplica sola en el carrito a quien cumpla las condiciones.": {
+        "en": "It is applied automatically in the cart to anyone who meets the conditions.",
+        "es": "Se aplica sola en el carrito a quien cumpla las condiciones."
+    },
+    "Por ejemplo, 10 % en iluminación": {
+        "en": "For example, 10% off lighting",
+        "es": "Por ejemplo, 10 % en iluminación"
+    },
+    "Importe fijo": {
+        "en": "Fixed amount",
+        "es": "Importe fijo"
+    },
+    "Porcentaje (%)": {
+        "en": "Percentage (%)",
+        "es": "Porcentaje (%)"
+    },
+    "Importe sin IVA (€)": {
+        "en": "Amount excl. VAT (€)",
+        "es": "Importe sin IVA (€)"
+    },
+    "Particulares": {
+        "en": "Retail customers",
+        "es": "Particulares"
+    },
+    "Empresas": {
+        "en": "Businesses",
+        "es": "Empresas"
+    },
+    "Solo en estas colecciones (opcional)": {
+        "en": "Only in these collections (optional)",
+        "es": "Solo en estas colecciones (opcional)"
+    },
+    "Hasta (opcional)": {
+        "en": "Until (optional)",
+        "es": "Hasta (opcional)"
+    },
+    "Compra mínima sin IVA (€, opcional)": {
+        "en": "Minimum purchase excl. VAT (€, optional)",
+        "es": "Compra mínima sin IVA (€, opcional)"
+    },
+    "Máximo de usos (opcional)": {
+        "en": "Maximum uses (optional)",
+        "es": "Máximo de usos (opcional)"
+    },
+    "Crear promoción": {
+        "en": "Create promotion",
+        "es": "Crear promoción"
+    },
+    "Nombre en la web": {
+        "en": "Name on the website",
+        "es": "Nombre en la web"
+    },
+    "Descripción en la web": {
+        "en": "Description on the website",
+        "es": "Descripción en la web"
+    },
+    "Guardar textos web": {
+        "en": "Save web texts",
+        "es": "Guardar textos web"
+    },
+    "Imágenes": {
+        "en": "Images",
+        "es": "Imágenes"
+    },
+    "Este artículo aún no tiene imágenes en la web.": {
+        "en": "This product has no web images yet.",
+        "es": "Este artículo aún no tiene imágenes en la web."
+    },
+    "Imagen principal": {
+        "en": "Main image",
+        "es": "Imagen principal"
+    },
+    "Hacer principal": {
+        "en": "Make main",
+        "es": "Hacer principal"
+    },
+    "Imagen para la web": {
+        "en": "Image for the website",
+        "es": "Imagen para la web"
+    },
+    "Añadir imagen": {
+        "en": "Add image",
+        "es": "Añadir imagen"
+    },
+    "Colecciones de la tienda": {
+        "en": "Store collections",
+        "es": "Colecciones de la tienda"
+    },
+    "Las colecciones son las categorías del escaparate. Cada artículo se asigna a sus colecciones desde su ficha.": {
+        "en": "Collections are the storefront categories. Each product is assigned to its collections from its record.",
+        "es": "Las colecciones son las categorías del escaparate. Cada artículo se asigna a sus colecciones desde su ficha."
+    },
+    "Nueva colección": {
+        "en": "New collection",
+        "es": "Nueva colección"
+    },
+    "Colección": {
+        "en": "Collection",
+        "es": "Colección"
+    },
+    "Cambiar nombre": {
+        "en": "Rename",
+        "es": "Cambiar nombre"
+    },
+    "Borrar": {
+        "en": "Delete",
+        "es": "Borrar"
+    },
+    "Todavía no hay colecciones.": {
+        "en": "There are no collections yet.",
+        "es": "Todavía no hay colecciones."
+    },
+    "Es el nombre que ven los clientes en el escaparate.": {
+        "en": "This is the name customers see in the storefront.",
+        "es": "Es el nombre que ven los clientes en el escaparate."
+    },
+    "Artículos de la tienda": {
+        "en": "Store products",
+        "es": "Artículos de la tienda"
+    },
+    "Artículos de Arevantes enlazados con Suministros Arevantes. Precios, colecciones, textos e imágenes se cambian en la ficha de cada artículo; para publicar uno nuevo, ábrelo en Productos.": {
+        "en": "Arevantes products linked to Suministros Arevantes. Prices, collections, texts and images are changed on each product record; to publish a new one, open it in Products.",
+        "es": "Artículos de Arevantes enlazados con Suministros Arevantes. Precios, colecciones, textos e imágenes se cambian en la ficha de cada artículo; para publicar uno nuevo, ábrelo en Productos."
+    },
+    "Nombre o referencia": {
+        "en": "Name or reference",
+        "es": "Nombre o referencia"
+    },
+    "Precio web": {
+        "en": "Web price",
+        "es": "Precio web"
+    },
+    "Precio empresa": {
+        "en": "Business price",
+        "es": "Precio empresa"
+    },
+    "Retirado": {
+        "en": "Withdrawn",
+        "es": "Retirado"
+    },
+    "No hay artículos en esta vista.": {
+        "en": "There are no products in this view.",
+        "es": "No hay artículos en esta vista."
+    },
+    "Formatos de venta": {
+        "en": "Sales formats",
+        "es": "Formatos de venta"
+    },
+    "Se vende por unidad suelta": {
+        "en": "Sold as a single unit",
+        "es": "Se vende por unidad suelta"
+    },
+    "Sin packs: en la tienda solo se vende por unidad.": {
+        "en": "No packs: the store only sells single units.",
+        "es": "Sin packs: en la tienda solo se vende por unidad."
+    },
+    "Pack": {
+        "en": "Pack",
+        "es": "Pack"
+    },
+    "Unidades por pack": {
+        "en": "Units per pack",
+        "es": "Unidades por pack"
+    },
+    "Precio web del pack sin IVA (€)": {
+        "en": "Pack web price excl. VAT (€)",
+        "es": "Precio web del pack sin IVA (€)"
+    },
+    "Largo (cm)": {
+        "en": "Length (cm)",
+        "es": "Largo (cm)"
+    },
+    "Ancho (cm)": {
+        "en": "Width (cm)",
+        "es": "Ancho (cm)"
+    },
+    "Alto (cm)": {
+        "en": "Height (cm)",
+        "es": "Alto (cm)"
+    },
+    "Peso (kg)": {
+        "en": "Weight (kg)",
+        "es": "Peso (kg)"
+    },
+    "Volumen del pack:": {
+        "en": "Pack volume:",
+        "es": "Volumen del pack:"
+    },
+    "A la venta en la tienda": {
+        "en": "On sale in the store",
+        "es": "A la venta en la tienda"
+    },
+    "Quitar pack": {
+        "en": "Remove pack",
+        "es": "Quitar pack"
+    },
+    "Añadir pack": {
+        "en": "Add pack",
+        "es": "Añadir pack"
+    },
+    "Guardar formatos": {
+        "en": "Save formats",
+        "es": "Guardar formatos"
+    },
+    "Marca y medidas": {
+        "en": "Brand and dimensions",
+        "es": "Marca y medidas"
+    },
+    "Marca": {
+        "en": "Brand",
+        "es": "Marca"
+    },
+    "Medidas del artículo": {
+        "en": "Product dimensions",
+        "es": "Medidas del artículo"
+    },
+    "Volumen del artículo": {
+        "en": "Product volume",
+        "es": "Volumen del artículo"
+    },
+    "Peso del artículo": {
+        "en": "Product weight",
+        "es": "Peso del artículo"
+    },
+    "Medidas del embalaje": {
+        "en": "Packaging dimensions",
+        "es": "Medidas del embalaje"
+    },
+    "Volumen del embalaje": {
+        "en": "Packaging volume",
+        "es": "Volumen del embalaje"
+    },
+    "Peso con embalaje": {
+        "en": "Packed weight",
+        "es": "Peso con embalaje"
+    },
+    "Escribe una marca nueva o elige una existente": {
+        "en": "Type a new brand or choose an existing one",
+        "es": "Escribe una marca nueva o elige una existente"
+    },
+    "Artículo sin embalar": {
+        "en": "Unpacked product",
+        "es": "Artículo sin embalar"
+    },
+    "Volumen:": {
+        "en": "Volume:",
+        "es": "Volumen:"
+    },
+    "Embalaje de una unidad": {
+        "en": "Single-unit packaging",
+        "es": "Embalaje de una unidad"
+    },
+    "Guardar marca y medidas": {
+        "en": "Save brand and dimensions",
+        "es": "Guardar marca y medidas"
+    },
+    "· más formatos": {
+        "en": "· more formats",
+        "es": "· más formatos"
+    },
+    "Formato": {
+        "en": "Format",
+        "es": "Formato"
+    },
+    "por unidad": {
+        "en": "per unit",
+        "es": "por unidad"
+    },
+    "Medidas": {
+        "en": "Dimensions",
+        "es": "Medidas"
+    },
+    "cm": {
+        "en": "cm",
+        "es": "cm"
+    },
+    "Peso": {
+        "en": "Weight",
+        "es": "Peso"
+    },
+    "kg": {
+        "en": "kg",
+        "es": "kg"
+    },
+    "Elige el tipo": {
+        "en": "Choose the type",
+        "es": "Elige el tipo"
+    },
+    "Precio sin IVA (€)": {
+        "en": "Price excl. VAT (€)",
+        "es": "Precio sin IVA (€)"
+    },
+    "Vacío: unidades × precio de la unidad.": {
+        "en": "Empty: units × unit price.",
+        "es": "Vacío: unidades × precio de la unidad."
+    },
+    "Ahora mismo no hay unidades suficientes para este formato. Prueba con otro.": {
+        "en": "There are not enough units for this format right now. Try another one.",
+        "es": "Ahora mismo no hay unidades suficientes para este formato. Prueba con otro."
+    },
     "Trámites municipales": {
         "en": "Municipal procedures",
         "es": "Trámites municipales"

@@ -34,6 +34,7 @@ export type AuthAbilities = {
     manageOperations: boolean;
     publishCustomerDocuments: boolean;
     manageCatalog: boolean;
+    accessStorePanel: boolean;
     viewFinance: boolean;
     manageTreasury: boolean;
     manageAccounting: boolean;

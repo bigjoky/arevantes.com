@@ -14,7 +14,11 @@ export type ReservedMaterial = {
     quantity: string;
     consumed_quantity?: string;
     status?: string;
-    product?: { name: string; unit?: { symbol: string } | null };
+    product?: {
+        name: string;
+        track_serials?: boolean;
+        unit?: { symbol: string } | null;
+    };
     warehouse?: { name: string };
 };
 
@@ -210,5 +214,149 @@ export function ConsumeOrderMaterial({
                 <Button disabled={form.processing}>Registrar consumo</Button>
             </form>
         </>
+    );
+}
+
+/** Quitar lo que no se ha usado y devolver al almacén lo que se apuntó como usado. */
+export function RemoveOrderMaterial({
+    orderId,
+    row,
+}: {
+    orderId: number;
+    row: ReservedMaterial;
+}) {
+    const used = Number(row.consumed_quantity ?? 0);
+    const release = useForm({ reason: '' });
+    const giveBack = useForm({
+        quantity: '',
+        serials: '',
+        reason: '',
+        operation_key: crypto.randomUUID(),
+    });
+    const unit = row.product?.unit?.symbol;
+
+    return (
+        <div className="grid w-full gap-3 text-sm">
+            {row.status === 'active' && (
+                <details>
+                    <summary className="cursor-pointer">
+                        Quitar lo que no se ha usado
+                    </summary>
+                    <form
+                        className="supply-operation-form"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            release.delete(
+                                `/work-orders/${orderId}/materials/${row.id}`,
+                                { preserveScroll: true },
+                            );
+                        }}
+                    >
+                        <p>
+                            Deja de estar reservado y vuelve a estar disponible
+                            en {row.warehouse?.name}.
+                            {used > 0 &&
+                                ` Lo ya usado (${qty(used)} ${unit ?? ''}) sigue en la orden.`}
+                        </p>
+                        <label>
+                            Motivo (opcional)
+                            <input
+                                maxLength={500}
+                                value={release.data.reason}
+                                onChange={(e) =>
+                                    release.setData('reason', e.target.value)
+                                }
+                            />
+                        </label>
+                        {Object.entries(release.errors).map(([key, error]) => (
+                            <InputError key={key} message={error} />
+                        ))}
+                        <Button variant="outline" disabled={release.processing}>
+                            Quitar de la orden
+                        </Button>
+                    </form>
+                </details>
+            )}
+            {used > 0 && (
+                <details>
+                    <summary className="cursor-pointer">
+                        Devolver al almacén
+                    </summary>
+                    <form
+                        className="supply-operation-form"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            giveBack.post(
+                                `/work-orders/${orderId}/materials/${row.id}/return`,
+                                {
+                                    preserveScroll: true,
+                                    onSuccess: () =>
+                                        giveBack.setData({
+                                            quantity: '',
+                                            serials: '',
+                                            reason: '',
+                                            operation_key: crypto.randomUUID(),
+                                        }),
+                                },
+                            );
+                        }}
+                    >
+                        <p>
+                            Usado: {qty(used)} {unit}. Lo que devuelvas entra en{' '}
+                            {row.warehouse?.name} y deja de contar como gasto de
+                            la orden.
+                        </p>
+                        <label>
+                            Cantidad a devolver
+                            <input
+                                required
+                                type="number"
+                                min="0.001"
+                                max={used}
+                                step="0.001"
+                                value={giveBack.data.quantity}
+                                onChange={(e) =>
+                                    giveBack.setData('quantity', e.target.value)
+                                }
+                            />
+                        </label>
+                        {row.product?.track_serials && (
+                            <label>
+                                Números de serie, uno por línea
+                                <textarea
+                                    required
+                                    value={giveBack.data.serials}
+                                    onChange={(e) =>
+                                        giveBack.setData(
+                                            'serials',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                        )}
+                        <label>
+                            Motivo (opcional)
+                            <input
+                                maxLength={500}
+                                value={giveBack.data.reason}
+                                onChange={(e) =>
+                                    giveBack.setData('reason', e.target.value)
+                                }
+                            />
+                        </label>
+                        {Object.entries(giveBack.errors).map(([key, error]) => (
+                            <InputError key={key} message={error} />
+                        ))}
+                        <Button
+                            variant="outline"
+                            disabled={giveBack.processing}
+                        >
+                            Devolver al almacén
+                        </Button>
+                    </form>
+                </details>
+            )}
+        </div>
     );
 }

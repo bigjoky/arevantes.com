@@ -67,6 +67,15 @@ const metricsConfig = [
         PackageMinus,
     ],
 ] as const;
+const todayLabels: Record<string, string> = {
+    requests: 'Solicitudes por aprobar',
+    receipts_today: 'Llegadas de hoy',
+    receipts_late: 'Llegadas con retraso',
+    low_stock: 'En mínimos o por debajo',
+    losses: 'Mermas por confirmar',
+    counts_review: 'Recuentos por confirmar',
+    counts_overdue: 'Recuentos vencidos',
+};
 const colors = ['#00875e', '#87d3b6', '#5d9fea', '#b894ed'];
 type Slice = { name: string; value: number };
 function Donut({ rows }: { rows: Slice[] }) {
@@ -98,6 +107,7 @@ function Donut({ rows }: { rows: Slice[] }) {
     );
 }
 export default function SupplyDashboard({
+    today,
     metrics,
     stockStates,
     materialTypes,
@@ -107,6 +117,7 @@ export default function SupplyDashboard({
     period,
     capabilities,
 }: {
+    today: { key: string; value: number; href: string }[];
     metrics: Record<string, number | null>;
     stockStates: Slice[];
     materialTypes: Slice[];
@@ -169,6 +180,27 @@ export default function SupplyDashboard({
                         <Link href="/purchases">Pedidos y recepciones</Link>
                     )}
                 </nav>
+                {today.length > 0 && (
+                    <Panel title="Hoy">
+                        <ul className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
+                            {today.map((row) => (
+                                <li key={row.key} className="bg-background">
+                                    <Link
+                                        href={row.href}
+                                        className="flex h-full items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-muted"
+                                    >
+                                        {todayLabels[row.key]}
+                                        <strong
+                                            className={`text-lg ${row.value ? '' : 'font-normal text-muted-foreground'}`}
+                                        >
+                                            {qty(row.value)}
+                                        </strong>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </Panel>
+                )}
                 <p className="supply-note">
                     Resumen global autorizado. Consulta existencias para
                     seleccionar un almacén.

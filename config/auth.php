@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Store\StoreBuyer;
 use App\Models\User;
 
 return [
@@ -42,6 +43,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Compradores de la tienda online: nunca acceden a Arevantes.
+        'store' => [
+            'driver' => 'session',
+            'provider' => 'store_buyers',
+        ],
     ],
 
     /*
@@ -65,6 +72,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'store_buyers' => [
+            'driver' => 'eloquent',
+            'model' => StoreBuyer::class,
         ],
 
         // 'users' => [

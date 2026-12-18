@@ -71,6 +71,7 @@ const eventLabels: Record<string, string> = {
     installed: 'Installed',
     issued: 'Issued',
     returned: 'Returned',
+    restocked: 'Returned to stock',
     missing: 'Marked missing',
 };
 

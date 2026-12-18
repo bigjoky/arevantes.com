@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\CompanyProfile;
+use App\Models\FiscalYear;
 use App\Services\Accounting\AccountingContext;
 use App\Services\Accounting\AccountingOperationInput;
 use App\Services\Notifications\NotificationText;
@@ -88,6 +89,7 @@ class HandleInertiaRequests extends Middleware
                     'manageOperations' => Gate::allows('manage-operations'),
                     'publishCustomerDocuments' => Gate::allows('publish-customer-documents'),
                     'manageCatalog' => Gate::allows('manage-catalog'),
+                    'accessStorePanel' => Gate::allows('access-store-panel'),
                     'viewFinance' => Gate::allows('view-finance'),
                     'manageTreasury' => Gate::allows('manage-treasury'),
                     'manageAccounting' => Gate::allows('manage-accounting'),
@@ -112,9 +114,12 @@ class HandleInertiaRequests extends Middleware
                 ]) : [],
             ],
             'workspaceContext' => function () use ($sharesWorkspace, $request) {
-                if (! $sharesWorkspace) return null;
+                if (! $sharesWorkspace) {
+                    return null;
+                }
                 $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
-                $fiscal = \App\Models\FiscalYear::where('year', $year)->first(['starts_on', 'ends_on']);
+                $fiscal = FiscalYear::where('year', $year)->first(['starts_on', 'ends_on']);
+
                 return ['companyName' => CompanyProfile::value('legal_name') ?: config('company.legal_name'), 'currentYear' => $year,
                     'fiscalStartsOn' => $fiscal?->starts_on?->toDateString() ?? sprintf('%04d-01-01', $year),
                     'fiscalEndsOn' => $fiscal?->ends_on?->toDateString() ?? sprintf('%04d-12-31', $year)];

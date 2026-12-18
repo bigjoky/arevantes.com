@@ -8,6 +8,7 @@ use App\Models\OperationalVehicle;
 use App\Models\OperationalVehicleAssignmentHistory;
 use App\Models\OperationalVehicleBlock;
 use App\Models\WorkOrder;
+use App\Notifications\VehicleReservationCancelledNotification;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
 use App\Services\Work\WorkOrderFactory;
@@ -33,7 +34,7 @@ class OperationalVehicleController extends Controller
             ...$vehicle->only(['id', 'registration', 'name', 'make', 'model', 'type', 'status', 'base_location']),
             'current_state' => $vehicle->status !== 'available' ? $vehicle->status : (in_array($vehicle->id, $blocked, true) ? 'blocked' : (in_array($vehicle->id, $assigned, true) ? 'assigned' : 'available')),
             'notes' => $manage ? $vehicle->notes : null,
-            'blocks' => $manage ? $vehicle->blocks()->orderBy('starts_at_utc')->get(['id', 'vehicle_id', 'starts_at_utc', 'ends_at_utc', 'reason', 'cancelled_at_utc', 'cancellation_reason']) : [],
+            'blocks' => $manage ? $vehicle->blocks()->with('holder:id,name')->orderBy('starts_at_utc')->get(['id', 'vehicle_id', 'starts_at_utc', 'ends_at_utc', 'reason', 'cancelled_at_utc', 'cancellation_reason', 'reserved_by']) : [],
         ]);
         $orders = WorkOrder::query()->whereNotNull('vehicle_id')->whereNotIn('status', ['completed', 'cancelled'])
             ->when(! $manage, fn ($q) => $q->where('assigned_user_id', $request->user()->id))
@@ -157,13 +158,20 @@ class OperationalVehicleController extends Controller
     {
         abort_unless($block->vehicle_id === $vehicle->id, 404);
         $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
-        DB::transaction(function () use ($request, $vehicle, $block, $availability, $data) {
+        $cancelled = DB::transaction(function () use ($request, $vehicle, $block, $availability, $data): ?OperationalVehicleBlock {
             $availability->lockVehicles([$vehicle->id]);
             $locked = OperationalVehicleBlock::whereKey($block->id)->lockForUpdate()->firstOrFail();
             if (! $locked->cancelled_at_utc) {
                 $locked->update(['cancelled_at_utc' => BusinessTime::now()->utc(), 'cancelled_by' => $request->user()->id, 'cancellation_reason' => $data['reason']]);
+
+                return $locked;
             }
+
+            return null;
         });
+        if ($cancelled?->reserved_by && $cancelled->reserved_by !== $request->user()->id) {
+            $cancelled->load(['holder', 'vehicle'])->holder->notify(new VehicleReservationCancelledNotification($cancelled));
+        }
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Vehicle block cancelled.')]);
     }

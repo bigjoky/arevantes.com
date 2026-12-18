@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.12.0
+  version: 1.18.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -464,6 +464,1074 @@ paths:
         '404': { description: "Not one of the commercial's quotes" }
         '409': { description: "Document changed since it was shown, or already accepted through another channel" }
         '422': { description: "Not acceptable (draft, expired, pending approval) or invalid fields" }
+  /stock/products:
+    get:
+      operationId: listStockProducts
+      description: Catálogo para pedir material. Incluye los productos agotados. Sin precios. Para buscar por un código leído, usa /stock/scan.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: warehouse_id, in: query, schema: { type: integer }, description: Limita available_total y by_warehouse a ese almacén }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        '200':
+          description: Stock-tracked products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StockProduct' } }
+                  warehouses: { type: array, items: { $ref: '#/components/schemas/WarehouseOption' } }
+  /material-requests:
+    get:
+      operationId: listMaterialRequests
+      description: Solicitudes propias, de la más reciente a la más antigua. Con scope=all, las de todos (solo quien puede aprobarlas).
+      parameters:
+        - { name: scope, in: query, schema: { type: string, enum: [own, all], default: own } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, partially_fulfilled, fulfilled, rejected, cancelled] } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Material requests
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/MaterialRequest' } }
+                  next_cursor: { type: [string, 'null'] }
+                  can_review: { type: boolean }
+        '403': { description: scope=all without review permission }
+    post:
+      operationId: createMaterialRequest
+      description: Pide material. Sin warehouse_id ni instalación u orden, se usa el almacén predeterminado. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lines]
+              properties:
+                warehouse_id: { type: [integer, 'null'], description: Almacén de destino }
+                work_order_id: { type: [integer, 'null'], description: Incompatible con installation_id; toma la instalación de la orden }
+                installation_id: { type: [integer, 'null'] }
+                needed_by: { type: [string, 'null'], format: date }
+                urgency: { type: string, enum: [normal, urgent], default: normal }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [quantity]
+                    description: Cada línea lleva product_id o free_text, no ambos.
+                    properties:
+                      product_id: { type: integer }
+                      free_text: { type: string, maxLength: 255 }
+                      quantity: { type: number, exclusiveMinimum: 0 }
+      responses:
+        '201':
+          description: Pending material request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MaterialRequest' }
+        '422': { description: Invalid data or inaccessible work order or installation }
+  /material-requests/{materialRequest}:
+    get:
+      operationId: showMaterialRequest
+      parameters:
+        - { name: materialRequest, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Material request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MaterialRequest' }
+        '404': { description: Request of another user without review permission }
+  /material-requests/{materialRequest}/cancel:
+    post:
+      operationId: cancelMaterialRequest
+      description: Cancela una solicitud propia pendiente. Repetirlo sobre una ya cancelada devuelve 200. Requiere Idempotency-Key.
+      parameters:
+        - { name: materialRequest, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled material request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MaterialRequest' }
+        '404': { description: Request of another user }
+        '422': { description: Already reviewed }
+  /material-requests/{materialRequest}/lines/{line}/cancel:
+    post:
+      operationId: cancelMaterialRequestLine
+      description: Quita una línea de una solicitud propia pendiente. Si era la última, la solicitud queda cancelled y conserva la línea. Sin cuerpo. Requiere Idempotency-Key.
+      parameters:
+        - { name: materialRequest, in: path, required: true, schema: { type: integer } }
+        - { name: line, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Updated material request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MaterialRequest' }
+        '404': { description: Request of another user or line already removed }
+        '422': { description: Already reviewed or cancelled }
+  /material-requests/{materialRequest}/approve:
+    post:
+      operationId: approveMaterialRequest
+      description: Decide todas las líneas a la vez; si una falla, no se aplica ninguna. Servir mueve o reserva existencias; comprar crea un borrador de petición por proveedor, sin enviarlo. Requiere manage-purchases o manage-catalog e Idempotency-Key.
+      parameters:
+        - { name: materialRequest, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lines]
+              properties:
+                decision_notes: { type: [string, 'null'], maxLength: 2000, description: Obligatorio si se rechazan todas las líneas }
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    required: [line_id, decision]
+                    properties:
+                      line_id: { type: integer }
+                      decision: { type: string, enum: [stock, purchase, reject] }
+                      quantity: { type: number, description: Por defecto la solicitada; no puede superarla }
+                      product_id: { type: integer, description: Obligatorio para servir o comprar una línea con free_text }
+                      warehouse_id: { type: integer, description: Almacén de origen; obligatorio con stock }
+                      supplier_id: { type: integer, description: Con purchase; por defecto el proveedor preferido del producto }
+                      serials: { type: string, description: "Con stock, si el producto lleva series y cambia de almacén; una por línea" }
+      responses:
+        '200':
+          description: Reviewed material request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MaterialRequest' }
+        '403': { description: Without review permission }
+        '422': { description: "Already reviewed, undecided lines, or not enough stock" }
+  /material-requests/{materialRequest}/reject:
+    post:
+      operationId: rejectMaterialRequest
+      description: Rechaza la solicitud completa. Requiere manage-purchases o manage-catalog e Idempotency-Key.
+      parameters:
+        - { name: materialRequest, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision_notes]
+              properties:
+                decision_notes: { type: string, minLength: 3, maxLength: 2000 }
+      responses:
+        '200':
+          description: Rejected material request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MaterialRequest' }
+        '403': { description: Without review permission }
+        '422': { description: Already reviewed }
+  /purchase-receipts/expected:
+    get:
+      operationId: listExpectedReceipts
+      description: Pedidos con material por llegar, del más atrasado al más lejano; sin fecha, al final. Sin importes. Requiere receive-purchases.
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Número, proveedor o descripción" }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: Expected purchase orders, 50 per page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ExpectedReceipt' } }
+                  has_more: { type: boolean }
+                  warehouses: { type: array, items: { $ref: '#/components/schemas/WarehouseOption' } }
+  /purchase-receipts/unexpected:
+    get:
+      operationId: listUnexpectedReceipts
+      description: Avisos propios de material que llegó sin pedido.
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Own reports
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/UnexpectedReceipt' } }
+                  next_cursor: { type: [string, 'null'] }
+    post:
+      operationId: reportUnexpectedReceipt
+      description: Avisa de material que llegó sin pedido. No crea existencias; la oficina lo registra. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary, description: "jpg o png, máx. 10 MB" }
+                warehouse_id: { type: [integer, 'null'] }
+                supplier_name: { type: [string, 'null'], maxLength: 255 }
+                supplier_delivery_note: { type: [string, 'null'], maxLength: 255 }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '201':
+          description: Pending report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/UnexpectedReceipt' }
+        '422': { description: Invalid data }
+  /purchase-orders/{purchaseDocument}:
+    get:
+      operationId: showPurchaseOrderForReceiving
+      description: Pedido con sus líneas y recepciones anteriores. Sin precios ni importes. Requiere receive-purchases.
+      parameters:
+        - { name: purchaseDocument, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Purchase order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ReceivableOrder' }
+                  warehouses: { type: array, items: { $ref: '#/components/schemas/WarehouseOption' } }
+        '404': { description: Not an issued purchase order }
+  /purchase-orders/{purchaseDocument}/receipts:
+    post:
+      operationId: receivePurchaseOrder
+      description: Registra una recepción total o parcial, con rechazos y fotos. Requiere receive-purchases e Idempotency-Key, que identifica la operación y evita duplicarla.
+      parameters:
+        - { name: purchaseDocument, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [warehouse_id, lines]
+              properties:
+                warehouse_id: { type: integer }
+                supplier_delivery_note: { type: [string, 'null'], maxLength: 255 }
+                photos: { type: array, maxItems: 5, items: { type: string, format: binary }, description: "jpg o png, máx. 10 MB cada una" }
+                lines:
+                  type: array
+                  description: "Campos con índice: lines[0][line_id], lines[0][serials][0]…"
+                  items:
+                    type: object
+                    required: [line_id]
+                    properties:
+                      line_id: { type: integer }
+                      accepted: { type: number, minimum: 0 }
+                      rejected: { type: number, minimum: 0 }
+                      rejection_reason: { type: string, enum: [damaged, wrong_item, defective, incomplete, documentation, other], description: Obligatorio si rejected es mayor que cero }
+                      rejection_severity: { type: string, enum: [minor, major, critical], default: minor }
+                      rejection_notes: { type: string, maxLength: 2000 }
+                      serials: { type: array, items: { type: string }, description: Una por unidad aceptada si track_serials }
+      responses:
+        '201':
+          description: Receipt registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      receipt:
+                        type: [object, 'null']
+                        description: Nulo si todo lo que llegó se rechazó
+                        properties:
+                          id: { type: integer }
+                          number: { type: string }
+                      incident_count: { type: integer }
+                      order: { $ref: '#/components/schemas/ReceivableOrder' }
+        '409': { description: Idempotency-Key already used with different data }
+        '422': { description: "Quantities above what is pending (someone may have received it already), changed order, or invalid serials" }
+  /warehouses:
+    get:
+      operationId: listWarehouses
+      description: Almacenes y furgonetas activos; la furgoneta propia, primero.
+      responses:
+        '200':
+          description: Active warehouses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Warehouse' } }
+                  meta:
+                    type: object
+                    properties:
+                      can_link_barcodes: { type: boolean }
+                      can_transfer_any: { type: boolean, description: "Con manage-catalog: entre cualesquiera. Si es falso, uno de los dos extremos debe ser la furgoneta propia" }
+  /warehouses/{warehouse}/stock:
+    get:
+      operationId: showWarehouseStock
+      description: Productos con existencias o reservas activas en el almacén. Sin precios.
+      parameters:
+        - { name: warehouse, in: path, required: true, schema: { type: integer } }
+        - { name: q, in: query, schema: { type: string, maxLength: 120 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+      responses:
+        '200':
+          description: Warehouse stock
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/WarehouseStockItem' } }
+                  meta:
+                    type: object
+                    properties:
+                      total: { type: integer, description: "Productos que coinciden, aunque superen limit" }
+        '404': { description: Unknown or inactive warehouse }
+  /stock/scan:
+    get:
+      operationId: scanStockCode
+      description: Identifica un código leído. Busca, por este orden, serie exacta, código de barras y SKU exacto sin distinguir mayúsculas.
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string, maxLength: 255 } }
+      responses:
+        '200':
+          description: Matching product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      match: { type: string, enum: [serial, barcode, sku] }
+                      product: { $ref: '#/components/schemas/StockProduct' }
+                      serial:
+                        type: [object, 'null']
+                        properties:
+                          serial_number: { type: string }
+                          status: { type: string, enum: [available, issued, installed, returned, missing] }
+                          warehouse:
+                            type: [object, 'null']
+                            properties:
+                              id: { type: integer }
+                              name: { type: string }
+                          installation:
+                            type: [object, 'null']
+                            description: Nulo también si el usuario no puede acceder a ella
+                            properties:
+                              id: { type: integer }
+                              reference: { type: string }
+        '404':
+          description: Nothing matches the code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  code: { type: string, enum: [code_not_found] }
+  /products/{product}/barcodes:
+    post:
+      operationId: linkProductBarcode
+      description: Enlaza un código de barras con un producto. Se guarda sin espacios. Repetirlo en el mismo producto devuelve 201. Requiere manage-catalog e Idempotency-Key.
+      parameters:
+        - { name: product, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, maxLength: 120 }
+                source: { type: [string, 'null'], enum: [manufacturer, supplier, internal, null], default: manufacturer }
+      responses:
+        '201':
+          description: Linked barcode
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      product_id: { type: integer }
+                      code: { type: string }
+                      source: { type: string, enum: [manufacturer, supplier, internal] }
+        '403': { description: Without manage-catalog }
+        '422': { description: The code belongs to another product }
+  /stock/transfers:
+    get:
+      operationId: listStockTransfers
+      description: Últimos traslados hechos por el usuario o de su furgoneta. Con manage-catalog, todos.
+      parameters:
+        - { name: warehouse_id, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Latest transfers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StockTransfer' } }
+    post:
+      operationId: createStockTransfer
+      description: Mueve material entre almacenes; se aplica todo o nada. El responsable de una furgoneta, entre ella y cualquier almacén que no sea la furgoneta de otra persona; con manage-catalog, entre cualesquiera. Con orden viajan sus reservas y después las de la instalación sin orden; las de otras órdenes siguen comprometidas y no se pueden mover. Con instalación y sin orden viajan todas las suyas. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_warehouse_id, destination_warehouse_id, lines]
+              properties:
+                source_warehouse_id: { type: integer }
+                destination_warehouse_id: { type: integer }
+                installation_id: { type: [integer, 'null'], description: "Con work_order_id sobra; si se envían las dos, deben coincidir" }
+                work_order_id: { type: [integer, 'null'] }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [product_id, quantity]
+                    properties:
+                      product_id: { type: integer, description: No se puede repetir en otra línea }
+                      quantity: { type: number, exclusiveMinimum: 0 }
+                      serials: { type: [string, 'null'], description: "Obligatorio si track_serials, una por unidad, separadas por saltos de línea" }
+      responses:
+        '201':
+          description: Posted transfer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockTransfer' }
+        '403': { description: The user cannot move material between these warehouses }
+        '409': { description: Idempotency-Key already used for another operation }
+        '422': { description: "Errors in lines.N.quantity or lines.N.serials, inactive or unusable warehouse, or inaccessible work order or installation" }
+  /stock/counts:
+    get:
+      operationId: listStockCounts
+      description: "Recuentos cortos. mine: los asignados al usuario, los de su furgoneta y los que envió; con manage-catalog, también los que no tienen a nadie asignado. review: los pendientes de confirmar, solo con manage-catalog. Primero los que están por contar."
+      parameters:
+        - { name: scope, in: query, schema: { type: string, enum: [mine, review], default: mine } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, recount, review, posted, cancelled] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Stock counts and schedule
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StockCount' } }
+                  meta:
+                    type: object
+                    properties:
+                      can_review: { type: boolean }
+                      schedule:
+                        type: array
+                        description: Periodicidades activas de lo que cuenta el usuario. Con manage-catalog, todas.
+                        items: { $ref: '#/components/schemas/StockCountSchedule' }
+        '403': { description: Review scope without manage-catalog }
+    post:
+      operationId: createStockCount
+      description: Recuento por iniciativa propia, en la furgoneta del usuario o, con manage-catalog, en cualquier almacén. Queda asignado a quien lo crea. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warehouse_id]
+              properties:
+                warehouse_id: { type: integer }
+                product_ids: { type: [array, 'null'], items: { type: integer }, maxItems: 200, description: "Nulo: todo lo que hay y no está ya en otro recuento abierto, hasta 200 productos, primero los nunca contados" }
+      responses:
+        '201':
+          description: Created stock count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '403': { description: Not the van of the user }
+        '422': { description: "A product is already in another open count of the warehouse, or there is nothing to count" }
+  /stock/counts/{count}:
+    get:
+      operationId: showStockCount
+      parameters:
+        - { name: count, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Stock count with lines
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '404': { description: Unknown or inaccessible stock count }
+  /stock/counts/{count}/submit:
+    post:
+      operationId: submitStockCount
+      description: "Envía lo contado. Deben venir todas las líneas con needs_count; se admiten productos que no estaban en la lista. Si el primer envío tiene diferencias pasa a recount, con needs_count solo en lo que no cuadra; los siguientes pasan a review o, si todo cuadra, a posted. Los errores nunca dicen lo esperado. Requiere Idempotency-Key."
+      parameters:
+        - { name: count, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lines]
+              properties:
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 400
+                  items:
+                    type: object
+                    required: [product_id, quantity, counted_at]
+                    properties:
+                      product_id: { type: integer, description: No se puede repetir en otra línea }
+                      quantity: { type: number, minimum: 0, description: "Con series, el número de series" }
+                      serials: { type: [array, 'null'], items: { type: string, maxLength: 255 } }
+                      counted_at: { type: string, format: date-time, description: "Hora en que se contó este producto. Se compara con las existencias de ese momento. Margen de 5 minutos respecto a la creación del recuento y a la hora del servidor" }
+      responses:
+        '200':
+          description: Updated stock count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '403': { description: The user cannot count it }
+        '422': { description: "Missing lines in lines; errors in lines.N.product_id, lines.N.serials or lines.N.counted_at; status if it can no longer be sent" }
+  /stock/counts/{count}/approve:
+    post:
+      operationId: approveStockCount
+      description: Aplica las diferencias a las existencias actuales. Todo o nada. Requiere manage-catalog e Idempotency-Key.
+      parameters:
+        - { name: count, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Posted stock count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '403': { description: Without manage-catalog }
+        '422': { description: "errors.lines lleva un texto por producto que lo impide: una serie que ya se movió, existencias corregidas después de contar (por ejemplo, una merma confirmada), existencias insuficientes o reservadas. Se resuelve o se pide repetir" }
+  /stock/counts/{count}/recount:
+    post:
+      operationId: requestStockRecount
+      description: Devuelve el recuento a quien cuenta con esos productos. Requiere manage-catalog e Idempotency-Key.
+      parameters:
+        - { name: count, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_ids, notes]
+              properties:
+                product_ids: { type: array, minItems: 1, items: { type: integer } }
+                notes: { type: string, minLength: 3, maxLength: 2000, description: Lo lee quien cuenta }
+      responses:
+        '200':
+          description: Stock count back to recount
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockCountDetail' }
+        '403': { description: Without manage-catalog }
+        '422': { description: Not waiting for review or products outside the count }
+  /store/web-orders:
+    get:
+      operationId: listStoreWebOrders
+      description: Pedidos pagados de la tienda online con su pedido de venta, reserva, factura y lo que requiere atención. Requiere el permiso de pedidos de la tienda. Solo lectura; el albarán y la expedición se hacen en Arevantes.
+      parameters:
+        - { name: tab, in: query, schema: { type: string, enum: [attention, to_prepare, dispatched, all], default: to_prepare } }
+      responses:
+        '200':
+          description: Web orders of the selected view (máx. 100) and counts per view
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StoreWebOrder' } }
+                  counts:
+                    type: object
+                    properties:
+                      attention: { type: integer }
+                      to_prepare: { type: integer }
+                      dispatched: { type: integer }
+                      all: { type: integer }
+        '403': { description: Missing store orders permission }
+  /store/web-orders/{order}:
+    get:
+      operationId: showStoreWebOrder
+      description: Un pedido web con sus líneas y el almacén y la cantidad reservada de cada artículo, para prepararlo.
+      parameters:
+        - { name: order, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Web order to prepare
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StoreWebOrderDetail' }
+        '403': { description: Missing store orders permission }
+        '404': { description: Unknown or unpaid web order }
+  /stock/losses:
+    get:
+      operationId: listStockLosses
+      description: Mermas comunicadas por el propio usuario, de la más reciente a la más antigua.
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Own stock losses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StockLoss' } }
+                  next_cursor: { type: [string, 'null'] }
+    post:
+      operationId: reportStockLoss
+      description: Comunica una merma o rotura. No descuenta existencias hasta que la oficina la confirma. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [warehouse_id, product_id, quantity, reason]
+              properties:
+                warehouse_id: { type: integer }
+                product_id: { type: integer }
+                quantity: { type: number, exclusiveMinimum: 0, description: "Máx. 3 decimales; entera si track_serials" }
+                reason: { type: string, enum: [broken, lost, defective, expired, other] }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                serials: { type: [string, 'null'], description: "Obligatorio si track_serials, uno por unidad, separados por salto de línea, coma o punto y coma" }
+                work_order_id: { type: [integer, 'null'] }
+                photo: { type: string, format: binary, description: "jpg o png, máx. 10 MB" }
+      responses:
+        '201':
+          description: Pending stock loss
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockLoss' }
+        '422': { description: "Invalid data, serials not matching quantity, or inaccessible work_order_id" }
+  /stock/losses/{loss}:
+    get:
+      operationId: showStockLoss
+      parameters:
+        - { name: loss, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Own stock loss
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockLoss' }
+        '404': { description: Stock loss of another user }
+  /stock/losses/{loss}/cancel:
+    post:
+      operationId: cancelStockLoss
+      description: Cancela una merma propia pendiente. Repetirlo sobre una ya cancelada devuelve 200. Requiere Idempotency-Key.
+      parameters:
+        - { name: loss, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled stock loss
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/StockLoss' }
+        '404': { description: Stock loss of another user }
+        '422': { description: Already confirmed or rejected }
+  /vehicles:
+    get:
+      operationId: listVehicles
+      description: Vehículos con su disponibilidad en el periodo indicado.
+      parameters:
+        - { name: starts_at, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: ends_at, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Vehicles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Vehicle' } }
+        '422': { description: Invalid period }
+  /vehicle-reservations:
+    get:
+      operationId: listVehicleReservations
+      description: Reservas propias que no han terminado, incluidas las canceladas.
+      responses:
+        '200':
+          description: Own reservations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/VehicleReservation' } }
+    post:
+      operationId: reserveVehicle
+      description: Reserva directa si el vehículo está libre. La oficina puede anularla. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vehicle_id, starts_at, ends_at, purpose]
+              properties:
+                vehicle_id: { type: integer }
+                starts_at: { type: string, format: date-time }
+                ends_at: { type: string, format: date-time }
+                purpose: { type: string, maxLength: 1000 }
+      responses:
+        '201':
+          description: Active reservation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/VehicleReservation' }
+        '422': { description: "Vehicle not available (vehicle_id) or invalid period (starts_at, ends_at)" }
+  /vehicle-reservations/{reservation}/cancel:
+    post:
+      operationId: cancelVehicleReservation
+      description: Cancela una reserva propia. Repetirlo sobre una ya cancelada devuelve 200. Requiere Idempotency-Key.
+      parameters:
+        - { name: reservation, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled reservation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/VehicleReservation' }
+        '404': { description: Reservation of another user }
+        '422': { description: Reservation already ended }
+  /arevia:
+    get:
+      operationId: getAreviaConversation
+      description: "Conversación propia con Arevia, compartida con la web. Requiere use-ai. 50 mensajes por página, del más antiguo al más reciente."
+      parameters:
+        - { name: before_id, in: query, schema: { type: integer, minimum: 1 }, description: "Id del mensaje más antiguo ya cargado" }
+      responses:
+        '200':
+          description: Conversation page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [available, unavailable_reason, pending, has_more, messages]
+                    properties:
+                      available: { type: boolean }
+                      unavailable_reason: { type: [string, 'null'] }
+                      pending: { type: boolean, description: "Hay una respuesta en curso" }
+                      has_more: { type: boolean }
+                      messages: { type: array, items: { $ref: '#/components/schemas/AreviaMessage' } }
+        '403': { description: Missing use-ai }
+  /arevia/messages:
+    post:
+      operationId: sendAreviaMessage
+      description: "Encola una pregunta. Desde el móvil Arevia solo consulta registros que el usuario puede abrir en la app. Requiere Idempotency-Key. Limitado por arevia-messages."
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, maxLength: 12000 }
+                context:
+                  type: [object, 'null']
+                  required: [type, id]
+                  properties:
+                    type: { type: string, enum: [installation, work_order, activity, customer, opportunity] }
+                    id: { type: integer }
+      responses:
+        '202':
+          description: Question and queued reply
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, required: [question, reply], properties: { question: { $ref: '#/components/schemas/AreviaMessage' }, reply: { $ref: '#/components/schemas/AreviaMessage' } } }
+        '403': { description: "Missing use-ai, or the context does not exist or is not accessible" }
+        '409': { description: "The previous reply is still in progress" }
+        '422': { description: "Arevia unavailable (message) or invalid input" }
+        '429': { description: "Too many messages; see Retry-After" }
+  /arevia/messages/{message}:
+    get:
+      operationId: getAreviaMessage
+      description: "Un mensaje propio. Consultar cada 2 s mientras status sea queued o processing."
+      parameters:
+        - { name: message, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Message
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AreviaMessage' }
+        '403': { description: Missing use-ai }
+        '404': { description: Message of another user }
+  /arevia/messages/{message}/feedback:
+    post:
+      operationId: rateAreviaMessage
+      description: Valora una respuesta terminada. Requiere Idempotency-Key.
+      parameters:
+        - { name: message, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: string, enum: [helpful, unhelpful] }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '200':
+          description: Rated message
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AreviaMessage' }
+        '404': { description: Message of another user }
+        '422': { description: "Not a completed reply, or invalid rating" }
+  /arevia/sources/{document}/versions/{version}:
+    get:
+      operationId: getAreviaSource
+      description: Texto completo de un documento citado.
+      parameters:
+        - { name: document, in: path, required: true, schema: { type: integer } }
+        - { name: version, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Source text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, required: [document_id, title, version, content], properties: { document_id: { type: integer }, title: { type: string }, version: { type: integer }, content: { type: string } } }
+        '404': { description: Unknown version or document not accessible }
+  /expense-claims:
+    get:
+      operationId: listExpenseClaims
+      description: Gastos comunicados por el propio usuario, del más reciente al más antiguo.
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Own expense claims
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ExpenseClaim' } }
+                  next_cursor: { type: [string, 'null'] }
+    post:
+      operationId: submitExpenseClaim
+      description: Comunica un gasto con su ticket. No contabiliza nada; un administrador lo revisa. Requiere Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [receipt, expense_date, amount, concept, paid_with]
+              properties:
+                receipt: { type: string, format: binary, description: "jpg, png o pdf, máx. 10 MB" }
+                expense_date: { type: string, format: date, description: No puede ser futura }
+                amount: { type: number, exclusiveMinimum: 0, maximum: 999999.99, description: "Total con IVA, máx. 2 decimales" }
+                concept: { type: string, enum: [fuel, material, meals, parking_toll, lodging, other] }
+                merchant_name: { type: [string, 'null'], maxLength: 255 }
+                merchant_tax_id: { type: [string, 'null'], maxLength: 32 }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+                paid_with: { type: string, enum: [company_card, own_money, company_account] }
+                work_order_id: { type: [integer, 'null'], description: Incompatible con installation_id }
+                installation_id: { type: [integer, 'null'] }
+      responses:
+        '201':
+          description: Pending claim
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ExpenseClaim' }
+        '422': { description: "Invalid data, inaccessible work_order_id or installation_id, or receipt already submitted (receipt)" }
+  /expense-claims/{claim}:
+    get:
+      operationId: showExpenseClaim
+      parameters:
+        - { name: claim, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Own expense claim
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ExpenseClaim' }
+        '404': { description: Claim of another user }
+  /expense-claims/{claim}/cancel:
+    post:
+      operationId: cancelExpenseClaim
+      description: Cancela un gasto propio pendiente. Repetirlo sobre uno ya cancelado devuelve 200. Requiere Idempotency-Key.
+      parameters:
+        - { name: claim, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled claim
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ExpenseClaim' }
+        '404': { description: Claim of another user }
+        '422': { description: Already approved or rejected }
   /hr/me:
     get:
       operationId: myHumanResources
@@ -972,6 +2040,65 @@ paths:
                 serials: { type: [string, 'null'], maxLength: 10000 }
       responses:
         '200': { description: Material consumption stored or a previous response replayed }
+  /work-orders/{workOrder}/materials/{reservation}/release:
+    post:
+      operationId: releaseWorkOrderMaterial
+      description: "Quita lo que no se ha usado. No mueve existencias. Sin nada usado queda released y desaparece del detalle de la orden; con algo usado, quantity baja a consumed_quantity y queda consumed. Requiere Idempotency-Key."
+      parameters:
+        - { $ref: '#/components/parameters/WorkOrderId' }
+        - { name: reservation, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: Updated material
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/WorkOrderMaterial' }
+        '403': { description: Work order not accessible }
+        '404': { description: The material does not belong to the work order }
+        '422': { description: "errors.status: ya no está reservado o la orden está cerrada" }
+  /work-orders/{workOrder}/materials/{reservation}/return:
+    post:
+      operationId: returnWorkOrderMaterial
+      description: "Devuelve al mismo almacén lo que se apuntó como usado. Baja consumed_quantity y quantity; a cero queda released. Requiere Idempotency-Key."
+      parameters:
+        - { $ref: '#/components/parameters/WorkOrderId' }
+        - { name: reservation, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: number, exclusiveMinimum: 0, description: Hasta tres decimales }
+                serials: { type: [string, 'null'], maxLength: 10000, description: "Obligatorio si el producto lleva series: tantas como quantity, de consumed_serials" }
+                reason: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: Updated material
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/WorkOrderMaterial' }
+        '403': { description: Work order not accessible }
+        '404': { description: The material does not belong to the work order }
+        '422': { description: "errors.quantity: más de lo usado. errors.serials: series que no salieron con este material, que faltan o que ya son equipo de la instalación. errors.status: orden cerrada" }
   /work-orders/{workOrder}/checklist/{item}:
     patch:
       operationId: updateChecklist
@@ -1316,6 +2443,35 @@ components:
   responses:
     ValidationError: { description: Invalid input }
   schemas:
+    AreviaMessage:
+      type: object
+      required: [id, role, status, content, error_message, rating, context, sources, created_at]
+      properties:
+        id: { type: integer }
+        role: { type: string, enum: [user, assistant] }
+        status: { type: string, enum: [queued, processing, completed, failed] }
+        content: { type: [string, 'null'] }
+        error_message: { type: [string, 'null'], description: "Solo si status es failed" }
+        rating: { type: [string, 'null'], enum: [helpful, unhelpful, null] }
+        context:
+          type: [object, 'null']
+          required: [type, id, label]
+          properties:
+            type: { type: string, enum: [installation, work_order, activity, customer, opportunity] }
+            id: { type: integer }
+            label: { type: string }
+        sources: { type: array, items: { $ref: '#/components/schemas/AreviaSource' } }
+        created_at: { type: string, format: date-time }
+    AreviaSource:
+      type: object
+      required: [marker, title, version, excerpt, document_id, external_url]
+      properties:
+        marker: { type: string, description: "S1, S2… tal como aparece citado entre corchetes en content" }
+        title: { type: string }
+        version: { type: [integer, 'null'] }
+        excerpt: { type: [string, 'null'] }
+        document_id: { type: [integer, 'null'], description: "Abrir con /arevia/sources/{document}/versions/{version}" }
+        external_url: { type: [string, 'null'] }
     Passkey:
       type: object
       required: [id, name]
@@ -1449,6 +2605,488 @@ components:
                 accepted_at: { type: [string, 'null'], format: date-time }
                 channel: { type: string, description: 'in_person, customer_portal, paper, internal…' }
                 signed_by_name: { type: [string, 'null'] }
+    Warehouse:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [warehouse, van] }
+        is_default: { type: boolean }
+        is_usable: { type: boolean, description: Falso en cuarentena }
+        is_mine: { type: boolean, description: Es la furgoneta del usuario }
+        responsible:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        vehicle:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            registration: { type: string }
+        can_transfer_from: { type: boolean }
+        can_transfer_to: { type: boolean }
+    WarehouseStockItem:
+      type: object
+      properties:
+        product:
+          type: object
+          properties:
+            id: { type: integer }
+            sku: { type: [string, 'null'] }
+            name: { type: string }
+            unit: { type: [string, 'null'] }
+            track_serials: { type: boolean }
+        on_hand: { type: number }
+        reserved: { type: number }
+        available: { type: number, description: "Puede ser negativo si hay más reservado que existencias; cero en almacenes no utilizables" }
+        minimum: { type: [number, 'null'], description: Punto de reposición del producto en este almacén }
+        reserved_for:
+          type: array
+          description: Solo instalaciones a las que el usuario puede acceder; el resto cuenta en reserved
+          items:
+            type: object
+            properties:
+              installation:
+                type: object
+                properties:
+                  id: { type: integer }
+                  reference: { type: string }
+              work_order:
+                type: [object, 'null']
+                properties:
+                  id: { type: integer }
+                  number: { type: string }
+              quantity: { type: number }
+        serials: { type: array, items: { type: string } }
+    StockTransfer:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        posted_at: { type: string, format: date-time }
+        notes: { type: [string, 'null'] }
+        created_by:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        source:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        destination:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              product:
+                type: object
+                properties:
+                  id: { type: integer }
+                  sku: { type: [string, 'null'] }
+                  name: { type: string }
+                  unit: { type: [string, 'null'] }
+              quantity: { type: number }
+              serials: { type: array, items: { type: string } }
+    WorkOrderMaterial:
+      type: object
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [active, consumed, released] }
+        quantity: { type: number }
+        consumed_quantity: { type: number }
+        remaining_quantity: { type: number, description: "Lo que queda por usar; 0 si no está active" }
+        consumed_serials: { type: array, items: { type: string }, description: Series que salieron con este material y no se han devuelto }
+        can_release: { type: boolean }
+        can_return: { type: boolean }
+        product:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            sku: { type: [string, 'null'] }
+            name: { type: string }
+            track_serials: { type: boolean }
+        warehouse:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            code: { type: string }
+            name: { type: string }
+    StockCount:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        origin: { type: string, enum: [scheduled, manual] }
+        status: { type: string, enum: [pending, recount, review, posted, cancelled] }
+        warehouse: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        assigned: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        due_on: { type: [string, 'null'], format: date, description: Nulo en los recuentos por iniciativa propia }
+        created_at: { type: string, format: date-time }
+        submitted_at: { type: [string, 'null'], format: date-time }
+        submitted_by: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        notes: { type: [string, 'null'] }
+        review_notes: { type: [string, 'null'] }
+        lines_count: { type: integer }
+        differences_count: { type: [integer, 'null'], description: "Nulo salvo con manage-catalog y en review o posted" }
+        can_count: { type: boolean }
+        can_review: { type: boolean }
+    StockCountDetail:
+      allOf:
+        - $ref: '#/components/schemas/StockCount'
+        - type: object
+          properties:
+            lines: { type: array, items: { $ref: '#/components/schemas/StockCountLine' } }
+    StockCountLine:
+      type: object
+      description: "Recuento ciego: expected_quantity, difference, missing_serials y unexpected_serials van a null o vacíos salvo con manage-catalog y el recuento en review o posted"
+      properties:
+        product:
+          type: object
+          properties:
+            id: { type: integer }
+            sku: { type: [string, 'null'] }
+            name: { type: string }
+            unit: { type: [string, 'null'] }
+            track_serials: { type: boolean }
+        barcodes: { type: array, items: { type: string } }
+        needs_count: { type: boolean }
+        counted_at: { type: [string, 'null'], format: date-time }
+        counted_quantity: { type: [number, 'null'] }
+        counted_serials: { type: array, items: { type: string } }
+        expected_quantity: { type: [number, 'null'] }
+        difference: { type: [number, 'null'] }
+        missing_serials: { type: array, items: { type: string } }
+        unexpected_serials: { type: array, items: { type: string } }
+    StockCountSchedule:
+      type: object
+      properties:
+        warehouse: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        every_days: { type: integer }
+        assigned: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        last_counted_on: { type: [string, 'null'], format: date }
+        next_on: { type: [string, 'null'], format: date, description: "Hoy si ya toca algo; nulo si el almacén está vacío" }
+        products_due: { type: integer, description: "Productos que tocan hoy, incluidos los de un recuento abierto" }
+    WarehouseOption:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        is_default: { type: boolean }
+        is_usable: { type: boolean, description: Solo en recepciones; falso en cuarentena o similares }
+    StockProduct:
+      type: object
+      properties:
+        id: { type: integer }
+        sku: { type: [string, 'null'] }
+        name: { type: string }
+        unit: { type: [string, 'null'] }
+        track_serials: { type: boolean }
+        available_total: { type: number }
+        by_warehouse:
+          type: array
+          description: Solo almacenes con existencias disponibles
+          items:
+            type: object
+            properties:
+              warehouse_id: { type: integer }
+              available: { type: number }
+        on_order: { type: number, description: Pedido a proveedores y aún no recibido }
+    MaterialRequest:
+      type: object
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [pending, approved, partially_fulfilled, fulfilled, rejected, cancelled] }
+        urgency: { type: string, enum: [normal, urgent] }
+        needed_by: { type: [string, 'null'], format: date }
+        notes: { type: [string, 'null'] }
+        requester:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        warehouse:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            code: { type: string }
+            name: { type: string }
+        work_order:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: string }
+        installation:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            reference: { type: string }
+        reviewer: { type: [string, 'null'] }
+        decision_notes: { type: [string, 'null'] }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              product:
+                type: [object, 'null']
+                properties:
+                  id: { type: integer }
+                  sku: { type: [string, 'null'] }
+                  name: { type: string }
+                  unit: { type: [string, 'null'] }
+                  track_serials: { type: boolean }
+              free_text: { type: [string, 'null'] }
+              quantity: { type: number }
+              decision: { type: [string, 'null'], enum: [stock, purchase, reject, null] }
+              approved_quantity: { type: [number, 'null'] }
+              fulfilled_quantity: { type: number, description: Servido de existencias o recibido del proveedor }
+              purchase:
+                type: [object, 'null']
+                description: Petición de compra o, cuando existe, su pedido
+                properties:
+                  id: { type: integer }
+                  number: { type: string }
+                  type: { type: string, enum: [purchase_rfq, purchase_order] }
+                  status: { type: string }
+                  expected_on: { type: [string, 'null'], format: date }
+        can_cancel: { type: boolean }
+        can_cancel_lines: { type: boolean, description: Quien la pidió puede quitar líneas mientras esté pending }
+        can_review: { type: boolean }
+        created_at: { type: string, format: date-time }
+        reviewed_at: { type: [string, 'null'], format: date-time }
+    ExpectedReceipt:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        status: { type: string }
+        supplier: { type: [string, 'null'] }
+        expected_on: { type: [string, 'null'], format: date }
+        is_late: { type: boolean }
+        destination_warehouse:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            code: { type: string }
+            name: { type: string }
+        installation:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            reference: { type: string }
+        work_order:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: string }
+        pending_lines: { type: integer }
+        pending_units: { type: number }
+    ReceivableOrder:
+      allOf:
+        - $ref: '#/components/schemas/ExpectedReceipt'
+        - type: object
+          properties:
+            can_receive: { type: boolean }
+            lines:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  description: { type: string }
+                  product:
+                    type: [object, 'null']
+                    properties:
+                      id: { type: integer }
+                      sku: { type: [string, 'null'] }
+                      name: { type: string }
+                      unit: { type: [string, 'null'] }
+                  track_serials: { type: boolean }
+                  quantity: { type: number }
+                  received: { type: number }
+                  pending: { type: number }
+                  receivable: { type: boolean }
+            receipts:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  number: { type: string }
+                  supplier_delivery_note: { type: [string, 'null'] }
+                  received_at: { type: string, format: date-time }
+    UnexpectedReceipt:
+      type: object
+      properties:
+        id: { type: integer }
+        supplier_name: { type: [string, 'null'] }
+        supplier_delivery_note: { type: [string, 'null'] }
+        notes: { type: [string, 'null'] }
+        status: { type: string, enum: [pending, registered, dismissed] }
+        decision_notes: { type: [string, 'null'] }
+        warehouse:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            code: { type: string }
+            name: { type: string }
+        created_at: { type: string, format: date-time }
+    StoreWebOrder:
+      type: object
+      properties:
+        id: { type: integer }
+        reference: { type: [string, 'null'] }
+        placed_at: { type: [string, 'null'], format: date-time }
+        customer: { type: string }
+        customer_type: { type: string, enum: [retail, business] }
+        email: { type: [string, 'null'] }
+        total: { type: number, description: "IVA incluido, en euros" }
+        delivery: { type: [string, 'null'] }
+        pickup: { type: boolean }
+        status: { type: string, description: "Estado del pedido en la tienda: payment-received, dispatched…" }
+        stock_status: { type: [string, 'null'], enum: [reserved, pending, not_needed, null] }
+        warehouse: { type: [string, 'null'], description: "Almacenes con reserva, separados por « + » si el pedido se reparte" }
+        fulfillment: { type: [string, 'null'], description: "Estado de entrega del pedido de venta" }
+        sales_document:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: string }
+        invoice:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: [string, 'null'] }
+            issued: { type: boolean }
+            simplified: { type: boolean }
+        issues: { type: array, items: { type: string }, description: "Avisos en castellano; vacío si no requiere atención" }
+    StoreWebOrderDetail:
+      allOf:
+        - { $ref: '#/components/schemas/StoreWebOrder' }
+        - type: object
+          properties:
+            phone: { type: [string, 'null'] }
+            shipping_address:
+              type: [object, 'null']
+              description: Nulo en recogida en almacén
+              properties:
+                line_one: { type: string }
+                line_two: { type: string }
+                postcode: { type: string }
+                city: { type: string }
+                state: { type: string }
+            lines:
+              type: array
+              items:
+                type: object
+                properties:
+                  product_id: { type: integer }
+                  sku: { type: [string, 'null'] }
+                  name: { type: [string, 'null'] }
+                  quantity: { type: number }
+                  reserved:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        warehouse:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            code: { type: [string, 'null'] }
+                            name: { type: [string, 'null'] }
+                        quantity: { type: number }
+    StockLoss:
+      type: object
+      properties:
+        id: { type: integer }
+        product:
+          type: object
+          properties:
+            id: { type: integer }
+            sku: { type: [string, 'null'] }
+            name: { type: string }
+        warehouse:
+          type: object
+          properties:
+            id: { type: integer }
+            code: { type: string }
+            name: { type: string }
+        work_order:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: string }
+        quantity: { type: number }
+        reason: { type: string, enum: [broken, lost, defective, expired, other] }
+        notes: { type: [string, 'null'] }
+        serials: { type: array, items: { type: string } }
+        has_photo: { type: boolean }
+        status: { type: string, enum: [pending, confirmed, rejected, cancelled] }
+        decision_notes: { type: [string, 'null'], description: Motivo del rechazo }
+        can_cancel: { type: boolean }
+        created_at: { type: string, format: date-time }
+    Vehicle:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        registration: { type: string }
+        type: { type: [string, 'null'] }
+        status: { type: string, enum: [available, maintenance, out_of_service] }
+        available: { type: boolean }
+        issues: { type: array, items: { type: string } }
+    VehicleReservation:
+      type: object
+      properties:
+        id: { type: integer }
+        vehicle:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            registration: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        purpose: { type: string }
+        status: { type: string, enum: [active, cancelled] }
+        cancellation_reason: { type: [string, 'null'] }
+        can_cancel: { type: boolean }
+    ExpenseClaim:
+      type: object
+      properties:
+        id: { type: integer }
+        expense_date: { type: string, format: date }
+        amount: { type: number }
+        currency: { type: string, enum: [EUR] }
+        concept: { type: string, enum: [fuel, material, meals, parking_toll, lodging, other] }
+        merchant_name: { type: [string, 'null'] }
+        merchant_tax_id: { type: [string, 'null'] }
+        notes: { type: [string, 'null'] }
+        paid_with: { type: string, enum: [company_card, own_money, company_account] }
+        status: { type: string, enum: [pending, approved, rejected, cancelled] }
+        decision_notes: { type: [string, 'null'], description: Motivo del rechazo }
+        reimbursed_at: { type: [string, 'null'], format: date-time, description: Solo para own_money aprobado }
+        work_order:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            number: { type: string }
+        installation_id: { type: [integer, 'null'] }
+        can_cancel: { type: boolean }
+        created_at: { type: string, format: date-time }
     LeaveRequest:
       type: object
       properties:
@@ -1477,14 +3115,14 @@ components:
     Target:
       type: [object, 'null']
       properties:
-        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer, hr_leave, hr_task] }
+        type: { type: string, enum: [installation, work_order, activity, opportunity, lead, quote, customer, hr_leave, hr_task, expense_claim, stock_loss, material_request, unexpected_receipt, vehicle_reservation, stock_count] }
         id: { type: integer }
     TodayAlert:
       type: object
       required: [id, kind, severity, title]
       properties:
         id: { type: string, example: monitoring-412 }
-        kind: { type: string, enum: [monitoring, schedule_conflict, overdue_work_order, material_not_ready, overdue_activity, commercial_follow_up] }
+        kind: { type: string, enum: [monitoring, schedule_conflict, overdue_work_order, material_not_ready, overdue_activity, commercial_follow_up, stock_count_due] }
         severity: { type: string, enum: [critical, warning, info] }
         title: { type: string }
         subtitle: { type: [string, 'null'] }
@@ -1521,6 +3159,12 @@ components:
         blocked_reason: { type: [string, 'null'] }
         starts_at: { type: [string, 'null'], format: date-time }
         due_at: { type: [string, 'null'], format: date-time }
+        vehicle:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            registration: { type: string }
         updated_at: { type: string, format: date-time }
         notes: { type: [string, 'null'] }
         installation:
@@ -1551,7 +3195,17 @@ components:
           items: { $ref: '#/components/schemas/WorkOrderStatus' }
         scheduled_start: { type: [string, 'null'], format: date-time }
         scheduled_end: { type: [string, 'null'], format: date-time }
+        vehicle:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            registration: { type: string }
         updated_at: { type: string, format: date-time }
+        materials:
+          type: array
+          description: "Solo en el detalle. Sin las reservas liberadas de las que no se usó nada"
+          items: { $ref: '#/components/schemas/WorkOrderMaterial' }
         instructions: { type: [string, 'null'] }
         completion_notes: { type: [string, 'null'] }
         signed_by_name: { type: [string, 'null'] }

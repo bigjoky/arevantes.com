@@ -7,6 +7,7 @@ use App\Models\Installation;
 use App\Models\MonitoringAlert;
 use App\Models\Opportunity;
 use App\Models\PurchaseDocument;
+use App\Models\StockCount;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Work\TechnicianSchedule;
@@ -39,7 +40,8 @@ class TodayAlerts
             ->merge($this->overdueWorkOrders($orders))
             ->merge($this->materialNotReady($orders))
             ->merge($this->overdueActivities($user))
-            ->merge($this->commercialFollowUps($user));
+            ->merge($this->commercialFollowUps($user))
+            ->merge($this->stockCounts($user));
 
         return $alerts
             ->sortBy(fn (array $alert) => [
@@ -215,6 +217,28 @@ class TodayAlerts
                     ['type' => 'opportunity', 'id' => $opportunity->id],
                 );
             });
+    }
+
+    /** Recuentos por hacer del responsable: aviso desde que se crean y más grave al vencer. */
+    private function stockCounts(User $user): Collection
+    {
+        return StockCount::with('warehouse:id,name')->whereNotNull('origin')->whereIn('status', ['pending', 'recount'])
+            ->where(fn ($query) => $query->where('assigned_user_id', $user->id)
+                ->orWhereHas('warehouse', fn ($warehouse) => $warehouse->where('kind', 'van')->where('responsible_user_id', $user->id)))
+            ->orderBy('due_on')->limit(self::LIMIT)->get()
+            ->map(fn (StockCount $count) => $this->alert(
+                'stock_count_due-'.$count->id,
+                'stock_count_due',
+                match (true) {
+                    $count->due_on === null || $count->due_on->gt(today()) => 'info',
+                    $count->due_on->isSameDay(today()) => 'warning',
+                    default => 'critical',
+                },
+                __('Stock count of :warehouse', ['warehouse' => $count->warehouse->name]),
+                $count->due_on ? __('Due :date', ['date' => $count->due_on->format('d/m')]) : null,
+                $count->due_on ?? $count->created_at,
+                ['type' => 'stock_count', 'id' => $count->id],
+            ));
     }
 
     private function orderTitle(WorkOrder $order): string

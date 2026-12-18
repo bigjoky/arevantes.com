@@ -112,6 +112,69 @@ class SalesStockAllocator
     }
 
     /** @param array<int, array{product_id: int, quantity: float}> $stockLines */
+    /**
+     * Unidades que aún faltan por reservar del pedido, por artículo.
+     *
+     * @return array<int, float>
+     */
+    public function missing(SalesDocument $order): array
+    {
+        $order->loadMissing('lines.product');
+        $own = $this->activeReservations($order)->groupBy('product_id')->map->sum('remaining');
+
+        return $this->requirements($order, $this->conversion->summary($order))
+            ->map(fn (float $required, int $productId) => round(max(0, $required - (float) ($own[$productId] ?? 0)), 3))
+            ->filter(fn (float $quantity) => $quantity > 0)->all();
+    }
+
+    /** Stock libre de un artículo en un almacén (existencias menos reservas activas). */
+    public function free(int $warehouseId, int $productId): float
+    {
+        $onHand = (float) StockMovementLine::where('warehouse_id', $warehouseId)->where('product_id', $productId)->sum('quantity');
+        $reserved = (float) StockReservation::where('warehouse_id', $warehouseId)->where('product_id', $productId)->where('status', 'active')->selectRaw('coalesce(sum(quantity - consumed_quantity), 0) total')->value('total');
+
+        return round(max(0, $onHand - $reserved), 3);
+    }
+
+    /**
+     * Reserva en el almacén lo que haya libre de lo que falta, sin exigir el pedido
+     * completo. Para repartir un pedido entre varios almacenes; quien llama decide
+     * antes si el conjunto de almacenes cubre todo el pedido.
+     *
+     * @return array<int, float> unidades reservadas por artículo
+     */
+    public function reserveAvailable(SalesDocument $order, Warehouse $warehouse): array
+    {
+        abort_unless($warehouse->is_usable, 422);
+
+        return DB::transaction(function () use ($order, $warehouse): array {
+            $order = SalesDocument::lockForUpdate()->with(['lines.product', 'installation'])->findOrFail($order->id);
+            abort_unless($order->type === 'order', 422, __('Only sales orders can reserve stock.'));
+            if ($order->installation) {
+                $this->financialClearance->assertAllows($order->installation, 'reserve');
+            }
+            Warehouse::lockForUpdate()->findOrFail($warehouse->id);
+            $reserved = [];
+            foreach ($this->missing($order) as $productId => $missing) {
+                $quantity = round(min($missing, $this->free($warehouse->id, $productId)), 3);
+                if ($quantity <= 0) {
+                    continue;
+                }
+                StockReservation::create([
+                    'installation_id' => $order->installation_id,
+                    'sales_document_id' => $order->id,
+                    'warehouse_id' => $warehouse->id,
+                    'product_id' => $productId,
+                    'quantity' => $quantity,
+                    'status' => 'active',
+                ]);
+                $reserved[$productId] = $quantity;
+            }
+
+            return $reserved;
+        });
+    }
+
     public function consumeForDelivery(SalesDocument $delivery, int $warehouseId, array $stockLines): void
     {
         $orderId = $delivery->sourceDocument?->type === 'order' ? $delivery->source_document_id : null;

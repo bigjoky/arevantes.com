@@ -45,7 +45,6 @@ class CriticalMaterialRisk
             ->whereIn('stock_movements.installation_id', $installationIds)
             ->whereIn('stock_movement_lines.product_id', $productIds)
             ->where('stock_movements.type', 'issue')
-            ->where('stock_movement_lines.quantity', '<', 0)
             ->groupBy('stock_movements.installation_id', 'stock_movement_lines.product_id')
             ->selectRaw('stock_movements.installation_id, stock_movement_lines.product_id, sum(-stock_movement_lines.quantity) quantity')
             ->get()
