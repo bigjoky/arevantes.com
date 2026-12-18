@@ -28278,5 +28278,17 @@
     "Elige el tipo": {
         "en": "Choose the type",
         "es": "Elige el tipo"
+    },
+    "Precio sin IVA (€)": {
+        "en": "Price excl. VAT (€)",
+        "es": "Precio sin IVA (€)"
+    },
+    "Vacío: unidades × precio de la unidad.": {
+        "en": "Empty: units × unit price.",
+        "es": "Vacío: unidades × precio de la unidad."
+    },
+    "Ahora mismo no hay unidades suficientes para este formato. Prueba con otro.": {
+        "en": "There are not enough units for this format right now. Try another one.",
+        "es": "Ahora mismo no hay unidades suficientes para este formato. Prueba con otro."
     }
 }

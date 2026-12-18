@@ -234,8 +234,10 @@ en la parte terminada y no se pierde ninguna función de Lunar.
   solo de la tienda online. Verificación: prueba de principio a fin (marca sin
   duplicados y en Lunar, volúmenes, validaciones, precios propio y calculado y
   su recálculo al cambiar el precio, stock por packs, carrito por unidades, pago
-  y pedido de venta en unidades, venta solo en pack, quitar un pack y permisos);
-  pendiente la revisión en el navegador.
+  y pedido de venta en unidades, venta solo en pack, quitar un pack y permisos) y
+  revisión en el navegador a 1440 px (volumen al escribir las medidas; caja de
+  10 en el artículo de prueba: selector de formato, precio con IVA y «Sin
+  stock» con 9 unidades; promoción nueva sin tipo ni destinatarios marcados).
 
 Pendiente (dependencias → criterio de aceptación):
 - Portes por volumen o peso: decisión del usuario sobre tarifas → el checkout

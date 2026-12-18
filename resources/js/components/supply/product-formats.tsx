@@ -168,7 +168,7 @@ export default function StoreFormatsForm({
                             </div>
                             <div className="grid gap-1.5">
                                 <Label htmlFor={`pack-${index}-price`}>
-                                    Precio web del pack sin IVA (€)
+                                    Precio sin IVA (€)
                                 </Label>
                                 <Input
                                     id={`pack-${index}-price`}
@@ -176,11 +176,7 @@ export default function StoreFormatsForm({
                                     inputMode="decimal"
                                     step="0.01"
                                     min="0.01"
-                                    placeholder={
-                                        automatic
-                                            ? `${automatic} (unidades × precio)`
-                                            : 'Unidades × precio unitario'
-                                    }
+                                    placeholder={automatic ?? undefined}
                                     value={text(pack.web_price)}
                                     onChange={(event) =>
                                         setPack(
@@ -190,6 +186,9 @@ export default function StoreFormatsForm({
                                         )
                                     }
                                 />
+                                <p className="text-xs text-muted-foreground">
+                                    Vacío: unidades × precio de la unidad.
+                                </p>
                                 {errors[`packs.${index}.web_price`] && (
                                     <p className="text-sm text-destructive">
                                         {errors[`packs.${index}.web_price`]}
