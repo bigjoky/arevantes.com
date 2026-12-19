@@ -31,7 +31,10 @@ class IssuedInvoiceCorrection
 
     public static function eligible(SalesDocument $document): bool
     {
-        return $document->type === 'invoice' && $document->locked_at && in_array($document->status, ['issued', 'partial', 'paid', 'overdue'], true);
+        return $document->type === 'invoice' && $document->locked_at && in_array($document->status, ['issued', 'partial', 'paid', 'overdue'], true)
+            // Complete final invoices and the advances they deduct are corrected with credit notes, never edited in place.
+            && ! $document->deductsAdvances()
+            && ! SalesDocumentLine::query()->where('deducted_document_id', $document->id)->exists();
     }
 
     public static function snapshot(SalesDocument $document): array

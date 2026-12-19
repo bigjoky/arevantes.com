@@ -297,6 +297,36 @@ Pendiente (dependencias → criterio de aceptación):
   hasta que se emitan eventos; revisión de traducciones del panel; revisión
   visual en localhost:8000 tras integrar.
 
+## VEN-FF — Factura final de la instalación completa con anticipos descontados, 19/12/2026
+
+Cada cobro de un presupuesto aceptado sigue documentándose con su factura de
+anticipo, porque el IVA del anticipo se devenga al cobrarlo (art. 75.Dos LIVA).
+Al cerrar, el diálogo «Añadir hito de cobro» ofrece «Factura completa de la
+instalación» cuando el importe es todo lo pendiente y ya hay hitos: la factura
+recoge todas las líneas seleccionadas del presupuesto por su importe total y una
+línea negativa por cada anticipo emitido y tipo de IVA («Anticipo facturado en
+FAC-… del …»), enlazada con `sales_document_lines.deducted_document_id`. Base,
+IVA y total del documento son solo lo pendiente, así que el libro de IVA y el
+303 no duplican lo ya declarado. El PDF muestra total de la instalación,
+anticipos ya facturados y base pendiente.
+
+Contabilidad: la línea de descuento revierte los ingresos del anticipo con el
+mismo reparto de cuentas de ventas que sus líneas al mismo tipo; el neto por
+cuenta se asienta con su signo. La rectificativa de una factura final completa
+invierte cada línea exactamente y conserva el enlace.
+
+No se unifican facturas ya emitidas ni se registran cobros a cuenta sin factura
+(decisión del usuario del 19/12/2026, opción 1 tras advertir el devengo del IVA).
+
+| Elemento | Estado | Criterio de aceptación |
+| --- | --- | --- |
+| Generación, emisión, asiento y PDF | Implementado en rama; pendiente publicación y migración `2026_12_19_090000` en producción | `CompleteFinalInvoiceTest`: líneas completas más descuentos por anticipo, totales iguales a lo pendiente, asiento cuadrado (430 = 2.100, 700 = 1.735,54, 477 = 364,46), PDF con total de la instalación |
+| Bloqueos de coherencia | Implementado en rama | Sin anticipos emitidos, con borradores de hitos, con abonos sobre anticipos, importe distinto de lo pendiente o neto negativo por tipo de IVA no se crea; al emitir se revalidan los anticipos; no se cambia el importe del hito; la corrección administrativa en sitio no se ofrece para la factura final completa ni para sus anticipos; no se emite un abono de un anticipo ya descontado |
+| Abono de un anticipo después de la factura final completa | No disponible | Requiere rectificar primero la factura final completa (abono) y decidir con asesoría el tratamiento; hoy se bloquea con mensaje |
+| Anticipos con abono previo | No disponible | Descontar el neto anticipo − abono con su trazabilidad; hoy se bloquea y se pide revisión |
+| Unificación de facturas ya emitidas en una sola | Descartado por defecto | Solo caso a caso con asesoría: rectificativas que mueven IVA entre periodos, incluidos trimestres presentados |
+| Cobros a cuenta sin factura | Descartado | Solo si asesoría confirma que no devengan IVA en el caso concreto (UI-BILL-09) |
+
 ## VEN-RC — Referencia catastral de la vivienda en instalaciones y facturas, 08/12/2026
 
 La referencia catastral es un dato del emplazamiento, no del cliente: se guarda
@@ -3206,7 +3236,7 @@ Estado de trabajo **local**, rama `ai/sidebar-navigation-redesign`; no publicado
 | UI-BILL-06 | Parcial: numeración existente reutilizada | FiscalYear, series, locks y restricciones existentes | No numerar borradores ni duplicados; emisión repetida rechazada; validar carrera real PostgreSQL aislada con dos procesos antes de declarar concurrencia verificada. |
 | UI-BILL-07 | Parcial: PDF archivado para nuevas emisiones | DocumentPdf corporativo, disco privado y hash SHA256 | PDF emitido idéntico tras cambio de empresa; archivo ausente/alterado falla. Auditar archivo histórico de facturas antiguas sin reconstruirlas como originales; reconciliar posibles archivos huérfanos tras rollback. |
 | UI-BILL-08 | Parcial: rectificativa completa de cliente protegida | Relación source_document_id y serie de rectificativas existente | Reintentar reutiliza documento; agregado emitido no supera original. Rectificación parcial, causas fiscales, devolución/compensación y ciclo múltiple requieren reglas y pruebas específicas; compras conservan sus flujos existentes. |
-| UI-BILL-09 | Parcial: anticipo asociado a aceptación existente | AcceptancePayment y conversión existente de presupuesto | No tratar cualquier cobro como anticipo fiscal. Anticipos genéricos, aplicación entre facturas, devolución y exceso requieren asignación trazable e integración contable/fiscal. |
+| UI-BILL-09 | Parcial: anticipo asociado a aceptación existente; factura final completa con anticipos descontados (VEN-FF, 19/12/2026) | AcceptancePayment, conversión existente de presupuesto y `deducted_document_id` | No tratar cualquier cobro como anticipo fiscal. Anticipos genéricos, aplicación entre facturas, devolución y exceso requieren asignación trazable e integración contable/fiscal. |
 | UI-BILL-10 | Parcial: facturación parcial de presupuesto existente | QuoteBillingPlan y SalesDocumentConversion | Mantener porcentajes/secuencia/origen existentes. Hitos contractuales únicos, certificaciones y asignaciones pendientes; instalación terminada no genera factura automática. |
 | UI-BILL-11 | Pendiente: necesidades de facturación contractuales | Catálogo de hitos, condiciones contractuales y asignación de importes | Contrato capabilities.contractualNeeds=false y needs=null; mostrar no disponible. Tras implantar, necesidades sin doble facturación y navegación al origen real. |
 | UI-BILL-12 | Parcial: cálculo e impuestos originales preservados | TaxLines, retención Expense, revisiones fiscales y cálculos existentes | Mostrar neto, impuesto y retención real; no fijar IVA21 para todo. Migrar cálculos legacy restantes de float a decimal exacto con regresión de redondeos y rectificaciones. |
@@ -6331,7 +6361,7 @@ Estado de trabajo **local**, rama `ai/sidebar-navigation-redesign`; no publicado
 | UI-BILL-06 | Parcial: numeración existente reutilizada | FiscalYear, series, locks y restricciones existentes | No numerar borradores ni duplicados; emisión repetida rechazada; validar carrera real PostgreSQL aislada con dos procesos antes de declarar concurrencia verificada. |
 | UI-BILL-07 | Parcial: PDF archivado para nuevas emisiones | DocumentPdf corporativo, disco privado y hash SHA256 | PDF emitido idéntico tras cambio de empresa; archivo ausente/alterado falla. Auditar archivo histórico de facturas antiguas sin reconstruirlas como originales; reconciliar posibles archivos huérfanos tras rollback. |
 | UI-BILL-08 | Parcial: rectificativa completa de cliente protegida | Relación source_document_id y serie de rectificativas existente | Reintentar reutiliza documento; agregado emitido no supera original. Rectificación parcial, causas fiscales, devolución/compensación y ciclo múltiple requieren reglas y pruebas específicas; compras conservan sus flujos existentes. |
-| UI-BILL-09 | Parcial: anticipo asociado a aceptación existente | AcceptancePayment y conversión existente de presupuesto | No tratar cualquier cobro como anticipo fiscal. Anticipos genéricos, aplicación entre facturas, devolución y exceso requieren asignación trazable e integración contable/fiscal. |
+| UI-BILL-09 | Parcial: anticipo asociado a aceptación existente; factura final completa con anticipos descontados (VEN-FF, 19/12/2026) | AcceptancePayment, conversión existente de presupuesto y `deducted_document_id` | No tratar cualquier cobro como anticipo fiscal. Anticipos genéricos, aplicación entre facturas, devolución y exceso requieren asignación trazable e integración contable/fiscal. |
 | UI-BILL-10 | Parcial: facturación parcial de presupuesto existente | QuoteBillingPlan y SalesDocumentConversion | Mantener porcentajes/secuencia/origen existentes. Hitos contractuales únicos, certificaciones y asignaciones pendientes; instalación terminada no genera factura automática. |
 | UI-BILL-11 | Pendiente: necesidades de facturación contractuales | Catálogo de hitos, condiciones contractuales y asignación de importes | Contrato capabilities.contractualNeeds=false y needs=null; mostrar no disponible. Tras implantar, necesidades sin doble facturación y navegación al origen real. |
 | UI-BILL-12 | Parcial: cálculo e impuestos originales preservados | TaxLines, retención Expense, revisiones fiscales y cálculos existentes | Mostrar neto, impuesto y retención real; no fijar IVA21 para todo. Migrar cálculos legacy restantes de float a decimal exacto con regresión de redondeos y rectificaciones. |

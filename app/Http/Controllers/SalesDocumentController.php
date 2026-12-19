@@ -182,6 +182,7 @@ class SalesDocumentController extends Controller
             'billing_percentage' => ['nullable', 'numeric', 'between:0.01,100'],
             'billing_amount' => ['nullable', 'numeric', 'min:0.01'],
             'billing_label' => ['nullable', 'string', 'max:255'],
+            'complete_installation' => ['sometimes', 'boolean'],
         ]);
         abort_unless($quote->status === 'accepted', 422, __('Only accepted quotes can be converted.'));
 
@@ -214,13 +215,18 @@ class SalesDocumentController extends Controller
                     throw ValidationException::withMessages([$field => __('Only :amount remains available to invoice.', ['amount' => number_format($remainingAmount, 2, ',', '.').' €'])]);
                 }
                 $isFinal = abs($requestedAmount - $remainingAmount) < 0.001;
+                $complete = (bool) ($data['complete_installation'] ?? false);
+                $field = $amountWasSpecified ? 'billing_amount' : 'billing_percentage';
+                if ($complete && ! $isFinal) {
+                    throw ValidationException::withMessages([$field => __('The complete final invoice must cover the whole remaining amount.')]);
+                }
                 $percentage = $isFinal ? $remaining : round($requestedAmount / (float) $quote->amount * 100, 2);
-                $installment = $billing->installmentForAmount($quote, $requestedAmount, $isFinal);
+                $installment = $complete ? $billing->completeFinal($quote, $field) : $billing->installmentForAmount($quote, $requestedAmount, $isFinal);
                 $sequence = count($summary['documents']) + 1;
                 $billingData = [
                     'billing_percentage' => $percentage,
                     'billing_sequence' => $sequence,
-                    'billing_label' => $data['billing_label'] ?? ($isFinal ? __('Final invoice') : ($sequence === 1 ? __('Advance payment') : __('Progress payment :number', ['number' => $sequence]))),
+                    'billing_label' => $data['billing_label'] ?? ($complete ? __('Final invoice of the installation') : ($isFinal ? __('Final invoice') : ($sequence === 1 ? __('Advance payment') : __('Progress payment :number', ['number' => $sequence])))),
                     ...$installment['totals'],
                     'lines' => $installment['lines'],
                 ];
@@ -259,6 +265,9 @@ class SalesDocumentController extends Controller
             $quote = Quote::lockForUpdate()->findOrFail($salesDocument->quote_id);
             $document = SalesDocument::lockForUpdate()->findOrFail($salesDocument->id);
             abort_unless($document->type === 'invoice' && $document->collect_before_invoice && $document->status === 'draft' && ! $document->locked_at, 422);
+            if ($document->deductsAdvances()) {
+                throw ValidationException::withMessages(['billing_amount' => __('The complete final invoice always covers the remaining amount. Delete it and create it again to change it.')]);
+            }
             $amount = round((float) $data['billing_amount'], 2);
             $summary = $billing->summary($quote, $document->id);
             if ($amount > $summary['remaining_amount']) {
