@@ -29046,5 +29046,113 @@
     "Fecha del CIE de la ficha": {
         "en": "CIE date on the installation record",
         "es": "Fecha del CIE de la ficha"
+    },
+    "Ahorro estimado para el titular": {
+        "en": "Estimated saving for the owner",
+        "es": "Ahorro estimado para el titular"
+    },
+    "Sin estimación: falta": {
+        "en": "No estimate: missing",
+        "es": "Sin estimación: falta"
+    },
+    "La bonificación no procede tal como está el trámite:": {
+        "en": "The rebate does not apply to the procedure as it stands:",
+        "es": "La bonificación no procede tal como está el trámite:"
+    },
+    "Base estimada (presupuesto sin IVA)": {
+        "en": "Estimated base (quote excluding VAT)",
+        "es": "Base estimada (presupuesto sin IVA)"
+    },
+    "Cuota a pagar con la bonificación": {
+        "en": "Tax payable after the rebate",
+        "es": "Cuota a pagar con la bonificación"
+    },
+    "Cuota íntegra anual del IBI": {
+        "en": "Gross annual IBI amount",
+        "es": "Cuota íntegra anual del IBI"
+    },
+    "Ahorro total estimado": {
+        "en": "Total estimated saving",
+        "es": "Ahorro total estimado"
+    },
+    "Estimación según": {
+        "en": "Estimate based on",
+        "es": "Estimación según"
+    },
+    ". El importe definitivo lo fija el Ayuntamiento al liquidar y resolver.": {
+        "en": ". The final amount is set by the council when it assesses and decides.",
+        "es": ". El importe definitivo lo fija el Ayuntamiento al liquidar y resolver."
+    },
+    "Firma del titular": {
+        "en": "Owner's signature",
+        "es": "Firma del titular"
+    },
+    "El titular descarga los impresos rellenos, los firma a mano o con su certificado digital y los sube firmados. Se adjuntan solos al trámite.": {
+        "en": "The owner downloads the completed forms, signs them by hand or with their digital certificate and uploads them signed. They are attached to the procedure automatically.",
+        "es": "El titular descarga los impresos rellenos, los firma a mano o con su certificado digital y los sube firmados. Se adjuntan solos al trámite."
+    },
+    "Pedir firma al titular": {
+        "en": "Request the owner's signature",
+        "es": "Pedir firma al titular"
+    },
+    "Copia el enlace ahora y envíaselo al titular: por seguridad no se vuelve a mostrar.": {
+        "en": "Copy the link now and send it to the owner: for security it is not shown again.",
+        "es": "Copia el enlace ahora y envíaselo al titular: por seguridad no se vuelve a mostrar."
+    },
+    "Enlace de firma": {
+        "en": "Signature link",
+        "es": "Enlace de firma"
+    },
+    "Copiado": {
+        "en": "Copied",
+        "es": "Copiado"
+    },
+    "Copiar": {
+        "en": "Copy",
+        "es": "Copiar"
+    },
+    "Correo a": {
+        "en": "Email to",
+        "es": "Correo a"
+    },
+    "Enlace para compartir": {
+        "en": "Link to share",
+        "es": "Enlace para compartir"
+    },
+    "· recibidos": {
+        "en": "· received",
+        "es": "· recibidos"
+    },
+    "· caduca el": {
+        "en": "· expires on",
+        "es": "· caduca el"
+    },
+    "Anular": {
+        "en": "Cancel link",
+        "es": "Anular"
+    },
+    "Documentos:": {
+        "en": "Documents:",
+        "es": "Documentos:"
+    },
+    ". El enlace caduca a los 14 días y sustituye a cualquier enlace anterior de este trámite.": {
+        "en": ". The link expires after 14 days and replaces any earlier link for this procedure.",
+        "es": ". El enlace caduca a los 14 días y sustituye a cualquier enlace anterior de este trámite."
+    },
+    "Enviar por correo": {
+        "en": "Send by email",
+        "es": "Enviar por correo"
+    },
+    "Copiar enlace": {
+        "en": "Copy link",
+        "es": "Copiar enlace"
+    },
+    "Correo del titular": {
+        "en": "Owner's email",
+        "es": "Correo del titular"
+    },
+    "Crear enlace": {
+        "en": "Create link",
+        "es": "Crear enlace"
     }
 }

@@ -20,6 +20,7 @@ class MunicipalProcedurePdf
     public function __construct(
         private readonly MunicipalityCatalog $catalog,
         private readonly MunicipalProcedureChecklist $checklist,
+        private readonly MunicipalProcedureSavings $savings,
     ) {}
 
     public function render(MunicipalProcedure $procedure): string
@@ -49,6 +50,7 @@ class MunicipalProcedurePdf
                 ->groupBy(fn ($asset) => $asset->product?->name ?: $asset->name)
                 ->map->count()
                 ->filter(fn ($count, $name) => filled($name)),
+            'savings' => $this->savings->for($procedure, $today),
             'withReport' => $procedure->type !== MunicipalityCatalog::ICIO_BONUS,
             'generatedAt' => now(),
         ])->render());

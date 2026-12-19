@@ -56,6 +56,12 @@ class MunicipalityCatalog
                         'legal_basis' => 'Ordenanza Fiscal n.º 4 del ICIO, artículo 8.1.b (BOP 08/04/2025): 95 % para sistemas fotovoltaicos conectados a la red de distribución',
                         'submission' => 'Sede Electrónica, Oficina Municipal de Atención Ciudadana o Registro General. La solicita el dueño de la obra.',
                         'timing' => 'Antes de la finalización de la instalación u obra.',
+                        // Ordenanza Fiscal n.º 4, texto de malaga.eu revisado el 19/12/2026.
+                        'savings' => [
+                            'tax_rate' => 3.8,
+                            'bonus_percent' => 95,
+                            'source' => 'Ordenanza Fiscal n.º 4 del ICIO: tipo del 3,8 % (artículo 4.3) y bonificación del 95 % de la cuota (artículo 8.1.b)',
+                        ],
                         'documents' => [
                             'Solicitud firmada por el dueño de la obra',
                             'Presupuesto que determine razonadamente el coste de la instalación bonificada',
@@ -73,6 +79,11 @@ class MunicipalityCatalog
                         'legal_basis' => 'Ordenanza Fiscal n.º 1 del IBI, artículos 14 y 17: 15 % de la cuota íntegra durante un máximo de 3 años, solo para inmuebles de uso catastral vivienda; tope anual del 33 % del coste de la instalación',
                         'submission' => 'Sede Electrónica, Oficina Municipal de Atención Ciudadana o Registro General. La solicita el titular del recibo o su representante.',
                         'timing' => 'Después de la puesta en funcionamiento. Lo presentado después del 31 de enero cuenta para el ejercicio siguiente.',
+                        'savings' => [
+                            'bonus_percent' => 15,
+                            'annual_cap_percent_of_cost' => 33,
+                            'source' => 'Ordenanza Fiscal n.º 1 del IBI, artículo 14: 15 % de la cuota íntegra durante un máximo de 3 años, con un tope anual del 33 % del coste de la instalación',
+                        ],
                         'documents' => [
                             'Modelo 339 firmado',
                             'NIF del solicitante y, en su caso, del representante y acreditación de la representación',

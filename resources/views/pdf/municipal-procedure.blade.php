@@ -125,6 +125,36 @@
     @endforeach
 </table>
 
+@if ($savings)
+    @php($money = fn ($value) => number_format((float) $value, 2, ',', '.').' €')
+    <h2>Ahorro estimado de la bonificación</h2>
+    @if ($savings['status'] === 'estimated' && $savings['type'] === 'icio')
+        <table class="data">
+            <tr><th>Base estimada (presupuesto sin IVA)</th><td>{{ $money($savings['base']) }}</td></tr>
+            <tr><th>Cuota del ICIO ({{ number_format($savings['tax_rate'], 1, ',', '.') }} %)</th><td>{{ $money($savings['quota']) }}</td></tr>
+            <tr><th>Bonificación ({{ $savings['bonus_percent'] }} %)</th><td>{{ $money($savings['saving']) }}</td></tr>
+            <tr><th>Cuota a pagar con la bonificación</th><td>{{ $money($savings['payable']) }}</td></tr>
+        </table>
+    @elseif ($savings['status'] === 'estimated')
+        <table class="data">
+            <tr><th>Cuota íntegra anual del IBI</th><td>{{ $money($savings['annual_quota']) }}</td></tr>
+            <tr><th>Bonificación anual ({{ $savings['bonus_percent'] }} %{{ $savings['capped'] ? ', limitada al '.$savings['cap_percent'].' % del coste' : '' }})</th><td>{{ $money($savings['annual_saving']) }}</td></tr>
+            @foreach ($savings['years'] as $year)
+                <tr><th>Ejercicio {{ $year['year'] }}</th><td>{{ $money($year['saving']) }}</td></tr>
+            @endforeach
+            <tr><th>Ahorro total estimado</th><td>{{ $money($savings['saving']) }}</td></tr>
+        </table>
+    @elseif ($savings['status'] === 'missing')
+        <p class="muted">Sin estimación: falta {{ implode(', ', $savings['missing']) }}.</p>
+    @else
+        <p class="muted">La bonificación no procede tal como está el trámite: {{ implode('; ', $savings['reasons']) }}.</p>
+    @endif
+    @foreach ($savings['notes'] ?? [] as $note)
+        <p class="muted">{{ $note }}</p>
+    @endforeach
+    <p class="muted">Estimación según {{ $savings['source'] }}. El importe definitivo lo fija el Ayuntamiento al liquidar y resolver.</p>
+@endif
+
 @if ($withReport)
     <div class="page-break"></div>
     <h1>Memoria técnica descriptiva</h1>

@@ -2164,5 +2164,8 @@
     "Brand and dimensions saved.": "Marca y medidas guardadas.",
     "Sales formats saved.": "Formatos de venta guardados.",
     "Each pack type and size can only appear once.": "Cada tipo y tamaño de pack solo puede aparecer una vez.",
-    "If the product is not sold individually, it needs at least one active pack.": "Si el artículo no se vende por unidad suelta, necesita al menos un pack a la venta."
+    "If the product is not sold individually, it needs at least one active pack.": "Si el artículo no se vende por unidad suelta, necesita al menos un pack a la venta.",
+    "Signature link created. Copy it now: it will not be shown again.": "Enlace de firma creado. Cópialo ahora: no se volverá a mostrar.",
+    "Documents sent for signature.": "Documentos enviados para firmar.",
+    "Signature link cancelled.": "Enlace de firma anulado."
 }

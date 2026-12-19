@@ -10,6 +10,7 @@ import {
     FileText,
     FolderArchive,
     Hand,
+    MailOpen,
     Plus,
     TriangleAlert,
 } from 'lucide-react';
@@ -23,6 +24,10 @@ import {
 import type { ProcedureDeadline } from '@/components/municipal-procedures/deadline';
 import { ProcedureDocuments } from '@/components/municipal-procedures/documents';
 import type { ProcedureAttachment } from '@/components/municipal-procedures/documents';
+import { ProcedureSavingsPanel } from '@/components/municipal-procedures/savings';
+import type { ProcedureSavings } from '@/components/municipal-procedures/savings';
+import { SignaturePanel } from '@/components/municipal-procedures/signature';
+import type { SignatureRequest } from '@/components/municipal-procedures/signature';
 import {
     statusLabels,
     statusVariant,
@@ -78,6 +83,22 @@ type Procedure = {
     registry_number: string | null;
     submitted_on: string | null;
     requirement_due_on: string | null;
+    requirement: {
+        notified_on: string | null;
+        business_days: number | null;
+        calendar: {
+            due_on: string;
+            holidays: { date: string; name: string }[];
+            years_without_holidays: number[];
+        } | null;
+        answer: {
+            content: string | null;
+            documents: { kind: string; name: string }[];
+        } | null;
+    } | null;
+    savings: ProcedureSavings | null;
+    signature_documents: Record<string, string>;
+    signature_requests: SignatureRequest[];
     resolved_on: string | null;
     resolution_note: string | null;
     created_at: string;
@@ -116,6 +137,7 @@ type Props = {
         status: string;
         completed_date: string | null;
         cadastral_reference: string | null;
+        customer_email: string | null;
     };
     municipalities: Municipality[];
     detectedMunicipality: string | null;
@@ -159,6 +181,10 @@ const eventLabels: Record<string, string> = {
     attached: 'Documento añadido',
     detached: 'Documento eliminado',
     filled: 'Datos completados desde la instalación',
+    signature_requested: 'Firma pedida al titular',
+    signature_revoked: 'Enlace de firma anulado',
+    signed_uploaded: 'Documento firmado recibido del titular',
+    signature_completed: 'Firmas del titular completas',
 };
 const fieldLabels: Record<string, string> = {
     filed_by_representative: 'Presenta la empresa como representante',
@@ -182,6 +208,7 @@ const fieldLabels: Record<string, string> = {
     installation_date:
         'Fecha de la instalación (CIE o puesta en funcionamiento)',
     installation_cost: 'Coste total de la instalación (€)',
+    ibi_annual_quota: 'Cuota íntegra anual del IBI, último recibo (€)',
     commissioning_reference: 'Registro de puesta en funcionamiento (Junta)',
     shared_horizontal_property:
         'Instalación compartida en propiedad horizontal',
@@ -387,6 +414,7 @@ export default function MunicipalProcedures({
                             }
                             fields={fieldDefinitions[procedure.type] ?? {}}
                             base={base}
+                            customerEmail={installation.customer_email}
                             canManage={canManage}
                         />
                     ))}
@@ -402,6 +430,7 @@ function ProcedureCard({
     municipalityName,
     fields,
     base,
+    customerEmail,
     canManage,
 }: {
     procedure: Procedure;
@@ -409,6 +438,7 @@ function ProcedureCard({
     municipalityName: string;
     fields: Record<string, FieldDefinition>;
     base: string;
+    customerEmail: string | null;
     canManage: boolean;
 }) {
     const url = base + '/' + procedure.id;
@@ -549,6 +579,19 @@ function ProcedureCard({
                             Registrar requerimiento
                         </Button>
                     )}
+                    {canManage && procedure.requirement?.answer && (
+                        <Button variant="outline" size="sm" asChild>
+                            <a
+                                href={url + '/requirement-answer'}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Escrito con el contenido del requerimiento y los documentos adjuntados después de registrarlo. Lugar, fecha y firma quedan en blanco."
+                            >
+                                <MailOpen />
+                                Escrito de contestación
+                            </a>
+                        </Button>
+                    )}
                     {canManage && procedure.status === 'requirement' && (
                         <Button
                             size="sm"
@@ -590,8 +633,15 @@ function ProcedureCard({
                 </div>
             </header>
 
+            {procedure.requirement && (
+                <RequirementSummary requirement={procedure.requirement} />
+            )}
+
             <div className="grid gap-6 p-4 lg:grid-cols-[1fr_1fr]">
                 <div className="space-y-3">
+                    {procedure.savings && (
+                        <ProcedureSavingsPanel savings={procedure.savings} />
+                    )}
                     <h3 className="text-sm font-semibold">Comprobación</h3>
                     <ul className="space-y-2">
                         {procedure.checklist.map((item) => (
@@ -697,6 +747,15 @@ function ProcedureCard({
                 archived={procedure.status === 'archived'}
             />
 
+            <SignaturePanel
+                procedureId={procedure.id}
+                url={url + '/signature-requests'}
+                documents={procedure.signature_documents}
+                requests={procedure.signature_requests}
+                defaultEmail={customerEmail}
+                canManage={canManage}
+            />
+
             {procedure.events.length > 0 && (
                 <details className="border-t p-4 text-sm">
                     <summary className="cursor-pointer font-medium">
@@ -722,6 +781,58 @@ function ProcedureCard({
                 onClose={() => setDialog(null)}
             />
         </section>
+    );
+}
+
+function RequirementSummary({
+    requirement,
+}: {
+    requirement: NonNullable<Procedure['requirement']>;
+}) {
+    const calendar = requirement.calendar;
+
+    return (
+        <div className="space-y-1 border-b bg-amber-50/60 p-4 text-sm dark:bg-amber-950/20">
+            <h3 className="font-semibold">Requerimiento abierto</h3>
+            {requirement.notified_on && (
+                <p className="text-xs">
+                    Notificado el {formatDay(requirement.notified_on)}
+                    {requirement.business_days
+                        ? ' · ' +
+                          requirement.business_days +
+                          ' días hábiles, contados desde el día siguiente sin sábados, domingos ni festivos'
+                        : ' · plazo fijado en el propio requerimiento'}
+                </p>
+            )}
+            {calendar && calendar.holidays.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                    Festivos descontados:{' '}
+                    {calendar.holidays
+                        .map((h) => formatDay(h.date) + ' (' + h.name + ')')
+                        .join(', ')}
+                </p>
+            )}
+            {calendar && calendar.years_without_holidays.length > 0 && (
+                <p className="text-xs text-amber-700">
+                    El calendario laboral no tiene festivos de{' '}
+                    {calendar.years_without_holidays.join(', ')}: si hay
+                    festivos nacionales, autonómicos o locales dentro del plazo,
+                    el vencimiento real es posterior. Revísalo en Recursos
+                    humanos.
+                </p>
+            )}
+            {requirement.answer && (
+                <p className="text-xs text-muted-foreground">
+                    {requirement.answer.documents.length === 0
+                        ? 'Adjunta en Documentos lo que pide el requerimiento: el escrito de contestación los relaciona.'
+                        : 'El escrito de contestación relaciona: ' +
+                          requirement.answer.documents
+                              .map((d) => d.name)
+                              .join(', ') +
+                          '.'}
+                </p>
+            )}
+        </div>
     );
 }
 
@@ -849,6 +960,8 @@ function TransitionDialog({
         action: '',
         registry_number: '',
         submitted_on: today,
+        requirement_notified_on: today,
+        requirement_business_days: '10',
         requirement_due_on: '',
         resolved_on: today,
         note: '',
@@ -920,23 +1033,71 @@ function TransitionDialog({
                         </>
                     )}
                     {action === 'requirement' && (
-                        <div className="space-y-1">
-                            <Label htmlFor="requirement_due_on">
-                                Plazo para contestar
-                            </Label>
-                            <Input
-                                id="requirement_due_on"
-                                type="date"
-                                required
-                                value={form.data.requirement_due_on}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'requirement_due_on',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                        </div>
+                        <>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="space-y-1">
+                                    <Label htmlFor="requirement_notified_on">
+                                        Fecha de notificación
+                                    </Label>
+                                    <Input
+                                        id="requirement_notified_on"
+                                        type="date"
+                                        required
+                                        max={today}
+                                        value={
+                                            form.data.requirement_notified_on
+                                        }
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'requirement_notified_on',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label htmlFor="requirement_business_days">
+                                        Plazo en días hábiles
+                                    </Label>
+                                    <Input
+                                        id="requirement_business_days"
+                                        type="number"
+                                        min={1}
+                                        max={60}
+                                        value={
+                                            form.data.requirement_business_days
+                                        }
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'requirement_business_days',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                Por defecto, 10 días hábiles desde el día
+                                siguiente a la notificación, sin sábados,
+                                domingos ni los festivos del calendario laboral.
+                            </p>
+                            <div className="space-y-1">
+                                <Label htmlFor="requirement_due_on">
+                                    Fecha límite del escrito (solo si fija otra)
+                                </Label>
+                                <Input
+                                    id="requirement_due_on"
+                                    type="date"
+                                    value={form.data.requirement_due_on}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'requirement_due_on',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </div>
+                        </>
                     )}
                     {['grant', 'deny'].includes(action ?? '') && (
                         <div className="space-y-1">
