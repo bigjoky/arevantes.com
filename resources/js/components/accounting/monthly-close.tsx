@@ -305,7 +305,7 @@ function CloseCheck({ id, label }: { id: string; label: string }) {
             htmlFor={id}
             className="flex items-center gap-2 rounded-md border p-3 text-sm"
         >
-            <Checkbox id={id} name={id} value="1" />
+            <Checkbox id={id} name={id} value="1" className="!min-h-0" />
             {label}
         </label>
     );
