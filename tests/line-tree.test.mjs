@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     MAX_LINE_DEPTH,
+    componentsAsTree,
     moveLine,
     normalizeDepths,
     outlineNumbers,
@@ -9,6 +10,7 @@ import {
     projectDrop,
     removeLine,
     subtreeEnd,
+    treeAsComponents,
 } from '../resources/js/lib/line-tree.ts';
 
 const tree = (...items) => items.map(([name, depth]) => ({ name, depth }));
@@ -89,4 +91,43 @@ test('depths, parents and outline numbers follow the order', () => {
         '2',
         '3',
     ]);
+});
+
+test('components move as a tree below their quote line', () => {
+    const components = [
+        { client_key: 'a', parent_client_key: null, depth: 2 },
+        { client_key: 'b', parent_client_key: 'a', depth: 3 },
+        { client_key: 'c', parent_client_key: null, depth: 2 },
+    ];
+    const tree = componentsAsTree(components);
+    assert.deepEqual(
+        tree.map((item) => item.depth),
+        [1, 2, 1],
+    );
+
+    // «c» pasa a colgar de «a», detrás de «b».
+    const moved = treeAsComponents(moveLine(tree, 2, 3, 2, MAX_LINE_DEPTH - 1));
+    assert.deepEqual(
+        moved.map(({ client_key, parent_client_key, depth }) => [
+            client_key,
+            parent_client_key,
+            depth,
+        ]),
+        [
+            ['a', null, 2],
+            ['b', 'a', 3],
+            ['c', 'a', 3],
+        ],
+    );
+
+    // Ningún componente supera el nivel 5 de la línea.
+    const deep = componentsAsTree([
+        { client_key: 'x1', parent_client_key: null, depth: 2 },
+        { client_key: 'x2', parent_client_key: 'x1', depth: 3 },
+        { client_key: 'x3', parent_client_key: 'x2', depth: 4 },
+        { client_key: 'x4', parent_client_key: 'x3', depth: 5 },
+        { client_key: 'y', parent_client_key: null, depth: 2 },
+    ]);
+    const target = projectDrop(deep, 4, 5, 9, MAX_LINE_DEPTH - 1);
+    assert.equal(target.depth, 4);
 });

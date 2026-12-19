@@ -12,6 +12,7 @@ import { Fragment, useMemo, useState } from 'react';
 import {
     LineDragHandle,
     LineDropIndicator,
+    LineTreeScope,
     lineIndentStyle,
     useLineTree,
 } from '@/components/documents/line-tree';
@@ -37,7 +38,13 @@ import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
 import { serviceLabels } from '@/lib/business-lines';
 import type { ServiceType } from '@/lib/business-lines';
-import { normalizeDepths, removeLine as removeTreeLine } from '@/lib/line-tree';
+import {
+    MAX_LINE_DEPTH,
+    componentsAsTree,
+    normalizeDepths,
+    removeLine as removeTreeLine,
+    treeAsComponents,
+} from '@/lib/line-tree';
 
 type Customer = {
     id: number;
@@ -1477,306 +1484,361 @@ export default function QuoteForm({
                                                     ) &&
                                                         (line.components
                                                             .length > 0 ? (
-                                                            <div className="grid gap-2">
-                                                                {line.components.map(
-                                                                    (
-                                                                        component,
-                                                                        componentIndex,
-                                                                    ) => (
-                                                                        <div
-                                                                            key={
-                                                                                component.client_key
+                                                            <LineTreeScope
+                                                                lines={componentsAsTree(
+                                                                    line.components,
+                                                                )}
+                                                                onChange={(
+                                                                    items,
+                                                                ) =>
+                                                                    updateLine(
+                                                                        index,
+                                                                        {
+                                                                            components:
+                                                                                treeAsComponents(
+                                                                                    items,
+                                                                                ),
+                                                                        },
+                                                                    )
+                                                                }
+                                                                describe={(
+                                                                    component,
+                                                                ) =>
+                                                                    component.description ||
+                                                                    translate(
+                                                                        'Custom component',
+                                                                        locale,
+                                                                    )
+                                                                }
+                                                                maxDepth={
+                                                                    MAX_LINE_DEPTH -
+                                                                    1
+                                                                }
+                                                            >
+                                                                {(
+                                                                    componentTree,
+                                                                ) => (
+                                                                    <div className="relative grid gap-2">
+                                                                        <LineDropIndicator
+                                                                            tree={
+                                                                                componentTree
                                                                             }
-                                                                            className="grid min-w-0 gap-2 rounded-md border bg-background p-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[minmax(10rem,1fr)_minmax(12rem,1.4fr)_5.5rem_minmax(10rem,1fr)_minmax(10rem,1fr)_7rem_5.5rem]"
-                                                                            style={{
-                                                                                marginLeft: `${Math.max(0, component.depth - 2) * 1.25}rem`,
-                                                                            }}
-                                                                        >
-                                                                            <div className="grid min-w-0 gap-1">
-                                                                                <span className="text-[11px] font-medium text-muted-foreground">
-                                                                                    {translate(
-                                                                                        'Level',
-                                                                                        locale,
-                                                                                    )}{' '}
-                                                                                    {
-                                                                                        component.depth
+                                                                        />
+                                                                        {line.components.map(
+                                                                            (
+                                                                                component,
+                                                                                componentIndex,
+                                                                            ) => (
+                                                                                <div
+                                                                                    key={
+                                                                                        component.client_key
                                                                                     }
-                                                                                </span>
-                                                                                <Select
-                                                                                    value={
-                                                                                        component.product_id
-                                                                                            ? String(
-                                                                                                  component.product_id,
-                                                                                              )
-                                                                                            : ''
-                                                                                    }
-                                                                                    onValueChange={(
-                                                                                        value,
-                                                                                    ) =>
-                                                                                        selectComponentProduct(
-                                                                                            index,
+                                                                                    {...componentTree.rowProps(
+                                                                                        componentIndex,
+                                                                                    )}
+                                                                                    className={`grid min-w-0 gap-2 rounded-md border bg-background p-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-[minmax(10rem,1fr)_minmax(12rem,1.4fr)_5.5rem_minmax(10rem,1fr)_minmax(10rem,1fr)_7rem_5.5rem] ${componentTree.isDragging(componentIndex) ? 'opacity-50' : ''}`}
+                                                                                    style={lineIndentStyle(
+                                                                                        componentTree.depth(
                                                                                             componentIndex,
-                                                                                            value,
-                                                                                        )
-                                                                                    }
+                                                                                        ),
+                                                                                        'margin',
+                                                                                    )}
                                                                                 >
-                                                                                    <SelectTrigger className="w-full min-w-0">
-                                                                                        <SelectValue
+                                                                                    <div className="grid min-w-0 gap-1">
+                                                                                        <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                                                                                            <LineDragHandle
+                                                                                                tree={
+                                                                                                    componentTree
+                                                                                                }
+                                                                                                index={
+                                                                                                    componentIndex
+                                                                                                }
+                                                                                            />
+                                                                                            {translate(
+                                                                                                'Level',
+                                                                                                locale,
+                                                                                            )}{' '}
+                                                                                            {
+                                                                                                component.depth
+                                                                                            }
+                                                                                        </span>
+                                                                                        <Select
+                                                                                            value={
+                                                                                                component.product_id
+                                                                                                    ? String(
+                                                                                                          component.product_id,
+                                                                                                      )
+                                                                                                    : ''
+                                                                                            }
+                                                                                            onValueChange={(
+                                                                                                value,
+                                                                                            ) =>
+                                                                                                selectComponentProduct(
+                                                                                                    index,
+                                                                                                    componentIndex,
+                                                                                                    value,
+                                                                                                )
+                                                                                            }
+                                                                                        >
+                                                                                            <SelectTrigger className="w-full min-w-0">
+                                                                                                <SelectValue
+                                                                                                    placeholder={translate(
+                                                                                                        'Custom component',
+                                                                                                        locale,
+                                                                                                    )}
+                                                                                                />
+                                                                                            </SelectTrigger>
+                                                                                            <SelectContent>
+                                                                                                {availableProducts.map(
+                                                                                                    (
+                                                                                                        product,
+                                                                                                    ) => (
+                                                                                                        <SelectItem
+                                                                                                            key={
+                                                                                                                product.id
+                                                                                                            }
+                                                                                                            value={String(
+                                                                                                                product.id,
+                                                                                                            )}
+                                                                                                        >
+                                                                                                            {
+                                                                                                                product.name
+                                                                                                            }
+                                                                                                        </SelectItem>
+                                                                                                    ),
+                                                                                                )}
+                                                                                            </SelectContent>
+                                                                                        </Select>
+                                                                                    </div>
+                                                                                    <Input
+                                                                                        value={
+                                                                                            component.description
+                                                                                        }
+                                                                                        placeholder={translate(
+                                                                                            'Included description',
+                                                                                            locale,
+                                                                                        )}
+                                                                                        onChange={(
+                                                                                            event,
+                                                                                        ) =>
+                                                                                            updateComponent(
+                                                                                                index,
+                                                                                                componentIndex,
+                                                                                                {
+                                                                                                    description:
+                                                                                                        event
+                                                                                                            .target
+                                                                                                            .value,
+                                                                                                },
+                                                                                            )
+                                                                                        }
+                                                                                    />
+                                                                                    <Input
+                                                                                        type="number"
+                                                                                        min="0.001"
+                                                                                        step="0.001"
+                                                                                        value={
+                                                                                            component.quantity
+                                                                                        }
+                                                                                        aria-label={translate(
+                                                                                            'Component quantity',
+                                                                                            locale,
+                                                                                        )}
+                                                                                        onChange={(
+                                                                                            event,
+                                                                                        ) =>
+                                                                                            updateComponent(
+                                                                                                index,
+                                                                                                componentIndex,
+                                                                                                {
+                                                                                                    quantity:
+                                                                                                        event
+                                                                                                            .target
+                                                                                                            .value,
+                                                                                                },
+                                                                                            )
+                                                                                        }
+                                                                                    />
+                                                                                    <Select
+                                                                                        value={
+                                                                                            component.fulfillment_kind
+                                                                                        }
+                                                                                        onValueChange={(
+                                                                                            value: Component['fulfillment_kind'],
+                                                                                        ) =>
+                                                                                            updateComponent(
+                                                                                                index,
+                                                                                                componentIndex,
+                                                                                                {
+                                                                                                    fulfillment_kind:
+                                                                                                        value,
+                                                                                                },
+                                                                                            )
+                                                                                        }
+                                                                                    >
+                                                                                        <SelectTrigger className="w-full min-w-0">
+                                                                                            <SelectValue />
+                                                                                        </SelectTrigger>
+                                                                                        <SelectContent>
+                                                                                            <SelectItem value="stock">
+                                                                                                {translate(
+                                                                                                    'Stock control',
+                                                                                                    locale,
+                                                                                                )}
+                                                                                            </SelectItem>
+                                                                                            <SelectItem value="activity">
+                                                                                                {translate(
+                                                                                                    'Operational tracking',
+                                                                                                    locale,
+                                                                                                )}
+                                                                                            </SelectItem>
+                                                                                            <SelectItem value="recurring">
+                                                                                                {translate(
+                                                                                                    'Recurring service',
+                                                                                                    locale,
+                                                                                                )}
+                                                                                            </SelectItem>
+                                                                                            <SelectItem value="none">
+                                                                                                {translate(
+                                                                                                    'Informational',
+                                                                                                    locale,
+                                                                                                )}
+                                                                                            </SelectItem>
+                                                                                        </SelectContent>
+                                                                                    </Select>
+                                                                                    <Select
+                                                                                        value={
+                                                                                            component.visibility
+                                                                                        }
+                                                                                        onValueChange={(
+                                                                                            value: Component['visibility'],
+                                                                                        ) =>
+                                                                                            updateComponent(
+                                                                                                index,
+                                                                                                componentIndex,
+                                                                                                {
+                                                                                                    visibility:
+                                                                                                        value,
+                                                                                                },
+                                                                                            )
+                                                                                        }
+                                                                                    >
+                                                                                        <SelectTrigger className="w-full min-w-0">
+                                                                                            <SelectValue />
+                                                                                        </SelectTrigger>
+                                                                                        <SelectContent>
+                                                                                            <SelectItem value="detailed">
+                                                                                                {translate(
+                                                                                                    'Visible quantity',
+                                                                                                    locale,
+                                                                                                )}
+                                                                                            </SelectItem>
+                                                                                            <SelectItem value="summary">
+                                                                                                {translate(
+                                                                                                    'Description only',
+                                                                                                    locale,
+                                                                                                )}
+                                                                                            </SelectItem>
+                                                                                            <SelectItem value="hidden">
+                                                                                                {translate(
+                                                                                                    'Internal only',
+                                                                                                    locale,
+                                                                                                )}
+                                                                                            </SelectItem>
+                                                                                        </SelectContent>
+                                                                                    </Select>
+                                                                                    {component.fulfillment_kind ===
+                                                                                    'recurring' ? (
+                                                                                        <Input
+                                                                                            type="number"
+                                                                                            min="1"
+                                                                                            max="120"
+                                                                                            value={
+                                                                                                component.interval_months
+                                                                                            }
                                                                                             placeholder={translate(
-                                                                                                'Custom component',
+                                                                                                'Months',
                                                                                                 locale,
                                                                                             )}
-                                                                                        />
-                                                                                    </SelectTrigger>
-                                                                                    <SelectContent>
-                                                                                        {availableProducts.map(
-                                                                                            (
-                                                                                                product,
-                                                                                            ) => (
-                                                                                                <SelectItem
-                                                                                                    key={
-                                                                                                        product.id
-                                                                                                    }
-                                                                                                    value={String(
-                                                                                                        product.id,
-                                                                                                    )}
-                                                                                                >
+                                                                                            aria-label={translate(
+                                                                                                'Frequency in months',
+                                                                                                locale,
+                                                                                            )}
+                                                                                            onChange={(
+                                                                                                event,
+                                                                                            ) =>
+                                                                                                updateComponent(
+                                                                                                    index,
+                                                                                                    componentIndex,
                                                                                                     {
-                                                                                                        product.name
-                                                                                                    }
-                                                                                                </SelectItem>
-                                                                                            ),
-                                                                                        )}
-                                                                                    </SelectContent>
-                                                                                </Select>
-                                                                            </div>
-                                                                            <Input
-                                                                                value={
-                                                                                    component.description
-                                                                                }
-                                                                                placeholder={translate(
-                                                                                    'Included description',
-                                                                                    locale,
-                                                                                )}
-                                                                                onChange={(
-                                                                                    event,
-                                                                                ) =>
-                                                                                    updateComponent(
-                                                                                        index,
-                                                                                        componentIndex,
-                                                                                        {
-                                                                                            description:
-                                                                                                event
-                                                                                                    .target
-                                                                                                    .value,
-                                                                                        },
-                                                                                    )
-                                                                                }
-                                                                            />
-                                                                            <Input
-                                                                                type="number"
-                                                                                min="0.001"
-                                                                                step="0.001"
-                                                                                value={
-                                                                                    component.quantity
-                                                                                }
-                                                                                aria-label={translate(
-                                                                                    'Component quantity',
-                                                                                    locale,
-                                                                                )}
-                                                                                onChange={(
-                                                                                    event,
-                                                                                ) =>
-                                                                                    updateComponent(
-                                                                                        index,
-                                                                                        componentIndex,
-                                                                                        {
-                                                                                            quantity:
-                                                                                                event
-                                                                                                    .target
-                                                                                                    .value,
-                                                                                        },
-                                                                                    )
-                                                                                }
-                                                                            />
-                                                                            <Select
-                                                                                value={
-                                                                                    component.fulfillment_kind
-                                                                                }
-                                                                                onValueChange={(
-                                                                                    value: Component['fulfillment_kind'],
-                                                                                ) =>
-                                                                                    updateComponent(
-                                                                                        index,
-                                                                                        componentIndex,
-                                                                                        {
-                                                                                            fulfillment_kind:
-                                                                                                value,
-                                                                                        },
-                                                                                    )
-                                                                                }
-                                                                            >
-                                                                                <SelectTrigger className="w-full min-w-0">
-                                                                                    <SelectValue />
-                                                                                </SelectTrigger>
-                                                                                <SelectContent>
-                                                                                    <SelectItem value="stock">
-                                                                                        {translate(
-                                                                                            'Stock control',
-                                                                                            locale,
-                                                                                        )}
-                                                                                    </SelectItem>
-                                                                                    <SelectItem value="activity">
-                                                                                        {translate(
-                                                                                            'Operational tracking',
-                                                                                            locale,
-                                                                                        )}
-                                                                                    </SelectItem>
-                                                                                    <SelectItem value="recurring">
-                                                                                        {translate(
-                                                                                            'Recurring service',
-                                                                                            locale,
-                                                                                        )}
-                                                                                    </SelectItem>
-                                                                                    <SelectItem value="none">
-                                                                                        {translate(
-                                                                                            'Informational',
-                                                                                            locale,
-                                                                                        )}
-                                                                                    </SelectItem>
-                                                                                </SelectContent>
-                                                                            </Select>
-                                                                            <Select
-                                                                                value={
-                                                                                    component.visibility
-                                                                                }
-                                                                                onValueChange={(
-                                                                                    value: Component['visibility'],
-                                                                                ) =>
-                                                                                    updateComponent(
-                                                                                        index,
-                                                                                        componentIndex,
-                                                                                        {
-                                                                                            visibility:
-                                                                                                value,
-                                                                                        },
-                                                                                    )
-                                                                                }
-                                                                            >
-                                                                                <SelectTrigger className="w-full min-w-0">
-                                                                                    <SelectValue />
-                                                                                </SelectTrigger>
-                                                                                <SelectContent>
-                                                                                    <SelectItem value="detailed">
-                                                                                        {translate(
-                                                                                            'Visible quantity',
-                                                                                            locale,
-                                                                                        )}
-                                                                                    </SelectItem>
-                                                                                    <SelectItem value="summary">
-                                                                                        {translate(
-                                                                                            'Description only',
-                                                                                            locale,
-                                                                                        )}
-                                                                                    </SelectItem>
-                                                                                    <SelectItem value="hidden">
-                                                                                        {translate(
-                                                                                            'Internal only',
-                                                                                            locale,
-                                                                                        )}
-                                                                                    </SelectItem>
-                                                                                </SelectContent>
-                                                                            </Select>
-                                                                            {component.fulfillment_kind ===
-                                                                            'recurring' ? (
-                                                                                <Input
-                                                                                    type="number"
-                                                                                    min="1"
-                                                                                    max="120"
-                                                                                    value={
-                                                                                        component.interval_months
-                                                                                    }
-                                                                                    placeholder={translate(
-                                                                                        'Months',
-                                                                                        locale,
+                                                                                                        interval_months:
+                                                                                                            event
+                                                                                                                .target
+                                                                                                                .value,
+                                                                                                    },
+                                                                                                )
+                                                                                            }
+                                                                                        />
+                                                                                    ) : (
+                                                                                        <div className="flex items-center px-2 text-xs text-muted-foreground">
+                                                                                            {translate(
+                                                                                                'Cost',
+                                                                                                locale,
+                                                                                            )}{' '}
+                                                                                            {money(
+                                                                                                Number(
+                                                                                                    component.planned_unit_cost ||
+                                                                                                        0,
+                                                                                                ),
+                                                                                            )}
+                                                                                        </div>
                                                                                     )}
-                                                                                    aria-label={translate(
-                                                                                        'Frequency in months',
-                                                                                        locale,
-                                                                                    )}
-                                                                                    onChange={(
-                                                                                        event,
-                                                                                    ) =>
-                                                                                        updateComponent(
-                                                                                            index,
-                                                                                            componentIndex,
-                                                                                            {
-                                                                                                interval_months:
-                                                                                                    event
-                                                                                                        .target
-                                                                                                        .value,
-                                                                                            },
-                                                                                        )
-                                                                                    }
-                                                                                />
-                                                                            ) : (
-                                                                                <div className="flex items-center px-2 text-xs text-muted-foreground">
-                                                                                    {translate(
-                                                                                        'Cost',
-                                                                                        locale,
-                                                                                    )}{' '}
-                                                                                    {money(
-                                                                                        Number(
-                                                                                            component.planned_unit_cost ||
-                                                                                                0,
-                                                                                        ),
-                                                                                    )}
+                                                                                    <div className="flex items-center justify-end gap-1">
+                                                                                        <Button
+                                                                                            type="button"
+                                                                                            size="icon"
+                                                                                            variant="ghost"
+                                                                                            title={translate(
+                                                                                                'Add product or subcomponent',
+                                                                                                locale,
+                                                                                            )}
+                                                                                            disabled={
+                                                                                                component.depth >=
+                                                                                                5
+                                                                                            }
+                                                                                            onClick={() =>
+                                                                                                addChildComponent(
+                                                                                                    index,
+                                                                                                    componentIndex,
+                                                                                                )
+                                                                                            }
+                                                                                        >
+                                                                                            <Plus />
+                                                                                        </Button>
+                                                                                        <Button
+                                                                                            type="button"
+                                                                                            size="icon"
+                                                                                            variant="ghost"
+                                                                                            title={translate(
+                                                                                                'Remove component and its subcomponents',
+                                                                                                locale,
+                                                                                            )}
+                                                                                            onClick={() =>
+                                                                                                removeComponent(
+                                                                                                    index,
+                                                                                                    componentIndex,
+                                                                                                )
+                                                                                            }
+                                                                                        >
+                                                                                            <Trash2 />
+                                                                                        </Button>
+                                                                                    </div>
                                                                                 </div>
-                                                                            )}
-                                                                            <div className="flex items-center justify-end gap-1">
-                                                                                <Button
-                                                                                    type="button"
-                                                                                    size="icon"
-                                                                                    variant="ghost"
-                                                                                    title={translate(
-                                                                                        'Add product or subcomponent',
-                                                                                        locale,
-                                                                                    )}
-                                                                                    disabled={
-                                                                                        component.depth >=
-                                                                                        5
-                                                                                    }
-                                                                                    onClick={() =>
-                                                                                        addChildComponent(
-                                                                                            index,
-                                                                                            componentIndex,
-                                                                                        )
-                                                                                    }
-                                                                                >
-                                                                                    <Plus />
-                                                                                </Button>
-                                                                                <Button
-                                                                                    type="button"
-                                                                                    size="icon"
-                                                                                    variant="ghost"
-                                                                                    title={translate(
-                                                                                        'Remove component and its subcomponents',
-                                                                                        locale,
-                                                                                    )}
-                                                                                    onClick={() =>
-                                                                                        removeComponent(
-                                                                                            index,
-                                                                                            componentIndex,
-                                                                                        )
-                                                                                    }
-                                                                                >
-                                                                                    <Trash2 />
-                                                                                </Button>
-                                                                            </div>
-                                                                        </div>
-                                                                    ),
+                                                                            ),
+                                                                        )}
+                                                                    </div>
                                                                 )}
-                                                            </div>
+                                                            </LineTreeScope>
                                                         ) : (
                                                             <p className="py-2 text-xs text-muted-foreground">
                                                                 {translate(
