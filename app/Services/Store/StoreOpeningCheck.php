@@ -48,7 +48,7 @@ class StoreOpeningCheck
         $count = (clone $published)->count();
         $withStock = (clone $published)->where('synced_stock', '>', 0)->count();
         $items[] = $this->item('catalog', 'Catálogo y entrega', 'Artículos publicados', $count === 0 ? 'missing' : ($withStock === 0 ? 'warning' : 'ok'),
-            $count === 0 ? 'Ningún artículo publicado.' : $count.' publicados, '.$withStock.' con stock.', '/store/products', $count === 0);
+            $count === 0 ? 'Ningún artículo publicado.' : $count.($count === 1 ? ' publicado, ' : ' publicados, ').$withStock.' con stock.', '/store/products', $count === 0);
         $choices = collect($this->shipping->choices())->where('available', true);
         $items[] = $this->item('shipping', 'Catálogo y entrega', 'Envíos y recogida', $choices->isNotEmpty() ? 'ok' : 'missing',
             $choices->isNotEmpty() ? $choices->map(fn (array $choice) => $choice['name'].' ('.number_format((float) $choice['price'], 2, ',', '.').' €)')->implode(', ').'.' : 'Ninguna tarifa: el comprador no puede elegir entrega.', '/store/opening/shipping');

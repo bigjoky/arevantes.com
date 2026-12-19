@@ -3,8 +3,11 @@
 ## ECOM-01 — Tienda «Suministros Arevantes» con Lunar, 15/12/2026
 
 Propuesta y decisiones en [ecommerce-lunar-plan.md](ecommerce-lunar-plan.md).
-Estado: plan aprobado el 15/12/2026; fases 0, 1, 2 y 3 implantadas en local
-(sin publicar); fases 4–6 pendientes. Escaparate local en localhost:8000/tienda.
+Estado: plan aprobado el 15/12/2026; fases 0–5 publicadas en producción
+(PR #199). El 19/12/2026 se apagó el escaparate en producción
+(`STORE_ENABLED=false`: estaba encendido sin artículos, entrega ni pago) hasta
+la apertura; la fase 6 está en preparación. Escaparate local en
+localhost:8000/tienda.
 Fuente de verdad: Arevantes para artículo, stock, IVA, cliente (`Person`),
 documentos fiscales, cobros y contabilidad; Lunar para carrito, *merchandising*
 y precio web. Redsys, `ecommerce.arevantes.com`, panel de Lunar, B2C y B2B en
@@ -239,7 +242,47 @@ en la parte terminada y no se pierde ninguna función de Lunar.
   10 en el artículo de prueba: selector de formato, precio con IVA y «Sin
   stock» con 9 unidades; promoción nueva sin tipo ni destinatarios marcados).
 
+Preparación de la apertura (19/12/2026), solo con «Administrar la tienda
+online»:
+- «Preparar la apertura» (`/store/opening`, primera sección de «Configuración de
+  la tienda») y `store:opening-check` (sale con 1 si falta algo): datos de la
+  empresa, condiciones de venta, desistimiento, almacén de la web, artículos
+  publicados y con stock, envíos, TPV de Redsys (en pruebas cuenta como
+  pendiente), Bizum, límite de la factura simplificada, correo saliente, avisos
+  automáticos, subdominio y escaparate. Todo se calcula con la configuración
+  real; lo que depende de la gestoría solo cuenta cuando alguien lo marca.
+- «Envíos y recogida» (`/store/opening/shipping`): tarifas a península,
+  Baleares y recogida, con IVA, editables en Arevantes. Vacía, se usa la del
+  servidor (`STORE_SHIPPING_*`); sin ninguna, la opción no se ofrece.
+- «Textos legales de la tienda» (`/store/opening/legal`): condiciones de venta y
+  desistimiento en texto sin formato, publicados en `/condiciones` y
+  `/desistimiento` y enlazados en el pie de la tienda. Sin los dos no se puede
+  pagar; el comprador los acepta con una casilla y el pedido de Lunar guarda la
+  fecha y la versión aceptada (`legal_acceptance`). Cambiar el texto crea
+  versión nueva; guardarlo igual, no. Aviso legal, privacidad y cookies siguen
+  siendo los de la web principal.
+Verificación: 5 pruebas nuevas (`StoreOpeningTest`) y las de pago con la
+aceptación; suite completa (1.437 pruebas). Compra de principio a fin en
+localhost:8000 con el comercio de pruebas de Redsys y su tarjeta de prueba:
+casilla obligatoria, pago autorizado, pedido de venta y factura simplificada
+creados, aceptación guardada y devolución total por Redsys con rectificativa
+emitida. Los textos de prueba se borraron después; el pedido de prueba queda en
+la base local.
+
 Pendiente (dependencias → criterio de aceptación):
+- Textos de condiciones de venta y desistimiento (usuario o asesoría) → los dos
+  publicados en «Textos legales de la tienda» y el pago disponible.
+- Importes de envío y recogida (usuario) → al menos una tarifa en «Envíos y
+  recogida» y la entrega elegible en el checkout.
+- Tras una devolución total el pedido sigue «Pagado» y su reserva de stock se
+  mantiene (visto en la compra de prueba) → la devolución total cancela el
+  pedido de venta, libera la reserva y el pedido web pasa a «Devuelto».
+- Correo de confirmación del pedido al comprador (hoy solo existe el aviso de
+  cuenta de empresa; la confirmación de la pantalla dice que se le avisará) →
+  el comprador recibe el resumen del pedido pagado por correo.
+- Con `STORE_DOMAIN` el pie de la tienda enlaza aviso legal, privacidad y
+  cookies con rutas relativas que no existen en el subdominio → enlaces
+  absolutos a la web principal.
 - Portes por volumen o peso: decisión del usuario sobre tarifas → el checkout
   calcula el envío con el volumen y el peso de embalajes y packs (hoy los
   portes son fijos por zona y las medidas no intervienen).
@@ -281,8 +324,7 @@ Pendiente (dependencias → criterio de aceptación):
   contabiliza como gasto.
 - Preparar y expedir desde la app (albarán, salida de almacén y lectura de
   códigos) → el móvil hace lo que hoy hace la oficina con «Pedidos web».
-- Tarifas de envío y recogida, plazos y condiciones de venta (usuario) → las
-  opciones de entrega se pueden elegir y el pie enlaza las condiciones.
+- Plazos de entrega (usuario) → se muestran junto a cada opción de entrega.
 - Recuperación de contraseña y verificación de correo del comprador → flujo
   probado con correo local.
 - Limitar `ecommerce.arevantes.com` al escaparate (DNS y despliegue, fase 6) →
