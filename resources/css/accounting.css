@@ -494,6 +494,8 @@
     color: var(--dk-danger);
     background: var(--dk-danger-surface);
     border-color: var(--dk-danger);
+}
+
 /* Chart of accounts with the selected account beside it (phase 3). */
 .accounting-accounts-split {
     display: grid;
