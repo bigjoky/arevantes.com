@@ -5,6 +5,8 @@ namespace App\Services\Finance;
 use App\Models\BankAccount;
 use App\Services\Billing\BillingWorkspace;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -19,13 +21,35 @@ class FinanceWorkspace
             ->withSum(['transactions as movement_total' => fn ($q) => $q->whereDate('booked_on', '<=', today())->whereColumn('bank_transactions.currency', 'bank_accounts.currency')], 'amount')
             ->withMax(['transactions as latest_operation' => fn ($q) => $q->whereDate('booked_on', '<=', today())], 'booked_on')
             ->withSum(['transactions as pending_total' => fn ($q) => $q->where('status', 'pending')->whereDate('booked_on', '<=', today())->whereColumn('bank_transactions.currency', 'bank_accounts.currency')], 'amount')
+            ->withCount(['transactions as pending_count' => fn ($q) => $q->whereIn('status', ['pending', 'partial'])])
             ->orderByDesc('is_active')->orderBy('name')->get()->map(fn ($a) => [
                 'id' => $a->id, 'name' => $a->name, 'bank_name' => $a->bank_name, 'currency' => $a->currency, 'is_active' => $a->is_active,
                 'iban_masked' => $a->iban ? '•••• '.substr(preg_replace('/\s+/', '', $a->iban), -4) : null,
                 'balance' => BillingWorkspace::decimal(BigDecimal::of($a->opening_balance)->plus((string) ($a->movement_total ?? 0))),
-                'pending' => BillingWorkspace::decimal($a->pending_total), 'updated_on' => $a->latest_operation,
-                'available' => null, 'href' => '/banking?account='.$a->id,
+                'pending' => BillingWorkspace::decimal($a->pending_total), 'pending_count' => (int) $a->pending_count, 'updated_on' => $a->latest_operation,
+                'available' => null, 'href' => '/banking?account='.$a->id, 'opening_proposal' => $this->openingProposal($a),
             ])->all();
+    }
+
+    /**
+     * Opening balance implied by the earliest statement still in force: its declared
+     * opening balance minus any movement registered before its period. Null when the
+     * account already agrees or no statement declares an opening balance.
+     *
+     * @return array{amount: string, current: string, statement_from: string, import_id: int}|null
+     */
+    public function openingProposal(BankAccount $account): ?array
+    {
+        $first = $account->statementImports()->whereNull('rolled_back_at')->whereNotNull('opening_balance')->whereNotNull('period_from')
+            ->orderBy('period_from')->orderBy('id')->first();
+        if (! $first) {
+            return null;
+        }
+        $before = (string) ($account->transactions()->where('currency', $account->currency)->whereDate('booked_on', '<', $first->period_from)->sum('amount') ?: '0');
+        $amount = BigDecimal::of((string) $first->opening_balance)->minus($before)->toScale(2, RoundingMode::HalfUp);
+        $current = BigDecimal::of((string) $account->opening_balance)->toScale(2, RoundingMode::HalfUp);
+
+        return $amount->isEqualTo($current) ? null : ['amount' => (string) $amount, 'current' => (string) $current, 'statement_from' => $first->period_from->toDateString(), 'import_id' => $first->id];
     }
 
     public function bankMovements(?int $account = null, bool $externalOnly = false): Builder
@@ -65,7 +89,7 @@ class FinanceWorkspace
 
     public function series(int $months, ?int $account = null, ?string $asOf = null): array
     {
-        $end = $asOf ? \Carbon\CarbonImmutable::parse($asOf) : today()->toImmutable();
+        $end = $asOf ? CarbonImmutable::parse($asOf) : today()->toImmutable();
         $start = $end->startOfMonth()->subMonths($months - 1);
         $rows = $this->bankMovements($account, true)->whereDate('t.booked_on', '>=', $start->toDateString())->whereDate('t.booked_on', '<=', $end->toDateString())->select([])
             ->selectRaw('substring(cast(t.booked_on as varchar),1,7) as month, sum(case when t.amount>0 then t.amount else 0 end) as incoming, sum(case when t.amount<0 then -t.amount else 0 end) as outgoing, sum(t.amount) as net')->groupByRaw('substring(cast(t.booked_on as varchar),1,7)')->get()->keyBy('month');

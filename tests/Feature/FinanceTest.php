@@ -235,11 +235,13 @@ class FinanceTest extends TestCase
             ->where('budgetSummary.cashNet', 60)
             ->where('budgetSummary.actualCashNet', 40)
             ->where('budgetSummary.cashVariance', -20)
-            ->where('budgetAlerts.0.type', 'cash')
-            ->where('budgetAlerts.0.month', 7)
-            ->where('budgetAlerts.0.severity', 'critical')
-            ->where('budgetAlerts.1.type', 'operating')
+            // The undated pending expense now enters the forecast (FIN-SIMPLE-02), so with no bank balance it breaches the zero buffer.
+            ->where('budgetAlerts.0.type', 'liquidity')
+            ->where('budgetAlerts.1.type', 'cash')
             ->where('budgetAlerts.1.month', 7)
+            ->where('budgetAlerts.1.severity', 'critical')
+            ->where('budgetAlerts.2.type', 'operating')
+            ->where('budgetAlerts.2.month', 7)
             ->where('alertSettings.operatingVariancePercent', 10)
             ->where('alertSettings.cashVariancePercent', 10)
             ->where('alertSettings.liquidityBufferAmount', 0)
@@ -250,7 +252,7 @@ class FinanceTest extends TestCase
             ->where('kpis.brokenPromises', 1)
             ->has('cashFlow', 12)
             ->has('performance', 12)
-            ->has('budgetAlerts', 2));
+            ->has('budgetAlerts', 3));
 
         $this->actingAs($user)->get(route('finance.export', ['type' => 'cash', 'year' => 2026]))->assertOk()->assertDownload('finance-cash-2026.csv');
         $this->actingAs($user)->get(route('finance.export', ['type' => 'vat', 'year' => 2026]))->assertOk()->assertDownload('finance-vat-2026.csv');

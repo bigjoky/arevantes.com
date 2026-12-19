@@ -56,11 +56,31 @@ export type Account = {
     currency: string;
     balance: string;
     pending: string;
+    pending_count?: number;
     updated_on: string | null;
     is_active: boolean;
     available: null;
     href: string;
+    opening_proposal?: {
+        amount: string;
+        current: string;
+        statement_from: string;
+        import_id: number;
+    } | null;
 };
+const shortMonth = (value: string) =>
+    new Intl.DateTimeFormat('es-ES', {
+        month: 'short',
+        year: '2-digit',
+    }).format(new Date(`${value.slice(0, 7)}-01T12:00:00`));
+const longMonth = (value: string) =>
+    new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(
+        new Date(`${value.slice(0, 7)}-01T12:00:00`),
+    );
+const shortDay = (value: string) =>
+    new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(
+        new Date(`${value}T12:00:00`),
+    );
 type Movement = {
     id: number;
     source: string;
@@ -178,6 +198,7 @@ type Props = {
         lowestBalanceOn: string;
         days: Day[];
         scenario: string;
+        undated?: { count: number; in: string; out: string };
     };
     manualForecasts: Page<Manual>;
     categories: { id: number; name: string; reporting_group: string }[];
@@ -210,14 +231,15 @@ export function FinanceAccounts({ accounts }: { accounts: Account[] }) {
                             }).format(Number(a.balance))}
                         </b>
                         <small>
-                            Saldo registrado ·{' '}
                             {a.updated_on
-                                ? date(a.updated_on)
+                                ? `Saldo al ${date(a.updated_on)}`
                                 : 'Sin movimientos'}
                         </small>
                         <small>
-                            {a.is_active ? 'Activa' : 'Inactiva'} · Pendiente de
-                            conciliar: {money(a.pending)}
+                            {a.is_active ? 'Activa' : 'Inactiva'}
+                            {a.pending_count
+                                ? ` · ${a.pending_count} ${a.pending_count === 1 ? 'movimiento' : 'movimientos'} por revisar`
+                                : ''}
                         </small>
                     </Link>
                 ))
@@ -266,9 +288,16 @@ function Chart({
                 {kind === 'bars' ? (
                     <BarChart data={series}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                        <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                        <XAxis
+                            dataKey="month"
+                            tick={{ fontSize: 11 }}
+                            tickFormatter={shortMonth}
+                        />
                         <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip formatter={(v) => money(String(v))} />
+                        <Tooltip
+                            formatter={(v) => money(String(v))}
+                            labelFormatter={(l) => longMonth(String(l))}
+                        />
                         <Legend />
                         <Bar
                             dataKey="in"
@@ -286,9 +315,16 @@ function Chart({
                 ) : (
                     <AreaChart data={series}>
                         <CartesianGrid vertical={false} />
-                        <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                        <XAxis
+                            dataKey="month"
+                            tick={{ fontSize: 11 }}
+                            tickFormatter={shortMonth}
+                        />
                         <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip formatter={(v) => money(String(v))} />
+                        <Tooltip
+                            formatter={(v) => money(String(v))}
+                            labelFormatter={(l) => longMonth(String(l))}
+                        />
                         <Area
                             dataKey="net"
                             name="Flujo neto registrado"
@@ -537,6 +573,7 @@ export default function FinanceWorkspace(p: Props) {
             { preserveScroll: true },
         );
     const forecastDays = p.forecast.days.slice(0, p.forecast.horizon + 1);
+    const showScopeFilters = area !== 'forecasts';
 
     return (
         <PageShell className="finance-workspace">
@@ -569,59 +606,35 @@ export default function FinanceWorkspace(p: Props) {
                     )
                 }
             />
-            <nav
-                className="finance-mobile-access"
-                aria-label="Accesos de tesorería"
-            >
-                <Button asChild variant="outline">
-                    <Link
-                        href={financeView(url, {
-                            area: 'treasury',
-                            tab: 'movements',
-                        })}
-                    >
-                        Tesorería
-                    </Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href="/billing/payments?tab=due">Vencimientos</Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href="/billing/payments">Cobros y pagos</Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href="/banking?tab=reconciliation">
-                        Bancos y conciliación
-                    </Link>
-                </Button>
-            </nav>
-            <div className="finance-controls">
-                <label>
-                    Periodo
-                    <Input
-                        type="month"
-                        value={
-                            p.filters.month ??
-                            new Date().toISOString().slice(0, 7)
-                        }
-                        onChange={(e) => update('month', e.target.value)}
-                    />
-                </label>
-                <label>
-                    Cuenta
-                    <select
-                        value={p.filters.account ?? ''}
-                        onChange={(e) => update('account', e.target.value)}
-                    >
-                        <option value="">Todas las cuentas</option>
-                        {p.allAccounts.map((a) => (
-                            <option key={a.id} value={a.id}>
-                                {a.name} · {a.currency}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-            </div>
+            {showScopeFilters && (
+                <div className="finance-controls">
+                    <label>
+                        Periodo
+                        <Input
+                            type="month"
+                            value={
+                                p.filters.month ??
+                                new Date().toISOString().slice(0, 7)
+                            }
+                            onChange={(e) => update('month', e.target.value)}
+                        />
+                    </label>
+                    <label>
+                        Cuenta
+                        <select
+                            value={p.filters.account ?? ''}
+                            onChange={(e) => update('account', e.target.value)}
+                        >
+                            <option value="">Todas las cuentas</option>
+                            {p.allAccounts.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                    {a.name} · {a.currency}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+            )}
             {area && (
                 <nav className="finance-tabs" aria-label="Vistas de Finanzas">
                     {(area === 'treasury'
@@ -629,7 +642,6 @@ export default function FinanceWorkspace(p: Props) {
                               ['movements', 'Movimientos'],
                               ['position', 'Posición de tesorería'],
                               ['categories', 'Resumen por categorías'],
-                              ['analysis', 'Análisis'],
                           ]
                         : [
                               ['overview', 'Vista general'],
@@ -659,46 +671,50 @@ export default function FinanceWorkspace(p: Props) {
                     previsiones actuales no se presentan como históricos.
                 </p>
             )}
-            {p.historicalAsOf && area === 'forecasts' ? (
+            {p.historicalAsOf && !showScopeFilters ? (
                 <p>Las previsiones históricas no están disponibles.</p>
             ) : !area ? (
                 <>
                     <div className="finance-six">
                         <Kpi
-                            label="Saldo bancario registrado"
+                            label="Saldo en bancos"
                             value={p.metrics.registered}
                             icon={Wallet}
-                            note="Saldo inicial + movimientos importados EUR"
+                            note="Según los extractos importados"
                         />
                         <Kpi
                             label="Cobros pendientes"
                             value={p.metrics.receivable}
                             icon={ArrowDownLeft}
-                            note="Saldos reales de Facturación"
+                            note="Facturas emitidas sin cobrar"
                         />
                         <Kpi
                             label="Pagos pendientes"
                             value={p.metrics.payable}
                             icon={ArrowUpRight}
-                            note="Saldos reales de Facturación"
+                            note="Facturas y gastos sin pagar"
                         />
                         <Kpi
-                            label="Flujo bancario del periodo"
+                            label={`Flujo bancario · ${longMonth(p.filters.month ?? new Date().toISOString())}`}
                             value={p.metrics.flow}
                             icon={TrendingUp}
-                            note="Extractos · transferencias propias excluidas"
+                            note="Entradas menos salidas del mes"
                         />
                         <Kpi
                             label="Previsión a 30 días"
                             value={p.metrics.forecast30}
                             icon={CalendarClock}
-                            note="Estimación sobre saldo registrado"
+                            note="Saldo en bancos más cobros menos pagos previstos"
                         />
                         <Kpi
-                            label="Vencimientos próximos"
+                            label="Vencido o vence en 7 días"
                             value={p.metrics.due7}
                             icon={CalendarClock}
-                            note="Cobros y pagos · próximos 7 días"
+                            note={
+                                Number(p.metrics.undated ?? 0) > 0
+                                    ? `Cobros y pagos · además ${money(p.metrics.undated)} sin fecha de vencimiento`
+                                    : 'Cobros y pagos'
+                            }
                         />
                     </div>
                     <div className="finance-two">
@@ -721,10 +737,6 @@ export default function FinanceWorkspace(p: Props) {
                             }
                         >
                             <Chart series={p.series} kind="net" />
-                            <p>
-                                Flujo neto de extractos; no representa un
-                                histórico de saldo disponible.
-                            </p>
                         </Panel>
                         <Panel title="Entradas y salidas registradas">
                             <Chart series={p.series} kind="bars" />
@@ -735,7 +747,7 @@ export default function FinanceWorkspace(p: Props) {
                             title={
                                 p.historicalAsOf
                                     ? 'Cobros pendientes al cierre'
-                                    : 'Próximos cobros'
+                                    : 'Por cobrar'
                             }
                             action={
                                 <Link href="/billing/payments?tab=due&kind=receipt">
@@ -743,13 +755,13 @@ export default function FinanceWorkspace(p: Props) {
                                 </Link>
                             }
                         >
-                            <InvoiceTable rows={p.receipts} compact />
+                            <InvoiceTable rows={p.receipts} compact due />
                         </Panel>
                         <Panel
                             title={
                                 p.historicalAsOf
                                     ? 'Pagos pendientes al cierre'
-                                    : 'Próximos pagos'
+                                    : 'Por pagar'
                             }
                             action={
                                 <Link href="/billing/payments?tab=due&kind=payment">
@@ -757,7 +769,7 @@ export default function FinanceWorkspace(p: Props) {
                                 </Link>
                             }
                         >
-                            <InvoiceTable rows={p.payments} compact />
+                            <InvoiceTable rows={p.payments} compact due />
                         </Panel>
                     </div>
                 </>
@@ -813,17 +825,6 @@ export default function FinanceWorkspace(p: Props) {
                                 </Link>
                             </Button>
                         </Panel>
-                    ) : tab === 'analysis' ? (
-                        <>
-                            <div className="finance-two">
-                                <Panel title="Entradas y salidas">
-                                    <Chart series={p.series} kind="bars" />
-                                </Panel>
-                                <Panel title="Flujo neto registrado">
-                                    <Chart series={p.series} kind="net" />
-                                </Panel>
-                            </div>
-                        </>
                     ) : (
                         <Panel title="Movimientos de tesorería">
                             <QueryFilters path="/finance" filters={p.filters}>
@@ -929,10 +930,10 @@ export default function FinanceWorkspace(p: Props) {
                                     note="Transferencias propias excluidas"
                                 />
                                 <Kpi
-                                    label="Saldo registrado"
+                                    label="Saldo en bancos"
                                     value={p.metrics.registered}
                                     icon={Wallet}
-                                    note="Continuidad entre ejercicios"
+                                    note="Hoy, todas las cuentas"
                                 />
                             </div>
                             <MovementTable rows={p.movements.data} />
@@ -1080,7 +1081,7 @@ export default function FinanceWorkspace(p: Props) {
                     </Panel>
                     {tab === 'detail' ? (
                         <>
-                            <Panel title="Obligaciones con vencimiento">
+                            <Panel title="Cobros y pagos pendientes">
                                 <InvoiceTable rows={p.due.data} />
                                 <Pagination page={p.due} noun="vencimientos" />
                             </Panel>
@@ -1187,14 +1188,14 @@ export default function FinanceWorkspace(p: Props) {
                         <>
                             <div className="finance-five">
                                 <Kpi
-                                    label="Saldo inicial registrado"
+                                    label="Saldo en bancos hoy"
                                     value={
                                         p.forecast.available
                                             ? p.forecast.openingBalance
                                             : null
                                     }
                                     icon={Wallet}
-                                    note="Estimación base · cuentas EUR activas"
+                                    note="Punto de partida de la previsión"
                                 />
                                 <Kpi
                                     label="Cobros previstos"
@@ -1206,7 +1207,7 @@ export default function FinanceWorkspace(p: Props) {
                                     label="Pagos previstos"
                                     value={p.forecast.outgoing}
                                     icon={ArrowUpRight}
-                                    note="Obligaciones y previsiones"
+                                    note="Facturas, gastos y previsiones"
                                 />
                                 <Kpi
                                     label="Saldo estimado a 30 días"
@@ -1235,6 +1236,7 @@ export default function FinanceWorkspace(p: Props) {
                                                 <XAxis
                                                     dataKey="date"
                                                     tick={{ fontSize: 10 }}
+                                                    tickFormatter={shortDay}
                                                 />
                                                 <YAxis />
                                                 <Tooltip
@@ -1270,14 +1272,26 @@ export default function FinanceWorkspace(p: Props) {
                                     </p>
                                 )}
                                 <p>
-                                    Estimación: saldo registrado más entradas
-                                    previstas menos salidas previstas. Vencidos
-                                    se trasladan a hoy; vencimientos sin fecha
-                                    no se inventan. Probable: 90% de cobros;
-                                    conservador: 70%; optimista: 100%.
-                                    Previsiones manuales usan su probabilidad y
-                                    recurrencia registradas.
+                                    Saldo en bancos más cobros previstos menos
+                                    pagos previstos. Lo vencido se cuenta hoy.
+                                    Escenario probable: 90 % de los cobros;
+                                    conservador: 70 %; optimista: 100 %.
                                 </p>
+                                {(p.forecast.undated?.count ?? 0) > 0 && (
+                                    <p role="status">
+                                        Incluye {p.forecast.undated?.count}{' '}
+                                        {p.forecast.undated?.count === 1
+                                            ? 'documento'
+                                            : 'documentos'}{' '}
+                                        sin fecha de vencimiento (
+                                        {money(p.forecast.undated?.in ?? '0')} a
+                                        cobrar,{' '}
+                                        {money(p.forecast.undated?.out ?? '0')}{' '}
+                                        a pagar), situados en su fecha de
+                                        documento o hoy si ya pasó. Ponles fecha
+                                        en Facturación para afinar la previsión.
+                                    </p>
+                                )}
                                 {p.forecast.available && (
                                     <p>
                                         Mínimo estimado en 90 días:{' '}
@@ -1307,7 +1321,9 @@ export default function FinanceWorkspace(p: Props) {
                                     key={period.period}
                                     className="finance-movement-card"
                                 >
-                                    <strong>{period.period}</strong>
+                                    <strong className="capitalize">
+                                        {longMonth(period.period)}
+                                    </strong>
                                     <span>Entradas: {money(period.in)}</span>
                                     <span>Salidas: {money(period.out)}</span>
                                     <b>
@@ -1322,12 +1338,6 @@ export default function FinanceWorkspace(p: Props) {
                     </Panel>
                 </>
             )}
-            <p className="finance-footnote">
-                Importes EUR. Saldo disponible confirmado, histórico completo de
-                saldos e aislamiento multientidad: capacidades pendientes. Las
-                facturas se gestionan en Facturación; no se duplican movimientos
-                ni se realizan pagos bancarios desde estas vistas.
-            </p>
         </PageShell>
     );
 }

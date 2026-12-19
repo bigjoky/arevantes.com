@@ -270,9 +270,12 @@ export function Pagination<T>({ page, noun }: { page: Page<T>; noun: string }) {
 export function InvoiceTable({
     rows,
     compact = false,
+    due = false,
 }: {
     rows: Invoice[] | null;
     compact?: boolean;
+    /** Due list: shows the due date and the outstanding balance instead of issue date and total. */
+    due?: boolean;
 }) {
     const { url } = usePage();
 
@@ -284,7 +287,6 @@ export function InvoiceTable({
         return <Empty />;
     }
 
-
     return (
         <>
             <div className="billing-table-wrap">
@@ -294,12 +296,14 @@ export function InvoiceTable({
                             <th>Referencia</th>
                             <th>Cliente / proveedor</th>
                             {!compact && <th>Proyecto</th>}
-                            <th>Fecha</th>
+                            <th>{due ? 'Vence' : 'Fecha'}</th>
                             {!compact && <th>Vencimiento</th>}
                             {!compact && (
                                 <th className="amount">Base imponible</th>
                             )}
-                            <th className="amount">Total</th>
+                            <th className="amount">
+                                {due ? 'Pendiente' : 'Total'}
+                            </th>
                             {!compact && <th>Documento</th>}
                             <th>Cobro / pago</th>
                             {!compact && <th>Acciones</th>}
@@ -325,11 +329,19 @@ export function InvoiceTable({
                                         {r.project || '—'}
                                     </td>
                                 )}
-                                <td data-label={financeLabel('Fecha')}>
-                                    {r.kind === 'customer' &&
-                                    r.status === 'draft'
-                                        ? 'Sin emitir · borrador'
-                                        : date(r.issue_date)}
+                                <td
+                                    data-label={financeLabel(
+                                        due ? 'Vence' : 'Fecha',
+                                    )}
+                                >
+                                    {due
+                                        ? r.due_date
+                                            ? date(r.due_date)
+                                            : 'Sin fecha'
+                                        : r.kind === 'customer' &&
+                                            r.status === 'draft'
+                                          ? 'Sin emitir · borrador'
+                                          : date(r.issue_date)}
                                 </td>
                                 {!compact && (
                                     <td
@@ -349,10 +361,12 @@ export function InvoiceTable({
                                     </td>
                                 )}
                                 <td
-                                    data-label={financeLabel('Total')}
+                                    data-label={financeLabel(
+                                        due ? 'Pendiente' : 'Total',
+                                    )}
                                     className="amount"
                                 >
-                                    {money(r.amount)}
+                                    {money(due ? r.balance : r.amount)}
                                 </td>
                                 {!compact && (
                                     <td data-label={financeLabel('Documento')}>
@@ -409,7 +423,7 @@ export function InvoiceTable({
                                     r.kind === 'customer' ? 'Cobrada' : 'Pagada'
                                 }
                             />
-                            <strong>{money(r.amount)}</strong>
+                            <strong>{money(due ? r.balance : r.amount)}</strong>
                         </div>
                     </Link>
                 ))}
@@ -427,7 +441,6 @@ export function MovementTable({ rows }: { rows: Movement[] | null }) {
     if (!rows.length) {
         return <Empty />;
     }
-
 
     return (
         <div className="billing-table-wrap always-scroll">

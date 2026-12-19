@@ -175,3 +175,18 @@ Cada fase se valida con la suite Laravel (`FinanceTest`, `FinanceRedesignTest`,
 `BankingTest`, `ControlledBankReconciliation*`, `WorkspaceNavigationAuthorizationTest`),
 TypeScript, ESLint, catálogo ES/EN y revisión visual en `localhost:8000` (escritorio y
 móvil). Ninguna fase se considera publicada por estar probada en local.
+
+## 6. Fase 1 implantada (19/12/2026, en rama)
+
+- **Saldo inicial**: Bancos › Cuentas avisa cuando el saldo inicial de una cuenta no
+  coincide con el que implica su primer extracto y permite ajustarlo con confirmación.
+  El cambio se registra en `AuditLog` y no toca movimientos ni asientos. Con los datos
+  locales, BBVA Negocios pasaría de 1.154,45 € a 1.592,97 €, igual que el extracto.
+- **Obligaciones sin fecha**: entran en la previsión en su fecha de documento (u hoy) y
+  se explican; «Vencido o vence en 7 días» incluye lo vencido; «Por cobrar/Por pagar»
+  muestran vencimiento y pendiente.
+- **Orden**: migas únicas en Bancos; fuera «Análisis», accesos móviles duplicados y pie
+  técnico; Periodo/Cuenta solo en Resumen y Tesorería; el Resumen abre en el último mes
+  con movimientos; fechas legibles en gráficos.
+- Detectado al probar: los gastos tipo tique pendientes no aparecen en Facturación ni en
+  el Resumen, aunque la previsión sí los cuenta (FIN-SIMPLE-07).
