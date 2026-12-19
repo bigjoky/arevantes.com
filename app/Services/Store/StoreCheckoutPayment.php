@@ -3,6 +3,7 @@
 namespace App\Services\Store;
 
 use App\Jobs\Store\CreateStoreSalesOrder;
+use App\Models\Store\StoreSetting;
 use App\Services\Store\Redsys\RedsysGateway;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,7 +29,17 @@ class StoreCheckoutPayment
 
     public function available(): bool
     {
-        return config('store.enabled') && $this->redsys->configured();
+        return $this->unavailableReason() === null;
+    }
+
+    /** Por qué no se puede pagar todavía: TPV sin configurar o textos legales sin publicar. */
+    public function unavailableReason(): ?string
+    {
+        return match (true) {
+            ! config('store.enabled') || ! $this->redsys->configured() => 'gateway',
+            ! StoreSetting::read()->legalReady() => 'legal',
+            default => null,
+        };
     }
 
     /** @return list<string> */
@@ -42,11 +53,17 @@ class StoreCheckoutPayment
      *
      * @return array{order: Order, endpoint: string, fields: array<string, string>}
      */
-    public function start(Cart $cart, string $method): array
+    public function start(Cart $cart, string $method, bool $acceptedTerms = false): array
     {
         if (! $this->available() || ! in_array($method, $this->methods(), true)) {
             throw ValidationException::withMessages(['payment' => __('Card payment is not available yet.')]);
         }
+        if (! $acceptedTerms) {
+            throw ValidationException::withMessages(['accept_terms' => __('Accept the terms of sale and the withdrawal policy to pay.')]);
+        }
+        $settings = StoreSetting::read();
+        // Versión aceptada: la fecha de publicación de cada texto en ese momento.
+        $acceptance = ['accepted_at' => now()->toIso8601String(), 'terms_version' => $settings->terms_updated_at?->toIso8601String(), 'withdrawal_version' => $settings->withdrawal_updated_at?->toIso8601String()];
         $checkout = (array) ($cart->meta['checkout'] ?? []);
         if ($checkout === [] || ! $cart->getShippingOption() || ! $cart->billingAddress) {
             throw ValidationException::withMessages(['payment' => __('Save your details and delivery before paying.')]);
@@ -57,13 +74,13 @@ class StoreCheckoutPayment
             }
         }
 
-        return DB::transaction(function () use ($cart, $method, $checkout): array {
+        return DB::transaction(function () use ($cart, $method, $checkout, $acceptance): array {
             try {
                 $order = $cart->createOrder();
             } catch (DisallowMultipleCartOrdersException) {
                 throw ValidationException::withMessages(['payment' => __('This cart has already been paid.')]);
             }
-            $order->update(['meta' => [...(array) ($order->meta ?? []), 'checkout' => $checkout, 'store_buyer_id' => $this->carts->buyer()?->id]]);
+            $order->update(['meta' => [...(array) ($order->meta ?? []), 'checkout' => $checkout, 'store_buyer_id' => $this->carts->buyer()?->id, 'legal_acceptance' => $acceptance]]);
             $reference = $this->redsys->newOrderNumber();
             Transaction::create([
                 'order_id' => $order->id, 'success' => false, 'type' => 'intent', 'driver' => self::DRIVER,

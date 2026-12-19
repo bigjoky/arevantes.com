@@ -31,12 +31,12 @@ class PaymentController extends Controller
 
     public function start(Request $request): Response|RedirectResponse
     {
-        $data = $request->validate(['method' => ['required', 'in:card,bizum']]);
+        $data = $request->validate(['method' => ['required', 'in:card,bizum'], 'accept_terms' => ['nullable', 'boolean']]);
         $cart = $this->cart->current();
         if (! $cart || ! $cart->lines()->exists()) {
             return redirect($this->storefront->base().'/carrito');
         }
-        $payment = $this->payments->start($cart, $data['method']);
+        $payment = $this->payments->start($cart, $data['method'], (bool) ($data['accept_terms'] ?? false));
         session([self::PENDING_ORDER => $payment['order']->id]);
 
         return Inertia::render('store/pay', [

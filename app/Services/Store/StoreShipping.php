@@ -2,6 +2,7 @@
 
 namespace App\Services\Store;
 
+use App\Models\Store\StoreSetting;
 use App\Models\Warehouse;
 use Closure;
 use Illuminate\Support\Collection;
@@ -14,9 +15,10 @@ use Lunar\Models\Currency;
 use Lunar\Models\TaxClass;
 
 /**
- * Envíos propios: tarifa a península y tarifa a Baleares (config `store.shipping`, IVA
- * incluido) y recogida en los almacenes que venden en la web. Una tarifa sin valor
- * no se ofrece: la tienda no inventa precios de envío.
+ * Envíos propios: tarifa a península y tarifa a Baleares (IVA incluido) y recogida en
+ * los almacenes que venden en la web. La tarifa se edita en Arevantes («Envíos y
+ * recogida»); si allí está vacía se usa la del servidor (`store.shipping`). Una
+ * tarifa sin valor no se ofrece: la tienda no inventa precios de envío.
  */
 class StoreShipping extends ShippingModifier
 {
@@ -64,11 +66,12 @@ class StoreShipping extends ShippingModifier
     public function choices(): array
     {
         $choices = [];
+        $settings = StoreSetting::read();
         foreach (['peninsula' => 'Envío a península', 'baleares' => 'Envío a Baleares'] as $zone => $name) {
-            $price = $this->configuredPrice($zone);
+            $price = $this->configuredPrice($zone, $settings);
             $choices[] = ['identifier' => 'ship-'.$zone, 'kind' => 'ship', 'zone' => $zone, 'name' => $name, 'description' => null, 'price' => $price, 'available' => $price !== null];
         }
-        $pickup = $this->configuredPrice('pickup');
+        $pickup = $this->configuredPrice('pickup', $settings);
         foreach ($this->pickupPoints() as $point) {
             $choices[] = ['identifier' => 'pickup-'.$point['code'], 'kind' => 'pickup', 'zone' => null, 'name' => 'Recogida en '.$point['name'], 'description' => $point['address'] ?: null, 'price' => $pickup, 'available' => $pickup !== null];
         }
@@ -98,9 +101,11 @@ class StoreShipping extends ShippingModifier
             ))->values();
     }
 
-    private function configuredPrice(string $key): ?float
+    /** Tarifa vigente: la de Arevantes y, si está vacía, la del servidor. */
+    public function configuredPrice(string $key, ?StoreSetting $settings = null): ?float
     {
-        $value = config('store.shipping.'.$key);
+        $value = ($settings ?? StoreSetting::read())->{StoreSetting::SHIPPING_FIELDS[$key]};
+        $value = $value === null || $value === '' ? config('store.shipping.'.$key) : $value;
 
         return $value === null || $value === '' || ! is_numeric($value) ? null : round((float) $value, 2);
     }

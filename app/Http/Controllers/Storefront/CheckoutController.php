@@ -51,7 +51,7 @@ class CheckoutController extends Controller
                 'city' => '',
             ],
             'ready' => $cart->getShippingOption() !== null && $saved !== [],
-            'payment' => ['available' => $this->payments->available(), 'methods' => $this->payments->methods()],
+            'payment' => ['available' => $this->payments->available(), 'reason' => $this->payments->unavailableReason(), 'methods' => $this->payments->methods()],
         ]);
     }
 

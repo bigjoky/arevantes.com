@@ -1,6 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { useCompanyBrand } from '@/components/brand-logo';
-export function PublicSiteFooter() {
+
+/** Pie de la web principal. La tienda añade sus propios textos legales. */
+export function PublicSiteFooter({
+    extraLegalLinks = [],
+}: {
+    extraLegalLinks?: { href: string; label: string }[];
+}) {
     const brand = useCompanyBrand();
 
     return (
@@ -30,6 +36,11 @@ export function PublicSiteFooter() {
                     <Link href="/aviso-legal">Aviso legal</Link>
                     <Link href="/privacidad">Privacidad</Link>
                     <Link href="/cookies">Cookies</Link>
+                    {extraLegalLinks.map((link) => (
+                        <Link key={link.href} href={link.href}>
+                            {link.label}
+                        </Link>
+                    ))}
                     <Link href="/login">Área privada</Link>
                 </nav>
             </div>
