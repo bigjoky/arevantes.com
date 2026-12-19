@@ -121,6 +121,7 @@ use App\Http\Controllers\StockCountPlanController;
 use App\Http\Controllers\StockLossController;
 use App\Http\Controllers\Store\StoreCustomerController;
 use App\Http\Controllers\Store\StoreDiscountController;
+use App\Http\Controllers\Store\StoreOpeningController;
 use App\Http\Controllers\Store\StorePanelController;
 use App\Http\Controllers\Store\WebOrderController;
 use App\Http\Controllers\Store\StoreProductPublicationController;
@@ -423,6 +424,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('supply', [SupplyWorkspaceController::class, 'dashboard'])->name('supply.index');
     Route::get('catalog', [SupplyWorkspaceController::class, 'products'])->middleware('can:manage-catalog')->name('catalog.index');
     Route::get('store/panel', StorePanelController::class)->name('store.panel');
+    Route::middleware('can:manage-store-settings')->group(function () {
+        Route::get('store/opening', [StoreOpeningController::class, 'show'])->name('store.opening');
+        Route::post('store/opening/invoice-limit', [StoreOpeningController::class, 'confirmLimit'])->name('store.opening.invoice-limit');
+        Route::get('store/opening/shipping', [StoreOpeningController::class, 'shipping'])->name('store.opening.shipping');
+        Route::put('store/opening/shipping', [StoreOpeningController::class, 'updateShipping'])->name('store.opening.shipping.update');
+        Route::get('store/opening/legal', [StoreOpeningController::class, 'legal'])->name('store.opening.legal');
+        Route::put('store/opening/legal', [StoreOpeningController::class, 'updateLegal'])->name('store.opening.legal.update');
+    });
     Route::get('store/admin/settings', [StorePanelController::class, 'settings'])->middleware('can:manage-store-settings')->name('store.admin.settings');
     Route::get('store/admin/{path?}', [StorePanelController::class, 'show'])->where('path', '.*')->middleware('can:access-store-panel')->name('store.admin');
     Route::get('store/web-orders', [WebOrderController::class, 'index'])->middleware('can:manage-store-orders')->name('store.web-orders.index');

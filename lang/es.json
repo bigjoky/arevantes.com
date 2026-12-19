@@ -2172,5 +2172,8 @@
     "Correct date": "Corregir fecha",
     "The complete final invoice cannot be dated before the advances it deducts.": "La factura final completa no puede tener fecha anterior a los anticipos que descuenta.",
     "The new date would break the chronological order of the invoice numbering.": "La nueva fecha rompería el orden cronológico de la numeración de facturas.",
-    "The new date matches the current invoice date.": "La nueva fecha coincide con la fecha actual de la factura."
+    "The new date matches the current invoice date.": "La nueva fecha coincide con la fecha actual de la factura.",
+    "Delivery rates saved.": "Tarifas de entrega guardadas.",
+    "Legal texts saved.": "Textos legales guardados.",
+    "Accept the terms of sale and the withdrawal policy to pay.": "Acepta las condiciones de venta y la política de desistimiento para pagar."
 }

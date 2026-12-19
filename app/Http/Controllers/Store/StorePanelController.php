@@ -18,6 +18,11 @@ class StorePanelController extends Controller
 {
     /** Secciones técnicas de Lunar que pasan a «Configuración de la tienda». */
     public const SETTINGS = [
+        ['Apertura', [
+            ['/store/opening', 'Preparar la apertura', 'Qué está listo y qué falta para abrir la tienda al público.'],
+            ['/store/opening/shipping', 'Envíos y recogida', 'Tarifas a península y Baleares y precio de la recogida.'],
+            ['/store/opening/legal', 'Textos legales de la tienda', 'Condiciones de venta y desistimiento que acepta el comprador.'],
+        ]],
         ['Ventas', [
             ['customer-groups', 'Grupos de clientes', 'Particulares, empresas y los grupos que reciben precios propios.'],
             ['channels', 'Canales', 'Dónde se vende el catálogo.'],
@@ -85,7 +90,7 @@ class StorePanelController extends Controller
         return Inertia::render('store-admin/settings', [
             'groups' => collect(self::SETTINGS)->map(fn (array $group) => [
                 'title' => $group[0],
-                'items' => collect($group[1])->map(fn (array $item) => ['href' => '/store/admin/'.$item[0], 'title' => $item[1], 'description' => $item[2]])->all(),
+                'items' => collect($group[1])->map(fn (array $item) => ['href' => str_starts_with($item[0], '/') ? $item[0] : '/store/admin/'.$item[0], 'title' => $item[1], 'description' => $item[2]])->all(),
             ])->all(),
         ]);
     }

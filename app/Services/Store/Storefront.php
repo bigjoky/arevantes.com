@@ -2,6 +2,8 @@
 
 namespace App\Services\Store;
 
+use App\Models\Store\StoreSetting;
+
 /** Datos comunes del escaparate: tipo de cliente, carrito, comprador y avisos de entrega. */
 class Storefront
 {
@@ -32,6 +34,7 @@ class Storefront
     public function shared(): array
     {
         $buyer = $this->cart->buyer();
+        $settings = StoreSetting::read();
         $choices = collect($this->shipping->choices())->where('available', true);
         $zones = $choices->where('kind', 'ship')->pluck('zone')->all();
         $pickups = $choices->where('kind', 'pickup')->map(fn ($choice) => str_replace('Recogida en ', '', $choice['name']))->values()->all();
@@ -43,6 +46,7 @@ class Storefront
             'cart_count' => $this->cart->count(),
             'buyer' => $buyer ? ['name' => $buyer->name, 'business_pending' => $buyer->businessPending()] : null,
             'delivery' => ['zones' => $zones, 'pickups' => $pickups],
+            'legal' => ['terms' => $settings->hasTerms(), 'withdrawal' => $settings->hasWithdrawal()],
         ];
     }
 }

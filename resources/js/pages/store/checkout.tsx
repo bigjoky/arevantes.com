@@ -41,7 +41,11 @@ export default function StoreCheckout({
     choices: DeliveryChoice[];
     details: Details;
     ready: boolean;
-    payment: { available: boolean; methods: PaymentMethod[] };
+    payment: {
+        available: boolean;
+        reason: 'gateway' | 'legal' | null;
+        methods: PaymentMethod[];
+    };
 }) {
     const form = useForm<Details>({
         ...details,
@@ -63,18 +67,24 @@ export default function StoreCheckout({
     const [method, setMethod] = useState<PaymentMethod>('card');
     const [paying, setPaying] = useState(false);
     const [payError, setPayError] = useState<string | null>(null);
-    const canPay = payment.available && ready && !form.isDirty;
+    const [accepted, setAccepted] = useState(false);
+    const canPay = payment.available && ready && !form.isDirty && accepted;
     const pay = () => {
         setPayError(null);
         router.post(
             `${store.base}/pedido/pago`,
-            { method },
+            { method, accept_terms: accepted },
             {
                 preserveScroll: true,
                 onStart: () => setPaying(true),
                 onFinish: () => setPaying(false),
                 onError: (errors) =>
-                    setPayError(errors.payment ?? errors.method ?? null),
+                    setPayError(
+                        errors.payment ??
+                            errors.accept_terms ??
+                            errors.method ??
+                            null,
+                    ),
             },
         );
     };
@@ -351,8 +361,9 @@ export default function StoreCheckout({
                                         Tarjeta
                                     </span>
                                     <span className="text-sm">
-                                        El pago con Redsys todavía no está
-                                        configurado.
+                                        {payment.reason === 'legal'
+                                            ? 'El pago se activará cuando estén publicadas las condiciones de venta.'
+                                            : 'El pago con Redsys todavía no está configurado.'}
                                     </span>
                                 </div>
                             )}
@@ -382,6 +393,39 @@ export default function StoreCheckout({
                         <div className="border-t border-[#e6ebe8] pt-3.5">
                             <CartTotals cart={cart} store={store} />
                         </div>
+                        {payment.available && (
+                            <label className="flex items-start gap-2.5 text-[14px] text-[#3f4f4a]">
+                                <input
+                                    type="checkbox"
+                                    checked={accepted}
+                                    onChange={(event) =>
+                                        setAccepted(event.target.checked)
+                                    }
+                                    className="mt-0.5 size-[18px] accent-[#007e59]"
+                                />
+                                <span>
+                                    He leído y acepto las{' '}
+                                    <a
+                                        href={`${store.base}/condiciones`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="font-medium text-[#003c32] underline"
+                                    >
+                                        condiciones de venta
+                                    </a>{' '}
+                                    y la{' '}
+                                    <a
+                                        href={`${store.base}/desistimiento`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="font-medium text-[#003c32] underline"
+                                    >
+                                        política de desistimiento
+                                    </a>
+                                    .
+                                </span>
+                            </label>
+                        )}
                         <button
                             type="button"
                             disabled={!canPay || paying}
@@ -402,10 +446,14 @@ export default function StoreCheckout({
                         )}
                         <p className="m-0 text-[13px] text-[#62778b]">
                             {!payment.available
-                                ? 'El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido.'
+                                ? payment.reason === 'legal'
+                                    ? 'El pago se activará cuando estén publicadas las condiciones de venta. Hasta entonces no se puede confirmar el pedido.'
+                                    : 'El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido.'
                                 : canPay
                                   ? 'Irás a la pasarela segura del banco y volverás aquí al terminar.'
-                                  : 'Guarda tus datos y la entrega para poder pagar.'}
+                                  : !ready || form.isDirty
+                                    ? 'Guarda tus datos y la entrega para poder pagar.'
+                                    : 'Acepta las condiciones de venta para poder pagar.'}
                         </p>
                     </aside>
                 </div>

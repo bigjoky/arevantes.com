@@ -4,6 +4,7 @@ use App\Http\Controllers\Storefront\BuyerController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CatalogController;
 use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\LegalController;
 use App\Http\Controllers\Storefront\PaymentController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,3 +34,6 @@ Route::get('registro', [BuyerController::class, 'register'])->name('register');
 Route::post('registro', [BuyerController::class, 'store'])->middleware('throttle:10,1')->name('register.store');
 Route::post('salir', [BuyerController::class, 'logout'])->name('logout');
 Route::get('cuenta', [BuyerController::class, 'account'])->name('account');
+
+Route::get('condiciones', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('desistimiento', [LegalController::class, 'withdrawal'])->name('legal.withdrawal');

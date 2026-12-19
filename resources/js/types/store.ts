@@ -7,6 +7,7 @@ export type StoreShared = {
     cart_count: number;
     buyer: { name: string; business_pending: boolean } | null;
     delivery: { zones: string[]; pickups: string[] };
+    legal: { terms: boolean; withdrawal: boolean };
 };
 
 export type StoreFormat = {

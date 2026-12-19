@@ -13,6 +13,7 @@ use App\Models\SalesDocumentPayment;
 use App\Models\StockReservation;
 use App\Models\Store\StoreOrderLink;
 use App\Models\Store\StoreProductLink;
+use App\Models\Store\StoreSetting;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Models\User;
@@ -60,6 +61,7 @@ class StorePaymentTest extends TestCase
             'store.shipping.pickup' => '0',
             'store.redsys' => ['environment' => 'test', 'merchant_code' => '999008881', 'terminal' => '1', 'secret' => self::TEST_KEY, 'merchant_name' => 'Suministros Arevantes', 'bizum' => false],
         ]);
+        StoreSetting::current()->update(['terms_of_sale' => 'Condiciones de prueba.', 'terms_updated_at' => now(), 'withdrawal_policy' => 'Desistimiento de prueba.', 'withdrawal_updated_at' => now()]);
         $this->warehouse = Warehouse::create(['code' => 'BAE', 'name' => 'Baena', 'address' => 'Calle Mayor 1', 'postal_code' => '14850', 'city' => 'Baena', 'is_default' => true, 'is_usable' => true, 'is_active' => true]);
         $this->admin = User::factory()->create(['role' => 'admin']);
     }
@@ -87,7 +89,7 @@ class StorePaymentTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $page->component('store/pay')->where('endpoint', 'https://sis-t.redsys.es:25443/sis/realizarPago');
             $fields = $page->toArray()['props']['fields'];
         });
@@ -127,7 +129,7 @@ class StorePaymentTest extends TestCase
 
         config(['store.redsys.secret' => null]);
         $this->get('/tienda/pedido')->assertInertia(fn (Assert $page) => $page->where('payment.available', false));
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertSessionHasErrors('payment');
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertSessionHasErrors('payment');
         $this->assertSame(0, Order::count());
     }
 
@@ -136,8 +138,8 @@ class StorePaymentTest extends TestCase
         $link = $this->published();
         $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1]);
 
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertSessionHasErrors('payment');
-        $this->post('/tienda/pedido/pago', ['method' => 'bizum'])->assertSessionHasErrors('payment');
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertSessionHasErrors('payment');
+        $this->post('/tienda/pedido/pago', ['method' => 'bizum', 'accept_terms' => true])->assertSessionHasErrors('payment');
     }
 
     public function test_a_signed_notification_confirms_the_order_once_and_creates_the_sales_order_with_a_reservation(): void
@@ -202,7 +204,7 @@ class StorePaymentTest extends TestCase
         $this->assertNull(Order::firstOrFail()->placed_at);
         $this->get('/tienda/carrito')->assertInertia(fn (Assert $page) => $page->has('cart.lines', 1));
 
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk();
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk();
         $this->assertSame(1, Order::count());
         $this->assertSame(2, Transaction::count());
         $this->assertSame(0, SalesDocument::count());
@@ -291,7 +293,7 @@ class StorePaymentTest extends TestCase
             'delivery' => 'pickup-BAE', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
         ])->assertSessionHasNoErrors();
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $fields = $page->toArray()['props']['fields'];
         });
         $request = json_decode(base64_decode($fields['Ds_MerchantParameters']), true);
@@ -500,7 +502,7 @@ class StorePaymentTest extends TestCase
             'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
         ])->assertSessionHasNoErrors();
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $fields = $page->toArray()['props']['fields'];
         });
         $this->post('/tienda/redsys/notificacion', $this->redsysResponse(json_decode(base64_decode($fields['Ds_MerchantParameters']), true)))->assertOk();
@@ -632,7 +634,7 @@ class StorePaymentTest extends TestCase
             'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
         ])->assertSessionHasNoErrors();
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $fields = $page->toArray()['props']['fields'];
         });
         $this->post('/tienda/redsys/notificacion', $this->redsysResponse(json_decode(base64_decode($fields['Ds_MerchantParameters']), true)))->assertOk();
@@ -675,7 +677,7 @@ class StorePaymentTest extends TestCase
             'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
         ])->assertSessionHasNoErrors();
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $fields = $page->toArray()['props']['fields'];
         });
         $this->post('/tienda/redsys/notificacion', $this->redsysResponse(json_decode(base64_decode($fields['Ds_MerchantParameters']), true)))->assertOk();

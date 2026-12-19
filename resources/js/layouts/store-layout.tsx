@@ -130,7 +130,26 @@ export default function StoreLayout({
             </header>
             <main className="flex-1">{children}</main>
             <div className="av-site av-footer-host">
-                <PublicSiteFooter />
+                <PublicSiteFooter
+                    extraLegalLinks={[
+                        ...(store.legal.terms
+                            ? [
+                                  {
+                                      href: `${store.base}/condiciones`,
+                                      label: 'Condiciones de venta',
+                                  },
+                              ]
+                            : []),
+                        ...(store.legal.withdrawal
+                            ? [
+                                  {
+                                      href: `${store.base}/desistimiento`,
+                                      label: 'Desistimiento',
+                                  },
+                              ]
+                            : []),
+                    ]}
+                />
             </div>
         </div>
     );
