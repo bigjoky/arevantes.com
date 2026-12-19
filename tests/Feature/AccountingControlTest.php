@@ -215,7 +215,18 @@ class AccountingControlTest extends TestCase
         app(JournalPoster::class)->post('2026-09-21', 'Synthetic used account', [['account_code' => $a->code, 'debit' => 10, 'credit' => 0], ['account_code' => '572', 'debit' => 0, 'credit' => 10]], $u->id);
         $this->patch(route('accounting.accounts.update', $a), [...$data, 'code' => '6299999'])->assertSessionHasErrors('code');
         $this->delete(route('accounting.accounts.destroy', $a))->assertSessionHasErrors('account');
-        $this->get(route('accounting.accounts.show', $a))->assertOk();
+        $this->get(route('accounting.accounts.show', $a))->assertRedirect('/accounting/accounts?selected='.$a->id.'&year='.now()->year);
+        $this->get('/accounting/accounts?year=2026&selected='.$a->id.'&usage_type=journal_lines')->assertOk()->assertInertia(fn ($p) => $p
+            ->component('accounting/workspace')->where('area', 'accounts')
+            ->where('selectedAccount.account.code', $a->code)
+            ->where('selectedAccount.account.debit', '10.00')
+            ->where('selectedAccount.canDelete', false)
+            ->where('selectedAccount.usage.0.type', 'journal_lines')
+            ->has('selectedAccount.usageRows.data', 1)
+            ->where('selectedAccount.usageRows.data.0.href', fn ($href) => str_starts_with($href, '/accounting/entries/'))
+            ->has('parents'));
+        $this->get(route('accounting.accounts.usage', [$a, 'type' => 'journal_lines']))->assertRedirect('/accounting/accounts?selected='.$a->id.'&usage_type=journal_lines');
+        $this->get('/accounting/accounts?mode=manage&search=6299201')->assertRedirect('/accounting/accounts?search=6299201');
     }
 
     public function test_journal_search_covers_the_full_year_and_line_concepts_beyond_250_entries(): void

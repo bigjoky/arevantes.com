@@ -49,7 +49,7 @@ export function activeNavigation(
             ]) {
                 const score = navigationScore(href, url);
 
-                // On a tie, a section wins over its own module (Contabilidad › Resumen).
+                // On a tie, a section wins over its own module.
                 if (
                     score > best ||
                     (score >= 0 &&
