@@ -10,6 +10,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Documents\DocumentPdf;
 use App\Services\Finance\OutstandingBalanceCalculator;
+use App\Support\Documents\LineHierarchy;
 use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -132,7 +133,7 @@ class SalesDocumentIssuer
                 'subtotal' => $negative($salesDocument->subtotal), 'discount_amount' => $negative($salesDocument->discount_amount), 'tax_amount' => $negative($salesDocument->tax_amount),
                 'amount' => $negative($salesDocument->amount), 'customer_snapshot' => $salesDocument->customer_snapshot, 'notes' => __('Correction of invoice :number', ['number' => $salesDocument->number]),
             ]);
-            $credit->lines()->createMany($salesDocument->lines->map(fn ($line) => [...$line->only(['product_id', 'unit_id', 'position', 'description', 'unit_price', 'discount_percent', 'tax_percent']), 'quantity' => $negative($line->quantity), 'subtotal' => $negative($line->subtotal), 'discount_amount' => $negative($line->discount_amount), 'tax_amount' => $negative($line->tax_amount), 'total' => $negative($line->total)])->all());
+            LineHierarchy::link($credit->lines()->createMany($salesDocument->lines->map(fn ($line) => [...$line->only(['product_id', 'unit_id', 'position', 'depth', 'description', 'unit_price', 'discount_percent', 'tax_percent']), 'quantity' => $negative($line->quantity), 'subtotal' => $negative($line->subtotal), 'discount_amount' => $negative($line->discount_amount), 'tax_amount' => $negative($line->tax_amount), 'total' => $negative($line->total)])->all()));
 
             return $credit;
         });

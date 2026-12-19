@@ -28291,6 +28291,50 @@
         "en": "There are not enough units for this format right now. Try another one.",
         "es": "Ahora mismo no hay unidades suficientes para este formato. Prueba con otro."
     },
+    "Línea :number": {
+        "en": "Line :number",
+        "es": "Línea :number"
+    },
+    "Posición :position de :total, nivel :depth.": {
+        "en": "Position :position of :total, level :depth.",
+        "es": "Posición :position de :total, nivel :depth."
+    },
+    "Has cogido «:line».": {
+        "en": "Picked up “:line”.",
+        "es": "Has cogido «:line»."
+    },
+    "Usa las flechas arriba y abajo para moverla, izquierda y derecha para cambiar el nivel, Intro para soltarla y Escape para cancelar.": {
+        "en": "Use the up and down arrows to move it, left and right to change its level, Enter to drop it and Escape to cancel.",
+        "es": "Usa las flechas arriba y abajo para moverla, izquierda y derecha para cambiar el nivel, Intro para soltarla y Escape para cancelar."
+    },
+    "La línea se queda donde estaba.": {
+        "en": "The line stays where it was.",
+        "es": "La línea se queda donde estaba."
+    },
+    "Línea movida a la posición :position, nivel :depth.": {
+        "en": "Line moved to position :position, level :depth.",
+        "es": "Línea movida a la posición :position, nivel :depth."
+    },
+    "Movimiento cancelado.": {
+        "en": "Move cancelled.",
+        "es": "Movimiento cancelado."
+    },
+    "Mover «:line»": {
+        "en": "Move “:line”",
+        "es": "Mover «:line»"
+    },
+    "Arrastra para mover la línea; desplázala a la derecha o a la izquierda para cambiar su nivel. Con el teclado, pulsa Espacio para cogerla y usa las flechas.": {
+        "en": "Drag to move the line; move it right or left to change its level. With the keyboard, press Space to pick it up and use the arrow keys.",
+        "es": "Arrastra para mover la línea; desplázala a la derecha o a la izquierda para cambiar su nivel. Con el teclado, pulsa Espacio para cogerla y usa las flechas."
+    },
+    "Nivel :depth": {
+        "en": "Level :depth",
+        "es": "Nivel :depth"
+    },
+    "dentro de «:line»": {
+        "en": "inside “:line”",
+        "es": "dentro de «:line»"
+    },
     "Trámites municipales": {
         "en": "Municipal procedures",
         "es": "Trámites municipales"

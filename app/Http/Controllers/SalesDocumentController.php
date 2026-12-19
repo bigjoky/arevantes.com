@@ -28,6 +28,7 @@ use App\Services\Inventory\StockLedger;
 use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Quotes\QuoteCalculator;
 use App\Services\Security\SecurityEventRecorder;
+use App\Support\Documents\LineHierarchy;
 use App\Support\HistoricalDocumentDate;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -239,7 +240,7 @@ class SalesDocumentController extends Controller
                 'subtotal' => $billingData['subtotal'] ?? $quote->subtotal, 'discount_amount' => $billingData['discount_amount'] ?? $quote->discount_amount,
                 'tax_amount' => $billingData['tax_amount'] ?? $quote->tax_amount, 'amount' => $billingData['amount'] ?? $quote->amount, 'customer_snapshot' => $quote->customer_snapshot ?? $quote->customer?->customerSnapshot() ?? [], 'notes' => $quote->notes,
             ]);
-            $document->lines()->createMany($billingData['lines'] ?? $quote->lines->where('is_selected', true)->map(fn ($line) => $line->only(['product_id', 'unit_id', 'position', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent', 'subtotal', 'discount_amount', 'tax_amount', 'total']))->all());
+            LineHierarchy::link($document->lines()->createMany($billingData['lines'] ?? LineHierarchy::normalize($quote->lines->where('is_selected', true)->map(fn ($line) => $line->only(['product_id', 'unit_id', 'position', 'depth', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent', 'subtotal', 'discount_amount', 'tax_amount', 'total']))->all())));
 
             return [$document, true];
         });
@@ -348,7 +349,7 @@ class SalesDocumentController extends Controller
         $copy = app(SalesDocumentCreation::class)->run($request, 'duplicate:'.$salesDocument->id, [], function () use ($request, $salesDocument) {
             $source = SalesDocument::with('lines')->lockForUpdate()->findOrFail($salesDocument->id);
             $copy = SalesDocument::create([...$source->only(['person_id', 'installation_id', 'subtotal', 'discount_amount', 'tax_amount', 'amount', 'customer_snapshot', 'notes']), 'type' => 'invoice', 'status' => 'draft', 'number' => 'DRAFT-INV-'.Str::upper(Str::random(12)), 'created_by' => $request->user()->id, 'issue_date' => today()->toDateString(), 'paid_amount' => '0.00']);
-            $copy->lines()->createMany($source->lines->map(fn ($line) => $line->only(['product_id', 'unit_id', 'position', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent', 'subtotal', 'discount_amount', 'tax_amount', 'total']))->all());
+            LineHierarchy::link($copy->lines()->createMany($source->lines->map(fn ($line) => $line->only(['product_id', 'unit_id', 'position', 'depth', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent', 'subtotal', 'discount_amount', 'tax_amount', 'total']))->all()));
 
             return [$copy, true];
         })[0];
@@ -518,6 +519,7 @@ class SalesDocumentController extends Controller
             'lines.*.unit_price' => ['required', 'numeric', 'min:0'],
             'lines.*.discount_percent' => ['required', 'numeric', 'between:0,100'],
             'lines.*.tax_percent' => ['required', 'numeric', 'between:0,100'],
+            ...LineHierarchy::rules(),
         ])];
     }
 
@@ -531,7 +533,7 @@ class SalesDocumentController extends Controller
                 ->addDays($customer->payment_terms_days ?? 30)
                 ->toDateString();
         }
-        $totals = $calculator->calculate($data['lines']);
+        $totals = $calculator->calculate(LineHierarchy::normalize($data['lines']));
         unset($data['lines']);
 
         if (! $document->exists) {
@@ -550,7 +552,7 @@ class SalesDocumentController extends Controller
             'customer_snapshot' => $customer->customerSnapshot(),
         ])->save();
         $document->lines()->delete();
-        $document->lines()->createMany($totals['lines']);
+        LineHierarchy::link($document->lines()->createMany($totals['lines']));
 
         return $document;
     }

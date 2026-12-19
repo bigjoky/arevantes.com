@@ -5,6 +5,7 @@ namespace App\Services\Documents;
 use App\Models\AuditLog;
 use App\Models\PurchaseDocument;
 use App\Models\Supplier;
+use App\Support\Documents\LineHierarchy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -48,7 +49,7 @@ class PurchaseOrderEditor
                 'supplier_snapshot' => $supplier->purchaseSnapshot(), 'status' => 'ordered', 'locked_at' => now(), 'approved_at' => null, 'approved_by' => null, 'approval_notes' => null,
                 'sent_at' => null, 'supplier_confirmed_at' => null, 'supplier_confirmed_by' => null, 'supplier_confirmed_delivery_date' => null, 'supplier_confirmation_reference' => null]);
             $order->lines()->delete();
-            $order->lines()->createMany($calculation['lines']);
+            LineHierarchy::link($order->lines()->createMany($calculation['lines']));
             app(PurchaseOrderApprovalWorkflow::class)->request($order->refresh(), $userId);
             $after = $this->snapshot($order->refresh());
             AuditLog::create(['user_id' => $userId, 'event' => 'purchase_order_edited', 'auditable_type' => $order->getMorphClass(), 'auditable_id' => $order->id, 'old_values' => $before, 'new_values' => [...$after, 'reason' => $reason]]);
