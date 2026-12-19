@@ -31,8 +31,8 @@ se creó antes del merge y referencia el baseline previo: no identifica este cam
    cloud deploy:monitor Arevantes production -n
    ```
 
-5. Si el cambio incluye migraciones, aplicarlas a mano en cuanto termine el despliegue. El
-   despliegue **no** las ejecuta (ver «Migraciones»).
+5. Si el cambio incluye migraciones, el despliegue las aplica solo (`php artisan migrate --force`).
+   Comprobar después que no queda ninguna pendiente (ver «Migraciones»).
 6. Confirmar que la versión publicada coincide con el commit de `main` y comprobar:
 
    ```bash
@@ -55,49 +55,58 @@ HTTP respondan correctamente.
 
 ## Configuración actual
 
-Laravel Cloud ejecuta estas fases:
+Configuración del entorno `production` verificada con `cloud environment:get` el 08/12/2026.
+Laravel Cloud ejecuta este build:
 
 ```bash
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+composer patches-repatch --no-interaction
 npm ci
 npm run build
 php artisan optimize
 ```
 
-El entorno no tiene comando de despliegue (`deployCommand` vacío) y el build no ejecuta `migrate`:
-**un despliegue no aplica migraciones**. Cualquier cambio en estos comandos, variables, dominio, base
-de datos o caché debe revisarse primero en el entorno y documentarse en la misma pull request.
+Y, como comando de despliegue (`deployCommand`), al activar cada versión:
+
+```bash
+php artisan migrate --force
+```
+
+Push to Deploy está activo sobre `main`. Cualquier cambio en estos comandos, variables, dominio,
+base de datos o caché debe revisarse primero en el entorno y documentarse en la misma pull request.
 
 ## Migraciones
 
-Mientras no haya comando de despliegue, cada migración se aplica a mano en `production`, nada más
-terminar el despliegue que la incluye. Entre el despliegue y la migración, el código nuevo funciona
-sin las columnas o tablas que espera, así que ese intervalo debe ser lo más corto posible.
+**Cada despliegue aplica automáticamente todas las migraciones pendientes**, en un solo lote. No hay
+que ejecutarlas a mano. Consecuencias:
 
-1. Comprobar qué hay pendiente (solo lectura):
+- Toda migración que llegue a `main` se aplicará en producción con el siguiente despliegue. Debe
+  revisarse en la pull request como cualquier otro cambio: aditiva, reversible y sin reescribir
+  datos históricos salvo decisión expresa.
+- Si una migración falla, el despliegue termina como fallido. Revisar su log en Laravel Cloud y
+  comprobar qué versión quedó activa antes de reintentar.
 
-   ```bash
-   cloud command:run <environment-id> --cmd="php artisan migrate:status --pending --no-ansi" -n
-   ```
+Después de cada despliegue con migraciones, comprobar (solo lectura):
 
-2. Aplicar solo las migraciones revisadas en la pull request, una a una con `--path`:
+```bash
+cloud command:run <environment-id> --cmd="php artisan migrate:status --pending --no-ansi" -n
+cloud environment:logs Arevantes production --minutes=30 -n
+```
 
-   ```bash
-   cloud command:run <environment-id> --cmd="php artisan migrate --force --path=database/migrations/<fichero>.php --no-ansi" -n
-   ```
+La primera orden debe responder `No pending migrations`; en los logs no debe haber errores 5xx en
+torno al despliegue. `<environment-id>` es el `environment_id` de `.cloud/config.json`. Ejemplo:
+VEN-RC, 08/12/2026 (PR #171): el despliegue de `c460cb26` aplicó
+`2026_12_08_090000_add_cadastral_reference_to_installations_and_sales_documents` en el lote 92.
 
-3. Repetir el paso 1 hasta que diga `No pending migrations` y revisar los logs del entorno por si
-   hubo errores 5xx durante el intervalo:
+Ejecutar una migración a mano con `--path` queda reservado a recuperaciones, por ejemplo si se
+desactivara el comando de despliegue:
 
-   ```bash
-   cloud environment:logs Arevantes production --minutes=30 -n
-   ```
+```bash
+cloud command:run <environment-id> --cmd="php artisan migrate --force --path=database/migrations/<fichero>.php --no-ansi" -n
+```
 
-`<environment-id>` es el `environment_id` de `.cloud/config.json`. Ejemplo: UNI-FR, 03/12/2026
-(`docs/roadmap.md`).
-
-Si se decide automatizarlo, el cambio es configurar `php artisan migrate --force` como comando de
-despliegue en Laravel Cloud y actualizar esta sección en la misma pull request.
+Si se decide volver a aplicarlas a mano, el cambio es vaciar el comando de despliegue en Laravel
+Cloud y actualizar esta sección en la misma pull request.
 
 ## Persistencia y almacenamiento privado
 
