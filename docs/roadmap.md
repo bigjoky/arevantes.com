@@ -1,5 +1,19 @@
 # Roadmap unificado de Arevantes
 
+## FIN-SIMPLE — Simplificación de Finanzas, 19/12/2026
+
+Diagnóstico y fases en [finance-simplification-review.md](finance-simplification-review.md).
+Solo diagnóstico: pendiente de decisión del usuario sobre qué fase ejecutar.
+
+| ID | Elemento | Estado | Criterio de aceptación |
+| --- | --- | --- | --- |
+| FIN-SIMPLE-01 | Saldo inicial de la cuenta tomado del primer extracto (acción confirmada y auditada); un único saldo por cuenta con «pendiente de contabilizar» aparte | Pendiente | Saldo registrado = saldo del último extracto cuando no hay movimientos posteriores; cambio registrado en `AuditLog` |
+| FIN-SIMPLE-02 | Gastos y facturas sin vencimiento visibles en previsión y listas («sin fecha»), vencidos incluidos en «Vencimientos» y fecha de vencimiento en «Próximos cobros/pagos» | Pendiente | Pagos pendientes del Resumen = próximos + vencidos + sin fecha; la previsión no omite obligaciones en silencio |
+| FIN-SIMPLE-03 | Orden: migas sin duplicar en Bancos; fuera «Tesorería › Análisis», accesos móviles duplicados y pie técnico; Periodo/Cuenta solo donde filtran; fechas legibles en gráficos | Pendiente | `FinanceRedesignTest`, `WorkspaceNavigationAuthorizationTest`; revisión visual en `localhost:8000` |
+| FIN-SIMPLE-04 | Bandeja única de movimientos con «Resolver»: vincular, contabilizar, traspaso, crear regla; contabilización en bloque; conceptos Norma 43 limpios | Pendiente | Reutiliza `BankTransactionPoster`, `ControlledReconciliation` y transferencias; contabilizar exige `manage-accounting` |
+| FIN-SIMPLE-05 | Retirar `finance/index.tsx` y `banking/legacy-index.tsx`: tarjetas y pólizas a Bancos › Cuentas; destino Presupuesto (presupuesto, remesas, alertas); seguimiento de cobros a Facturación; redirecciones de `view=manage` | Pendiente | Mismas rutas de escritura; permisos `approve-budgets`/`approve-payments` intactos |
+| FIN-SIMPLE-06 | Español completo en Bancos, Reglas, presupuesto y remesas; categorías financieras traducidas sin códigos técnicos visibles | Pendiente | `i18n:check` sin textos de Finanzas pendientes |
+
 ## ACC-SIMPLE — Simplificación de Contabilidad, 19/12/2026
 
 Diagnóstico y fases en [accounting-simplification-review.md](accounting-simplification-review.md).
