@@ -151,7 +151,7 @@ class DocumentLineHierarchyTest extends TestCase
 
     public function test_quote_lines_keep_level_in_the_document_and_its_pdf(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'commercial']));
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $customer = $this->customer();
         $this->post(route('quotes.store'), ['person_id' => $customer->id, 'issue_date' => today()->toDateString(), 'lines' => [
             [...$this->line('Instalación fotovoltaica', 1, 1000), 'client_key' => 'a'],
