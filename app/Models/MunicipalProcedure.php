@@ -12,7 +12,7 @@ class MunicipalProcedure extends Model
 
     protected $fillable = [
         'installation_id', 'municipality', 'type', 'status', 'data', 'registry_number',
-        'submitted_on', 'requirement_due_on', 'resolved_on', 'resolution_note', 'created_by', 'updated_by',
+        'submitted_on', 'requirement_due_on', 'requirement_notified_on', 'requirement_business_days', 'resolved_on', 'resolution_note', 'created_by', 'updated_by',
     ];
 
     protected function casts(): array
@@ -21,6 +21,8 @@ class MunicipalProcedure extends Model
             'data' => 'array',
             'submitted_on' => 'date',
             'requirement_due_on' => 'date',
+            'requirement_notified_on' => 'date',
+            'requirement_business_days' => 'integer',
             'resolved_on' => 'date',
         ];
     }
@@ -38,6 +40,11 @@ class MunicipalProcedure extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(MunicipalProcedureAttachment::class)->oldest('id');
+    }
+
+    public function signatureRequests(): HasMany
+    {
+        return $this->hasMany(MunicipalSignatureRequest::class)->latest('id');
     }
 
     public function creator(): BelongsTo

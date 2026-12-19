@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Installation;
 use App\Models\MunicipalProcedure;
 use App\Models\MunicipalProcedureAttachment;
+use App\Models\MunicipalSignatureRequest;
 use App\Rules\SafeUpload;
+use App\Services\MunicipalProcedures\AdministrativeDeadline;
 use App\Services\MunicipalProcedures\MissingProcedureDocument;
 use App\Services\MunicipalProcedures\MunicipalOfficialForm;
 use App\Services\MunicipalProcedures\MunicipalProcedureAttachments;
@@ -14,7 +16,10 @@ use App\Services\MunicipalProcedures\MunicipalProcedureDeadlines;
 use App\Services\MunicipalProcedures\MunicipalProcedureFields;
 use App\Services\MunicipalProcedures\MunicipalProcedurePackage;
 use App\Services\MunicipalProcedures\MunicipalProcedurePdf;
+use App\Services\MunicipalProcedures\MunicipalProcedureSavings;
 use App\Services\MunicipalProcedures\MunicipalProcedureWorkflow;
+use App\Services\MunicipalProcedures\MunicipalRequirementAnswer;
+use App\Services\MunicipalProcedures\MunicipalSignatureRequests;
 use App\Support\MunicipalProcedures\MunicipalityCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -92,11 +97,11 @@ class MunicipalProcedureController extends Controller
         ]);
     }
 
-    public function index(Request $request, Installation $installation, MunicipalityCatalog $catalog, MunicipalProcedureChecklist $checklist, MunicipalProcedureFields $fields, MunicipalProcedureAttachments $attachments, MunicipalProcedureDeadlines $deadlines, MunicipalOfficialForm $forms): Response
+    public function index(Request $request, Installation $installation, MunicipalityCatalog $catalog, MunicipalProcedureChecklist $checklist, MunicipalProcedureFields $fields, MunicipalProcedureAttachments $attachments, MunicipalProcedureDeadlines $deadlines, MunicipalOfficialForm $forms, MunicipalProcedureSavings $savings, MunicipalRequirementAnswer $answer, MunicipalSignatureRequests $signatures, AdministrativeDeadline $administrativeDeadline): Response
     {
-        $installation->load('customer:id,first_name,last_name,company_name,tax_id,document_number');
+        $installation->load('customer:id,first_name,last_name,company_name,tax_id,document_number,email');
         $procedures = $installation->municipalProcedures()
-            ->with(['installation.customer', 'events.actor:id,name', 'creator:id,name', 'attachments.uploader:id,name'])
+            ->with(['installation.customer', 'events.actor:id,name', 'creator:id,name', 'attachments.uploader:id,name', 'signatureRequests.sender:id,name', 'signatureRequests.attachments:id,signature_request_id,kind'])
             ->latest()
             ->get();
         $today = CarbonImmutable::today();
@@ -112,6 +117,7 @@ class MunicipalProcedureController extends Controller
                 'status' => $installation->status,
                 'completed_date' => $installation->completed_date?->toDateString(),
                 'cadastral_reference' => $installation->cadastral_reference,
+                'customer_email' => $installation->customer?->email,
             ],
             'municipalities' => collect($catalog->all())->map(fn (array $municipality) => [
                 'key' => $municipality['key'],
@@ -139,6 +145,27 @@ class MunicipalProcedureController extends Controller
                 'registry_number' => $procedure->registry_number,
                 'submitted_on' => $procedure->submitted_on?->toDateString(),
                 'requirement_due_on' => $procedure->requirement_due_on?->toDateString(),
+                'requirement' => $procedure->status === 'requirement' ? [
+                    'notified_on' => $procedure->requirement_notified_on?->toDateString(),
+                    'business_days' => $procedure->requirement_business_days,
+                    'calendar' => $procedure->requirement_notified_on && $procedure->requirement_business_days
+                        ? $administrativeDeadline->addBusinessDays($procedure->requirement_notified_on->toImmutable(), $procedure->requirement_business_days)
+                        : null,
+                    'answer' => $answer->available($procedure) ? $answer->summary($procedure) : null,
+                ] : null,
+                'savings' => $savings->for($procedure, $today),
+                'signature_documents' => $signatures->documents($procedure),
+                'signature_requests' => $procedure->signatureRequests->take(5)->map(fn (MunicipalSignatureRequest $signature) => [
+                    'id' => $signature->id,
+                    'channel' => $signature->channel,
+                    'recipient_email' => $signature->recipient_email,
+                    'status' => in_array($signature->status, MunicipalSignatureRequest::OPEN, true) && $signature->expires_at->isPast() ? 'expired' : $signature->status,
+                    'documents' => $signature->documents,
+                    'received' => $signature->attachments->pluck('kind')->unique()->values(),
+                    'expires_at' => $signature->expires_at->toIso8601String(),
+                    'created_at' => $signature->created_at?->toIso8601String(),
+                    'sender' => $signature->sender?->name,
+                ])->values(),
                 'resolved_on' => $procedure->resolved_on?->toDateString(),
                 'resolution_note' => $procedure->resolution_note,
                 'created_at' => $procedure->created_at?->toIso8601String(),
@@ -154,7 +181,7 @@ class MunicipalProcedureController extends Controller
                     'original_name' => $attachment->original_name,
                     'size' => $attachment->size,
                     'created_at' => $attachment->created_at?->toIso8601String(),
-                    'uploader' => $attachment->uploader?->name,
+                    'uploader' => $attachment->uploader?->name ?? ($attachment->signature_request_id ? 'Titular (enlace de firma)' : null),
                 ]),
                 'events' => $procedure->events->map(fn ($event) => [
                     'id' => $event->id,
@@ -201,6 +228,8 @@ class MunicipalProcedureController extends Controller
             'action' => ['required', Rule::in(array_keys(MunicipalProcedureWorkflow::TRANSITIONS))],
             'registry_number' => ['nullable', 'string', 'max:80'],
             'submitted_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'requirement_notified_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'requirement_business_days' => ['nullable', 'integer', 'min:1', 'max:'.AdministrativeDeadline::MAX_BUSINESS_DAYS],
             'requirement_due_on' => ['nullable', 'date'],
             'resolved_on' => ['nullable', 'date', 'before_or_equal:today'],
             'note' => ['nullable', 'string', 'max:2000'],
@@ -261,6 +290,49 @@ class MunicipalProcedureController extends Controller
         }
 
         return response()->download($path, $package->filename($procedure), ['Content-Type' => 'application/zip', 'Cache-Control' => 'private, no-store'])->deleteFileAfterSend();
+    }
+
+    public function requirementAnswer(Installation $installation, MunicipalProcedure $procedure, MunicipalRequirementAnswer $answer): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->ensureBelongs($installation, $procedure);
+        abort_unless($answer->available($procedure), 404);
+
+        return response($answer->render($procedure), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$answer->filename($procedure).'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function storeSignatureRequest(Request $request, Installation $installation, MunicipalProcedure $procedure, MunicipalSignatureRequests $signatures): RedirectResponse
+    {
+        $this->ensureBelongs($installation, $procedure);
+        $data = $request->validate([
+            'channel' => ['required', Rule::in(['email', 'link'])],
+            'recipient_email' => ['nullable', 'required_if:channel,email', 'email', 'max:255'],
+        ]);
+        $result = $signatures->create($procedure->load('installation.customer', 'attachments'), $data['channel'], $data['recipient_email'] ?? null, $request->user());
+
+        if ($data['channel'] === 'link') {
+            // El enlace en claro solo se muestra una vez, al crearlo.
+            Inertia::flash('signature_link', ['procedure_id' => $procedure->id, 'url' => $result['url']]);
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('Signature link created. Copy it now: it will not be shown again.')]);
+        } else {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('Documents sent for signature.')]);
+        }
+
+        return back();
+    }
+
+    public function revokeSignatureRequest(Request $request, Installation $installation, MunicipalProcedure $procedure, MunicipalSignatureRequest $signatureRequest, MunicipalSignatureRequests $signatures): RedirectResponse
+    {
+        $this->ensureBelongs($installation, $procedure);
+        abort_unless($signatureRequest->municipal_procedure_id === $procedure->id, 404);
+        $signatures->revoke($signatureRequest, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Signature link cancelled.')]);
+
+        return back();
     }
 
     public function storeAttachment(Request $request, Installation $installation, MunicipalProcedure $procedure, MunicipalProcedureAttachments $attachments): RedirectResponse

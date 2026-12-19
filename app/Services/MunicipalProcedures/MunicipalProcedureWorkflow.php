@@ -6,6 +6,7 @@ use App\Models\Installation;
 use App\Models\MunicipalProcedure;
 use App\Models\User;
 use App\Support\MunicipalProcedures\MunicipalityCatalog;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -37,6 +38,7 @@ class MunicipalProcedureWorkflow
         private readonly MunicipalityCatalog $catalog,
         private readonly MunicipalProcedureFields $fields,
         private readonly MunicipalProcedureChecklist $checklist,
+        private readonly AdministrativeDeadline $deadline,
     ) {}
 
     public function create(Installation $installation, string $municipality, string $type, User $user): MunicipalProcedure
@@ -116,14 +118,14 @@ class MunicipalProcedureWorkflow
         match ($action) {
             'prepare' => $this->assertReady($procedure),
             'submit' => $changes += $this->required($input, ['registry_number', 'submitted_on']),
-            'requirement' => $changes += $this->required($input, ['requirement_due_on']) + $this->requiredNote($note),
+            'requirement' => $changes += $this->requirement($input) + $this->requiredNote($note),
             'grant' => $changes += $this->required($input, ['resolved_on']) + ['resolution_note' => $note],
             'deny' => $changes += $this->required($input, ['resolved_on']) + $this->requiredNote($note, 'resolution_note'),
             'archive', 'answer' => $this->requiredNote($note),
             default => null,
         };
         if ($action === 'answer') {
-            $changes['requirement_due_on'] = null;
+            $changes += ['requirement_due_on' => null, 'requirement_notified_on' => null, 'requirement_business_days' => null];
         }
 
         DB::transaction(function () use ($procedure, $changes, $user, $action, $note): void {
@@ -131,6 +133,27 @@ class MunicipalProcedureWorkflow
             $procedure->update($changes);
             $this->event($procedure, $user, $action, $from, $procedure->status, $note);
         });
+    }
+
+    /**
+     * Plazo del requerimiento: se calcula en días hábiles desde la notificación
+     * (10 por defecto, artículo 68 de la Ley 39/2015), salvo que el propio
+     * requerimiento fije otra fecha y se indique expresamente.
+     *
+     * @return array<string, mixed>
+     */
+    private function requirement(array $input): array
+    {
+        $values = $this->required($input, ['requirement_notified_on']);
+        $days = (int) ($input['requirement_business_days'] ?? AdministrativeDeadline::DEFAULT_BUSINESS_DAYS);
+        $due = filled($input['requirement_due_on'] ?? null)
+            ? CarbonImmutable::parse($input['requirement_due_on'])->toDateString()
+            : $this->deadline->addBusinessDays(CarbonImmutable::parse($values['requirement_notified_on']), $days)['due_on'];
+        if ($due < CarbonImmutable::parse($values['requirement_notified_on'])->toDateString()) {
+            throw ValidationException::withMessages(['requirement_due_on' => 'El plazo no puede terminar antes de la notificación.']);
+        }
+
+        return $values + ['requirement_business_days' => filled($input['requirement_due_on'] ?? null) ? null : $days, 'requirement_due_on' => $due];
     }
 
     private function assertReady(MunicipalProcedure $procedure): void

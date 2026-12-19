@@ -2250,5 +2250,8 @@
     "Use an accounting code of 8 digits.": "Utiliza un código contable de 8 dígitos.",
     "Only accounts of 8 digits accept postings.": "Solo las cuentas de 8 dígitos admiten apuntes.",
     "The account :old has no 8-digit equivalent: :code already belongs to another one. Assign its account explicitly.": "La cuenta :old no tiene equivalente de 8 dígitos: :code ya pertenece a otra. Asigna su cuenta de forma explícita.",
-    "The account :code is reserved by the chart of accounts.": "La cuenta :code está reservada por el cuadro de cuentas."
+    "The account :code is reserved by the chart of accounts.": "La cuenta :code está reservada por el cuadro de cuentas.",
+    "Signature link created. Copy it now: it will not be shown again.": "Enlace de firma creado. Cópialo ahora: no se volverá a mostrar.",
+    "Documents sent for signature.": "Documentos enviados para firmar.",
+    "Signature link cancelled.": "Enlace de firma anulado."
 }

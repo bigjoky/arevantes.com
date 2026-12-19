@@ -4,6 +4,7 @@ namespace App\Services\MunicipalProcedures;
 
 use App\Models\MunicipalProcedure;
 use App\Models\MunicipalProcedureAttachment;
+use App\Models\MunicipalSignatureRequest;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,10 @@ class MunicipalProcedureAttachments
         return $this->checklist->documentKinds($procedure) + self::EXTRA_KINDS;
     }
 
-    public function store(MunicipalProcedure $procedure, UploadedFile $file, string $kind, User $user): MunicipalProcedureAttachment
+    /**
+     * Sin usuario, el documento lo sube el titular desde su enlace de firma.
+     */
+    public function store(MunicipalProcedure $procedure, UploadedFile $file, string $kind, ?User $user, ?MunicipalSignatureRequest $signatureRequest = null): MunicipalProcedureAttachment
     {
         $this->ensureOpen($procedure);
         $hash = hash_file('sha256', $file->getRealPath());
@@ -45,14 +49,15 @@ class MunicipalProcedureAttachments
         }
 
         try {
-            return DB::transaction(function () use ($procedure, $file, $kind, $user, $hash, $path): MunicipalProcedureAttachment {
+            return DB::transaction(function () use ($procedure, $file, $kind, $user, $signatureRequest, $hash, $path): MunicipalProcedureAttachment {
                 $locked = MunicipalProcedure::whereKey($procedure->id)->lockForUpdate()->firstOrFail();
                 $this->ensureOpen($locked);
                 if ($locked->attachments()->where('file_hash', $hash)->exists()) {
                     throw ValidationException::withMessages(['file' => 'Este documento ya está adjunto al trámite.']);
                 }
                 $attachment = $locked->attachments()->create([
-                    'uploaded_by' => $user->id,
+                    'uploaded_by' => $user?->id,
+                    'signature_request_id' => $signatureRequest?->id,
                     'kind' => $kind,
                     'original_name' => mb_substr($file->getClientOriginalName(), -255),
                     'path' => $path,
@@ -89,12 +94,12 @@ class MunicipalProcedureAttachments
         }
     }
 
-    private function event(MunicipalProcedure $procedure, User $user, string $type, MunicipalProcedureAttachment $attachment): void
+    private function event(MunicipalProcedure $procedure, ?User $user, string $type, MunicipalProcedureAttachment $attachment): void
     {
         $label = $this->kinds($procedure)[$attachment->kind] ?? $attachment->kind;
         $procedure->events()->create([
-            'actor_id' => $user->id,
-            'type' => $type,
+            'actor_id' => $user?->id,
+            'type' => $attachment->signature_request_id && $type === 'attached' ? 'signed_uploaded' : $type,
             'from_status' => $procedure->status,
             'to_status' => $procedure->status,
             'note' => $label.': '.$attachment->original_name,
