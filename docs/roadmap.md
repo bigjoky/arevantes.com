@@ -269,6 +269,22 @@ creados, aceptación guardada y devolución total por Redsys con rectificativa
 emitida. Los textos de prueba se borraron después; el pedido de prueba queda en
 la base local.
 
+Stripe junto a Redsys (19/12/2026): si hay clave de Stripe
+(`STORE_STRIPE_SECRET`, sk_test_… o sk_live_…), el checkout ofrece «Tarjeta,
+Apple Pay o Google Pay» con Stripe Checkout (página de pago alojada en Stripe),
+además de la tarjeta y Bizum de Redsys; con una sola pasarela solo se ofrece
+esa. El pedido se confirma al volver el comprador (la sesión se lee de la API de
+Stripe, nunca del navegador) y por el webhook firmado
+`/tienda/stripe/webhook` (`STORE_STRIPE_WEBHOOK_SECRET`), los dos idempotentes;
+importe o moneda distintos dejan el pago fallido y sin pedido. A partir del cobro
+todo es igual que con Redsys: pedido de venta, reserva, factura, cobro «Stripe
+pi_…» en la factura y devolución desde «Pedidos web» por la API de Stripe (con
+clave de idempotencia) y rectificativa. «Resumen del mes» separa lo cobrado por
+Stripe, que abona en sus propias remesas. La lista de apertura acepta Redsys o
+Stripe en real. Verificación: 3 pruebas nuevas en `StorePaymentTest` (cobro,
+factura y devolución; webhook con firma mala, caducada y repetida; sesión sin
+pagar o con importe distinto).
+
 Pendiente (dependencias → criterio de aceptación):
 - Textos de condiciones de venta y desistimiento (usuario o asesoría) → los dos
   publicados en «Textos legales de la tienda» y el pago disponible.
@@ -277,6 +293,17 @@ Pendiente (dependencias → criterio de aceptación):
 - Tras una devolución total el pedido sigue «Pagado» y su reserva de stock se
   mantiene (visto en la compra de prueba) → la devolución total cancela el
   pedido de venta, libera la reserva y el pedido web pasa a «Devuelto».
+- Cuenta de Stripe y claves (usuario): en Stripe, webhook a
+  `https://<tienda>/stripe/webhook` con los eventos `checkout.session.*` → pago
+  real con `sk_live_…` y su clave de webhook en el servidor.
+- Conciliación de las remesas de Stripe (abono neto de comisiones, con su propio
+  calendario) → la remesa se casa con sus cobros y la comisión de Stripe queda
+  como gasto.
+- Devolución de Stripe que quede «pending» y falle después en la red de la
+  tarjeta (raro) → hoy se da por hecha; escuchar `charge.refund.updated` y
+  anularla si falla.
+- Compra de prueba con Stripe en localhost:8000 (falta una clave sk_test_… del
+  usuario) → pago, factura y devolución con la tarjeta de prueba de Stripe.
 - Correo de confirmación del pedido al comprador (hoy solo existe el aviso de
   cuenta de empresa; la confirmación de la pantalla dice que se le avisará) →
   el comprador recibe el resumen del pedido pagado por correo.

@@ -2175,5 +2175,8 @@
     "The new date matches the current invoice date.": "La nueva fecha coincide con la fecha actual de la factura.",
     "Delivery rates saved.": "Tarifas de entrega guardadas.",
     "Legal texts saved.": "Textos legales guardados.",
-    "Accept the terms of sale and the withdrawal policy to pay.": "Acepta las condiciones de venta y la política de desistimiento para pagar."
+    "Accept the terms of sale and the withdrawal policy to pay.": "Acepta las condiciones de venta y la política de desistimiento para pagar.",
+    "Stripe payments are confirmed by Stripe.": "Los pagos con Stripe los confirma Stripe.",
+    "Stripe did not accept the refund. Try again or refund it from the Stripe dashboard.": "Stripe no ha aceptado la devolución. Inténtalo de nuevo o devuélvelo desde el panel de Stripe.",
+    "Stripe is not available right now. Try again in a few minutes.": "Stripe no está disponible ahora mismo. Inténtalo de nuevo en unos minutos."
 }

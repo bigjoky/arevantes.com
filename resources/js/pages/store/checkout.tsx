@@ -13,7 +13,22 @@ import type {
     StoreShared,
 } from '@/types/store';
 
-type PaymentMethod = 'card' | 'bizum';
+type PaymentMethod = 'card' | 'bizum' | 'stripe';
+
+const methodText: Record<PaymentMethod, { title: string; detail: string }> = {
+    card: {
+        title: 'Tarjeta',
+        detail: 'Pago seguro en la pasarela del banco (Redsys).',
+    },
+    bizum: {
+        title: 'Bizum',
+        detail: 'Pago seguro en la pasarela del banco (Redsys).',
+    },
+    stripe: {
+        title: 'Tarjeta, Apple Pay o Google Pay',
+        detail: 'Pago seguro en Stripe.',
+    },
+};
 
 type Details = {
     customer_type: CustomerType;
@@ -64,7 +79,9 @@ export default function StoreCheckout({
         form.post(`${store.base}/pedido`, { preserveScroll: true });
     };
     const noDelivery = choices.every((choice) => !choice.available);
-    const [method, setMethod] = useState<PaymentMethod>('card');
+    const [method, setMethod] = useState<PaymentMethod>(
+        payment.methods[0] ?? 'card',
+    );
     const [paying, setPaying] = useState(false);
     const [payError, setPayError] = useState<string | null>(null);
     const [accepted, setAccepted] = useState(false);
@@ -339,13 +356,10 @@ export default function StoreCheckout({
                                             )}
                                             <span className="flex flex-col">
                                                 <span className="font-semibold text-[#003c32]">
-                                                    {value === 'bizum'
-                                                        ? 'Bizum'
-                                                        : 'Tarjeta'}
+                                                    {methodText[value].title}
                                                 </span>
                                                 <span className="text-sm text-[#3f4f4a]">
-                                                    Pago seguro en la pasarela
-                                                    del banco (Redsys).
+                                                    {methodText[value].detail}
                                                 </span>
                                             </span>
                                         </button>
@@ -363,7 +377,7 @@ export default function StoreCheckout({
                                     <span className="text-sm">
                                         {payment.reason === 'legal'
                                             ? 'El pago se activará cuando estén publicadas las condiciones de venta.'
-                                            : 'El pago con Redsys todavía no está configurado.'}
+                                            : 'El pago con tarjeta todavía no está configurado.'}
                                     </span>
                                 </div>
                             )}
@@ -433,7 +447,7 @@ export default function StoreCheckout({
                             className="h-[52px] rounded-xl bg-[#007e59] text-[17px] font-semibold text-white hover:bg-[#006a4b] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {paying
-                                ? 'Conectando con el banco…'
+                                ? 'Conectando con la pasarela de pago…'
                                 : `Pagar ${money(cart.total)}`}
                         </button>
                         {payError && (
@@ -448,9 +462,9 @@ export default function StoreCheckout({
                             {!payment.available
                                 ? payment.reason === 'legal'
                                     ? 'El pago se activará cuando estén publicadas las condiciones de venta. Hasta entonces no se puede confirmar el pedido.'
-                                    : 'El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido.'
+                                    : 'El pago se activará cuando la pasarela de pago esté configurada. Hasta entonces no se puede confirmar el pedido.'
                                 : canPay
-                                  ? 'Irás a la pasarela segura del banco y volverás aquí al terminar.'
+                                  ? 'Irás a la pasarela de pago segura y volverás aquí al terminar.'
                                   : !ready || form.isDirty
                                     ? 'Guarda tus datos y la entrega para poder pagar.'
                                     : 'Acepta las condiciones de venta para poder pagar.'}

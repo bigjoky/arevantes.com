@@ -191,9 +191,9 @@ export default function StoreOpening({
                     ))}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                    Las claves de Redsys, el correo saliente, el subdominio y el
-                    encendido del escaparate se configuran en el servidor, no
-                    desde aquí.
+                    Las claves de Redsys y de Stripe, el correo saliente, el
+                    subdominio y el encendido del escaparate se configuran en el
+                    servidor, no desde aquí.
                 </p>
             </PageShell>
         </>
