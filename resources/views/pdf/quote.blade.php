@@ -189,7 +189,7 @@
         @forelse($includedLines as $line)
             <tr>
                 <td class="center"><span class="line-index">{{ str_pad((string) $line->position, 2, '0', STR_PAD_LEFT) }}</span></td>
-                <td>
+                <td @if((int) $line->depth > 1) style="padding-left: {{ ((int) $line->depth - 1) * 4 }}mm"@endif>
                     <div class="line-description">{{ $line->description }}</div>
                     @if(($line->selection_mode ?? 'included') !== 'included')
                         <span class="line-tag">{{ $line->selection_mode === 'alternative' ? 'Alternativa seleccionada' : 'Opción seleccionada' }}</span>
@@ -240,7 +240,7 @@
             <tbody>
             @foreach($optionalLines as $line)
                 <tr>
-                    <td><div class="line-description">{{ $line->description }}</div><span class="line-tag">{{ $line->selection_mode === 'alternative' ? 'Alternativa' : 'Opcional' }}</span></td>
+                    <td @if((int) $line->depth > 1) style="padding-left: {{ ((int) $line->depth - 1) * 4 }}mm"@endif><div class="line-description">{{ $line->description }}</div><span class="line-tag">{{ $line->selection_mode === 'alternative' ? 'Alternativa' : 'Opcional' }}</span></td>
                     <td>{{ $line->option_group ?: '-' }}</td>
                     <td class="right">{{ rtrim(rtrim(number_format((float) $line->quantity, 3, ',', '.'), '0'), ',') }}</td>
                     <td class="right strong">{{ number_format((float) $line->total, 2, ',', '.') }} €<div class="muted" style="font-size:7pt">IVA incluido</div></td>

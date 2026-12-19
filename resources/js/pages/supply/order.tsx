@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { lineIndentStyle } from '@/components/documents/line-tree';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import ReceiptWarehouseCorrection from '@/components/receipt-warehouse-correction';
 import { ReceiveForm, useReceiveForm } from '@/components/supply/receive-form';
@@ -16,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { purchaseStates } from './purchases';
 type Line = {
     id: number;
+    depth?: number;
     description: string;
     quantity: string;
     received_quantity: string;
@@ -268,7 +270,12 @@ export default function PurchaseOrder({
                             <tbody>
                                 {lines.map((r) => (
                                     <tr key={r.id}>
-                                        <td data-label="Material">
+                                        <td
+                                            data-label="Material"
+                                            style={lineIndentStyle(
+                                                r.depth ?? 1,
+                                            )}
+                                        >
                                             {r.description}
                                         </td>
                                         <td data-label="Cantidad">

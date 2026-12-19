@@ -26,6 +26,7 @@ import DocumentCustody, {
     originalDownloadAllowed,
 } from '@/components/document-custody';
 import type { CustodyStatus } from '@/components/document-custody';
+import { lineIndentStyle } from '@/components/documents/line-tree';
 import { financeLabel } from '@/components/finance/labels';
 import Form from '@/components/finance/protected-form';
 import { PageHeader, PageShell } from '@/components/page-shell';
@@ -57,6 +58,7 @@ type Detail = {
     accounting_entry?: { id: number; number: string; status: string } | null;
     lines?: {
         id: number;
+        depth?: number;
         description: string;
         quantity: string;
         unit_price: string;
@@ -1090,7 +1092,10 @@ function LineTable({ detail }: { detail: Detail }) {
                 <tbody>
                     {detail.lines.map((l) => (
                         <tr key={l.id}>
-                            <td data-label={financeLabel('Descripción')}>
+                            <td
+                                data-label={financeLabel('Descripción')}
+                                style={lineIndentStyle(l.depth ?? 1)}
+                            >
                                 {l.description}
                             </td>
                             <td data-label={financeLabel('Cantidad')}>
