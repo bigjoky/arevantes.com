@@ -412,3 +412,10 @@
 .accounting-workspace tr.selected > td {
     background: color-mix(in oklab, var(--primary) 10%, transparent);
 }
+
+/* With the panel open the table keeps code, name, nature, balance and state; the panel has the ledger link. */
+.accounting-accounts-split
+    .accounting-table
+    :is(th, td):is(:nth-child(3), :nth-child(7)) {
+    display: none;
+}
