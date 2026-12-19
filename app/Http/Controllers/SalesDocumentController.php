@@ -104,6 +104,9 @@ class SalesDocumentController extends Controller
         $salesDocument->setAttribute('can_issue_invoice', $request->user()->can('issue-invoices')
             && (! $isRecurring || $request->user()->can('manage-treasury')));
         $salesDocument->setAttribute('can_correct_issued', $request->user()->hasRole('admin') && $request->user()->can('manage-admin') && IssuedInvoiceCorrection::eligible($salesDocument));
+        $canCorrectDate = $request->user()->hasRole('admin') && $request->user()->can('manage-admin') && IssuedInvoiceCorrection::dateEligible($salesDocument);
+        $salesDocument->setAttribute('can_correct_issued_date', $canCorrectDate);
+        $salesDocument->setAttribute('correction_revision', $canCorrectDate ? IssuedInvoiceCorrection::revision($salesDocument) : null);
         $salesDocument->setAttribute('outstanding_balance', app(OutstandingBalanceCalculator::class)->receivableDecimal($salesDocument));
         $salesDocument->setAttribute('can_record_payment', $request->user()->can('manage-treasury'));
         $salesDocument->setAttribute('can_prepare_credit_note', $request->user()->can('prepare-credit-notes'));
@@ -147,6 +150,15 @@ class SalesDocumentController extends Controller
         unset($line);
         $request->validate(['lines.*.quantity' => ['decimal:0,3'], 'lines.*.unit_price' => ['decimal:0,2'], 'lines.*.discount_percent' => ['decimal:0,2'], 'lines.*.tax_percent' => ['decimal:0,2']]);
         $correction->correct($salesDocument, $data, $request);
+
+        return to_route('sales-documents.show', $salesDocument)->with('toast', ['type' => 'success', 'message' => __('Issued invoice updated with correction history.')]);
+    }
+
+    public function updateIssuedDate(Request $request, SalesDocument $salesDocument, IssuedInvoiceCorrection $correction): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole('admin') && $request->user()->can('manage-admin') && IssuedInvoiceCorrection::dateEligible($salesDocument), 403);
+        $data = $request->validate(['issue_date' => ['required', 'date_format:Y-m-d'], 'revision' => ['required', 'string', 'size:64'], 'correction_reason' => ['required', 'string', 'min:5', 'max:2000']]);
+        $correction->correctDate($salesDocument, $data['issue_date'], $request);
 
         return to_route('sales-documents.show', $salesDocument)->with('toast', ['type' => 'success', 'message' => __('Issued invoice updated with correction history.')]);
     }

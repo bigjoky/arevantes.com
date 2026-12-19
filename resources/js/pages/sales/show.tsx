@@ -38,6 +38,8 @@ type Payment = {
 type Document = {
     collect_before_invoice: boolean;
     can_correct_issued: boolean;
+    can_correct_issued_date?: boolean;
+    correction_revision?: string | null;
     can_issue_invoice: boolean;
     can_prepare_credit_note: boolean;
     id: number;
@@ -416,6 +418,74 @@ export default function SalesShow({
                         document={document}
                         conversion={conversion}
                     />
+                )}
+                {document.can_correct_issued_date && (
+                    <section className="border-t pt-5">
+                        <Form
+                            action={`/sales/${document.id}/issued-date`}
+                            method="put"
+                            className="grid max-w-xl gap-3"
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    <div>
+                                        <h2 className="font-semibold">
+                                            {translate(
+                                                'Correct invoice date',
+                                                locale,
+                                            )}
+                                        </h2>
+                                        <p className="text-sm text-muted-foreground">
+                                            {translate(
+                                                'Complete final invoices keep their lines and deducted advances; only the date is corrected, with a new journal date, a new archived PDF and an audit record.',
+                                                locale,
+                                            )}
+                                        </p>
+                                    </div>
+                                    <FormErrorSummary errors={errors} />
+                                    <input
+                                        type="hidden"
+                                        name="revision"
+                                        value={
+                                            document.correction_revision ?? ''
+                                        }
+                                    />
+                                    <div className="grid gap-2 sm:grid-cols-[12rem_1fr]">
+                                        <Input
+                                            name="issue_date"
+                                            type="date"
+                                            required
+                                            aria-label={translate(
+                                                'New invoice date',
+                                                locale,
+                                            )}
+                                            defaultValue={document.issue_date?.slice(
+                                                0,
+                                                10,
+                                            )}
+                                        />
+                                        <Input
+                                            name="correction_reason"
+                                            required
+                                            minLength={5}
+                                            placeholder={translate(
+                                                'Correction reason',
+                                                locale,
+                                            )}
+                                        />
+                                    </div>
+                                    <Button
+                                        className="w-fit"
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
+                                        <Pencil />{' '}
+                                        {translate('Correct date', locale)}
+                                    </Button>
+                                </>
+                            )}
+                        </Form>
+                    </section>
                 )}
                 <section className="grid gap-6 border-t pt-5 lg:grid-cols-[minmax(20rem,.7fr)_minmax(0,1.3fr)]">
                     <Form

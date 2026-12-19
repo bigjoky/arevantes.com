@@ -184,6 +184,92 @@ class IssuedInvoiceCorrection
         }
     }
 
+    /** Complete final invoices keep their lines and deductions; only their dates may be corrected in place. */
+    public static function dateEligible(SalesDocument $document): bool
+    {
+        return $document->type === 'invoice' && $document->locked_at && in_array($document->status, ['issued', 'partial', 'paid', 'overdue'], true)
+            && $document->deductsAdvances();
+    }
+
+    public function correctDate(SalesDocument $invoice, string $issueDate, Request $request): void
+    {
+        abort_unless($request->user()->hasRole('admin') && $request->user()->can('manage-admin'), 403);
+        $createdArchive = null;
+        $disk = Storage::disk(config('filesystems.private'));
+        try {
+            DB::transaction(function () use ($invoice, $issueDate, $request, $disk, &$createdArchive) {
+                if ($invoice->quote_id) {
+                    Quote::lockForUpdate()->findOrFail($invoice->quote_id);
+                }
+                $invoice = SalesDocument::lockForUpdate()->findOrFail($invoice->id);
+                abort_unless(self::dateEligible($invoice), 422);
+                if (! hash_equals(self::revision($invoice), $request->string('revision')->toString())) {
+                    $this->fail('The invoice has changed. Reload it before editing.');
+                }
+                if ($invoice->childDocuments()->where('type', 'credit_note')->exists()) {
+                    $this->fail('This invoice already has a credit note. Review the correction before editing.');
+                }
+                app(DocumentPdf::class)->render($invoice, 'invoice');
+                if (AccountingEntryCorrection::whereIn('journal_entry_id', JournalEntry::whereMorphedTo('source', $invoice)->select('id'))->exists()) {
+                    $this->fail('Review the manual journal correction before changing this fiscal document.');
+                }
+                $oldDate = $invoice->issue_date->toDateString();
+                $newDate = Carbon::parse($issueDate)->toDateString();
+                if ($oldDate === $newDate) {
+                    $this->fail('The new date matches the current invoice date.');
+                }
+                $dates = [$oldDate, $newDate];
+                sort($dates);
+                foreach ($dates as $date) {
+                    $this->assertDateOpen($date);
+                }
+                $advances = SalesDocument::whereIn('id', $invoice->lines()->whereNotNull('deducted_document_id')->pluck('deducted_document_id'))->get();
+                if ($advances->contains(fn (SalesDocument $advance) => $advance->issue_date->toDateString() > $newDate)) {
+                    $this->fail('The complete final invoice cannot be dated before the advances it deducts.');
+                }
+                $prefix = Str::beforeLast((string) $invoice->number, '-').'-';
+                $series = SalesDocument::where('type', 'invoice')->whereNotNull('locked_at')->whereKeyNot($invoice->id)->where('number', 'like', $prefix.'%');
+                $previous = (clone $series)->where('number', '<', $invoice->number)->max('issue_date');
+                $next = (clone $series)->where('number', '>', $invoice->number)->min('issue_date');
+                if (($previous && substr((string) $previous, 0, 10) > $newDate) || ($next && substr((string) $next, 0, 10) < $newDate)) {
+                    $this->fail('The new date would break the chronological order of the invoice numbering.');
+                }
+                $before = self::snapshot($invoice);
+                $lines = app(PostedAccountSnapshot::class)->lines($invoice) ?: $this->accounting->salesDocumentLines($invoice);
+                $posted = $invoice->accountingEntry()->exists();
+                if ($posted) {
+                    $this->assertAccountingMatches($invoice, $lines);
+                }
+                $dueDate = $invoice->due_date ? Carbon::parse($newDate)->addDays($invoice->issue_date->diffInDays($invoice->due_date, false))->toDateString() : null;
+                $invoice->forceFill(['issue_date' => $newDate, 'due_date' => $dueDate])->save();
+                $entries = $posted ? $this->postCorrection($invoice, $oldDate, $lines, $newDate, $lines, $request->user()->id) : [];
+                $paid = round((float) $invoice->payments()->sum('amount'), 2);
+                $invoice->update(['status' => $paid >= (float) $invoice->amount ? 'paid' : ($paid > 0 ? 'partial' : ($invoice->due_date?->isPast() ? 'overdue' : 'issued'))]);
+                $currentPdf = $invoice->fresh(['lines']);
+                $currentPdf->forceFill(['archived_pdf_path' => null, 'archived_pdf_hash' => null]);
+                $bytes = app(DocumentPdf::class)->renderForArchiving($currentPdf);
+                $hash = hash('sha256', $bytes);
+                $path = 'issued-invoices/'.$invoice->id.'/'.$hash.'.pdf';
+                if (! $disk->exists($path)) {
+                    $createdArchive = $path;
+                    if (! $disk->put($path, $bytes)) {
+                        throw new \RuntimeException('The corrected invoice PDF could not be archived.');
+                    }
+                }
+                $invoice->forceFill(['archived_pdf_path' => $path, 'archived_pdf_hash' => $hash])->save();
+                $invoice->deliveries()->whereNull('revoked_at')->update(['revoked_at' => now()]);
+                AuditLog::create(['user_id' => $request->user()->id, 'event' => 'issued_invoice_corrected', 'auditable_type' => $invoice->getMorphClass(), 'auditable_id' => $invoice->id,
+                    'old_values' => $before, 'new_values' => [...self::snapshot($invoice), 'correction_reason' => $request->input('correction_reason'), 'journal_entry_ids' => $entries],
+                    'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'route' => $request->route()?->getName(), 'method' => $request->method()]);
+            });
+        } catch (\Throwable $exception) {
+            if ($createdArchive !== null) {
+                $disk->delete($createdArchive);
+            }
+            throw $exception;
+        }
+    }
+
     private function calculate(SalesDocument $invoice, array $inputs): array
     {
         $existing = $invoice->lines()->with('sourceLine')->get()->keyBy('id');
