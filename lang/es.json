@@ -2154,5 +2154,15 @@
     "Brand and dimensions saved.": "Marca y medidas guardadas.",
     "Sales formats saved.": "Formatos de venta guardados.",
     "Each pack type and size can only appear once.": "Cada tipo y tamaño de pack solo puede aparecer una vez.",
-    "If the product is not sold individually, it needs at least one active pack.": "Si el artículo no se vende por unidad suelta, necesita al menos un pack a la venta."
+    "If the product is not sold individually, it needs at least one active pack.": "Si el artículo no se vende por unidad suelta, necesita al menos un pack a la venta.",
+    "There are no advance invoices to deduct; create a regular final invoice.": "No hay facturas de anticipo que descontar; crea una factura final normal.",
+    "Issue or delete the draft milestone invoices before the complete final invoice.": "Emite o elimina los borradores de hitos antes de crear la factura final completa.",
+    "An advance invoice has a credit note. Review it before the complete final invoice.": "Una factura de anticipo tiene un abono. Revísalo antes de crear la factura final completa.",
+    "Advance invoiced in :number of :date": "Anticipo facturado en :number del :date",
+    "The advances do not match the accepted quote; review them before the complete final invoice.": "Los anticipos no cuadran con el presupuesto aceptado; revísalos antes de crear la factura final completa.",
+    "The complete final invoice must cover the whole remaining amount.": "La factura final completa debe cubrir todo el importe pendiente.",
+    "Final invoice of the installation": "Factura final de la instalación",
+    "The complete final invoice always covers the remaining amount. Delete it and create it again to change it.": "La factura final completa siempre cubre el importe pendiente. Elimínala y vuelve a crearla para cambiarla.",
+    "An advance deducted by this invoice has changed. Delete the draft and create the complete final invoice again.": "Ha cambiado un anticipo que descuenta esta factura. Elimina el borrador y vuelve a crear la factura final completa.",
+    "This advance is already deducted in an issued complete final invoice. Correct that final invoice instead.": "Este anticipo ya está descontado en una factura final completa emitida. Corrige esa factura final."
 }

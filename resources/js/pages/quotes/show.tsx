@@ -326,6 +326,13 @@ export default function QuoteShow({
         String(billing.remaining_amount),
     );
     const [billingLabel, setBillingLabel] = useState('Factura final');
+    const [completeInstallation, setCompleteInstallation] = useState(true);
+    const issuedAdvances = billing.documents.filter(
+        (document) => document.status !== 'draft',
+    );
+    const canCompleteInstallation =
+        billing.documents.length > 0 &&
+        Math.abs(Number(billingAmount || 0) - billing.remaining_amount) < 0.005;
     const projectForm = useForm({
         service_type:
             quote.service_type || projectDefaults.service_type || 'solar',
@@ -1819,7 +1826,11 @@ export default function QuoteShow({
                                             setBillingValues(
                                                 billing.remaining_percentage,
                                             );
-                                            setBillingLabel('Factura final');
+                                            setBillingLabel(
+                                                billing.documents.length > 0
+                                                    ? 'Factura final de la instalación'
+                                                    : 'Factura final',
+                                            );
                                         }}
                                     >
                                         Final
@@ -1904,6 +1915,38 @@ export default function QuoteShow({
                                         message={errors.billing_label}
                                     />
                                 </div>
+                                {canCompleteInstallation && (
+                                    <label className="flex items-start gap-3 rounded-md border p-3 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            name="complete_installation"
+                                            value="1"
+                                            checked={completeInstallation}
+                                            onChange={(event) =>
+                                                setCompleteInstallation(
+                                                    event.target.checked,
+                                                )
+                                            }
+                                            className="mt-0.5 size-4 accent-primary"
+                                        />
+                                        <span className="grid gap-1">
+                                            <span className="font-medium">
+                                                Factura completa de la
+                                                instalación
+                                            </span>
+                                            <span className="text-muted-foreground">
+                                                Incluye todas las líneas del
+                                                presupuesto por su importe total
+                                                y descuenta los anticipos ya
+                                                facturados
+                                                {issuedAdvances.length > 0
+                                                    ? ` (${issuedAdvances.map((document) => document.number).join(', ')})`
+                                                    : ''}
+                                                . Todos deben estar emitidos.
+                                            </span>
+                                        </span>
+                                    </label>
+                                )}
                                 <div className="flex items-center justify-between border-y py-3 text-sm">
                                     <span className="text-muted-foreground">
                                         Importe exacto de la cuota

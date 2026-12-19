@@ -14,6 +14,7 @@ use App\Models\SupplierPayment;
 use App\Models\TaxRate;
 use App\Services\Finance\ReceivedInvoiceIdentity;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -111,13 +112,23 @@ class AccountingSynchronizer
         $creditNote = $document->type === 'credit_note';
         $document->loadMissing(['lines.product', 'customer']);
         $customerAccount = $this->account('receivable', $document, $document->customer, $document->customer?->receivable_account_code, '430');
-        $revenue = $document->lines->groupBy(fn ($line) => $this->account('revenue', $document, $line->product, $line->product?->sale_account_code, '700'))->map(fn ($lines) => round((float) $lines->sum(fn ($line) => (float) $line->subtotal - (float) $line->discount_amount), 2));
+        $revenue = $this->salesRevenueByAccount($document);
         if ($revenue->isEmpty()) {
             $revenue = collect([$this->account('revenue', $document, null, null, '700') => abs((float) $document->subtotal - (float) $document->discount_amount)]);
         }
         $lines = [[$customerAccount, $creditNote ? 0 : abs((float) $document->amount), $creditNote ? abs((float) $document->amount) : 0]];
+        $deductsAdvances = $document->lines->contains(fn ($line) => $line->deducted_document_id !== null);
         foreach ($revenue as $code => $amount) {
-            $amount = abs((float) $amount);
+            $amount = (float) $amount;
+            if ($deductsAdvances) {
+                // Net revenue per account can only be negative if advances used another account; post it on the opposite side.
+                if (abs($amount) >= 0.005) {
+                    $lines[] = [$code, $amount < 0 ? abs($amount) : 0, $amount > 0 ? $amount : 0];
+                }
+
+                continue;
+            }
+            $amount = abs($amount);
             $lines[] = [$code, $creditNote ? $amount : 0, $creditNote ? 0 : $amount];
         }
         $taxes = $document->lines->groupBy(fn ($line) => (string) $line->tax_percent)->map(fn ($items) => round(abs((float) $items->sum('tax_amount')), 2));
@@ -132,6 +143,48 @@ class AccountingSynchronizer
         }
 
         return $lines;
+    }
+
+    /**
+     * Net revenue per account. A line deducting an advance invoice reverses that advance's revenue
+     * with the same account split as the advance's lines at the same VAT rate.
+     *
+     * @return Collection<string, float>
+     */
+    private function salesRevenueByAccount(SalesDocument $document): Collection
+    {
+        $revenue = [];
+        $add = function (string $code, float $amount) use (&$revenue): void {
+            $revenue[$code] = round(($revenue[$code] ?? 0) + $amount, 2);
+        };
+        foreach ($document->lines as $line) {
+            $net = round((float) $line->subtotal - (float) $line->discount_amount, 2);
+            if ($line->deducted_document_id === null) {
+                $add($this->account('revenue', $document, $line->product, $line->product?->sale_account_code, '700'), $net);
+
+                continue;
+            }
+            $advance = SalesDocument::with('lines.product')->findOrFail($line->deducted_document_id);
+            $shares = $advance->lines->filter(fn ($advanceLine) => abs((float) $advanceLine->tax_percent - (float) $line->tax_percent) < 0.001)
+                ->groupBy(fn ($advanceLine) => $this->account('revenue', $advance, $advanceLine->product, $advanceLine->product?->sale_account_code, '700'))
+                ->map(fn ($items) => round((float) $items->sum(fn ($advanceLine) => (float) $advanceLine->subtotal - (float) $advanceLine->discount_amount), 2))
+                ->filter(fn ($amount) => abs($amount) >= 0.005);
+            $base = (float) $shares->sum();
+            if ($shares->isEmpty() || abs($base) < 0.005) {
+                $add($this->account('revenue', $document, null, null, '700'), $net);
+
+                continue;
+            }
+            $allocated = 0.0;
+            $codes = $shares->keys()->all();
+            foreach ($codes as $index => $code) {
+                $part = $index === array_key_last($codes) ? round($net - $allocated, 2) : round($net * $shares[$code] / $base, 2);
+                $allocated = round($allocated + $part, 2);
+                $add((string) $code, $part);
+            }
+        }
+
+        return collect($revenue);
     }
 
     private function purchaseDocument(PurchaseDocument $document, ?int $userId): int

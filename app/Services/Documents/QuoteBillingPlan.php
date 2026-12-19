@@ -5,6 +5,7 @@ namespace App\Services\Documents;
 use App\Models\Quote;
 use App\Models\SalesDocument;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class QuoteBillingPlan
 {
@@ -122,6 +123,70 @@ class QuoteBillingPlan
             ],
             'lines' => $lines,
         ];
+    }
+
+    /**
+     * Complete final invoice: every selected quote line at its full amount, followed by one
+     * deduction line per issued advance invoice and VAT rate. Totals equal the remaining amount,
+     * so each advance keeps the VAT accrued when it was collected (art. 75.Dos LIVA).
+     *
+     * @return array{totals: array{subtotal: float, discount_amount: float, tax_amount: float, amount: float}, lines: array<int, array<string, mixed>>}
+     */
+    public function completeFinal(Quote $quote, string $field = 'billing_amount'): array
+    {
+        $quote->loadMissing('lines');
+        $advances = SalesDocument::query()->where('quote_id', $quote->id)->where('type', 'invoice')
+            ->with(['lines', 'childDocuments'])->orderBy('issue_date')->orderBy('id')->get();
+        if ($advances->isEmpty()) {
+            throw ValidationException::withMessages([$field => __('There are no advance invoices to deduct; create a regular final invoice.')]);
+        }
+        if ($advances->contains(fn (SalesDocument $advance) => $advance->status === 'draft' || ! $advance->locked_at)) {
+            throw ValidationException::withMessages([$field => __('Issue or delete the draft milestone invoices before the complete final invoice.')]);
+        }
+        if ($advances->contains(fn (SalesDocument $advance) => $advance->childDocuments->where('type', 'credit_note')->isNotEmpty())) {
+            throw ValidationException::withMessages([$field => __('An advance invoice has a credit note. Review it before the complete final invoice.')]);
+        }
+
+        $lines = $quote->lines->where('is_selected', true)->sortBy('position')->map(fn ($line) => [
+            ...$line->only(['product_id', 'unit_id', 'position', 'description', 'quantity', 'discount_percent', 'tax_percent']),
+            'unit_price' => round((float) $line->unit_price, 2),
+            'subtotal' => round((float) $line->subtotal, 2),
+            'discount_amount' => round((float) $line->discount_amount, 2),
+            'tax_amount' => round((float) $line->tax_amount, 2),
+            'total' => round((float) $line->total, 2),
+        ])->values()->all();
+        $position = (int) collect($lines)->max('position');
+        foreach ($advances as $advance) {
+            $byRate = $advance->lines->groupBy(fn ($line) => number_format((float) $line->tax_percent, 2, '.', ''));
+            foreach ($byRate as $rate => $rateLines) {
+                $base = round((float) $rateLines->sum(fn ($line) => (float) $line->subtotal - (float) $line->discount_amount), 2);
+                $tax = round((float) $rateLines->sum('tax_amount'), 2);
+                if (abs($base) < 0.005 && abs($tax) < 0.005) {
+                    continue;
+                }
+                $lines[] = [
+                    'deducted_document_id' => $advance->id, 'product_id' => null, 'unit_id' => null, 'position' => ++$position,
+                    'description' => __('Advance invoiced in :number of :date', ['number' => $advance->number, 'date' => $advance->issue_date?->format('d/m/Y')]),
+                    'quantity' => 1, 'discount_percent' => 0, 'tax_percent' => (float) $rate,
+                    'unit_price' => -$base, 'subtotal' => -$base, 'discount_amount' => 0, 'tax_amount' => -$tax, 'total' => -round($base + $tax, 2),
+                ];
+            }
+        }
+
+        $netByRate = collect($lines)->groupBy(fn ($line) => number_format((float) $line['tax_percent'], 2, '.', ''))
+            ->map(fn ($items) => round((float) $items->sum(fn ($line) => $line['subtotal'] - $line['discount_amount']), 2));
+        $totals = [
+            'subtotal' => round((float) collect($lines)->sum('subtotal'), 2),
+            'discount_amount' => round((float) collect($lines)->sum('discount_amount'), 2),
+            'tax_amount' => round((float) collect($lines)->sum('tax_amount'), 2),
+            'amount' => round((float) collect($lines)->sum('total'), 2),
+        ];
+        $remaining = $this->summary($quote)['remaining_amount'];
+        if ($netByRate->contains(fn ($net) => $net < 0) || abs($totals['amount'] - $remaining) > 0.009 || $totals['amount'] <= 0) {
+            throw ValidationException::withMessages([$field => __('The advances do not match the accepted quote; review them before the complete final invoice.')]);
+        }
+
+        return ['totals' => $totals, 'lines' => $lines];
     }
 
     private function previousLines(Quote $quote, ?int $excludeDocumentId = null): Collection

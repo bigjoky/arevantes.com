@@ -116,6 +116,14 @@ class SalesDocument extends Model
         return $this->hasMany(SalesDocumentLine::class)->orderBy('position');
     }
 
+    /** True for a complete final invoice that deducts previously invoiced advances. */
+    public function deductsAdvances(): bool
+    {
+        return $this->relationLoaded('lines')
+            ? $this->lines->contains(fn ($line) => $line->deducted_document_id !== null)
+            : $this->lines()->whereNotNull('deducted_document_id')->exists();
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(SalesDocumentPayment::class)->orderByDesc('paid_at')->orderByDesc('id');

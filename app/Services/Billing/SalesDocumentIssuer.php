@@ -6,6 +6,7 @@ use App\Models\CompanyProfile;
 use App\Models\Person;
 use App\Models\Quote;
 use App\Models\SalesDocument;
+use App\Models\SalesDocumentLine;
 use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Documents\DocumentPdf;
@@ -48,6 +49,12 @@ class SalesDocumentIssuer
                 if ($guard) {
                     $guard($salesDocument);
                 }
+                if ($salesDocument->type === 'invoice' && $salesDocument->deductsAdvances()) {
+                    $advances = SalesDocument::query()->whereIn('id', $salesDocument->lines()->whereNotNull('deducted_document_id')->pluck('deducted_document_id'))->lockForUpdate()->get();
+                    if ($advances->contains(fn (SalesDocument $advance) => ! $advance->locked_at || $advance->childDocuments()->where('type', 'credit_note')->exists())) {
+                        throw ValidationException::withMessages(['issue_date' => __('An advance deducted by this invoice has changed. Delete the draft and create the complete final invoice again.')]);
+                    }
+                }
                 if ($salesDocument->type === 'invoice' && blank($data['due_date'] ?? null)) {
                     $data['due_date'] = Carbon::parse($data['issue_date'])
                         ->addDays($salesDocument->collect_before_invoice ? 0 : (int) (data_get($salesDocument->customer_snapshot, 'payment_terms_days') ?? 30))
@@ -56,6 +63,9 @@ class SalesDocumentIssuer
                 if ($salesDocument->type === 'credit_note') {
                     $original = SalesDocument::lockForUpdate()->findOrFail($salesDocument->source_document_id);
                     abort_unless($original->type === 'invoice' && $original->locked_at, 422);
+                    if (SalesDocumentLine::query()->where('deducted_document_id', $original->id)->whereHas('document', fn ($query) => $query->whereNotNull('locked_at'))->exists()) {
+                        throw ValidationException::withMessages(['issue_date' => __('This advance is already deducted in an issued complete final invoice. Correct that final invoice instead.')]);
+                    }
                     $credited = BigDecimal::of((string) $original->childDocuments()->where('type', 'credit_note')->where('status', '<>', 'draft')->sum('amount'))->abs();
                     if ($credited->plus(BigDecimal::of($salesDocument->amount)->abs())->isGreaterThan($original->amount)) {
                         throw ValidationException::withMessages(['issue_date' => __('Credit notes cannot exceed the original invoice amount.')]);
@@ -132,6 +142,13 @@ class SalesDocumentIssuer
                 'subtotal' => $negative($salesDocument->subtotal), 'discount_amount' => $negative($salesDocument->discount_amount), 'tax_amount' => $negative($salesDocument->tax_amount),
                 'amount' => $negative($salesDocument->amount), 'customer_snapshot' => $salesDocument->customer_snapshot, 'notes' => __('Correction of invoice :number', ['number' => $salesDocument->number]),
             ]);
+            if ($salesDocument->deductsAdvances()) {
+                // Mixed signs: reverse each line exactly so the advance deductions stay deductions.
+                $flip = fn ($value) => (string) BigDecimal::of((string) $value)->negated();
+                $credit->lines()->createMany($salesDocument->lines->map(fn ($line) => [...$line->only(['deducted_document_id', 'product_id', 'unit_id', 'position', 'description', 'unit_price', 'discount_percent', 'tax_percent']), 'quantity' => $flip($line->quantity), 'subtotal' => $flip($line->subtotal), 'discount_amount' => $flip($line->discount_amount), 'tax_amount' => $flip($line->tax_amount), 'total' => $flip($line->total)])->all());
+
+                return $credit;
+            }
             $credit->lines()->createMany($salesDocument->lines->map(fn ($line) => [...$line->only(['product_id', 'unit_id', 'position', 'description', 'unit_price', 'discount_percent', 'tax_percent']), 'quantity' => $negative($line->quantity), 'subtotal' => $negative($line->subtotal), 'discount_amount' => $negative($line->discount_amount), 'tax_amount' => $negative($line->tax_amount), 'total' => $negative($line->total)])->all());
 
             return $credit;

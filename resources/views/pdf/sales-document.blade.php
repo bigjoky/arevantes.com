@@ -57,7 +57,10 @@
             <td><div class="label">Válido hasta</div>{{ $document->valid_until?->format('d/m/Y') ?? '-' }}</td>
         @elseif($kind === 'invoice')
             <td><div class="label">Vencimiento</div>{{ $document->due_date?->format('d/m/Y') ?? '-' }}</td>
-            @if($document->billing_percentage)
+            @php($advanceLines = $document->lines->whereNotNull('deducted_document_id'))
+            @if($advanceLines->isNotEmpty())
+                <td><div class="label">Hito</div><div class="strong">{{ $document->billing_label }}</div>Instalación completa</td>
+            @elseif($document->billing_percentage)
                 <td><div class="label">Hito</div><div class="strong">{{ $document->billing_label }}</div>{{ rtrim(rtrim(number_format((float)$document->billing_percentage, 2, ',', '.'), '0'), ',') }}%</td>
             @endif
         @endif
@@ -73,7 +76,7 @@
 @endif
 </td><td class="right">{{ rtrim(rtrim(number_format((float)$line->quantity, 3, ',', '.'), '0'), ',') }}</td><td class="right">{{ number_format((float)$line->unit_price, 2, ',', '.') }} €</td><td class="right">{{ number_format((float)$line->discount_percent, 2, ',', '.') }}%</td><td class="right">{{ number_format((float)$line->tax_percent, 2, ',', '.') }}%</td><td class="right strong">{{ number_format((float)$line->total, 2, ',', '.') }} €</td></tr>@endforeach
 </tbody></table>
-<table class="totals"><tr><td>Subtotal</td><td class="right">{{ number_format((float)$document->subtotal, 2, ',', '.') }} €</td></tr>@if((float)$document->discount_amount > 0)<tr><td>Descuentos</td><td class="right">-{{ number_format((float)$document->discount_amount, 2, ',', '.') }} €</td></tr>@endif<tr><td>IVA</td><td class="right">{{ number_format((float)$document->tax_amount, 2, ',', '.') }} €</td></tr><tr class="grand"><td>Total</td><td class="right">{{ number_format((float)$document->amount, 2, ',', '.') }} €</td></tr></table>
+<table class="totals">@if(($advanceLines ?? collect())->isNotEmpty())<tr><td>Total de la instalación</td><td class="right">{{ number_format((float)$document->lines->whereNull('deducted_document_id')->sum('total'), 2, ',', '.') }} €</td></tr><tr><td>Anticipos ya facturados</td><td class="right">{{ number_format((float)$advanceLines->sum('total'), 2, ',', '.') }} €</td></tr>@endif<tr><td>{{ ($advanceLines ?? collect())->isNotEmpty() ? 'Base pendiente' : 'Subtotal' }}</td><td class="right">{{ number_format((float)$document->subtotal, 2, ',', '.') }} €</td></tr>@if((float)$document->discount_amount > 0)<tr><td>Descuentos</td><td class="right">-{{ number_format((float)$document->discount_amount, 2, ',', '.') }} €</td></tr>@endif<tr><td>IVA</td><td class="right">{{ number_format((float)$document->tax_amount, 2, ',', '.') }} €</td></tr><tr class="grand"><td>Total</td><td class="right">{{ number_format((float)$document->amount, 2, ',', '.') }} €</td></tr></table>
 @if($document->notes)<div class="notes"><div class="label">Observaciones</div>{{ $document->notes }}</div>@endif
 @if(($kind === 'invoice' || $kind === 'quote') && ($company['iban'] ?? null))<div class="notes"><div class="label">Datos de pago</div>IBAN: {{ $company['iban'] }} @if($company['bic'] ?? null) · BIC: {{ $company['bic'] }} @endif</div>@endif
 @if($company['invoice_footer'] ?? null)<div class="notes muted" style="font-size:8pt">{{ $company['invoice_footer'] }}</div>@endif
