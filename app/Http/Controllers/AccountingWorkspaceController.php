@@ -8,6 +8,7 @@ use App\Models\AccountingReclassificationBatch;
 use App\Models\AuditLog;
 use App\Models\CompanyProfile;
 use App\Models\Expense;
+use App\Models\FinancialCategory;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
@@ -17,9 +18,11 @@ use App\Models\SalesDocumentPayment;
 use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Services\Accounting\AccountingAccountPolicy;
+use App\Services\Accounting\AccountingPeriodManager;
 use App\Services\Accounting\AccountingWorkspace;
 use App\Services\Accounting\AccountUsage;
 use App\Services\Accounting\JournalCorrection;
+use App\Services\Accounting\ThirdPartyBalances;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -43,6 +46,7 @@ class AccountingWorkspaceController extends Controller
             'accounts_page' => 'nullable|integer|min:1',
             'tab' => ['nullable', Rule::in(['all', 'groups', 'operating', 'financial', 'commercial', 'tax', 'settings', 'import'])],
             'page' => 'nullable|integer|min:1', 'per_page' => ['nullable', Rule::in([10, 25, 50])],
+            'financial_category' => 'nullable|integer|exists:financial_categories,id', 'month' => 'nullable|integer|between:1,12',
         ]);
         $f['year'] = (int) ($f['year'] ?? now()->year);
         $fy = FiscalYear::where('year', $f['year'])->first();
@@ -62,7 +66,8 @@ class AccountingWorkspaceController extends Controller
             ->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('number', 'like', "%$s%")->orWhere('description', 'like', "%$s%")->orWhereHas('lines', fn ($l) => $l->where('description', 'like', "%$s%"))->orWhereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class], fn ($d) => $d->where('number', 'like', "%$s%"))))
             ->when($f['entry_status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($f['kind'] ?? null, fn ($q, $s) => $q->where('entry_kind', $s))
-            ->when($f['account'] ?? null, fn ($q, $a) => $q->whereHas('lines.account', fn ($q) => $q->where('code', $a)));
+            ->when($f['account'] ?? null, fn ($q, $a) => $q->whereHas('lines.account', fn ($q) => $q->where('code', $a)))
+            ->when($f['financial_category'] ?? null, fn ($q, $c) => $q->whereHas('lines.account', fn ($q) => $q->where('financial_category_id', $c)));
         $entries->when($f['concept'] ?? null, fn ($q, $v) => $q->where(fn ($q) => $q->where('description', 'like', "%$v%")->orWhereHas('lines', fn ($l) => $l->where('description', 'like', "%$v%"))))
             ->when($f['reference'] ?? null, fn ($q, $v) => $q->whereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class, SalesDocumentPayment::class, SupplierPayment::class], function ($s, $type) use ($v) {
                 $s->where($type === Expense::class ? 'document_number' : (in_array($type, [SalesDocumentPayment::class, SupplierPayment::class]) ? 'reference' : 'number'), 'like', "%$v%");
@@ -77,10 +82,10 @@ class AccountingWorkspaceController extends Controller
     public function index(Request $request, AccountingWorkspace $workspace): Response
     {
         $f = $this->filters($request);
-        $area = $request->is('accounting/accounts*') ? 'accounts' : ($request->is('workspace/modules/accounting/books') ? 'books' : $request->input('area', ($request->filled('account') || in_array($request->input('view'), ['balance', 'profit', 'ledger', 'trial', 'equity', 'cashflow'], true)) ? 'reports' : 'entries'));
+        $area = $request->is('accounting/accounts*') ? 'accounts' : ($request->is('workspace/modules/accounting/books') ? 'books' : $request->input('area', ($request->filled('account') || in_array($request->input('view'), ['balance', 'profit', 'ledger', 'trial', 'equity', 'cashflow', 'parties'], true)) ? 'reports' : 'entries'));
         abort_unless(in_array($area, ['overview', 'entries', 'accounts', 'reports', 'books'], true), 404);
         $view = $request->input('view', $request->filled('account') ? 'ledger' : ($area === 'reports' ? 'balance' : 'journal'));
-        abort_unless(in_array($view, ['balance', 'profit', 'journal', 'ledger', 'trial', 'equity', 'cashflow'], true), 404);
+        abort_unless(in_array($view, ['balance', 'profit', 'journal', 'ledger', 'trial', 'equity', 'cashflow', 'parties'], true), 404);
         $entries = $this->filteredEntries($f)->withSum('lines as debit', 'debit')->withSum('lines as credit', 'credit');
         if (in_array($area, ['reports', 'overview'], true)) {
             $entries->where('status', 'posted');
@@ -128,8 +133,25 @@ class AccountingWorkspaceController extends Controller
             'entries' => $pagedEntries, 'accounts' => $accounts, 'groups' => $groupRows, 'ledger' => $ledger,
             'reportAccounts' => $area === 'reports' && in_array($view, ['balance', 'profit', 'trial'], true) ? (clone $allAccounts)->whereHas('lines', fn ($q) => $q->whereHas('entry', fn ($e) => $e->where('status', 'posted')->whereDate('entry_date', '>=', $balanceFrom)->whereDate('entry_date', '<=', $f['to'])))->orderBy('code')->get()->map(fn ($a) => $workspace->accountRow($a)) : [],
             'capabilities' => ['reclassify' => Gate::allows('correct-journal-entries'), 'manage' => Gate::allows('manage-accounting'), 'accounts' => Gate::allows('manage-ledger-accounts'), 'books' => false, 'multiCompany' => false, 'statutoryMapping' => false, 'import' => false],
+            'thirdParties' => $area === 'reports' && $view === 'parties' ? app(ThirdPartyBalances::class)->for($f['year']) : null,
+            'closing' => $area === 'overview' ? $this->closing($f) : null,
+            'financialCategory' => ($f['financial_category'] ?? null) ? FinancialCategory::find($f['financial_category'])?->only(['id', 'code', 'name']) : null,
             'kinds' => JournalEntry::whereDate('entry_date', '>=', $f['from'])->whereDate('entry_date', '<=', $f['to'])->distinct()->orderBy('entry_kind')->pluck('entry_kind'),
         ]);
+    }
+
+    /** Months of the fiscal year with their close state, and the checks of the selected month. */
+    private function closing(array $f): array
+    {
+        $month = (int) ($f['month'] ?? ($f['year'] === now()->year ? now()->month : 12));
+
+        return [
+            'month' => $month,
+            'periods' => AccountingPeriod::with(['closer:id,name', 'reopener:id,name'])->where('year', $f['year'])->orderBy('month')->get()->values(),
+            'summary' => app(AccountingPeriodManager::class)->summary($f['year'], $month),
+            'canClose' => Gate::allows('manage-staff'),
+            'canCloseYear' => Gate::allows('manage-tax'),
+        ];
     }
 
     public function create(Request $request): Response

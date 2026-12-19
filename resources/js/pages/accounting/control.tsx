@@ -2,6 +2,11 @@ import '@/../css/accounting-mobile07.css';
 import { Form, Head, Link, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { AccountInput, roleNames } from '@/components/accounting/account-input';
+import { AccountingMappings } from '@/components/accounting/accounting-mappings';
+import type {
+    ExpenseCategory,
+    TaxRate,
+} from '@/components/accounting/accounting-mappings';
 import { Panel } from '@/components/billing/workspace';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
@@ -36,6 +41,12 @@ type Props = {
     canAssign: boolean;
     canManageAccounts: boolean;
     selectedEntity: { entity?: string; entity_id?: string };
+    tab: 'rules' | 'mappings';
+    canMap: boolean;
+    mappings: null | {
+        expenseCategories: ExpenseCategory[];
+        taxRates: TaxRate[];
+    };
 };
 const entityNames: Record<string, string> = {
     customer: 'Cliente o personal',
@@ -123,6 +134,26 @@ export default function AccountingControl(p: Props) {
                 j === i ? { ...r, [key]: value } : r,
             ),
         );
+
+    if (p.tab === 'mappings') {
+        return (
+            <>
+                <Head title="Cuentas por categoría e IVA" />
+                <PageShell mode="full" className="accounting-mobile07">
+                    <PageHeader
+                        title="Cuentas por categoría e IVA"
+                        description="Cuenta de gasto de cada categoría y cuentas de IVA de cada tipo. Solo afectan a las operaciones nuevas."
+                    />
+                    <AccountingMappings
+                        accounts={p.accounts}
+                        categories={p.mappings?.expenseCategories ?? []}
+                        taxRates={p.mappings?.taxRates ?? []}
+                        canEdit={p.canMap}
+                    />
+                </PageShell>
+            </>
+        );
+    }
 
     return (
         <>

@@ -204,7 +204,7 @@ class AccountingRedesignTest extends TestCase
         $draft = $this->draft('50');
         $year = FiscalYear::where('year', 2026)->firstOrFail();
         $this->assertSame(100.0, app(CorporateTaxCalculator::class)->accountingResult($year));
-        $this->get('/accounting?area=management&year=2026')->assertOk()->assertInertia(fn (Assert $p) => $p->where('reports.profitAndLoss.income', 100));
+        $this->get('/accounting?area=overview&year=2026&month=3')->assertOk()->assertInertia(fn (Assert $p) => $p->where('summary.income', '100.00')->where('closing.summary.unpostedItems', fn ($n) => $n >= 1));
         $this->assertGreaterThanOrEqual(1, app(AccountingPeriodManager::class)->summary(2026, 3)['unpostedItems']);
         $this->get('/accounting/entries/'.$draft->id)->assertOk()->assertInertia(fn (Assert $p) => $p->component('accounting/entry')->where('entry.status', 'draft')->has('entry.lines', 2));
         $this->get('/accounting?year=2026&from=2025-12-01&to=2026-03-31')->assertStatus(422);

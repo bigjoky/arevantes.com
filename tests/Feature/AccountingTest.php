@@ -131,9 +131,9 @@ class AccountingTest extends TestCase
             'reversal_days' => 1,
         ])->assertSessionHasNoErrors();
 
-        $this->get(route('accounting.index', ['area' => 'management', 'year' => 2026, 'month' => 7]))
+        $this->get(route('accounting.index', ['area' => 'overview', 'year' => 2026, 'month' => 7]))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('periodSummary.unpostedItems', 1));
+            ->assertInertia(fn (Assert $page) => $page->where('closing.summary.unpostedItems', 1));
 
         $this->post(route('accounting.recurring.run'))->assertSessionHasNoErrors();
         $run = AccountingRecurringRun::with(['journalEntry.lines', 'reversalEntry.lines'])->firstOrFail();
@@ -299,6 +299,11 @@ class AccountingTest extends TestCase
         $category = ExpenseCategory::create(['code' => 'ADVISORY', 'name' => 'Advisory', 'expense_account_code' => '629', 'is_active' => true]);
         $this->actingAs($user)->patch(route('accounting.mappings.expense-categories.update', $category), ['expense_account_code' => '60'])->assertSessionHasErrors('expense_account_code');
         $this->patch(route('accounting.mappings.expense-categories.update', $category), ['expense_account_code' => '623'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get('/accounting?view=mappings')->assertRedirect('/accounting/control?tab=mappings');
+        $this->get('/accounting/control?tab=mappings')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('accounting/control')->where('tab', 'mappings')
+            ->where('mappings.expenseCategories', fn ($rows) => collect($rows)->firstWhere('id', $category->id)['expense_account_code'] === '623')
+            ->has('mappings.taxRates'));
         $expense = EconomicFixture::expense(['expense_category_id' => $category->id, 'created_by' => $user->id, 'number' => 'EXP-MAP-1', 'type' => 'invoice', 'expense_date' => now(), 'subtotal' => 100, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'status' => 'pending']);
         app(AccountingSynchronizer::class)->sync($user->id);
         $entry = JournalEntry::whereMorphedTo('source', $expense)->with('lines.account')->firstOrFail();
@@ -315,7 +320,8 @@ class AccountingTest extends TestCase
         $invoice->payments()->create(['created_by' => $user->id, 'paid_at' => now()->subDays(40), 'amount' => 21, 'method' => 'bank_transfer']);
         app(AccountingSynchronizer::class)->sync($user->id);
 
-        $this->actingAs($user)->get(route('accounting.index', ['area' => 'management', 'year' => now()->year]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($user)->get(route('accounting.index', ['view' => 'parties', 'year' => now()->year]))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('accounting/workspace')->where('area', 'reports')
             ->has('thirdParties.customers', 1)
             ->where('thirdParties.customers.0.accountCode', $customer->fresh()->receivable_account_code)
             ->where('thirdParties.customers.0.ledgerBalance', 100)
@@ -338,14 +344,15 @@ class AccountingTest extends TestCase
         }
         $this->actingAs($user)->post(route('accounting.sync'))->assertRedirect();
         $this->assertSame(3, JournalEntry::count());
-        $this->actingAs($user)->get(route('accounting.index', ['area' => 'management', 'year' => 2026, 'account' => '430']))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('accounting/index')
-            ->where('summary.entries', 3)
-            ->where('reports.profitAndLoss.income', 100)
-            ->where('reports.profitAndLoss.expenses', 50)
-            ->where('reports.profitAndLoss.result', 50)
-            ->where('selectedAccount.code', '430')
-            ->has('ledger', 2));
+        $this->get(route('accounting.index', ['area' => 'management', 'year' => 2026]))->assertRedirect('/accounting?area=overview&year=2026#cierre-mensual');
+        $this->actingAs($user)->get(route('accounting.index', ['area' => 'reports', 'view' => 'ledger', 'year' => 2026, 'account' => '430']))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('accounting/workspace')
+            ->where('summary.postedEntries', 3)
+            ->where('summary.income', '100.00')
+            ->where('summary.expenses', '50.00')
+            ->where('summary.result', '50.00')
+            ->where('ledger.account.code', '430')
+            ->has('ledger.lines.data', 2));
     }
 
     public function test_manual_entries_are_balanced_and_reversed_with_a_new_entry(): void
@@ -457,14 +464,14 @@ class AccountingTest extends TestCase
                 ->count(),
         );
 
-        $this->get(route('accounting.index', ['area' => 'management', 'year' => 2026, 'month' => 7]))
+        $this->get(route('accounting.index', ['area' => 'overview', 'year' => 2026, 'month' => 7]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('selectedMonth', 7)
-                ->where('periodSummary.unpostedItems', 0)
-                ->where('periodSummary.unbalancedEntries', 0)
-                ->where('accountingPeriods.0.status', 'open')
-                ->where('canClosePeriods', true));
+                ->where('closing.month', 7)
+                ->where('closing.summary.unpostedItems', 0)
+                ->where('closing.summary.unbalancedEntries', 0)
+                ->where('closing.periods.0.status', 'open')
+                ->where('closing.canClose', true));
     }
 
     public function test_closing_regularizes_income_and_generates_next_year_opening(): void
@@ -487,12 +494,12 @@ class AccountingTest extends TestCase
         $this->actingAs($admin)->post(route('accounting.years.close', $year), ['confirmation' => (string) $year->year])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('closed', $year->fresh()->status);
         $this->assertDatabaseHas('journal_entries', ['entry_kind' => 'closing', 'source_id' => $year->id]);
-        $this->get(route('accounting.index', ['area' => 'management', 'year' => $year->year]))
+        $this->get(route('accounting.index', ['area' => 'overview', 'year' => $year->year]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('reports.profitAndLoss.income', 100)
-                ->where('reports.profitAndLoss.expenses', 0)
-                ->where('reports.profitAndLoss.result', 100));
+                ->where('summary.income', '100.00')
+                ->where('summary.expenses', '0.00')
+                ->where('summary.result', '100.00'));
         $this->assertEqualsWithDelta(100, app(CorporateTaxCalculator::class)->accountingResult($year->fresh()), 0.001);
         $this->post(route('accounting.years.opening', $year))->assertRedirect()->assertSessionHasNoErrors();
         $opening = JournalEntry::where('entry_kind', 'opening')->with('lines')->firstOrFail();

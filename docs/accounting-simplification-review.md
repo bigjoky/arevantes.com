@@ -134,7 +134,7 @@ Reglas:
 | Fase | Contenido | Riesgo |
 | --- | --- | --- |
 | 1. Orden y limpieza | Menú de 5 destinos; quitar botones repetidos y pestañas sin backend; migas y menú activo en todas las páginas; textos ES/EN y plantillas de sistema en español | Bajo: sin cambios de datos |
-| 2. Retirar la pantalla antigua | Terceros → Informes; mapeos → Ajustes (fusionado con asignaciones); cierre de meses → Resumen; eliminar `index.tsx` y la rama del controlador; redirecciones de URLs antiguas | Medio: requiere pruebas de cierres y permisos |
+| 2. Retirar la pantalla antigua (hecha en rama) | Terceros → Informes; mapeos → Ajustes (fusionado con asignaciones); cierre de meses → Resumen; eliminar `index.tsx` y la rama del controlador; redirecciones de URLs antiguas | Medio: requiere pruebas de cierres y permisos |
 | 3. Cuentas unificadas | Plan contable + gestión + ficha + uso en una pantalla con panel lateral | Medio |
 | 4. Tareas guiadas | «Corregir» único; formulario de asiento compacto con descuadre en vivo; bandeja de revisión dentro del Resumen | Medio |
 | 5. Pendientes de roadmap | Importación, libros oficiales, patrimonio, flujos, diarios/series | Ya registrados (UI-SIDEBAR-0x, UI-JOURNAL-0x) |
