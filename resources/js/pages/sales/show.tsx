@@ -437,7 +437,7 @@ export default function SalesShow({
                                         </h2>
                                         <p className="text-sm text-muted-foreground">
                                             {translate(
-                                                'Complete final invoices keep their lines and deducted advances; only the date is corrected, with a new journal date, a new archived PDF and an audit record.',
+                                                'Lines and amounts stay unchanged; only the date is corrected, with a new journal date, a new archived PDF and an audit record.',
                                                 locale,
                                             )}
                                         </p>
