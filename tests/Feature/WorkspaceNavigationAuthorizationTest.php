@@ -206,7 +206,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         $expected = [
             'commercial' => ['crm', 'customers', 'quotes'], 'projects' => ['projects', 'installations', 'after-sales'],
             'operations' => ['planning', 'work-orders', 'agenda'], 'supply' => ['products', 'inventory', 'suppliers', 'purchases', 'store'],
-            'billing' => ['customers', 'suppliers', 'payments'], 'accounting' => ['summary', 'entries', 'accounts', 'reports', 'settings'],
+            'billing' => ['customers', 'suppliers', 'payments'], 'accounting' => ['entries', 'accounts', 'reports', 'settings'],
             'finance' => ['treasury', 'banking', 'forecasts'], 'tax' => ['taxes', 'models', 'periods'], 'company' => ['staff', 'documents', 'settings', 'usage'],
         ];
         foreach ($navigation as $module) {
@@ -226,15 +226,15 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         }
     }
 
-    public function test_accounting_menu_has_five_destinations_without_unavailable_capabilities(): void
+    public function test_accounting_opens_its_summary_with_four_destinations_without_unavailable_capabilities(): void
     {
         $user = User::factory()->create();
         $navigation = collect(app(WorkspaceNavigation::class)->for($user));
         $accounting = $navigation->firstWhere('id', 'accounting');
-        $this->assertCount(5, $accounting['children']);
+        $this->assertCount(4, $accounting['children']);
         $this->assertSame('/accounting?area=overview', $accounting['href']);
         $this->assertTrue($accounting['navigable']);
-        $this->assertSame(['accounting.summary', 'accounting.entries', 'accounting.accounts', 'accounting.reports', 'accounting.settings'], array_column($accounting['children'], 'id'));
+        $this->assertSame(['accounting.entries', 'accounting.accounts', 'accounting.reports', 'accounting.settings'], array_column($accounting['children'], 'id'));
         $this->assertSame([], array_merge(...array_column($accounting['children'], 'pending')));
         $this->actingAs($user)->get($accounting['href'])->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('accounting/workspace')->where('area', 'overview'));
@@ -244,6 +244,10 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         $this->assertCount(6, $reports['links']);
         $this->assertStringContainsString('view=ledger', collect($reports['links'])->first(fn ($link) => str_contains($link['href'], 'view=ledger'))['href']);
         $this->assertNull(collect($accounting['children'])->firstWhere('id', 'accounting.books'));
+        $entries = collect($accounting['children'])->firstWhere('id', 'accounting.entries');
+        $this->assertContains('/accounting/review', array_column($entries['links'], 'href'));
+        $company = $navigation->firstWhere('id', 'company');
+        $this->assertNotContains('/accounting/review', collect($company['children'] ?? [])->flatMap(fn ($child) => array_column($child['links'], 'href'))->all());
         $settings = collect($accounting['children'])->firstWhere('id', 'accounting.settings');
         $this->assertSame(['/accounting/control', '/accounting/control?tab=mappings'], array_column($settings['links'], 'href'));
         $this->actingAs($this->userWithPermissions(['view-installations']))

@@ -12,9 +12,11 @@ use App\Models\FinancialCategory;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
+use App\Models\Person;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
 use App\Models\SalesDocumentPayment;
+use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Services\Accounting\AccountingAccountPolicy;
@@ -25,6 +27,7 @@ use App\Services\Accounting\JournalCorrection;
 use App\Services\Accounting\ThirdPartyBalances;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -47,6 +50,7 @@ class AccountingWorkspaceController extends Controller
             'tab' => ['nullable', Rule::in(['all', 'groups', 'operating', 'financial', 'commercial', 'tax', 'settings', 'import'])],
             'page' => 'nullable|integer|min:1', 'per_page' => ['nullable', Rule::in([10, 25, 50])],
             'financial_category' => 'nullable|integer|exists:financial_categories,id', 'month' => 'nullable|integer|between:1,12',
+            'selected' => 'nullable|integer|exists:ledger_accounts,id', 'usage_type' => ['nullable', Rule::in(AccountUsage::TYPES)], 'usage' => ['nullable', Rule::in(['used', 'unused'])],
         ]);
         $f['year'] = (int) ($f['year'] ?? now()->year);
         $fy = FiscalYear::where('year', $f['year'])->first();
@@ -101,7 +105,11 @@ class AccountingWorkspaceController extends Controller
         $balanceFrom = FiscalYear::where('year', $f['year'])->first()?->starts_on->toDateString() ?? $f['year'].'-01-01';
         $allAccounts = $workspace->accounts($f['from'], $f['to'], $balanceFrom);
         $accounts = (clone $allAccounts)
-            ->when($area === 'accounts' && ($f['search'] ?? null), fn ($q) => $q->where(fn ($q) => $q->where('code', 'like', '%'.$f['search'].'%')->orWhere('name', 'like', '%'.$f['search'].'%')))
+            ->when($area === 'accounts' && ($f['search'] ?? null), fn ($q) => $q->where(fn ($q) => $q->where('code', 'like', '%'.$f['search'].'%')->orWhere('name', 'like', '%'.$f['search'].'%')
+                ->orWhereIn('code', Person::where(fn ($p) => $p->where('company_name', 'like', '%'.$f['search'].'%')->orWhere('first_name', 'like', '%'.$f['search'].'%')->orWhere('last_name', 'like', '%'.$f['search'].'%'))->whereNotNull('receivable_account_code')->select('receivable_account_code'))
+                ->orWhereIn('code', Supplier::where(fn ($s) => $s->where('legal_name', 'like', '%'.$f['search'].'%')->orWhere('trade_name', 'like', '%'.$f['search'].'%'))->whereNotNull('payable_account_code')->select('payable_account_code'))))
+            ->when(($f['usage'] ?? null) === 'used', fn ($q) => $q->has('lines'))
+            ->when(($f['usage'] ?? null) === 'unused', fn ($q) => $q->doesntHave('lines'))
             ->when($f['group'] ?? null, fn ($q, $g) => $q->where('code', 'like', $g.'%'))
             ->when($f['active'] ?? null, fn ($q, $s) => $q->where('is_active', $s === 'yes'))
             ->when(($f['tab'] ?? '') === 'groups', fn ($q) => $q->whereRaw('length(code) = 1'))
@@ -136,8 +144,28 @@ class AccountingWorkspaceController extends Controller
             'thirdParties' => $area === 'reports' && $view === 'parties' ? app(ThirdPartyBalances::class)->for($f['year']) : null,
             'closing' => $area === 'overview' ? $this->closing($f) : null,
             'financialCategory' => ($f['financial_category'] ?? null) ? FinancialCategory::find($f['financial_category'])?->only(['id', 'code', 'name']) : null,
+            'selectedAccount' => $area === 'accounts' && ($f['selected'] ?? null) ? $this->selectedAccount($f, $workspace, $allAccounts) : null,
+            'parents' => $area === 'accounts' && Gate::allows('manage-ledger-accounts') ? LedgerAccount::where('is_active', true)->orderBy('code')->get(['code', 'name', 'type']) : [],
             'kinds' => JournalEntry::whereDate('entry_date', '>=', $f['from'])->whereDate('entry_date', '<=', $f['to'])->distinct()->orderBy('entry_kind')->pluck('entry_kind'),
         ]);
+    }
+
+    /** The account opened in the side panel of the chart: balances, where it is used and what can be done with it. */
+    private function selectedAccount(array $f, AccountingWorkspace $workspace, $accounts): array
+    {
+        $row = (clone $accounts)->findOrFail($f['selected']);
+        $usage = app(AccountUsage::class)->forAccount($row);
+        $children = LedgerAccount::where('parent_code', $row->code)->count();
+        $type = $f['usage_type'] ?? null;
+
+        return [
+            'account' => $workspace->accountRow($row),
+            'usage' => $usage,
+            'children' => $children,
+            'canDelete' => in_array($row->source, ['custom', 'customized'], true) && $usage === [] && $children === 0,
+            'usageType' => $type,
+            'usageRows' => $type && $type !== 'configuration' ? app(AccountUsage::class)->rows($row, $type) : null,
+        ];
     }
 
     /** Months of the fiscal year with their close state, and the checks of the selected month. */
@@ -161,12 +189,12 @@ class AccountingWorkspaceController extends Controller
         return Inertia::render('accounting/entry', ['entry' => null, 'initialAccount' => $request->validate(['account_code' => ['nullable', Rule::exists('ledger_accounts', 'code')->where('is_active', true)->where('is_postable', true)]])['account_code'] ?? '', 'canManage' => true, 'postingAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->orderBy('code')->get(['code', 'name'])]);
     }
 
-    public function account(Request $request, LedgerAccount $account, AccountingWorkspace $workspace): Response
+    /** The account card now lives in the side panel of the chart of accounts. */
+    public function account(Request $request, LedgerAccount $account): RedirectResponse
     {
         $f = $this->filters($request);
-        $row = $workspace->accounts($f['from'], $f['to'])->findOrFail($account->id);
 
-        return Inertia::render('accounting/account', ['canReclassify' => Gate::allows('correct-journal-entries'), 'account' => $workspace->accountRow($row), 'year' => $f['year'], 'canManage' => Gate::allows('manage-ledger-accounts'), 'usage' => app(AccountUsage::class)->forAccount($account)]);
+        return redirect('/accounting/accounts?'.http_build_query(['selected' => $account->id, 'year' => $f['year']]));
     }
 
     public function show(Request $request, JournalEntry $entry, AccountingWorkspace $workspace): Response

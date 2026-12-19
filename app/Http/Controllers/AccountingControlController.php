@@ -277,7 +277,7 @@ class AccountingControlController extends Controller
             return to_route('accounting.control');
         }
 
-        return Inertia::render('accounting/account-usage', ['account' => $account->only(['id', 'code', 'name']), 'type' => $d['type'], 'usages' => $usage->forAccount($account), 'rows' => $usage->rows($account, $d['type'])]);
+        return redirect('/accounting/accounts?'.http_build_query(['selected' => $account->id, 'usage_type' => $d['type']]));
     }
 
     public function review(Request $r, AccountingReview $report)

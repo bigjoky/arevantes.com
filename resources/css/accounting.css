@@ -390,3 +390,25 @@
         min-height: 44px;
     }
 }
+
+/* Chart of accounts with the selected account beside it (phase 3). */
+.accounting-accounts-split {
+    display: grid;
+    gap: 1rem;
+}
+@media (min-width: 1024px) {
+    .accounting-accounts-split {
+        grid-template-columns: minmax(0, 1fr) 24rem;
+        align-items: start;
+    }
+    .accounting-accounts-split > .accounting-account-panel {
+        order: 2;
+        position: sticky;
+        top: 5rem;
+        max-height: calc(100vh - 6rem);
+        overflow-y: auto;
+    }
+}
+.accounting-workspace tr.selected > td {
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+}

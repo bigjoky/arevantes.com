@@ -227,7 +227,7 @@ assert.equal(
     undefined,
 );
 
-// Contabilidad › Resumen shares the module URL: the section is selected, not the module.
+// «Contabilidad» itself is the summary; review sits under Asientos.
 const accountingItems = [
     {
         id: 'accounting',
@@ -235,10 +235,10 @@ const accountingItems = [
         navigable: true,
         children: [
             {
-                id: 'accounting.summary',
-                href: '/accounting?area=overview',
+                id: 'accounting.entries',
+                href: '/accounting?view=journal&area=entries',
                 links: [
-                    { href: '/accounting?area=overview' },
+                    { href: '/accounting?view=journal&area=entries' },
                     { href: '/accounting/review' },
                 ],
             },
@@ -260,11 +260,11 @@ const accountingItems = [
 ];
 assert.equal(
     activeNavigation(accountingItems, '/accounting?area=overview&year=2026'),
-    'accounting.summary',
+    'accounting',
 );
 assert.equal(
     activeNavigation(accountingItems, '/accounting/review?issue=missing_party'),
-    'accounting.summary',
+    'accounting.entries',
 );
 assert.equal(
     activeNavigation(accountingItems, '/accounting/control?tab=mappings'),
@@ -272,7 +272,7 @@ assert.equal(
 );
 assert.equal(
     activeNavigation(accountingItems, '/accounting?area=overview&month=3'),
-    'accounting.summary',
+    'accounting',
 );
 assert.equal(
     activeNavigation(accountingItems, '/accounting/parties/customer/4'),

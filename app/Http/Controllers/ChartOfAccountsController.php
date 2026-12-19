@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\LedgerAccount;
-use App\Models\Person;
-use App\Models\Supplier;
 use App\Services\Accounting\AccountingAccountPolicy;
 use App\Services\Accounting\AccountingWorkspace;
 use App\Services\Accounting\AccountUsage;
@@ -15,29 +13,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class ChartOfAccountsController extends Controller
 {
-    public function index(Request $request): Response
+    /** Chart, management, card and usage share one screen; the old management mode lands there. */
+    public function index(Request $request): Response|RedirectResponse
     {
-        if ($request->input('mode') !== 'manage') {
-            return app(AccountingWorkspaceController::class)->index($request, app(AccountingWorkspace::class));
+        if ($request->input('mode') === 'manage') {
+            return redirect('/accounting/accounts'.($request->filled('search') ? '?'.http_build_query(['search' => $request->string('search')->toString()]) : ''));
         }
-        $search = trim($request->string('search')->toString());
-        $accounts = LedgerAccount::query()->withCount('lines')->when($search, function ($q) use ($search) {
-            $q->where(function ($q) use ($search) {
-                $q->where('code', 'like', "%$search%")->orWhere('name', 'like', "%$search%")
-                    ->orWhereIn('code', Person::where(fn ($p) => $p->where('company_name', 'like', "%$search%")->orWhere('first_name', 'like', "%$search%")->orWhere('last_name', 'like', "%$search%"))->select('receivable_account_code'))
-                    ->orWhereIn('code', Supplier::where('legal_name', 'like', "%$search%")->select('payable_account_code'));
-            });
-        })->when($request->input('usage') === 'used', fn ($q) => $q->has('lines'))
-            ->when($request->input('usage') === 'unused', fn ($q) => $q->doesntHave('lines'))
-            ->when($request->filled('active'), fn ($q) => $q->where('is_active', $request->boolean('active')))
-            ->orderBy('code')->paginate(25)->withQueryString()->through(fn ($a) => [...$a->toArray(), 'effective_type' => AccountingAccountPolicy::nature($a)]);
 
-        return Inertia::render('accounting/accounts', ['accounts' => $accounts, 'search' => $search, 'canConfigure' => $request->user()->can('manage-ledger-accounts'), 'parents' => LedgerAccount::where('is_active', true)->orderBy('code')->get(['code', 'name', 'type'])]);
+        return app(AccountingWorkspaceController::class)->index($request, app(AccountingWorkspace::class));
     }
 
     public function store(Request $request): RedirectResponse

@@ -94,6 +94,8 @@ class AccountingTest extends TestCase
         $account = LedgerAccount::where('code', '629001')->firstOrFail();
         $this->patch(route('accounting.accounts.update', $account), ['name' => 'Custom external services', 'type' => 'expense', 'parent_code' => '629', 'is_postable' => true, 'is_active' => true])->assertSessionHasNoErrors();
         $this->assertSame('Custom external services', $account->fresh()->name);
+        $this->get('/accounting/accounts?selected='.$account->id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('selectedAccount.canDelete', true)->where('selectedAccount.usage', [])->where('selectedAccount.account.parent_code', '629'));
         $this->delete(route('accounting.accounts.destroy', $account))->assertSessionHasNoErrors();
         $this->assertModelMissing($account);
         $this->delete(route('accounting.accounts.destroy', LedgerAccount::where('code', '629')->firstOrFail()))->assertSessionHasErrors('account');
@@ -319,6 +321,8 @@ class AccountingTest extends TestCase
         $invoice = SalesDocument::create(['type' => 'invoice', 'person_id' => $customer->id, 'number' => 'FAC-AGING-1', 'status' => 'partial', 'issue_date' => now()->subMonths(2), 'due_date' => now()->subDays(45), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 21, 'customer_snapshot' => []]);
         $invoice->payments()->create(['created_by' => $user->id, 'paid_at' => now()->subDays(40), 'amount' => 21, 'method' => 'bank_transfer']);
         app(AccountingSynchronizer::class)->sync($user->id);
+        $this->actingAs($user)->get('/accounting/accounts?search=Aging+Solar')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->has('accounts.data', 1)->where('accounts.data.0.code', $customer->fresh()->receivable_account_code));
 
         $this->actingAs($user)->get(route('accounting.index', ['view' => 'parties', 'year' => now()->year]))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('accounting/workspace')->where('area', 'reports')

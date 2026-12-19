@@ -110,9 +110,8 @@ class WorkspaceNavigation
                 ['payments', 'Cobros y pagos', ['/billing/payments' => 'Cobros y pagos'], 'view-finance', []],
             ], '/billing'],
             ['accounting', 'Contabilidad', 'scale', [
-                // Five destinations; capabilities without backend stay in the roadmap, not in the menu.
-                ['summary', 'Resumen', ['/accounting?area=overview' => 'Resumen', '/accounting/review' => 'Revisión pendiente'], 'view-finance', []],
-                ['entries', 'Asientos', ['/accounting?view=journal&area=entries' => 'Todos', '/accounting?view=journal&area=entries&entry_status=draft' => 'Borradores', '/accounting/templates?tab=recurring' => 'Periódicos', '/accounting/templates' => 'Plantillas', '/accounting/reclassification' => 'Reclasificación'], 'view-finance', []],
+                // «Contabilidad» opens the summary; four destinations below it. Capabilities without backend stay in the roadmap.
+                ['entries', 'Asientos', ['/accounting?view=journal&area=entries' => 'Todos', '/accounting?view=journal&area=entries&entry_status=draft' => 'Borradores', '/accounting/review' => 'Revisión pendiente', '/accounting/templates?tab=recurring' => 'Periódicos', '/accounting/templates' => 'Plantillas', '/accounting/reclassification' => 'Reclasificación'], 'view-finance', []],
                 ['accounts', 'Cuentas', ['/accounting/accounts' => 'Plan contable'], null, []],
                 ['reports', 'Informes', ['/accounting?view=balance&area=reports' => 'Balance de situación', '/accounting?view=profit&area=reports' => 'Pérdidas y ganancias', '/accounting?view=trial&area=reports' => 'Sumas y saldos', '/accounting?view=ledger&area=reports' => 'Libro Mayor', '/accounting?view=journal&area=reports' => 'Libro Diario', '/accounting?view=parties&area=reports' => 'Saldos de terceros'], 'view-finance', []],
                 ['settings', 'Ajustes', ['/accounting/control' => 'Reglas de cuentas', '/accounting/control?tab=mappings' => 'Cuentas por categoría e IVA'], 'view-finance', []],

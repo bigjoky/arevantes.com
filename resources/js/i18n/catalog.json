@@ -28698,5 +28698,57 @@
     "Categoría financiera:": {
         "en": "Financial category:",
         "es": "Categoría financiera:"
+    },
+    "Admite apuntes": {
+        "en": "Allows entries",
+        "es": "Admite apuntes"
+    },
+    "No, solo agrupa": {
+        "en": "No, group only",
+        "es": "No, solo agrupa"
+    },
+    "Agrupa": {
+        "en": "Group account",
+        "es": "Agrupa"
+    },
+    "Subcuentas": {
+        "en": "Subaccounts",
+        "es": "Subcuentas"
+    },
+    "Se muestra la naturaleza del PGC; la clasificación guardada y los asientos históricos no se modifican.": {
+        "en": "The PGC nature is shown; the stored classification and historical entries are not changed.",
+        "es": "Se muestra la naturaleza del PGC; la clasificación guardada y los asientos históricos no se modifican."
+    },
+    "Reclasificar apuntes": {
+        "en": "Reclassify lines",
+        "es": "Reclasificar apuntes"
+    },
+    "Subcuenta": {
+        "en": "Subaccount",
+        "es": "Subcuenta"
+    },
+    "Dónde se usa": {
+        "en": "Where it is used",
+        "es": "Dónde se usa"
+    },
+    "Sin denominación": {
+        "en": "No name",
+        "es": "Sin denominación"
+    },
+    "Con apuntes": {
+        "en": "With entries",
+        "es": "Con apuntes"
+    },
+    "Sin apuntes": {
+        "en": "Without entries",
+        "es": "Sin apuntes"
+    },
+    "PGC personalizada": {
+        "en": "Customized PGC",
+        "es": "PGC personalizada"
+    },
+    "Creada por la empresa": {
+        "en": "Created by the company",
+        "es": "Creada por la empresa"
     }
 }
