@@ -1,28 +1,20 @@
 import '@/../css/accounting-mobile07.css';
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    ArrowLeft,
     CalendarRange,
     Check,
     Search,
     Download,
     FileText,
-    Landmark,
     LockKeyhole,
     Plus,
-    RefreshCw,
     RotateCcw,
     Trash2,
     UnlockKeyhole,
 } from 'lucide-react';
 import { useState } from 'react';
 import type React from 'react';
-import {
-    PageHeader,
-    PageShell,
-    PageTabs,
-    PaginationBar,
-} from '@/components/page-shell';
+import { PageHeader, PageShell, PaginationBar } from '@/components/page-shell';
 import type { PaginationLink } from '@/components/page-shell';
 import ProtectedForm from '@/components/projects/protected-form';
 import { Badge } from '@/components/ui/badge';
@@ -159,7 +151,6 @@ export default function AccountingIndex({
     selectedAccount,
     ledger,
     reports,
-    summary,
     expenseCategories,
     taxRates,
     thirdParties,
@@ -201,9 +192,10 @@ export default function AccountingIndex({
         'parties',
         'mappings',
     ];
-    const entryManagement =
-        new URL(page.url, 'http://localhost').searchParams.get('area') ===
-        'entries';
+    const area = new URL(page.url, 'http://localhost').searchParams.get('area');
+    const entryManagement = area === 'entries';
+    // «Ejercicio y cierres»: the monthly close is shown on the page, not in a dialog.
+    const management = area === 'management';
     const view: View = views.includes(requestedView as View)
         ? (requestedView as View)
         : selectedAccount
@@ -229,34 +221,42 @@ export default function AccountingIndex({
         <PageHeader
             title={
                 <>
-                    {view === 'journal'
-                        ? entryManagement
-                            ? 'Asientos'
-                            : 'Libro Diario'
-                        : ((
-                              {
-                                  trial: 'Balance de sumas y saldos',
-                                  profit: 'Pérdidas y ganancias',
-                                  balance: 'Balance de situación',
-                                  ledger: 'Libro Mayor',
-                                  parties: 'Saldos de terceros',
-                                  mappings: 'Mapeos contables',
-                              } as Record<string, string>
-                          )[view] ?? 'Vista general')}
+                    {management
+                        ? 'Ejercicio y cierres'
+                        : view === 'journal'
+                          ? entryManagement
+                              ? 'Asientos'
+                              : 'Libro Diario'
+                          : ((
+                                {
+                                    trial: 'Balance de sumas y saldos',
+                                    profit: 'Pérdidas y ganancias',
+                                    balance: 'Balance de situación',
+                                    ledger: 'Libro Mayor',
+                                    parties: 'Saldos de terceros',
+                                    mappings: 'Cuentas por categoría e IVA',
+                                } as Record<string, string>
+                            )[view] ?? 'Vista general')}
                 </>
             }
             description={
                 <>
-                    {view === 'journal'
-                        ? entryManagement
-                            ? 'Gestiona y consulta los movimientos contables de tu empresa.'
-                            : 'Registro cronológico de todos los asientos contables.'
-                        : 'Journal, general ledger and statutory financial reports.'}
+                    {management
+                        ? 'Cierra y reabre los meses del ejercicio.'
+                        : view === 'parties'
+                          ? 'Saldo contable de clientes y proveedores frente a lo pendiente de cobro y pago.'
+                          : view === 'mappings'
+                            ? 'Cuenta que usa cada categoría de gasto y cada tipo de IVA al contabilizar.'
+                            : entryManagement
+                              ? 'Gestiona y consulta los movimientos contables de tu empresa.'
+                              : 'Registro cronológico de todos los asientos contables.'}
                 </>
             }
             primaryAction={
                 <>
-                    {page.props.auth.abilities.manageAccounting &&
+                    {view === 'journal' &&
+                        !management &&
+                        page.props.auth.abilities.manageAccounting &&
                         fiscalYear?.status === 'open' && (
                             <ManualEntryDialog
                                 accounts={accounts}
@@ -269,76 +269,13 @@ export default function AccountingIndex({
             secondaryActions={
                 <>
                     {exportAction}
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <Button variant="outline">Más opciones ···</Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
-                            <DialogHeader>
-                                <DialogTitle>Opciones contables</DialogTitle>
-                            </DialogHeader>
-                            <div className="flex flex-wrap gap-2">
-                                <Button variant="outline" asChild>
-                                    <Link href="/finance">
-                                        <ArrowLeft /> Finance
-                                    </Link>
-                                </Button>
-                                <Button variant="outline" asChild>
-                                    <Link href="/tax">
-                                        <Landmark /> VAT
-                                    </Link>
-                                </Button>
-                                <Button variant="outline" asChild>
-                                    <Link href="/company-fiscal">
-                                        <CalendarRange /> Fiscal years
-                                    </Link>
-                                </Button>
-                                <Form action="/accounting/sync" method="post">
-                                    <Button>
-                                        <RefreshCw /> Sync now
-                                    </Button>
-                                </Form>
-                            </div>
-                            <PageTabs aria-label="Accounting views">
-                                {(
-                                    [
-                                        ['journal', 'Libro Diario'],
-                                        ['trial', 'Trial balance'],
-                                        ['profit', 'Profit & loss'],
-                                        ['balance', 'Balance sheet'],
-                                        ['ledger', 'General ledger'],
-                                        ['parties', 'Third parties'],
-                                        ['mappings', 'Mappings'],
-                                    ] as [View, string][]
-                                ).map(([key, label]) => (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => {
-                                            navigate({ view: key });
-                                        }}
-                                        className={`border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${view === key ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-                                    >
-                                        {label}
-                                    </button>
-                                ))}
-                            </PageTabs>
-                            <p className="text-sm text-muted-foreground">
-                                {summary.entries} asientos · Debe{' '}
-                                {money(summary.debit)} · Haber{' '}
-                                {money(summary.credit)}
-                            </p>
-                            <MonthlyClose
-                                view={view}
-                                year={year}
-                                month={selectedMonth}
-                                periods={accountingPeriods}
-                                summary={periodSummary}
-                                canManage={canClosePeriods}
-                                fiscalYearOpen={fiscalYear?.status === 'open'}
-                            />
-                        </DialogContent>
-                    </Dialog>
+                    {management && (
+                        <Button variant="outline" asChild>
+                            <Link href="/company-fiscal">
+                                <CalendarRange /> Ejercicios fiscales
+                            </Link>
+                        </Button>
+                    )}
                     <Select
                         value={String(year)}
                         onValueChange={(value) =>
@@ -388,19 +325,34 @@ export default function AccountingIndex({
         <>
             <Head
                 title={
-                    view === 'journal'
-                        ? entryManagement
-                            ? 'Asientos'
-                            : 'Libro Diario'
-                        : 'Accounting'
+                    management
+                        ? 'Ejercicio y cierres'
+                        : view === 'parties'
+                          ? 'Saldos de terceros'
+                          : view === 'mappings'
+                            ? 'Cuentas por categoría e IVA'
+                            : entryManagement
+                              ? 'Asientos'
+                              : 'Libro Diario'
                 }
             />
             <PageShell mode="full" className="accounting-mobile07">
-                {view !== 'journal' && renderHeader()}
+                {(view !== 'journal' || management) && renderHeader()}
+                {management && (
+                    <MonthlyClose
+                        view={view}
+                        year={year}
+                        month={selectedMonth}
+                        periods={accountingPeriods}
+                        summary={periodSummary}
+                        canManage={canClosePeriods}
+                        fiscalYearOpen={fiscalYear?.status === 'open'}
+                    />
+                )}
                 {selectedFinancialCategory && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 px-4 py-3 text-sm">
                         <div>
-                            Showing journal evidence for{' '}
+                            Asientos de la categoría{' '}
                             <span className="font-semibold">
                                 {selectedFinancialCategory.name}
                             </span>{' '}
@@ -410,12 +362,12 @@ export default function AccountingIndex({
                         </div>
                         <Button variant="outline" size="sm" asChild>
                             <Link href={`/accounting?year=${year}`}>
-                                Clear taxonomy filter
+                                Quitar filtro
                             </Link>
                         </Button>
                     </div>
                 )}
-                {view === 'journal' && (
+                {view === 'journal' && !management && (
                     <Journal
                         renderHeader={renderHeader}
                         entries={entries}
@@ -504,20 +456,21 @@ function MonthlyClose({
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <div className="flex items-center gap-2">
-                        <h2 className="font-semibold">Monthly close</h2>
+                        <h2 className="font-semibold">Cierre mensual</h2>
                         <Badge variant={isClosed ? 'secondary' : 'outline'}>
-                            {isClosed ? 'Closed and locked' : 'Open'}
+                            {isClosed ? 'Cerrado' : 'Abierto'}
                         </Badge>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Review accounting exceptions and preserve an audited
-                        closing trail.
+                        Revisa los avisos del mes y ciérralo para bloquear
+                        cambios.
                     </p>
                 </div>
                 {period?.reopened_at && (
                     <p className="max-w-md text-xs text-muted-foreground">
-                        Last reopened by {period.reopener?.name ?? 'Unknown'} on{' '}
-                        {dateTime(period.reopened_at)}: {period.reopen_reason}
+                        Reabierto por {period.reopener?.name ?? 'desconocido'}{' '}
+                        el {dateTime(period.reopened_at)}:{' '}
+                        {period.reopen_reason}
                     </p>
                 )}
             </div>
@@ -535,7 +488,12 @@ function MonthlyClose({
                                 onClick={() =>
                                     router.get(
                                         '/accounting',
-                                        { year, month: value, view },
+                                        {
+                                            year,
+                                            month: value,
+                                            view,
+                                            area: 'management',
+                                        },
                                         {
                                             preserveState: true,
                                             preserveScroll: true,
@@ -545,29 +503,26 @@ function MonthlyClose({
                                 className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${month === value ? 'border-primary bg-primary text-primary-foreground' : item?.status === 'closed' ? 'bg-muted text-muted-foreground' : 'hover:bg-muted'}`}
                             >
                                 {monthName(value)}
-                                {item?.status === 'closed' ? ' · locked' : ''}
+                                {item?.status === 'closed' ? ' · cerrado' : ''}
                             </button>
                         );
                     },
                 )}
             </div>
             <div className="grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-4">
+                <CloseMetric label="Asientos" value={summary.journalEntries} />
                 <CloseMetric
-                    label="Journal entries"
-                    value={summary.journalEntries}
-                />
-                <CloseMetric
-                    label="Unposted items"
+                    label="Sin contabilizar"
                     value={summary.unpostedItems}
                     exception={summary.unpostedItems > 0}
                 />
                 <CloseMetric
-                    label="Unbalanced entries"
+                    label="Descuadrados"
                     value={summary.unbalancedEntries}
                     exception={summary.unbalancedEntries > 0}
                 />
                 <CloseMetric
-                    label="Bank items pending"
+                    label="Movimientos bancarios pendientes"
                     value={summary.unreconciledBankTransactions}
                     exception={summary.unreconciledBankTransactions > 0}
                 />
@@ -576,14 +531,15 @@ function MonthlyClose({
                 <div className="grid gap-4 lg:grid-cols-2">
                     <div className="rounded-md bg-muted/50 p-4 text-sm">
                         <p className="flex items-center gap-2 font-medium">
-                            <LockKeyhole className="size-4" /> {periodLabel} is
-                            locked
+                            <LockKeyhole className="size-4" /> {periodLabel}{' '}
+                            cerrado
                         </p>
                         <p className="mt-2 text-muted-foreground">
-                            Closed by {period.closer?.name ?? 'Unknown'} on{' '}
+                            Cerrado por {period.closer?.name ?? 'desconocido'}{' '}
+                            el{' '}
                             {period.closed_at
                                 ? dateTime(period.closed_at)
-                                : 'Unknown'}
+                                : 'fecha desconocida'}
                             .
                         </p>
                         {period.closure_notes && (
@@ -600,14 +556,14 @@ function MonthlyClose({
                                 <>
                                     <div className="grid gap-1">
                                         <Label htmlFor="reopen_reason">
-                                            Audited reopening reason
+                                            Motivo de la reapertura
                                         </Label>
                                         <Textarea
                                             id="reopen_reason"
                                             name="reopen_reason"
                                             required
                                             minLength={5}
-                                            placeholder="Explain why this period must be changed"
+                                            placeholder="Explica por qué hay que cambiar este mes"
                                         />
                                         {(errors.reopen_reason ||
                                             errors.period) && (
@@ -621,7 +577,7 @@ function MonthlyClose({
                                         variant="outline"
                                         disabled={processing}
                                     >
-                                        <UnlockKeyhole /> Reopen period
+                                        <UnlockKeyhole /> Reabrir mes
                                     </Button>
                                 </>
                             )}
@@ -639,25 +595,25 @@ function MonthlyClose({
                             <div className="grid gap-2 md:grid-cols-2">
                                 <CloseCheck
                                     id="bank_reconciled"
-                                    label="Bank reconciliation reviewed"
+                                    label="Conciliación bancaria revisada"
                                 />
                                 <CloseCheck
                                     id="receivables_reviewed"
-                                    label="Customer receivables reviewed"
+                                    label="Cobros de clientes revisados"
                                 />
                                 <CloseCheck
                                     id="payables_reviewed"
-                                    label="Supplier payables reviewed"
+                                    label="Pagos a proveedores revisados"
                                 />
                                 <CloseCheck
                                     id="tax_reviewed"
-                                    label="Tax accounts reviewed"
+                                    label="Cuentas de impuestos revisadas"
                                 />
                             </div>
                             <div className="grid gap-3 lg:grid-cols-[12rem_1fr_auto] lg:items-end">
                                 <div className="grid gap-1">
                                     <Label htmlFor="confirmation">
-                                        Type {periodLabel}
+                                        Escribe {periodLabel}
                                     </Label>
                                     <Input
                                         id="confirmation"
@@ -668,23 +624,23 @@ function MonthlyClose({
                                 </div>
                                 <div className="grid gap-1">
                                     <Label htmlFor="closure_notes">
-                                        Closing notes
+                                        Notas del cierre
                                     </Label>
                                     <Input
                                         id="closure_notes"
                                         name="closure_notes"
-                                        placeholder="Optional context for the audit trail"
+                                        placeholder="Opcional"
                                     />
                                 </div>
                                 <Button
                                     disabled={processing || hasExceptions}
                                     title={
                                         hasExceptions
-                                            ? 'Resolve every exception before closing'
+                                            ? 'Resuelve los avisos antes de cerrar'
                                             : undefined
                                     }
                                 >
-                                    <LockKeyhole /> Close and lock
+                                    <LockKeyhole /> Cerrar mes
                                 </Button>
                             </div>
                             {Object.keys(errors).length > 0 && (
@@ -694,8 +650,8 @@ function MonthlyClose({
                             )}
                             {hasExceptions && (
                                 <p className="text-sm text-destructive">
-                                    Resolve every unposted, unbalanced and bank
-                                    reconciliation exception before closing.
+                                    Antes de cerrar, contabiliza lo pendiente,
+                                    corrige los descuadres y concilia el banco.
                                 </p>
                             )}
                         </>
@@ -704,8 +660,8 @@ function MonthlyClose({
             ) : (
                 <p className="text-sm text-muted-foreground">
                     {fiscalYearOpen
-                        ? 'Only administrators can close or reopen accounting periods.'
-                        : 'The fiscal year is closed.'}
+                        ? 'Solo un administrador puede cerrar o reabrir meses.'
+                        : 'El ejercicio está cerrado.'}
                 </p>
             )}
         </section>
@@ -1773,11 +1729,11 @@ function AccountingMappings({
         <div className="grid gap-8 xl:grid-cols-2">
             <section>
                 <h2 className="mb-1 text-base font-semibold">
-                    Expense categories
+                    Categorías de gasto
                 </h2>
                 <p className="mb-3 text-sm text-muted-foreground">
-                    Default expense account used when posting receipts and
-                    supplier invoices.
+                    Cuenta de gasto por defecto de tickets y facturas de
+                    proveedor.
                 </p>
                 <div className="divide-y border-y">
                     {categories.map((category) => (
@@ -1791,27 +1747,30 @@ function AccountingMappings({
                                 <div className="font-medium">
                                     {category.name}
                                 </div>
-                                <div className="font-mono text-xs text-muted-foreground">
-                                    {category.code}
-                                </div>
                             </div>
                             <AccountSelect
                                 name="expense_account_code"
                                 value={category.expense_account_code || '629'}
-                                accounts={expenseAccounts}
+                                accounts={expenseAccounts.concat(
+                                    accounts.filter(
+                                        (account) =>
+                                            account.type !== 'expense' &&
+                                            account.code ===
+                                                category.expense_account_code,
+                                    ),
+                                )}
                             />
                             <Button size="sm" variant="outline">
-                                Save
+                                Guardar
                             </Button>
                         </Form>
                     ))}
                 </div>
             </section>
             <section>
-                <h2 className="mb-1 text-base font-semibold">VAT rates</h2>
+                <h2 className="mb-1 text-base font-semibold">Tipos de IVA</h2>
                 <p className="mb-3 text-sm text-muted-foreground">
-                    Output and input VAT accounts used by automatic tax
-                    postings.
+                    Cuentas de IVA repercutido y soportado de cada tipo.
                 </p>
                 <div className="divide-y border-y">
                     {taxRates.map((tax) => (
@@ -1842,7 +1801,7 @@ function AccountingMappings({
                                 variant="outline"
                                 className="justify-self-end"
                             >
-                                Save mapping
+                                Guardar
                             </Button>
                         </Form>
                     ))}
@@ -1888,8 +1847,8 @@ function ThirdPartyBalances({
 }) {
     return (
         <div className="grid gap-8">
-            <PartyTable title="Customers" year={year} rows={customers} />
-            <PartyTable title="Suppliers" year={year} rows={suppliers} />
+            <PartyTable title="Clientes" year={year} rows={customers} />
+            <PartyTable title="Proveedores" year={year} rows={suppliers} />
         </div>
     );
 }
@@ -1908,16 +1867,16 @@ function PartyTable({
             <table className="hidden w-full min-w-[70rem] text-sm lg:table">
                 <thead>
                     <tr className="border-b text-left text-muted-foreground">
-                        <th className="py-2">Account</th>
-                        <th>Third party</th>
-                        <th className="text-right">Ledger balance</th>
-                        <th className="text-right">Outstanding</th>
-                        <th className="text-right">Current</th>
+                        <th className="py-2">Cuenta</th>
+                        <th>Tercero</th>
+                        <th className="text-right">Saldo contable</th>
+                        <th className="text-right">Pendiente</th>
+                        <th className="text-right">No vencido</th>
                         <th className="text-right">1–30</th>
                         <th className="text-right">31–60</th>
                         <th className="text-right">61–90</th>
                         <th className="text-right">90+</th>
-                        <th className="text-right">Difference</th>
+                        <th className="text-right">Diferencia</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1964,15 +1923,15 @@ function PartyTable({
                         >
                             {row.accountCode} · {row.name}
                         </Link>
-                        <span>Ledger balance: {money(row.ledgerBalance)}</span>
-                        <span>Outstanding: {money(row.outstanding)}</span>
-                        <span>Current: {money(row.current)}</span>
+                        <span>Saldo contable: {money(row.ledgerBalance)}</span>
+                        <span>Pendiente: {money(row.outstanding)}</span>
+                        <span>No vencido: {money(row.current)}</span>
                         <span>1–30: {money(row.days30)}</span>
                         <span>31–60: {money(row.days60)}</span>
                         <span>61–90: {money(row.days90)}</span>
                         <span>90+: {money(row.older)}</span>
                         <span>
-                            Difference:{' '}
+                            Diferencia:{' '}
                             {money(row.ledgerBalance - row.outstanding)}
                         </span>
                     </article>
@@ -1980,7 +1939,7 @@ function PartyTable({
             </div>
             {rows.length === 0 && (
                 <Empty
-                    text={`No ${title.toLowerCase()} with outstanding balances.`}
+                    text={`Sin ${title.toLowerCase()} con saldo pendiente.`}
                 />
             )}
         </section>
@@ -2112,10 +2071,3 @@ function monthName(month: number) {
         new Date(2026, month - 1, 1),
     );
 }
-
-AccountingIndex.layout = {
-    breadcrumbs: [
-        { title: 'Finance', href: '/finance' },
-        { title: 'Accounting', href: '/accounting' },
-    ],
-};

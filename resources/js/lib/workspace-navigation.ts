@@ -49,12 +49,30 @@ export function activeNavigation(
             ]) {
                 const score = navigationScore(href, url);
 
-                if (score > best) {
+                // On a tie, a section wins over its own module (Contabilidad › Resumen).
+                if (
+                    score > best ||
+                    (score >= 0 &&
+                        score === best &&
+                        child !== item &&
+                        selected === item.id)
+                ) {
                     best = score;
                     selected = child.id;
                 }
             }
         }
+    }
+
+    if (
+        new URL(url, 'http://localhost').pathname.startsWith(
+            '/accounting/parties/',
+        ) &&
+        items.some((module) =>
+            module.children?.some((child) => child.id === 'accounting.reports'),
+        )
+    ) {
+        return 'accounting.reports';
     }
 
     if (
@@ -103,7 +121,13 @@ export function activeNavigation(
             view === 'journal'
                 ? 'accounting.entries'
                 : view === 'mappings'
-                  ? 'accounting'
+                  ? items.some((module) =>
+                        module.children?.some(
+                            (child) => child.id === 'accounting.settings',
+                        ),
+                    )
+                      ? 'accounting.settings'
+                      : 'accounting'
                   : 'accounting.reports';
 
         if (

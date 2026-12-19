@@ -133,11 +133,11 @@ function ReclassificationScreen(p: Props) {
 
     return (
         <>
-            <Head title="Reclasificación contable" />
+            <Head title="Reclasificación" />
             <PageShell className="accounting-mobile07">
                 <PageHeader
-                    title="Reclasificación contable"
-                    description="Selección supervisada. Los originales se conservan y cada ajuste utiliza su fecha contable real."
+                    title="Reclasificación"
+                    description="Mueve apuntes de una cuenta a otra. Los originales se conservan y cada ajuste usa su fecha contable."
                 />
                 <Panel title="Localizar apuntes">
                     <div className="space-y-3 p-4">

@@ -2172,5 +2172,17 @@
     "Correct date": "Corregir fecha",
     "The complete final invoice cannot be dated before the advances it deducts.": "La factura final completa no puede tener fecha anterior a los anticipos que descuenta.",
     "The new date would break the chronological order of the invoice numbering.": "La nueva fecha rompería el orden cronológico de la numeración de facturas.",
-    "The new date matches the current invoice date.": "La nueva fecha coincide con la fecha actual de la factura."
+    "The new date matches the current invoice date.": "La nueva fecha coincide con la fecha actual de la factura.",
+    "Ajustes": "Ajustes",
+    "Cuentas": "Cuentas",
+    "Revisión pendiente": "Revisión pendiente",
+    "Reclasificación": "Reclasificación",
+    "Sumas y saldos": "Sumas y saldos",
+    "Reglas de cuentas": "Reglas de cuentas",
+    "Cuentas por categoría e IVA": "Cuentas por categoría e IVA",
+    "Ejercicio y cierres": "Ejercicio y cierres",
+    "Resumen": "Resumen",
+    "Accounting review": "Revisión contable",
+    "Accounting settings": "Reglas de cuentas",
+    "Accounting reclassification": "Reclasificación"
 }

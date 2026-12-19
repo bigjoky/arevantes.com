@@ -413,10 +413,3 @@ function Field({
         </div>
     );
 }
-Accounts.layout = {
-    breadcrumbs: [
-        { title: 'Finance', href: '/finance' },
-        { title: 'Accounting', href: '/accounting' },
-        { title: 'Chart of accounts', href: '/accounting/accounts' },
-    ],
-};

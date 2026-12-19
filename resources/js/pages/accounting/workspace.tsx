@@ -10,6 +10,7 @@ import {
     Search,
 } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import {
     Area,
     AreaChart,
@@ -168,10 +169,10 @@ export const accountTypes: Record<string, string> = {
     expense: 'Gasto',
 };
 const titles: Record<string, string> = {
-    overview: 'Contabilidad',
+    overview: 'Resumen contable',
     entries: 'Asientos',
     accounts: 'Plan contable',
-    reports: 'Informes contables',
+    reports: 'Informes',
     books: 'Libros oficiales',
 };
 const descriptions: Record<string, string> = {
@@ -363,7 +364,11 @@ export default function AccountingWorkspace(p: Props) {
                 .filter(([, v]) => v !== null && v !== undefined && v !== '')
                 .map(([k, v]) => [k, String(v)]),
         )}`;
-    const tabs = (items: [string, string][], key = 'tab') => (
+    const tabs = (
+        items: [string, string][],
+        key = 'tab',
+        extra?: ReactNode,
+    ) => (
         <PageTabs>
             {items.map(([id, label]) => (
                 <Link
@@ -381,6 +386,7 @@ export default function AccountingWorkspace(p: Props) {
                     {label}
                 </Link>
             ))}
+            {extra}
         </PageTabs>
     );
     const [chartYear, chartMonth] = f.to.split('-').map(Number);
@@ -407,7 +413,6 @@ export default function AccountingWorkspace(p: Props) {
             to: f.to,
             ...(f.account ? { account: String(f.account) } : {}),
         });
-    const manageHref = `/accounting?area=management&year=${f.year}`;
 
     return (
         <>
@@ -453,23 +458,6 @@ export default function AccountingWorkspace(p: Props) {
                                     >
                                         <Plus />
                                         Nuevo asiento
-                                    </Link>
-                                </Button>
-                            )}
-                            <Button variant="outline" asChild>
-                                <Link href="/accounting/control">
-                                    Configuración contable
-                                </Link>
-                            </Button>
-                            <Button variant="outline" asChild>
-                                <Link href="/accounting/review">
-                                    Revisión contable
-                                </Link>
-                            </Button>
-                            {p.capabilities.reclassify && (
-                                <Button variant="outline" asChild>
-                                    <Link href="/accounting/reclassification">
-                                        Reclasificación contable
                                     </Link>
                                 </Button>
                             )}
@@ -646,11 +634,6 @@ export default function AccountingWorkspace(p: Props) {
                             {s.draftEntries} borradores excluidos · Resultado
                             pendiente de regularizar: {money(s.unclosedResult)}
                         </p>
-                        <Button variant="outline" asChild>
-                            <Link href={manageHref}>
-                                Ejercicio, cierres y mapeos
-                            </Link>
-                        </Button>
                     </>
                 )}
                 {area === 'entries' && (
@@ -681,12 +664,11 @@ export default function AccountingWorkspace(p: Props) {
                                 Periódicos
                             </Link>
                             <Link href="/accounting/templates">Plantillas</Link>
-                            <Link
-                                href={href({ tab: 'import' })}
-                                className={f.tab === 'import' ? 'active' : ''}
-                            >
-                                Importación
-                            </Link>
+                            {p.capabilities.reclassify && (
+                                <Link href="/accounting/reclassification">
+                                    Reclasificación
+                                </Link>
+                            )}
                         </PageTabs>
                         {f.tab === 'import' ? (
                             <Panel title="Importación de asientos">
@@ -832,13 +814,16 @@ export default function AccountingWorkspace(p: Props) {
                             [
                                 ['balance', 'Balance de situación'],
                                 ['profit', 'Pérdidas y ganancias'],
-                                ['journal', 'Libro Diario'],
-                                ['ledger', 'Libro Mayor'],
                                 ['trial', 'Sumas y saldos'],
-                                ['equity', 'Patrimonio'],
-                                ['cashflow', 'Flujos de efectivo'],
+                                ['ledger', 'Libro Mayor'],
+                                ['journal', 'Libro Diario'],
                             ],
                             'view',
+                            <Link
+                                href={`/accounting?view=parties&area=reports&year=${f.year}`}
+                            >
+                                Saldos de terceros
+                            </Link>,
                         )}
                         <FiltersForm
                             base={base}

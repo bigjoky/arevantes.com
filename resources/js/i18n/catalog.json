@@ -10836,7 +10836,7 @@
         "es": "Programa el siguiente seguimiento de"
     },
     "Programar": {
-        "en": "Programar",
+        "en": "Schedule",
         "es": "Programar"
     },
     "Programar acción": {
@@ -12000,7 +12000,7 @@
         "es": "Resumen"
     },
     "Resumen": {
-        "en": "Resumen",
+        "en": "Summary",
         "es": "Resumen"
     },
     "Resumen operativo cerrado; los documentos técnicos solo aparecen tras su revisión y publicación.": {
@@ -12952,7 +12952,7 @@
         "es": "Límite único compartido"
     },
     "Sistema": {
-        "en": "Sistema",
+        "en": "System",
         "es": "Sistema"
     },
     "Site": {
@@ -28334,5 +28334,337 @@
     "dentro de «:line»": {
         "en": "inside “:line”",
         "es": "dentro de «:line»"
+    },
+    "Reglas de cuentas": {
+        "en": "Account rules",
+        "es": "Reglas de cuentas"
+    },
+    "Qué cuenta usa cada operación. Los cambios solo afectan a las operaciones nuevas.": {
+        "en": "Which account each transaction uses. Changes only affect new transactions.",
+        "es": "Qué cuenta usa cada operación. Los cambios solo afectan a las operaciones nuevas."
+    },
+    "Ejercicio y cierres": {
+        "en": "Fiscal year and closings",
+        "es": "Ejercicio y cierres"
+    },
+    "Cierra y reabre los meses del ejercicio.": {
+        "en": "Close and reopen the months of the fiscal year.",
+        "es": "Cierra y reabre los meses del ejercicio."
+    },
+    "Saldo contable de clientes y proveedores frente a lo pendiente de cobro y pago.": {
+        "en": "Ledger balance of customers and suppliers against amounts still to be collected or paid.",
+        "es": "Saldo contable de clientes y proveedores frente a lo pendiente de cobro y pago."
+    },
+    "Cuenta que usa cada categoría de gasto y cada tipo de IVA al contabilizar.": {
+        "en": "Account used by each expense category and VAT rate when posting.",
+        "es": "Cuenta que usa cada categoría de gasto y cada tipo de IVA al contabilizar."
+    },
+    "Ejercicios fiscales": {
+        "en": "Fiscal years",
+        "es": "Ejercicios fiscales"
+    },
+    "Asientos de la categoría": {
+        "en": "Entries in category",
+        "es": "Asientos de la categoría"
+    },
+    "Quitar filtro": {
+        "en": "Clear filter",
+        "es": "Quitar filtro"
+    },
+    "Cierre mensual": {
+        "en": "Monthly close",
+        "es": "Cierre mensual"
+    },
+    "Revisa los avisos del mes y ciérralo para bloquear cambios.": {
+        "en": "Review the month's warnings and close it to lock changes.",
+        "es": "Revisa los avisos del mes y ciérralo para bloquear cambios."
+    },
+    "Reabierto por": {
+        "en": "Reopened by",
+        "es": "Reabierto por"
+    },
+    "desconocido": {
+        "en": "unknown",
+        "es": "desconocido"
+    },
+    "el": {
+        "en": "on",
+        "es": "el"
+    },
+    "· cerrado": {
+        "en": "· closed",
+        "es": "· cerrado"
+    },
+    "Sin contabilizar": {
+        "en": "Unposted",
+        "es": "Sin contabilizar"
+    },
+    "Descuadrados": {
+        "en": "Unbalanced",
+        "es": "Descuadrados"
+    },
+    "Movimientos bancarios pendientes": {
+        "en": "Pending bank transactions",
+        "es": "Movimientos bancarios pendientes"
+    },
+    "cerrado": {
+        "en": "closed",
+        "es": "cerrado"
+    },
+    "Cerrado por": {
+        "en": "Closed by",
+        "es": "Cerrado por"
+    },
+    "fecha desconocida": {
+        "en": "unknown date",
+        "es": "fecha desconocida"
+    },
+    "Explica por qué hay que cambiar este mes": {
+        "en": "Explain why this month must be changed",
+        "es": "Explica por qué hay que cambiar este mes"
+    },
+    "Reabrir mes": {
+        "en": "Reopen month",
+        "es": "Reabrir mes"
+    },
+    "Conciliación bancaria revisada": {
+        "en": "Bank reconciliation reviewed",
+        "es": "Conciliación bancaria revisada"
+    },
+    "Cobros de clientes revisados": {
+        "en": "Customer collections reviewed",
+        "es": "Cobros de clientes revisados"
+    },
+    "Pagos a proveedores revisados": {
+        "en": "Supplier payments reviewed",
+        "es": "Pagos a proveedores revisados"
+    },
+    "Cuentas de impuestos revisadas": {
+        "en": "Tax accounts reviewed",
+        "es": "Cuentas de impuestos revisadas"
+    },
+    "Escribe": {
+        "en": "Type",
+        "es": "Escribe"
+    },
+    "Notas del cierre": {
+        "en": "Closing notes",
+        "es": "Notas del cierre"
+    },
+    "Cerrar mes": {
+        "en": "Close month",
+        "es": "Cerrar mes"
+    },
+    "Antes de cerrar, contabiliza lo pendiente, corrige los descuadres y concilia el banco.": {
+        "en": "Before closing, post pending items, fix unbalanced entries and reconcile the bank.",
+        "es": "Antes de cerrar, contabiliza lo pendiente, corrige los descuadres y concilia el banco."
+    },
+    "Solo un administrador puede cerrar o reabrir meses.": {
+        "en": "Only an administrator can close or reopen months.",
+        "es": "Solo un administrador puede cerrar o reabrir meses."
+    },
+    "El ejercicio está cerrado.": {
+        "en": "The fiscal year is closed.",
+        "es": "El ejercicio está cerrado."
+    },
+    "Categorías de gasto": {
+        "en": "Expense categories",
+        "es": "Categorías de gasto"
+    },
+    "Cuenta de gasto por defecto de tickets y facturas de proveedor.": {
+        "en": "Default expense account for receipts and supplier invoices.",
+        "es": "Cuenta de gasto por defecto de tickets y facturas de proveedor."
+    },
+    "Cuentas de IVA repercutido y soportado de cada tipo.": {
+        "en": "Output and input VAT accounts for each rate.",
+        "es": "Cuentas de IVA repercutido y soportado de cada tipo."
+    },
+    "No vencido": {
+        "en": "Not yet due",
+        "es": "No vencido"
+    },
+    "Diferencia": {
+        "en": "Difference",
+        "es": "Diferencia"
+    },
+    "Saldo contable:": {
+        "en": "Ledger balance:",
+        "es": "Saldo contable:"
+    },
+    "No vencido:": {
+        "en": "Not yet due:",
+        "es": "No vencido:"
+    },
+    "Reclasificación": {
+        "en": "Reclassification",
+        "es": "Reclasificación"
+    },
+    "Mueve apuntes de una cuenta a otra. Los originales se conservan y cada ajuste usa su fecha contable.": {
+        "en": "Move entry lines from one account to another. Originals are kept and each adjustment uses its accounting date.",
+        "es": "Mueve apuntes de una cuenta a otra. Los originales se conservan y cada ajuste usa su fecha contable."
+    },
+    "Avisos para revisar. Nada se corrige automáticamente.": {
+        "en": "Warnings to review. Nothing is corrected automatically.",
+        "es": "Avisos para revisar. Nada se corrige automáticamente."
+    },
+    "Contabilizar vencidos": {
+        "en": "Post due entries",
+        "es": "Contabilizar vencidos"
+    },
+    "Próximo:": {
+        "en": "Next:",
+        "es": "Próximo:"
+    },
+    "Programar periódico": {
+        "en": "Schedule recurring entry",
+        "es": "Programar periódico"
+    },
+    "Frecuencia": {
+        "en": "Frequency",
+        "es": "Frecuencia"
+    },
+    "Sin programar": {
+        "en": "Not scheduled",
+        "es": "Sin programar"
+    },
+    "Comisiones bancarias": {
+        "en": "Bank fees",
+        "es": "Comisiones bancarias"
+    },
+    "Registra las comisiones cobradas por el banco.": {
+        "en": "Record fees charged by the bank.",
+        "es": "Registra las comisiones cobradas por el banco."
+    },
+    "Aportación de capital": {
+        "en": "Capital contribution",
+        "es": "Aportación de capital"
+    },
+    "Aportación dineraria de los socios.": {
+        "en": "Cash contribution from shareholders.",
+        "es": "Aportación dineraria de los socios."
+    },
+    "Anticipo de cliente": {
+        "en": "Customer advance",
+        "es": "Anticipo de cliente"
+    },
+    "Anticipo cobrado antes de facturar.": {
+        "en": "Advance collected before invoicing.",
+        "es": "Anticipo cobrado antes de facturar."
+    },
+    "Anticipo a proveedor": {
+        "en": "Supplier advance",
+        "es": "Anticipo a proveedor"
+    },
+    "Anticipo pagado antes de recibir la factura.": {
+        "en": "Advance paid before receiving an invoice.",
+        "es": "Anticipo pagado antes de recibir la factura."
+    },
+    "Préstamo a corto plazo recibido": {
+        "en": "Short-term loan received",
+        "es": "Préstamo a corto plazo recibido"
+    },
+    "Cobro de financiación a corto plazo.": {
+        "en": "Receipt of short-term financing.",
+        "es": "Cobro de financiación a corto plazo."
+    },
+    "Asientos periódicos": {
+        "en": "Recurring entries",
+        "es": "Asientos periódicos"
+    },
+    "Asientos que se contabilizan solos cada mes, trimestre o año.": {
+        "en": "Entries posted automatically every month, quarter or year.",
+        "es": "Asientos que se contabilizan solos cada mes, trimestre o año."
+    },
+    "Asientos frecuentes listos para contabilizar con un importe.": {
+        "en": "Frequent entries ready to post with an amount.",
+        "es": "Asientos frecuentes listos para contabilizar con un importe."
+    },
+    "Resumen contable": {
+        "en": "Accounting summary",
+        "es": "Resumen contable"
+    },
+    "Error al revertir": {
+        "en": "Reversal failed",
+        "es": "Error al revertir"
+    },
+    "Todavía no se ha ejecutado ningún periódico.": {
+        "en": "No recurring entry has run yet.",
+        "es": "Todavía no se ha ejecutado ningún periódico."
+    },
+    "Cada ejecución queda enlazada a su asiento y a su reversión.": {
+        "en": "Each run stays linked to its entry and its reversal.",
+        "es": "Cada ejecución queda enlazada a su asiento y a su reversión."
+    },
+    "Historial de periódicos": {
+        "en": "Recurring entry history",
+        "es": "Historial de periódicos"
+    },
+    "Con reversión, el asiento se anula solo pasados esos días (periodificación).": {
+        "en": "With a reversal, the entry is cancelled automatically after those days (accrual).",
+        "es": "Con reversión, el asiento se anula solo pasados esos días (periodificación)."
+    },
+    "Revertir a los días": {
+        "en": "Reverse after days",
+        "es": "Revertir a los días"
+    },
+    "Vacío si es permanente": {
+        "en": "Leave empty if permanent",
+        "es": "Vacío si es permanente"
+    },
+    "Próxima fecha": {
+        "en": "Next date",
+        "es": "Próxima fecha"
+    },
+    "Contabilizar asiento": {
+        "en": "Post entry",
+        "es": "Contabilizar asiento"
+    },
+    "Usar": {
+        "en": "Use",
+        "es": "Usar"
+    },
+    "Asiento:": {
+        "en": "Entry:",
+        "es": "Asiento:"
+    },
+    "Añadir línea": {
+        "en": "Add line",
+        "es": "Añadir línea"
+    },
+    "Crear plantilla": {
+        "en": "Create template",
+        "es": "Crear plantilla"
+    },
+    "Fecha final (opcional)": {
+        "en": "End date (optional)",
+        "es": "Fecha final (opcional)"
+    },
+    "Importe:": {
+        "en": "Amount:",
+        "es": "Importe:"
+    },
+    "Nueva plantilla": {
+        "en": "New template",
+        "es": "Nueva plantilla"
+    },
+    "Reversión": {
+        "en": "Reversal",
+        "es": "Reversión"
+    },
+    "Reversión:": {
+        "en": "Reversal:",
+        "es": "Reversión:"
+    },
+    "Cuentas": {
+        "en": "Accounts",
+        "es": "Cuentas"
+    },
+    "Ajustes": {
+        "en": "Settings",
+        "es": "Ajustes"
+    },
+    "Error": {
+        "en": "Error",
+        "es": "Error"
     }
 }

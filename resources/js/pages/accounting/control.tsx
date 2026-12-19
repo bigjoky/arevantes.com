@@ -126,19 +126,12 @@ export default function AccountingControl(p: Props) {
 
     return (
         <>
-            <Head title="Configuración contable" />
+            <Head title="Reglas de cuentas" />
             {protection.confirmation}
             <PageShell mode="full" className="accounting-mobile07">
                 <PageHeader
-                    title="Control y configuración contable"
-                    description="Las decisiones se aplican a operaciones futuras. El histórico solo se corrige mediante acciones expresas."
-                    actions={
-                        <Button asChild variant="outline">
-                            <Link href="/accounting">
-                                Volver a Contabilidad
-                            </Link>
-                        </Button>
-                    }
+                    title="Reglas de cuentas"
+                    description="Qué cuenta usa cada operación. Los cambios solo afectan a las operaciones nuevas."
                 />
                 <Panel title="Criterio de asignación">
                     <ol className="list-decimal space-y-1 pl-5">
@@ -156,17 +149,6 @@ export default function AccountingControl(p: Props) {
                         inactivas, de agrupación o incompatibles bloquean la
                         contabilización.
                     </p>
-                    <div className="mt-3 flex flex-wrap gap-3">
-                        <Link href="/accounting/accounts?mode=manage">
-                            Gestionar plan de cuentas
-                        </Link>
-                        <Link href="/accounting/review">
-                            Bandeja de revisión contable
-                        </Link>
-                        <Link href="/accounting/templates">
-                            Plantillas de nóminas, impuestos y otros asientos
-                        </Link>
-                    </div>
                 </Panel>
                 <Panel title="Asignaciones por ficha">
                     <p className="mb-3 text-sm">
@@ -259,8 +241,8 @@ export default function AccountingControl(p: Props) {
                         e.preventDefault();
 
                         if (!protection.beginSubmit()) {
-return;
-}
+                            return;
+                        }
 
                         form.patch('/accounting/control', {
                             preserveScroll: true,

@@ -681,5 +681,13 @@
     "Correct date": "Correct date",
     "The complete final invoice cannot be dated before the advances it deducts.": "The complete final invoice cannot be dated before the advances it deducts.",
     "The new date would break the chronological order of the invoice numbering.": "The new date would break the chronological order of the invoice numbering.",
-    "The new date matches the current invoice date.": "The new date matches the current invoice date."
+    "The new date matches the current invoice date.": "The new date matches the current invoice date.",
+    "Ajustes": "Settings",
+    "Cuentas": "Accounts",
+    "Revisión pendiente": "Pending review",
+    "Reclasificación": "Reclassification",
+    "Sumas y saldos": "Trial balance",
+    "Reglas de cuentas": "Account rules",
+    "Cuentas por categoría e IVA": "Accounts by category and VAT",
+    "Ejercicio y cierres": "Fiscal year and closings"
 }
