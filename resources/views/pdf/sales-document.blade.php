@@ -68,7 +68,7 @@
 </table>
 
 <table class="lines"><thead><tr><th>Descripción</th><th class="right">Cantidad</th><th class="right">Precio</th><th class="right">Dto.</th><th class="right">IVA</th><th class="right">Total</th></tr></thead><tbody>
-@foreach($document->lines as $line)<tr><td><span class="strong">{{ $line->description }}</span>
+@foreach($document->lines as $line)<tr><td @if((int) $line->depth > 1) style="padding-left: {{ ((int) $line->depth - 1) * 4 }}mm"@endif><span class="strong">{{ $line->description }}</span>
 @if($kind === 'quote' && ($line->selection_mode ?? 'included') !== 'included')<div class="muted" style="font-size:8pt">{{ $line->selection_mode === 'optional' ? 'OPCIONAL' : 'ALTERNATIVA · '.($line->option_group ?: 'sin grupo') }} · {{ $line->is_selected ? 'seleccionada' : 'no incluida en el total' }}</div>@endif
 @if($kind === 'quote' && $line->relationLoaded('components'))
 @php($visibleComponents = $line->components->where('visibility', '!=', 'hidden'))

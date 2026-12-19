@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Models\Quote;
 use App\Models\SalesDocument;
+use App\Support\Documents\LineHierarchy;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -147,14 +148,14 @@ class QuoteBillingPlan
             throw ValidationException::withMessages([$field => __('An advance invoice has a credit note. Review it before the complete final invoice.')]);
         }
 
-        $lines = $quote->lines->where('is_selected', true)->sortBy('position')->map(fn ($line) => [
-            ...$line->only(['product_id', 'unit_id', 'position', 'description', 'quantity', 'discount_percent', 'tax_percent']),
+        $lines = LineHierarchy::normalize($quote->lines->where('is_selected', true)->sortBy('position')->map(fn ($line) => [
+            ...$line->only(['product_id', 'unit_id', 'position', 'depth', 'description', 'quantity', 'discount_percent', 'tax_percent']),
             'unit_price' => round((float) $line->unit_price, 2),
             'subtotal' => round((float) $line->subtotal, 2),
             'discount_amount' => round((float) $line->discount_amount, 2),
             'tax_amount' => round((float) $line->tax_amount, 2),
             'total' => round((float) $line->total, 2),
-        ])->values()->all();
+        ])->values()->all());
         $position = (int) collect($lines)->max('position');
         foreach ($advances as $advance) {
             $byRate = $advance->lines->groupBy(fn ($line) => number_format((float) $line->tax_percent, 2, '.', ''));
@@ -165,7 +166,7 @@ class QuoteBillingPlan
                     continue;
                 }
                 $lines[] = [
-                    'deducted_document_id' => $advance->id, 'product_id' => null, 'unit_id' => null, 'position' => ++$position,
+                    'deducted_document_id' => $advance->id, 'product_id' => null, 'unit_id' => null, 'position' => ++$position, 'depth' => 1,
                     'description' => __('Advance invoiced in :number of :date', ['number' => $advance->number, 'date' => $advance->issue_date?->format('d/m/Y')]),
                     'quantity' => 1, 'discount_percent' => 0, 'tax_percent' => (float) $rate,
                     'unit_price' => -$base, 'subtotal' => -$base, 'discount_amount' => 0, 'tax_amount' => -$tax, 'total' => -round($base + $tax, 2),

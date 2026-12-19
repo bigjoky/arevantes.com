@@ -16,6 +16,7 @@ import {
     WalletCards,
 } from 'lucide-react';
 import { useState } from 'react';
+import { lineIndentStyle } from '@/components/documents/line-tree';
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import HistoricalDocumentDate from '@/components/historical-document-date';
 import { PaymentSourceFields } from '@/components/payment-source-fields';
@@ -50,6 +51,7 @@ type SupplierIdentity = {
 };
 type Line = {
     id: number;
+    depth?: number;
     description: string;
     quantity: string;
     received_quantity: string;
@@ -775,7 +777,10 @@ export default function PurchaseShow({
                         <tbody>
                             {document.lines.map((line) => (
                                 <tr key={line.id} className="border-b">
-                                    <td className="py-3 font-medium">
+                                    <td
+                                        className="py-3 font-medium"
+                                        style={lineIndentStyle(line.depth ?? 1)}
+                                    >
                                         {line.description}
                                     </td>
                                     <td>{Number(line.quantity)}</td>

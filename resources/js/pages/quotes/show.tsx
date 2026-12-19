@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { lineIndentStyle } from '@/components/documents/line-tree';
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import HistoricalDocumentDate from '@/components/historical-document-date';
 import InputError from '@/components/input-error';
@@ -1044,7 +1045,10 @@ export default function QuoteShow({
                         <tbody>
                             {quote.lines.map((line) => (
                                 <tr key={line.id} className="border-b">
-                                    <td className="py-3">
+                                    <td
+                                        className="py-3"
+                                        style={lineIndentStyle(line.depth ?? 1)}
+                                    >
                                         <div className="font-medium">
                                             {line.description}
                                         </div>
@@ -1127,7 +1131,13 @@ export default function QuoteShow({
                     </table>
                     <div className="quotes-lines-mobile">
                         {quote.lines.map((line) => (
-                            <article key={line.id}>
+                            <article
+                                key={line.id}
+                                style={lineIndentStyle(
+                                    line.depth ?? 1,
+                                    'margin',
+                                )}
+                            >
                                 <strong>{line.description}</strong>
                                 <span>
                                     {Number(line.quantity)} ×{' '}

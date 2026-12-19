@@ -25,6 +25,7 @@ use App\Services\Finance\ReceivedInvoiceIdentity;
 use App\Services\Finance\ReceivedInvoiceIntake;
 use App\Services\Inventory\GoodsReceiving;
 use App\Services\Inventory\StockLedger;
+use App\Support\Documents\LineHierarchy;
 use App\Support\HistoricalDocumentDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -118,7 +119,7 @@ class PurchaseController extends Controller
             $issued = app(DocumentNumber::class)->next($data['type'], $data['issue_date']);
             $isOrder = $data['type'] === 'purchase_order';
             $document = PurchaseDocument::create(['accounting_overrides' => $data['accounting_overrides'] ?? null, 'accounting_category_id' => $data['accounting_category_id'] ?? null, 'type' => $data['type'], 'supplier_id' => $data['supplier_id'], 'document_series_id' => $issued['series']->id, 'created_by' => $request->user()->id, 'assigned_to' => $isOrder ? $request->user()->id : null, 'assigned_by' => $isOrder ? $request->user()->id : null, 'assigned_at' => $isOrder ? now() : null, 'number' => $issued['number'], 'status' => $isOrder ? 'ordered' : 'draft', 'invoicing_status' => $isOrder ? 'not_invoiced' : null, 'issue_date' => $data['issue_date'], 'expected_delivery_date' => $data['expected_delivery_date'] ?? null, 'notes' => $data['notes'] ?? null, 'locked_at' => $isOrder ? now() : null, ...$totals['totals']]);
-            $document->lines()->createMany($totals['lines']);
+            LineHierarchy::link($document->lines()->createMany($totals['lines']));
             $requiresApproval = $isOrder && app(PurchaseOrderApprovalWorkflow::class)->request($document, $request->user()->id);
             if (! $requiresApproval) {
                 app(PurchaseWorkflow::class)->record($document, 'created', $request->user()->id, null, $document->status);
@@ -147,7 +148,7 @@ class PurchaseController extends Controller
         $request->validate(['revision' => ['required', 'string', 'size:64'], 'reason' => ['required', 'string', 'min:5', 'max:2000']]);
         $data = $this->validateDocument($request);
         abort_unless($data['type'] === 'purchase_order', 422);
-        $data['lines'] = array_map(fn ($line) => collect($line)->only(['product_id', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent'])->all(), $data['lines']);
+        $data['lines'] = array_map(fn ($line) => collect($line)->only(['product_id', 'depth', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent'])->all(), $data['lines']);
         $request->validate(['lines.*.quantity' => ['decimal:0,3'], 'lines.*.unit_price' => ['decimal:0,2'], 'lines.*.discount_percent' => ['decimal:0,2'], 'lines.*.tax_percent' => ['decimal:0,2'], 'shipping_cost' => ['nullable', 'decimal:0,2']]);
         $editor->update($purchaseDocument, $data, $this->calculate($data['lines'], (float) ($data['shipping_cost'] ?? 0)), $request->string('revision')->toString(), $request->string('reason')->toString(), $request->user()->id);
 
@@ -396,14 +397,14 @@ class PurchaseController extends Controller
 
     private function validateDocument(Request $request): array
     {
-        return [...AccountingOperationInput::validate($request, 'purchase'), ...$request->validate(['type' => ['required', Rule::in(['purchase_rfq', 'purchase_order'])], 'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('is_active', true)], 'issue_date' => ['required', 'date'], 'expected_delivery_date' => ['nullable', 'date', 'after_or_equal:issue_date'], 'shipping_cost' => ['nullable', 'numeric', 'min:0'], 'notes' => ['nullable', 'string'], 'lines' => ['required', 'array', 'min:1'], 'lines.*.product_id' => ['nullable', Rule::exists('products', 'id')->where('is_active', true)], 'lines.*.description' => ['required', 'string'], 'lines.*.quantity' => ['required', 'numeric', 'gt:0'], 'lines.*.unit_price' => ['required', 'numeric', 'min:0'], 'lines.*.discount_percent' => ['required', 'numeric', 'between:0,100'], 'lines.*.tax_percent' => ['required', 'numeric', 'between:0,100']])];
+        return [...AccountingOperationInput::validate($request, 'purchase'), ...$request->validate(['type' => ['required', Rule::in(['purchase_rfq', 'purchase_order'])], 'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('is_active', true)], 'issue_date' => ['required', 'date'], 'expected_delivery_date' => ['nullable', 'date', 'after_or_equal:issue_date'], 'shipping_cost' => ['nullable', 'numeric', 'min:0'], 'notes' => ['nullable', 'string'], 'lines' => ['required', 'array', 'min:1'], 'lines.*.product_id' => ['nullable', Rule::exists('products', 'id')->where('is_active', true)], 'lines.*.description' => ['required', 'string'], 'lines.*.quantity' => ['required', 'numeric', 'gt:0'], 'lines.*.unit_price' => ['required', 'numeric', 'min:0'], 'lines.*.discount_percent' => ['required', 'numeric', 'between:0,100'], 'lines.*.tax_percent' => ['required', 'numeric', 'between:0,100'], ...LineHierarchy::rules()])];
     }
 
     private function calculate(array $lines, float $shippingCost = 0): array
     {
         $subtotal = $tax = $amount = 0;
         $result = [];
-        foreach ($lines as $index => $line) {
+        foreach (LineHierarchy::normalize($lines) as $index => $line) {
             $base = round($line['quantity'] * $line['unit_price'] * (1 - $line['discount_percent'] / 100), 2);
             $lineTax = round($base * $line['tax_percent'] / 100, 2);
             $result[] = [...$line, 'position' => $index + 1, 'subtotal' => $base, 'tax_amount' => $lineTax, 'total' => $base + $lineTax];

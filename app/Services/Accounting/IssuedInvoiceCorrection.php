@@ -16,6 +16,7 @@ use App\Services\Documents\DocumentPdf;
 use App\Services\Documents\SalesDocumentConversion;
 use App\Services\Finance\AcceptancePaymentManager;
 use App\Services\Quotes\QuoteCalculator;
+use App\Support\Documents\LineHierarchy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -77,7 +78,7 @@ class IssuedInvoiceCorrection
                 foreach ($dates as $date) {
                     $this->assertDateOpen($date);
                 }
-                $totals = $this->calculate($invoice, $data['lines']);
+                $totals = $this->calculate($invoice, LineHierarchy::normalize($data['lines']));
                 $payments = $invoice->payments()->lockForUpdate()->get();
                 $paid = round((float) $payments->sum('amount'), 2);
                 if ($totals['amount'] < $paid) {
@@ -126,6 +127,7 @@ class IssuedInvoiceCorrection
                     $kept[] = $line->id;
                 }
                 $invoice->lines()->whereNotIn('id', $kept)->delete();
+                LineHierarchy::link($invoice->lines()->get());
                 $invoice->refresh();
                 $newLines = $this->accounting->salesDocumentLines($invoice);
                 $entries = [];

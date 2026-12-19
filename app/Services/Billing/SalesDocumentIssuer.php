@@ -11,6 +11,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Documents\DocumentPdf;
 use App\Services\Finance\OutstandingBalanceCalculator;
+use App\Support\Documents\LineHierarchy;
 use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -145,11 +146,11 @@ class SalesDocumentIssuer
             if ($salesDocument->deductsAdvances()) {
                 // Mixed signs: reverse each line exactly so the advance deductions stay deductions.
                 $flip = fn ($value) => (string) BigDecimal::of((string) $value)->negated();
-                $credit->lines()->createMany($salesDocument->lines->map(fn ($line) => [...$line->only(['deducted_document_id', 'product_id', 'unit_id', 'position', 'description', 'unit_price', 'discount_percent', 'tax_percent']), 'quantity' => $flip($line->quantity), 'subtotal' => $flip($line->subtotal), 'discount_amount' => $flip($line->discount_amount), 'tax_amount' => $flip($line->tax_amount), 'total' => $flip($line->total)])->all());
+                LineHierarchy::link($credit->lines()->createMany($salesDocument->lines->map(fn ($line) => [...$line->only(['deducted_document_id', 'product_id', 'unit_id', 'position', 'depth', 'description', 'unit_price', 'discount_percent', 'tax_percent']), 'quantity' => $flip($line->quantity), 'subtotal' => $flip($line->subtotal), 'discount_amount' => $flip($line->discount_amount), 'tax_amount' => $flip($line->tax_amount), 'total' => $flip($line->total)])->all()));
 
                 return $credit;
             }
-            $credit->lines()->createMany($salesDocument->lines->map(fn ($line) => [...$line->only(['product_id', 'unit_id', 'position', 'description', 'unit_price', 'discount_percent', 'tax_percent']), 'quantity' => $negative($line->quantity), 'subtotal' => $negative($line->subtotal), 'discount_amount' => $negative($line->discount_amount), 'tax_amount' => $negative($line->tax_amount), 'total' => $negative($line->total)])->all());
+            LineHierarchy::link($credit->lines()->createMany($salesDocument->lines->map(fn ($line) => [...$line->only(['product_id', 'unit_id', 'position', 'depth', 'description', 'unit_price', 'discount_percent', 'tax_percent']), 'quantity' => $negative($line->quantity), 'subtotal' => $negative($line->subtotal), 'discount_amount' => $negative($line->discount_amount), 'tax_amount' => $negative($line->tax_amount), 'total' => $negative($line->total)])->all()));
 
             return $credit;
         });
