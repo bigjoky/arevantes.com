@@ -103,6 +103,26 @@ class CompleteFinalInvoiceTest extends TestCase
         $this->assertSame(2, SalesDocument::where('quote_id', $this->quote->id)->count());
     }
 
+    public function test_a_milestone_cancelled_by_a_credit_note_is_billed_again_in_the_complete_final_invoice(): void
+    {
+        $first = $this->issuedAdvance(5000, '2026-07-10');
+        $second = $this->issuedAdvance(5000, '2026-07-20');
+        $last = $this->issuedAdvance(2100, '2026-07-25');
+        $this->post(route('quotes.convert', $this->quote), ['type' => 'invoice', 'billing_amount' => 2100, 'complete_installation' => '1', 'issue_date' => '2026-07-30'])->assertRedirect();
+        $this->assertSame(3, SalesDocument::where('quote_id', $this->quote->id)->where('type', 'invoice')->count());
+
+        $credit = app(SalesDocumentIssuer::class)->creditNoteDraft($last, $this->user->id);
+        $this->post(route('sales-documents.issue', $credit), ['issue_date' => '2026-07-30'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertNotNull($credit->fresh()->locked_at);
+
+        $this->post(route('quotes.convert', $this->quote), ['type' => 'invoice', 'billing_amount' => 2100, 'complete_installation' => '1', 'issue_date' => '2026-07-30'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $final = SalesDocument::where('quote_id', $this->quote->id)->where('type', 'invoice')->latest('id')->firstOrFail();
+        $this->assertNotSame($last->id, $final->id);
+        $this->assertSame('2100.00', $final->amount);
+        $this->assertSame([$first->id, $second->id], $final->lines()->whereNotNull('deducted_document_id')->pluck('deducted_document_id')->all());
+    }
+
     private function issuedAdvance(float $amount, string $date): SalesDocument
     {
         $this->post(route('quotes.convert', $this->quote), ['type' => 'invoice', 'billing_amount' => $amount, 'issue_date' => $date])->assertRedirect()->assertSessionHasNoErrors();

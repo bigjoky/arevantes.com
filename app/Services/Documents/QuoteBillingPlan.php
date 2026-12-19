@@ -19,7 +19,10 @@ class QuoteBillingPlan
             ->when($excludeDocumentId, fn ($query) => $query->whereKeyNot($excludeDocumentId))
             ->orderBy('billing_sequence')
             ->orderBy('id')
-            ->get();
+            ->with('childDocuments')
+            ->get()
+            ->reject(fn (SalesDocument $document) => self::fullyCredited($document))
+            ->values();
         $issued = $documents->where('status', '!=', 'draft');
         $allocatedAmount = round((float) $documents->sum('amount'), 2);
         $issuedAmount = round((float) $issued->sum('amount'), 2);
@@ -137,7 +140,8 @@ class QuoteBillingPlan
     {
         $quote->loadMissing('lines');
         $advances = SalesDocument::query()->where('quote_id', $quote->id)->where('type', 'invoice')
-            ->with(['lines', 'childDocuments'])->orderBy('issue_date')->orderBy('id')->get();
+            ->with(['lines', 'childDocuments'])->orderBy('issue_date')->orderBy('id')->get()
+            ->reject(fn (SalesDocument $advance) => self::fullyCredited($advance))->values();
         if ($advances->isEmpty()) {
             throw ValidationException::withMessages([$field => __('There are no advance invoices to deduct; create a regular final invoice.')]);
         }
@@ -190,14 +194,29 @@ class QuoteBillingPlan
         return ['totals' => $totals, 'lines' => $lines];
     }
 
+    /**
+     * An issued milestone invoice cancelled in full by issued credit notes no longer bills any part
+     * of the quote: its amount becomes available again and it is never deducted as an advance.
+     */
+    public static function fullyCredited(SalesDocument $document): bool
+    {
+        if (! $document->locked_at || (float) $document->amount <= 0) {
+            return false;
+        }
+        $credited = abs((float) $document->childDocuments->where('type', 'credit_note')->whereNotNull('locked_at')->sum('amount'));
+
+        return $credited >= round((float) $document->amount, 2) - 0.005;
+    }
+
     private function previousLines(Quote $quote, ?int $excludeDocumentId = null): Collection
     {
         return SalesDocument::query()
             ->where('quote_id', $quote->id)
             ->where('type', 'invoice')
             ->when($excludeDocumentId, fn ($query) => $query->whereKeyNot($excludeDocumentId))
-            ->with('lines')
+            ->with(['lines', 'childDocuments'])
             ->get()
+            ->reject(fn (SalesDocument $document) => self::fullyCredited($document))
             ->flatMap->lines
             ->groupBy('position')
             ->map(fn ($lines) => (object) [
