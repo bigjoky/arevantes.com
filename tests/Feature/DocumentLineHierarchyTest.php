@@ -166,4 +166,26 @@ class DocumentLineHierarchyTest extends TestCase
         $html = view('pdf.quote', ['document' => $quote, 'kind' => 'quote', 'company' => config('company') + ['logo_data' => app(CompanyBrand::class)->dataUri(null), 'logo_is_fallback' => false], 'isReconstruction' => false, 'isDraft' => true])->render();
         $this->assertMatchesRegularExpression('/style="padding-left: 4mm">\s*<div class="line-description">Módulos/', $html);
     }
+
+    public function test_quote_components_keep_the_order_and_parent_sent_by_the_editor(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $component = fn (string $key, ?string $parent, string $description) => ['client_key' => $key, 'parent_client_key' => $parent, 'kind' => 'material', 'fulfillment_kind' => 'none', 'visibility' => 'detailed', 'description' => $description, 'quantity' => 1, 'planned_unit_cost' => 10];
+
+        // Orden tras arrastrar: «Cableado» sube al principio y «Conectores» pasa a colgar de él.
+        $this->post(route('quotes.store'), ['person_id' => $this->customer()->id, 'issue_date' => today()->toDateString(), 'lines' => [
+            [...$this->line('Instalación', 1, 1000), 'client_key' => 'line', 'components' => [
+                $component('c3', null, 'Cableado'),
+                $component('c4', 'c3', 'Conectores'),
+                $component('c1', null, 'Módulos'),
+                $component('c2', 'c1', 'Fijaciones'),
+            ]],
+        ]])->assertRedirect()->assertSessionHasNoErrors();
+
+        $components = Quote::latest('id')->firstOrFail()->lines()->firstOrFail()->components()->with('parent')->get();
+        $this->assertSame(
+            [['Cableado', 2, null], ['Conectores', 3, 'Cableado'], ['Módulos', 2, null], ['Fijaciones', 3, 'Módulos']],
+            $components->map(fn ($item) => [$item->description, (int) $item->depth, $item->parent?->description])->all(),
+        );
+    }
 }

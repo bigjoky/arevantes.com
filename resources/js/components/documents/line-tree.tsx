@@ -2,6 +2,7 @@ import { GripVertical } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type {
     CSSProperties,
+    ReactNode,
     KeyboardEvent as ReactKeyboardEvent,
     PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -9,6 +10,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
 import {
     LINE_INDENT_PX,
+    MAX_LINE_DEPTH,
     lineDepth,
     moveLine,
     outlineNumbers,
@@ -39,6 +41,8 @@ type Options<T extends TreeLine> = {
     onChange: (lines: T[]) => void;
     /** Texto breve que identifica cada línea en los anuncios y el indicador. */
     describe?: (line: T, index: number) => string;
+    /** Nivel máximo dentro de este árbol. */
+    maxDepth?: number;
 };
 
 const format = (text: string, values: Record<string, string | number>) =>
@@ -55,6 +59,7 @@ export function useLineTree<T extends TreeLine>({
     lines,
     onChange,
     describe,
+    maxDepth = MAX_LINE_DEPTH,
 }: Options<T>) {
     const { locale } = useLocale();
     const t = useCallback((text: string) => translate(text, locale), [locale]);
@@ -64,6 +69,8 @@ export function useLineTree<T extends TreeLine>({
     const [indicator, setIndicator] = useState<Indicator | null>(null);
     const [announcement, setAnnouncement] = useState('');
     const instructionsId = useId();
+    // Cada árbol marca sus filas con su propio id: un árbol puede contener otro.
+    const key = (index: number) => `${instructionsId}:${index}`;
     const numbers = outlineNumbers(lines);
     const label = useCallback(
         (index: number) => {
@@ -83,11 +90,11 @@ export function useLineTree<T extends TreeLine>({
 
         containerRef.current
             ?.querySelector<HTMLElement>(
-                `[data-line-handle="${pendingFocus.current}"]`,
+                `[data-line-handle="${instructionsId}:${pendingFocus.current}"]`,
             )
             ?.focus();
         pendingFocus.current = null;
-    }, [lines]);
+    }, [lines, instructionsId]);
 
     const restIndexes = (from: number, end: number) =>
         lines.map((_, index) => index).filter((i) => i < from || i >= end);
@@ -96,11 +103,11 @@ export function useLineTree<T extends TreeLine>({
     const bounds = (index: number) => {
         const container = containerRef.current;
         const first = container
-            ?.querySelector(`[data-line-row="${index}"]`)
+            ?.querySelector(`[data-line-row="${key(index)}"]`)
             ?.getBoundingClientRect();
         const last = (
-            container?.querySelector(`[data-line-row-end="${index}"]`) ??
-            container?.querySelector(`[data-line-row="${index}"]`)
+            container?.querySelector(`[data-line-row-end="${key(index)}"]`) ??
+            container?.querySelector(`[data-line-row="${key(index)}"]`)
         )?.getBoundingClientRect();
 
         return first && last ? { top: first.top, bottom: last.bottom } : null;
@@ -161,7 +168,7 @@ export function useLineTree<T extends TreeLine>({
             originDepth,
             mode,
             startX,
-            target: projectDrop(lines, index, index, originDepth),
+            target: projectDrop(lines, index, index, originDepth, maxDepth),
         };
         update(state);
         setAnnouncement(
@@ -178,7 +185,7 @@ export function useLineTree<T extends TreeLine>({
     const retarget = (state: Active, slot: number, depth: number) => {
         const next = {
             ...state,
-            target: projectDrop(lines, state.from, slot, depth),
+            target: projectDrop(lines, state.from, slot, depth, maxDepth),
         };
         update(next);
         setAnnouncement(describeTarget(next));
@@ -198,7 +205,13 @@ export function useLineTree<T extends TreeLine>({
 
         pendingFocus.current = state.target.slot;
         onChange(
-            moveLine(lines, state.from, state.target.slot, state.target.depth),
+            moveLine(
+                lines,
+                state.from,
+                state.target.slot,
+                state.target.depth,
+                maxDepth,
+            ),
         );
         setAnnouncement(
             format(t('Línea movida a la posición :position, nivel :depth.'), {
@@ -229,7 +242,7 @@ export function useLineTree<T extends TreeLine>({
 
     const handleProps = (index: number) => ({
         type: 'button' as const,
-        'data-line-handle': index,
+        'data-line-handle': key(index),
         'aria-label': format(t('Mover «:line»'), { line: label(index) }),
         'aria-describedby': instructionsId,
         'aria-pressed': active?.from === index,
@@ -263,7 +276,7 @@ export function useLineTree<T extends TreeLine>({
 
             if (
                 slot !== active.target.slot ||
-                projectDrop(lines, active.from, slot, depth).depth !==
+                projectDrop(lines, active.from, slot, depth, maxDepth).depth !==
                     active.target.depth
             ) {
                 retarget(active, slot, depth);
@@ -328,9 +341,9 @@ export function useLineTree<T extends TreeLine>({
             containerRef.current = element;
         },
         /** Atributos para la fila (o primera fila) de una línea. */
-        rowProps: (index: number) => ({ 'data-line-row': index }),
+        rowProps: (index: number) => ({ 'data-line-row': key(index) }),
         /** Atributos para la última fila de una línea que ocupa varias filas. */
-        rowEndProps: (index: number) => ({ 'data-line-row-end': index }),
+        rowEndProps: (index: number) => ({ 'data-line-row-end': key(index) }),
         isDragging: (index: number) =>
             active !== null && index >= active.from && index < active.end,
         number: (index: number) => numbers[index],
@@ -344,6 +357,14 @@ export function useLineTree<T extends TreeLine>({
 }
 
 export type LineTree = ReturnType<typeof useLineTree>;
+
+/** Árbol arrastrable dentro de una lista que se pinta con `map` (un hook por elemento). */
+export function LineTreeScope<T extends TreeLine>({
+    children,
+    ...options
+}: Options<T> & { children: (tree: LineTree) => ReactNode }) {
+    return children(useLineTree(options));
+}
 
 /** Sangría que corresponde al nivel de la línea. */
 export function lineIndentStyle(
