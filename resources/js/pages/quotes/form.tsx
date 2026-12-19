@@ -1514,6 +1514,7 @@ export default function QuoteForm({
                                                                     MAX_LINE_DEPTH -
                                                                     1
                                                                 }
+                                                                levelOffset={1}
                                                             >
                                                                 {(
                                                                     componentTree,
