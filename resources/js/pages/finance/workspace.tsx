@@ -1170,8 +1170,12 @@ export default function FinanceWorkspace(p: Props) {
                                     key={period.period}
                                     className="finance-movement-card"
                                 >
-                                    <strong className="capitalize">
-                                        {longMonth(period.period)}
+                                    <strong>
+                                        {(([first, ...rest]) =>
+                                            first.toUpperCase() +
+                                            rest.join(''))(
+                                            longMonth(period.period),
+                                        )}
                                     </strong>
                                     <span>Entradas: {money(period.in)}</span>
                                     <span>Salidas: {money(period.out)}</span>
