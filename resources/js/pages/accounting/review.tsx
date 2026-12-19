@@ -16,7 +16,6 @@ const labels: Record<string, string> = {
     inactive_rules: 'Reglas con cuentas inactivas',
 };
 export default function Review({
-    canReclassify,
     issue,
     counts,
     rows,
@@ -34,18 +33,11 @@ export default function Review({
 }) {
     return (
         <>
-            <Head title="Revisión contable" />
+            <Head title="Revisión pendiente" />
             <PageShell mode="full" className="accounting-mobile07">
                 <PageHeader
-                    title="Bandeja de revisión contable"
-                    description="Diagnóstico informativo. Ninguna incidencia reclasifica ni modifica el histórico automáticamente."
-                    actions={
-                        <Button variant="outline" asChild>
-                            <Link href="/accounting/control">
-                                Configuración contable
-                            </Link>
-                        </Button>
-                    }
+                    title="Revisión pendiente"
+                    description="Avisos para revisar. Nada se corrige automáticamente."
                 />
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {Object.entries(counts).map(([key, count]) => (
@@ -59,11 +51,6 @@ export default function Review({
                         </Link>
                     ))}
                 </div>
-                {canReclassify && (
-                    <Link href="/accounting/reclassification">
-                        Reclasificación contable
-                    </Link>
-                )}
                 <Panel title={labels[issue]}>
                     <p className="mb-3 text-sm">
                         Una cuenta general o una coincidencia de denominación no

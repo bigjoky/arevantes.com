@@ -22,7 +22,7 @@ class AccountingTemplateController extends Controller
         return Inertia::render('accounting/templates', [
             'templates' => AccountingTemplate::with('lines.account:code,name')->orderByDesc('is_system')->orderBy('name')->get(),
             'accounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->orderBy('code')->get(['code', 'name']),
-            'recurringRuns' => AccountingRecurringRun::with(['template:id,name', 'journalEntry:id,number', 'reversalEntry:id,number'])
+            'recurringRuns' => AccountingRecurringRun::with(['template:id,name,is_system', 'journalEntry:id,number', 'reversalEntry:id,number'])
                 ->latest('scheduled_on')
                 ->latest('id')
                 ->limit(50)

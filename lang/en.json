@@ -804,5 +804,14 @@
     "The period does not exist for this model.": "The period does not exist for this model.",
     "The value does not fit the official design of this field.": "The value does not fit the official design of this field.",
     "This field cannot be typed in this declaration.": "This field cannot be typed in this declaration.",
-    "The cadastral reference must have 20 characters and valid control characters.": "The cadastral reference must have 20 characters and valid control characters."
+    "The cadastral reference must have 20 characters and valid control characters.": "The cadastral reference must have 20 characters and valid control characters.",
+    "Ajustes": "Settings",
+    "Cuentas": "Accounts",
+    "Revisión pendiente": "Pending review",
+    "Reclasificación": "Reclassification",
+    "Sumas y saldos": "Trial balance",
+    "Reglas de cuentas": "Account rules",
+    "Cuentas por categoría e IVA": "Accounts by category and VAT",
+    "Ejercicio y cierres": "Fiscal year and closings",
+    "Inmovilizado": "Fixed assets"
 }
