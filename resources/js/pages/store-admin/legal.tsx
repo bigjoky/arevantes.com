@@ -77,6 +77,7 @@ export default function StoreLegalSettings({
                                         >
                                             Ver en la tienda
                                         </a>
+                                        .
                                     </>
                                 ) : (
                                     'Sin publicar.'
