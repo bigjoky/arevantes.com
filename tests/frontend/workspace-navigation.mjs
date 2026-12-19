@@ -252,8 +252,7 @@ const accountingItems = [
                 href: '/accounting/control',
                 links: [
                     { href: '/accounting/control' },
-                    { href: '/accounting?view=mappings' },
-                    { href: '/accounting?area=management' },
+                    { href: '/accounting/control?tab=mappings' },
                 ],
             },
         ],
@@ -268,12 +267,12 @@ assert.equal(
     'accounting.summary',
 );
 assert.equal(
-    activeNavigation(accountingItems, '/accounting?view=mappings&year=2026'),
+    activeNavigation(accountingItems, '/accounting/control?tab=mappings'),
     'accounting.settings',
 );
 assert.equal(
-    activeNavigation(accountingItems, '/accounting?area=management&month=3'),
-    'accounting.settings',
+    activeNavigation(accountingItems, '/accounting?area=overview&month=3'),
+    'accounting.summary',
 );
 assert.equal(
     activeNavigation(accountingItems, '/accounting/parties/customer/4'),

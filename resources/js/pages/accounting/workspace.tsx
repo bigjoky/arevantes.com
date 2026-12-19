@@ -23,6 +23,13 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { MonthlyClose } from '@/components/accounting/monthly-close';
+import type {
+    AccountingPeriod,
+    PeriodSummary,
+} from '@/components/accounting/monthly-close';
+import { ThirdPartyBalances } from '@/components/accounting/third-party-balances';
+import type { PartyBalance } from '@/components/accounting/third-party-balances';
 import {
     Empty,
     Panel,
@@ -135,6 +142,18 @@ type Props = {
         statutoryMapping: boolean;
         import: boolean;
     };
+    thirdParties: null | {
+        customers: PartyBalance[];
+        suppliers: PartyBalance[];
+    };
+    closing: null | {
+        month: number;
+        periods: AccountingPeriod[];
+        summary: PeriodSummary;
+        canClose: boolean;
+        canCloseYear: boolean;
+    };
+    financialCategory: null | { id: number; code: string; name: string };
 };
 export const entryStatus = (status: string) =>
     status === 'posted'
@@ -634,6 +653,19 @@ export default function AccountingWorkspace(p: Props) {
                             {s.draftEntries} borradores excluidos · Resultado
                             pendiente de regularizar: {money(s.unclosedResult)}
                         </p>
+                        {p.closing && (
+                            <MonthlyClose
+                                year={f.year}
+                                month={p.closing.month}
+                                periods={p.closing.periods}
+                                summary={p.closing.summary}
+                                canManage={p.closing.canClose}
+                                canCloseYear={p.closing.canCloseYear}
+                                fiscalYearOpen={
+                                    p.fiscalYear?.status !== 'closed'
+                                }
+                            />
+                        )}
                     </>
                 )}
                 {area === 'entries' && (
@@ -670,6 +702,20 @@ export default function AccountingWorkspace(p: Props) {
                                 </Link>
                             )}
                         </PageTabs>
+                        {p.financialCategory && (
+                            <p className="accounting-muted">
+                                <span>Categoría financiera:</span>{' '}
+                                <strong>{p.financialCategory.name}</strong>{' '}
+                                <Link
+                                    href={href({
+                                        financial_category: '',
+                                        page: 1,
+                                    })}
+                                >
+                                    Quitar filtro
+                                </Link>
+                            </p>
+                        )}
                         {f.tab === 'import' ? (
                             <Panel title="Importación de asientos">
                                 <Empty unavailable>
@@ -817,22 +863,33 @@ export default function AccountingWorkspace(p: Props) {
                                 ['trial', 'Sumas y saldos'],
                                 ['ledger', 'Libro Mayor'],
                                 ['journal', 'Libro Diario'],
+                                ['parties', 'Saldos de terceros'],
                             ],
                             'view',
-                            <Link
-                                href={`/accounting?view=parties&area=reports&year=${f.year}`}
-                            >
-                                Saldos de terceros
-                            </Link>,
                         )}
-                        <FiltersForm
-                            base={base}
-                            f={f}
-                            area={area}
-                            view={p.view}
-                            kinds={p.kinds}
-                        />
-                        {['equity', 'cashflow'].includes(p.view) ? (
+                        {p.view !== 'parties' && (
+                            <FiltersForm
+                                base={base}
+                                f={f}
+                                area={area}
+                                view={p.view}
+                                kinds={p.kinds}
+                            />
+                        )}
+                        {p.view === 'parties' ? (
+                            <Panel title="Saldos de terceros">
+                                <p className="accounting-muted">
+                                    Saldo contable de cada cuenta de cliente y
+                                    proveedor frente a lo pendiente de cobro o
+                                    pago, por antigüedad.
+                                </p>
+                                <ThirdPartyBalances
+                                    year={f.year}
+                                    customers={p.thirdParties?.customers ?? []}
+                                    suppliers={p.thirdParties?.suppliers ?? []}
+                                />
+                            </Panel>
+                        ) : ['equity', 'cashflow'].includes(p.view) ? (
                             <Panel
                                 title={
                                     p.view === 'equity'
@@ -1297,6 +1354,13 @@ function FiltersForm({
             <input type="hidden" name="view" value={view} />
             <input type="hidden" name="year" value={f.year} />
             {f.tab && <input type="hidden" name="tab" value={f.tab} />}
+            {f.financial_category && (
+                <input
+                    type="hidden"
+                    name="financial_category"
+                    value={f.financial_category}
+                />
+            )}
             {(area !== 'reports' || view === 'journal') && (
                 <label>
                     <span className="sr-only">Buscar</span>

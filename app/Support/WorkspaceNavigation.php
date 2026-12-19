@@ -115,7 +115,7 @@ class WorkspaceNavigation
                 ['entries', 'Asientos', ['/accounting?view=journal&area=entries' => 'Todos', '/accounting?view=journal&area=entries&entry_status=draft' => 'Borradores', '/accounting/templates?tab=recurring' => 'Periódicos', '/accounting/templates' => 'Plantillas', '/accounting/reclassification' => 'Reclasificación'], 'view-finance', []],
                 ['accounts', 'Cuentas', ['/accounting/accounts' => 'Plan contable'], null, []],
                 ['reports', 'Informes', ['/accounting?view=balance&area=reports' => 'Balance de situación', '/accounting?view=profit&area=reports' => 'Pérdidas y ganancias', '/accounting?view=trial&area=reports' => 'Sumas y saldos', '/accounting?view=ledger&area=reports' => 'Libro Mayor', '/accounting?view=journal&area=reports' => 'Libro Diario', '/accounting?view=parties&area=reports' => 'Saldos de terceros'], 'view-finance', []],
-                ['settings', 'Ajustes', ['/accounting/control' => 'Reglas de cuentas', '/accounting?view=mappings' => 'Cuentas por categoría e IVA', '/accounting?area=management' => 'Ejercicio y cierres'], 'view-finance', []],
+                ['settings', 'Ajustes', ['/accounting/control' => 'Reglas de cuentas', '/accounting/control?tab=mappings' => 'Cuentas por categoría e IVA'], 'view-finance', []],
             ], '/accounting?area=overview'],
             ['finance', 'Finanzas', 'wallet-cards', [
                 ['treasury', 'Tesorería', ['/finance?area=treasury' => 'Tesorería'], 'view-finance', []],

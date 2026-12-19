@@ -427,9 +427,10 @@ class FinanceTest extends TestCase
             'year' => 2026,
             'financial_category' => $salesCategory->id,
         ]))->assertInertia(fn (Assert $page) => $page
-            ->where('selectedFinancialCategory.code', 'sales_revenue')
-            ->has('entries', 1)
-            ->where('entries.0.source_href', '/sales/'.$sale->id));
+            ->component('accounting/workspace')
+            ->where('financialCategory.code', 'sales_revenue')
+            ->has('entries.data', 1)
+            ->where('entries.data.0.source_reference', $sale->number));
     }
 
     public function test_annual_budget_can_be_copied_adjusted_overwritten_and_deleted(): void

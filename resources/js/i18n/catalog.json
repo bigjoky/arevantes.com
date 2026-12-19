@@ -28666,5 +28666,37 @@
     "Error": {
         "en": "Error",
         "es": "Error"
+    },
+    "Saldo contable de cada cuenta de cliente y proveedor frente a lo pendiente de cobro o pago, por antigüedad.": {
+        "en": "Ledger balance of each customer and supplier account against what is still to be collected or paid, by age.",
+        "es": "Saldo contable de cada cuenta de cliente y proveedor frente a lo pendiente de cobro o pago, por antigüedad."
+    },
+    "Cuenta de gasto de cada categoría y cuentas de IVA de cada tipo. Solo afectan a las operaciones nuevas.": {
+        "en": "Expense account for each category and VAT accounts for each rate. They only affect new transactions.",
+        "es": "Cuenta de gasto de cada categoría y cuentas de IVA de cada tipo. Solo afectan a las operaciones nuevas."
+    },
+    "Cierre del ejercicio →": {
+        "en": "Fiscal year closing →",
+        "es": "Cierre del ejercicio →"
+    },
+    "Pendiente:": {
+        "en": "Outstanding:",
+        "es": "Pendiente:"
+    },
+    "Sin clientes con saldo pendiente.": {
+        "en": "No customers with an outstanding balance.",
+        "es": "Sin clientes con saldo pendiente."
+    },
+    "Sin proveedores con saldo pendiente.": {
+        "en": "No suppliers with an outstanding balance.",
+        "es": "Sin proveedores con saldo pendiente."
+    },
+    "Cuentas por categoría e IVA": {
+        "en": "Accounts by category and VAT",
+        "es": "Cuentas por categoría e IVA"
+    },
+    "Categoría financiera:": {
+        "en": "Financial category:",
+        "es": "Categoría financiera:"
     }
 }

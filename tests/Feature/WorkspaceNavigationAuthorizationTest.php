@@ -245,7 +245,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         $this->assertStringContainsString('view=ledger', collect($reports['links'])->first(fn ($link) => str_contains($link['href'], 'view=ledger'))['href']);
         $this->assertNull(collect($accounting['children'])->firstWhere('id', 'accounting.books'));
         $settings = collect($accounting['children'])->firstWhere('id', 'accounting.settings');
-        $this->assertSame(['/accounting/control', '/accounting?view=mappings', '/accounting?area=management'], array_column($settings['links'], 'href'));
+        $this->assertSame(['/accounting/control', '/accounting/control?tab=mappings'], array_column($settings['links'], 'href'));
         $this->actingAs($this->userWithPermissions(['view-installations']))
             ->get('/workspace/modules/accounting/reports')->assertForbidden();
         $this->get('/workspace/modules/company/settings')->assertForbidden();
