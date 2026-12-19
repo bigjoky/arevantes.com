@@ -88,7 +88,7 @@ class WorkspaceNavigation
                 ['quotes', 'Presupuestos', ['/quotes' => 'Presupuestos'], null, []],
             ], '/commercial'],
             ['projects', 'Proyectos', 'building-2', [
-                ['projects', 'Proyectos', ['/execution/projects' => 'Proyectos', '/engineering' => 'Expedientes técnicos'], 'view-installations', []],
+                ['projects', 'Proyectos', ['/execution/projects' => 'Proyectos', '/engineering' => 'Expedientes técnicos', '/municipal-procedures' => 'Trámites municipales'], 'view-installations', []],
                 ['installations', 'Instalaciones', ['/installations' => 'Instalaciones', '/assets' => 'Installed equipment'], null, []],
                 ['after-sales', 'Postventa', ['/after-sales?view=installations' => 'Postventa', '/maintenance' => null, '/contracts-services' => null, '/quality/service' => null], null, []],
             ], '/execution'],
@@ -167,6 +167,7 @@ class WorkspaceNavigation
             ]),
             $this->section('ENG', 'Engineering', 'scale', [
                 $this->when($user, 'view-installations', fn () => $this->item('Technical dossiers', route('engineering.index', absolute: false))),
+                $this->when($user, 'view-installations', fn () => $this->item('Municipal procedures', route('municipal-procedures.index', absolute: false))),
             ]),
             $this->section('PRJ', 'Projects', 'building-2', [
                 $this->when($user, 'view-installations', fn () => $this->item('Installations', route('installations.index', absolute: false))),

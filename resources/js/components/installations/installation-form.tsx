@@ -74,6 +74,12 @@ export type InstallationFormValue = {
     site_postal_code?: string | null;
     site_country?: string | null;
     cadastral_reference?: string | null;
+    cups?: string | null;
+    cau?: string | null;
+    cie_number?: string | null;
+    cie_date?: string | null;
+    commissioning_reference?: string | null;
+    commissioning_date?: string | null;
     site_latitude?: string | null;
     site_longitude?: string | null;
     site_geocoding_provider?: string | null;
@@ -558,6 +564,67 @@ export default function InstallationForm({
                             remoteStations={remoteStations}
                             errors={errors}
                         />
+                    </FormSection>
+
+                    <FormSection
+                        title={translate('Legalización', locale)}
+                        description={translate(
+                            'Datos del suministro y de la legalización. Completan los trámites municipales abiertos que los tengan en blanco.',
+                            locale,
+                        )}
+                    >
+                        <div className="grid gap-4 md:grid-cols-2">
+                            <Field
+                                id="cups"
+                                label="CUPS"
+                                placeholder="ES1234123456789012JY"
+                                defaultValue={installation?.cups}
+                                error={errors.cups}
+                            />
+                            <Field
+                                id="cau"
+                                label={translate(
+                                    'Código de autoconsumo (CAU)',
+                                    locale,
+                                )}
+                                defaultValue={installation?.cau}
+                                error={errors.cau}
+                            />
+                            <Field
+                                id="cie_number"
+                                label={translate('Número del CIE', locale)}
+                                defaultValue={installation?.cie_number}
+                                error={errors.cie_number}
+                            />
+                            <Field
+                                id="cie_date"
+                                label={translate('Fecha del CIE', locale)}
+                                type="date"
+                                defaultValue={installation?.cie_date}
+                                error={errors.cie_date}
+                            />
+                            <Field
+                                id="commissioning_reference"
+                                label={translate(
+                                    'Registro de puesta en funcionamiento (Junta)',
+                                    locale,
+                                )}
+                                defaultValue={
+                                    installation?.commissioning_reference
+                                }
+                                error={errors.commissioning_reference}
+                            />
+                            <Field
+                                id="commissioning_date"
+                                label={translate(
+                                    'Fecha de puesta en funcionamiento',
+                                    locale,
+                                )}
+                                type="date"
+                                defaultValue={installation?.commissioning_date}
+                                error={errors.commissioning_date}
+                            />
+                        </div>
                     </FormSection>
 
                     <FormSection

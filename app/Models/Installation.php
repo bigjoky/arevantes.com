@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\CadastralReference;
+use App\Support\SupplyPointCode;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -66,6 +67,7 @@ class Installation extends Model
         'site_postal_code',
         'site_country',
         'cadastral_reference',
+        'cups', 'cau', 'cie_number', 'cie_date', 'commissioning_reference', 'commissioning_date',
         'site_latitude',
         'site_longitude',
         'site_geocoding_provider',
@@ -103,6 +105,16 @@ class Installation extends Model
     protected function cadastralReference(): Attribute
     {
         return Attribute::make(set: fn (?string $value) => CadastralReference::normalize($value));
+    }
+
+    protected function cups(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => SupplyPointCode::normalize($value));
+    }
+
+    protected function cau(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => SupplyPointCode::normalize($value));
     }
 
     /**
@@ -184,6 +196,11 @@ class Installation extends Model
         return $this->hasMany(EngineeringDossier::class);
     }
 
+    public function municipalProcedures(): HasMany
+    {
+        return $this->hasMany(MunicipalProcedure::class);
+    }
+
     public function serviceTickets(): HasMany
     {
         return $this->hasMany(ServiceTicket::class);
@@ -236,6 +253,7 @@ class Installation extends Model
             'survey_date' => 'date',
             'scheduled_date' => 'date',
             'completed_date' => 'date',
+            'cie_date' => 'date', 'commissioning_date' => 'date',
             'estimated_budget' => 'decimal:2',
             'site_latitude' => 'decimal:7',
             'site_longitude' => 'decimal:7',

@@ -28334,5 +28334,717 @@
     "dentro de «:line»": {
         "en": "inside “:line”",
         "es": "dentro de «:line»"
+    },
+    "Trámites municipales": {
+        "en": "Municipal procedures",
+        "es": "Trámites municipales"
+    },
+    "Requerimiento contestado": {
+        "en": "Requirement answered",
+        "es": "Requerimiento contestado"
+    },
+    "Volver a la instalación": {
+        "en": "Back to installation",
+        "es": "Volver a la instalación"
+    },
+    "Ayuntamiento": {
+        "en": "Town council",
+        "es": "Ayuntamiento"
+    },
+    "Los trámites se preparan con los datos de la instalación. La presentación se hace en la sede electrónica del ayuntamiento y aquí se registra el número de entrada.": {
+        "en": "Procedures are prepared from the installation data. They are filed on the town council's e-office and the entry number is recorded here.",
+        "es": "Los trámites se preparan con los datos de la instalación. La presentación se hace en la sede electrónica del ayuntamiento y aquí se registra el número de entrada."
+    },
+    "El municipio de la instalación no está en el catálogo de ayuntamientos.": {
+        "en": "The installation's municipality is not in the town council catalogue.",
+        "es": "El municipio de la instalación no está en el catálogo de ayuntamientos."
+    },
+    "Ficha oficial": {
+        "en": "Official page",
+        "es": "Ficha oficial"
+    },
+    "Ya hay uno abierto": {
+        "en": "One is already open",
+        "es": "Ya hay uno abierto"
+    },
+    "Iniciar trámite": {
+        "en": "Start procedure",
+        "es": "Iniciar trámite"
+    },
+    "Esta instalación todavía no tiene trámites municipales.": {
+        "en": "This installation has no municipal procedures yet.",
+        "es": "Esta instalación todavía no tiene trámites municipales."
+    },
+    "· Registro": {
+        "en": "· Entry",
+        "es": "· Registro"
+    },
+    "· Contestar antes del": {
+        "en": "· Answer before",
+        "es": "· Contestar antes del"
+    },
+    "· Resuelto el": {
+        "en": "· Resolved on",
+        "es": "· Resuelto el"
+    },
+    "Expediente PDF": {
+        "en": "PDF dossier",
+        "es": "Expediente PDF"
+    },
+    "Marcar como listo": {
+        "en": "Mark as ready",
+        "es": "Marcar como listo"
+    },
+    "Volver a borrador": {
+        "en": "Back to draft",
+        "es": "Volver a borrador"
+    },
+    "Registrar presentación": {
+        "en": "Record filing",
+        "es": "Registrar presentación"
+    },
+    "Registrar requerimiento": {
+        "en": "Record requirement",
+        "es": "Registrar requerimiento"
+    },
+    "Registrar contestación": {
+        "en": "Record answer",
+        "es": "Registrar contestación"
+    },
+    "Registrar contestación al requerimiento": {
+        "en": "Record answer to the requirement",
+        "es": "Registrar contestación al requerimiento"
+    },
+    "Registrar concesión": {
+        "en": "Record approval",
+        "es": "Registrar concesión"
+    },
+    "Registrar denegación": {
+        "en": "Record refusal",
+        "es": "Registrar denegación"
+    },
+    "Archivar trámite": {
+        "en": "Archive procedure",
+        "es": "Archivar trámite"
+    },
+    "Concedido": {
+        "en": "Granted",
+        "es": "Concedido"
+    },
+    "Denegado": {
+        "en": "Denied",
+        "es": "Denegado"
+    },
+    "Comprobación": {
+        "en": "Check",
+        "es": "Comprobación"
+    },
+    "Normativa y documentación exigida": {
+        "en": "Regulations and required documents",
+        "es": "Normativa y documentación exigida"
+    },
+    "Impreso oficial": {
+        "en": "Official form",
+        "es": "Impreso oficial"
+    },
+    "Base normativa": {
+        "en": "Legal basis",
+        "es": "Base normativa"
+    },
+    "Datos del trámite": {
+        "en": "Procedure data",
+        "es": "Datos del trámite"
+    },
+    "Los datos solo se modifican en borrador o con un requerimiento abierto.": {
+        "en": "Data can only be changed in draft or while a requirement is open.",
+        "es": "Los datos solo se modifican en borrador o con un requerimiento abierto."
+    },
+    "Sin indicar": {
+        "en": "Not specified",
+        "es": "Sin indicar"
+    },
+    "N.º de registro de entrada": {
+        "en": "Entry registry number",
+        "es": "N.º de registro de entrada"
+    },
+    "Fecha de presentación": {
+        "en": "Filing date",
+        "es": "Fecha de presentación"
+    },
+    "Plazo para contestar": {
+        "en": "Answer deadline",
+        "es": "Plazo para contestar"
+    },
+    "Fecha de la resolución": {
+        "en": "Resolution date",
+        "es": "Fecha de la resolución"
+    },
+    "Motivo o contenido": {
+        "en": "Reason or content",
+        "es": "Motivo o contenido"
+    },
+    "Nota (opcional)": {
+        "en": "Note (optional)",
+        "es": "Nota (opcional)"
+    },
+    "Completa los datos pendientes": {
+        "en": "Complete the pending data",
+        "es": "Completa los datos pendientes"
+    },
+    "Listo para presentar": {
+        "en": "Ready to file",
+        "es": "Listo para presentar"
+    },
+    "Presentado": {
+        "en": "Filed",
+        "es": "Presentado"
+    },
+    "Requerimiento": {
+        "en": "Requirement",
+        "es": "Requerimiento"
+    },
+    "Falta": {
+        "en": "Missing",
+        "es": "Falta"
+    },
+    "Impide el trámite": {
+        "en": "Blocks the procedure",
+        "es": "Impide el trámite"
+    },
+    "Aviso": {
+        "en": "Warning",
+        "es": "Aviso"
+    },
+    "Aportar": {
+        "en": "To provide",
+        "es": "Aportar"
+    },
+    "Ficha de la instalación": {
+        "en": "Installation record",
+        "es": "Ficha de la instalación"
+    },
+    "Ficha del cliente": {
+        "en": "Customer record",
+        "es": "Ficha del cliente"
+    },
+    "Documento externo": {
+        "en": "External document",
+        "es": "Documento externo"
+    },
+    "Trámite creado": {
+        "en": "Procedure created",
+        "es": "Trámite creado"
+    },
+    "Datos guardados": {
+        "en": "Data saved",
+        "es": "Datos guardados"
+    },
+    "Marcado como listo": {
+        "en": "Marked as ready",
+        "es": "Marcado como listo"
+    },
+    "Vuelto a borrador": {
+        "en": "Returned to draft",
+        "es": "Vuelto a borrador"
+    },
+    "Requerimiento recibido": {
+        "en": "Requirement received",
+        "es": "Requerimiento recibido"
+    },
+    "Ubicación de las obras": {
+        "en": "Works location",
+        "es": "Ubicación de las obras"
+    },
+    "Clase de suelo": {
+        "en": "Land class",
+        "es": "Clase de suelo"
+    },
+    "Edificio protegido": {
+        "en": "Protected building",
+        "es": "Edificio protegido"
+    },
+    "Entorno de BIC o conjunto histórico": {
+        "en": "Heritage site surroundings or historic quarter",
+        "es": "Entorno de BIC o conjunto histórico"
+    },
+    "Zona de protección arqueológica": {
+        "en": "Archaeological protection zone",
+        "es": "Zona de protección arqueológica"
+    },
+    "Situación de asimilado a fuera de ordenación (SAFO)": {
+        "en": "Non-conforming building status (SAFO)",
+        "es": "Situación de asimilado a fuera de ordenación (SAFO)"
+    },
+    "Descripción de la actuación": {
+        "en": "Description of the works",
+        "es": "Descripción de la actuación"
+    },
+    "Presupuesto de ejecución material sin IVA (€)": {
+        "en": "Construction budget excluding VAT (€)",
+        "es": "Presupuesto de ejecución material sin IVA (€)"
+    },
+    "Plazo de inicio en meses (máx. 6)": {
+        "en": "Start within months (max. 6)",
+        "es": "Plazo de inicio en meses (máx. 6)"
+    },
+    "Plazo de ejecución en meses (máx. 24)": {
+        "en": "Execution time in months (max. 24)",
+        "es": "Plazo de ejecución en meses (máx. 24)"
+    },
+    "Técnico redactor y director": {
+        "en": "Drafting and supervising technician",
+        "es": "Técnico redactor y director"
+    },
+    "N.º de colegiado": {
+        "en": "Professional registration no.",
+        "es": "N.º de colegiado"
+    },
+    "Presupuesto de la instalación bonificada sin IVA (€)": {
+        "en": "Budget of the subsidised installation excluding VAT (€)",
+        "es": "Presupuesto de la instalación bonificada sin IVA (€)"
+    },
+    "Conectada a la red de distribución": {
+        "en": "Connected to the distribution grid",
+        "es": "Conectada a la red de distribución"
+    },
+    "Instalación obligatoria por normativa": {
+        "en": "Installation required by regulations",
+        "es": "Instalación obligatoria por normativa"
+    },
+    "Organismo que aprueba la instalación": {
+        "en": "Body approving the installation",
+        "es": "Organismo que aprueba la instalación"
+    },
+    "Uso catastral principal: vivienda": {
+        "en": "Main cadastral use: dwelling",
+        "es": "Uso catastral principal: vivienda"
+    },
+    "Fecha de la instalación (CIE o puesta en funcionamiento)": {
+        "en": "Installation date (electrical certificate or commissioning)",
+        "es": "Fecha de la instalación (CIE o puesta en funcionamiento)"
+    },
+    "Coste total de la instalación (€)": {
+        "en": "Total installation cost (€)",
+        "es": "Coste total de la instalación (€)"
+    },
+    "Registro de puesta en funcionamiento (Junta)": {
+        "en": "Commissioning registration (regional government)",
+        "es": "Registro de puesta en funcionamiento (Junta)"
+    },
+    "Instalación compartida en propiedad horizontal": {
+        "en": "Shared installation in a condominium",
+        "es": "Instalación compartida en propiedad horizontal"
+    },
+    "Código de autoconsumo (CAU)": {
+        "en": "Self-consumption code (CAU)",
+        "es": "Código de autoconsumo (CAU)"
+    },
+    "Vivienda": {
+        "en": "Dwelling",
+        "es": "Vivienda"
+    },
+    "Local": {
+        "en": "Commercial premises",
+        "es": "Local"
+    },
+    "Oficina": {
+        "en": "Office",
+        "es": "Oficina"
+    },
+    "Nave": {
+        "en": "Warehouse",
+        "es": "Nave"
+    },
+    "Instalaciones o zonas comunes": {
+        "en": "Common areas or installations",
+        "es": "Instalaciones o zonas comunes"
+    },
+    "Otros": {
+        "en": "Other",
+        "es": "Otros"
+    },
+    "Urbano no sometido a transformación": {
+        "en": "Urban, not under transformation",
+        "es": "Urbano no sometido a transformación"
+    },
+    "Urbano sometido a transformación": {
+        "en": "Urban, under transformation",
+        "es": "Urbano sometido a transformación"
+    },
+    "Rústico": {
+        "en": "Rural",
+        "es": "Rústico"
+    },
+    "Emplazamiento en el municipio": {
+        "en": "Site within the municipality",
+        "es": "Emplazamiento en el municipio"
+    },
+    "Titular con nombre y NIF": {
+        "en": "Owner with name and tax ID",
+        "es": "Titular con nombre y NIF"
+    },
+    "Dirección del emplazamiento": {
+        "en": "Site address",
+        "es": "Dirección del emplazamiento"
+    },
+    "Instalación de energía solar": {
+        "en": "Solar energy installation",
+        "es": "Instalación de energía solar"
+    },
+    "Acreditación de la representación": {
+        "en": "Proof of representation",
+        "es": "Acreditación de la representación"
+    },
+    "Declaración responsable admisible": {
+        "en": "Responsible declaration admissible",
+        "es": "Declaración responsable admisible"
+    },
+    "Presupuesto de ejecución material (sin IVA)": {
+        "en": "Construction budget (excluding VAT)",
+        "es": "Presupuesto de ejecución material (sin IVA)"
+    },
+    "Plazo de inicio (máx. 6 meses)": {
+        "en": "Start within (max. 6 months)",
+        "es": "Plazo de inicio (máx. 6 meses)"
+    },
+    "Plazo de ejecución (máx. 24 meses)": {
+        "en": "Execution time (max. 24 months)",
+        "es": "Plazo de ejecución (máx. 24 meses)"
+    },
+    "Técnico redactor y director con n.º de colegiado": {
+        "en": "Drafting and supervising technician with registration no.",
+        "es": "Técnico redactor y director con n.º de colegiado"
+    },
+    "Potencia y número de módulos": {
+        "en": "Power and number of modules",
+        "es": "Potencia y número de módulos"
+    },
+    "Obra no iniciada": {
+        "en": "Works not started",
+        "es": "Obra no iniciada"
+    },
+    "Nota simple registral (menos de 3 meses)": {
+        "en": "Land registry extract (under 3 months old)",
+        "es": "Nota simple registral (menos de 3 meses)"
+    },
+    "Fotografía de la zona de actuación": {
+        "en": "Photo of the works area",
+        "es": "Fotografía de la zona de actuación"
+    },
+    "Certificado de colegiación y habilitación del técnico": {
+        "en": "Technician's professional registration certificate",
+        "es": "Certificado de colegiación y habilitación del técnico"
+    },
+    "Presentación con el formulario oficial GMU2089 en la Sede": {
+        "en": "Filing with official form GMU2089 on the e-office",
+        "es": "Presentación con el formulario oficial GMU2089 en la Sede"
+    },
+    "Solicitud antes de finalizar la instalación": {
+        "en": "Application before the installation is finished",
+        "es": "Solicitud antes de finalizar la instalación"
+    },
+    "Fotovoltaica conectada a la red de distribución": {
+        "en": "Photovoltaic system connected to the distribution grid",
+        "es": "Fotovoltaica conectada a la red de distribución"
+    },
+    "Instalación no obligatoria por normativa": {
+        "en": "Installation not required by regulations",
+        "es": "Instalación no obligatoria por normativa"
+    },
+    "Presupuesto de la instalación bonificada": {
+        "en": "Budget of the subsidised installation",
+        "es": "Presupuesto de la instalación bonificada"
+    },
+    "Factura detallada de la instalación": {
+        "en": "Itemised installation invoice",
+        "es": "Factura detallada de la instalación"
+    },
+    "Certificado de instalación no obligatoria, suscrito por técnico competente": {
+        "en": "Certificate that the installation is not mandatory, signed by a qualified technician",
+        "es": "Certificado de instalación no obligatoria, suscrito por técnico competente"
+    },
+    "Documento justificativo de la aprobación por el organismo competente": {
+        "en": "Proof of approval by the competent body",
+        "es": "Documento justificativo de la aprobación por el organismo competente"
+    },
+    "Coste total de la instalación": {
+        "en": "Total installation cost",
+        "es": "Coste total de la instalación"
+    },
+    "Registro de la puesta en funcionamiento ante la Junta": {
+        "en": "Commissioning registration with the regional government",
+        "es": "Registro de la puesta en funcionamiento ante la Junta"
+    },
+    "CAU y CUPS del acuerdo de reparto": {
+        "en": "CAU and CUPS of the sharing agreement",
+        "es": "CAU y CUPS del acuerdo de reparto"
+    },
+    "Acuerdo de reparto firmado y relación de viviendas": {
+        "en": "Signed sharing agreement and list of dwellings",
+        "es": "Acuerdo de reparto firmado y relación de viviendas"
+    },
+    "Factura detallada y justificante de pago": {
+        "en": "Itemised invoice and proof of payment",
+        "es": "Factura detallada y justificante de pago"
+    },
+    "Certificado de Instalación Eléctrica (CIE) y memoria técnica": {
+        "en": "Electrical installation certificate (CIE) and technical report",
+        "es": "Certificado de Instalación Eléctrica (CIE) y memoria técnica"
+    },
+    "Domiciliación de los tributos periódicos": {
+        "en": "Direct debit of recurring taxes",
+        "es": "Domiciliación de los tributos periódicos"
+    },
+    "Titular al corriente de pago con el Ayuntamiento": {
+        "en": "Owner up to date with council payments",
+        "es": "Titular al corriente de pago con el Ayuntamiento"
+    },
+    "Necesaria si un representante presenta en nombre del titular": {
+        "en": "Required if a representative files on behalf of the owner",
+        "es": "Necesaria si un representante presenta en nombre del titular"
+    },
+    "El IBAN se rellena directamente en el modelo 339; la app no lo guarda": {
+        "en": "The IBAN is filled in directly on form 339; the app does not store it",
+        "es": "El IBAN se rellena directamente en el modelo 339; la app no lo guarda"
+    },
+    "Declaración responsable de obra": {
+        "en": "Responsible declaration for works",
+        "es": "Declaración responsable de obra"
+    },
+    "Bonificación del ICIO por energía solar": {
+        "en": "ICIO tax rebate for solar energy",
+        "es": "Bonificación del ICIO por energía solar"
+    },
+    "Bonificación del IBI por energía solar": {
+        "en": "Property tax (IBI) rebate for solar energy",
+        "es": "Bonificación del IBI por energía solar"
+    },
+    "Ayuntamiento de Málaga": {
+        "en": "Málaga Town Council",
+        "es": "Ayuntamiento de Málaga"
+    },
+    "submitted": {
+        "en": "submitted",
+        "es": "submitted"
+    },
+    "requirement": {
+        "en": "requirement",
+        "es": "requirement"
+    },
+    "submit": {
+        "en": "submit",
+        "es": "submit"
+    },
+    "cau": {
+        "en": "cau",
+        "es": "cau"
+    },
+    "cups": {
+        "en": "cups",
+        "es": "cups"
+    },
+    "grant": {
+        "en": "grant",
+        "es": "grant"
+    },
+    "deny": {
+        "en": "deny",
+        "es": "deny"
+    },
+    "Días restantes:": {
+        "en": "Days left:",
+        "es": "Días restantes:"
+    },
+    "Adjuntar": {
+        "en": "Attach",
+        "es": "Adjuntar"
+    },
+    "Archivo (PDF o imagen)": {
+        "en": "File (PDF or image)",
+        "es": "Archivo (PDF o imagen)"
+    },
+    "Documentos del trámite": {
+        "en": "Procedure documents",
+        "es": "Documentos del trámite"
+    },
+    "Selecciona el tipo": {
+        "en": "Select the type",
+        "es": "Selecciona el tipo"
+    },
+    "Tipo de documento": {
+        "en": "Document type",
+        "es": "Tipo de documento"
+    },
+    "Todavía no hay documentos adjuntos.": {
+        "en": "No documents attached yet.",
+        "es": "Todavía no hay documentos adjuntos."
+    },
+    "El teléfono, el correo, los datos bancarios, la fecha y la firma quedan en blanco para que los complete quien firma.": {
+        "en": "Phone, email, bank details, date and signature are left blank for the signatory to complete.",
+        "es": "El teléfono, el correo, los datos bancarios, la fecha y la firma quedan en blanco para que los complete quien firma."
+    },
+    "Impreso oficial relleno": {
+        "en": "Filled official form",
+        "es": "Impreso oficial relleno"
+    },
+    "Con plazo próximo o vencido": {
+        "en": "With a deadline approaching or overdue",
+        "es": "Con plazo próximo o vencido"
+    },
+    "Datos pendientes:": {
+        "en": "Missing data:",
+        "es": "Datos pendientes:"
+    },
+    "Documentos por aportar:": {
+        "en": "Documents to provide:",
+        "es": "Documentos por aportar:"
+    },
+    "En curso": {
+        "en": "In progress",
+        "es": "En curso"
+    },
+    "Instalación, dirección o n.º de registro": {
+        "en": "Installation, address or registry number",
+        "es": "Instalación, dirección o n.º de registro"
+    },
+    "No hay trámites con estos filtros. Los trámites se inician desde la ficha de cada instalación.": {
+        "en": "No procedures match these filters. Procedures are started from each installation's page.",
+        "es": "No hay trámites con estos filtros. Los trámites se inician desde la ficha de cada instalación."
+    },
+    "Trámite": {
+        "en": "Procedure",
+        "es": "Trámite"
+    },
+    "Trámites con plazo próximo o vencido:": {
+        "en": "Procedures with a deadline approaching or overdue:",
+        "es": "Trámites con plazo próximo o vencido:"
+    },
+    "Trámites de todas las instalaciones, con los plazos más próximos primero.": {
+        "en": "Procedures for all installations, with the closest deadlines first.",
+        "es": "Trámites de todas las instalaciones, con los plazos más próximos primero."
+    },
+    "Documento añadido": {
+        "en": "Document added",
+        "es": "Documento añadido"
+    },
+    "Documento eliminado": {
+        "en": "Document deleted",
+        "es": "Documento eliminado"
+    },
+    "Presenta la empresa como representante": {
+        "en": "The company files as representative",
+        "es": "Presenta la empresa como representante"
+    },
+    "La empresa presenta en nombre del titular": {
+        "en": "The company files on behalf of the owner",
+        "es": "La empresa presenta en nombre del titular"
+    },
+    "No hace falta: presenta el propio titular": {
+        "en": "Not needed: the owner files it",
+        "es": "No hace falta: presenta el propio titular"
+    },
+    "Solicitud general firmada por el dueño de la obra": {
+        "en": "General request signed by the owner of the works",
+        "es": "Solicitud general firmada por el dueño de la obra"
+    },
+    "Modelo 339 firmado": {
+        "en": "Signed form 339",
+        "es": "Modelo 339 firmado"
+    },
+    "Justificante de pago de la instalación": {
+        "en": "Proof of payment for the installation",
+        "es": "Justificante de pago de la instalación"
+    },
+    "Solicitud de puesta en funcionamiento presentada ante la Junta": {
+        "en": "Commissioning request filed with the Junta",
+        "es": "Solicitud de puesta en funcionamiento presentada ante la Junta"
+    },
+    "Justificante de registro de entrada": {
+        "en": "Entry registration receipt",
+        "es": "Justificante de registro de entrada"
+    },
+    "Requerimiento del ayuntamiento": {
+        "en": "Requirement from the town council",
+        "es": "Requerimiento del ayuntamiento"
+    },
+    "Contestación al requerimiento": {
+        "en": "Answer to the requirement",
+        "es": "Contestación al requerimiento"
+    },
+    "Resolución": {
+        "en": "Resolution",
+        "es": "Resolución"
+    },
+    "Otro documento": {
+        "en": "Other document",
+        "es": "Otro documento"
+    },
+    "Contestar el requerimiento": {
+        "en": "Answer the requirement",
+        "es": "Contestar el requerimiento"
+    },
+    "Fuera de plazo: la instalación consta finalizada": {
+        "en": "Out of time: the installation is recorded as finished",
+        "es": "Fuera de plazo: la instalación consta finalizada"
+    },
+    "Solicitar antes de terminar la obra (fecha programada)": {
+        "en": "Request before the works finish (scheduled date)",
+        "es": "Solicitar antes de terminar la obra (fecha programada)"
+    },
+    "attention": {
+        "en": "attention",
+        "es": "attention"
+    },
+    "Legalización": {
+        "en": "Legalisation",
+        "es": "Legalización"
+    },
+    "Datos del suministro y de la legalización. Completan los trámites municipales abiertos que los tengan en blanco.": {
+        "en": "Supply and legalisation details. They fill in open municipal procedures where they are blank.",
+        "es": "Datos del suministro y de la legalización. Completan los trámites municipales abiertos que los tengan en blanco."
+    },
+    "Número del CIE": {
+        "en": "CIE number",
+        "es": "Número del CIE"
+    },
+    "Fecha del CIE": {
+        "en": "CIE date",
+        "es": "Fecha del CIE"
+    },
+    "CUPS": {
+        "en": "CUPS",
+        "es": "CUPS"
+    },
+    "Fecha de puesta en funcionamiento": {
+        "en": "Commissioning date",
+        "es": "Fecha de puesta en funcionamiento"
+    },
+    "Modelo de representación": {
+        "en": "Representation form",
+        "es": "Modelo de representación"
+    },
+    "Paquete para presentar": {
+        "en": "Filing package",
+        "es": "Paquete para presentar"
+    },
+    "Modelo oficial para que el titular autorice a la empresa. Lo firman los dos y se acompaña copia del DNI del titular.": {
+        "en": "Official form for the owner to authorise the company. Both sign it and a copy of the owner's ID is attached.",
+        "es": "Modelo oficial para que el titular autorice a la empresa. Lo firman los dos y se acompaña copia del DNI del titular."
+    },
+    "Carpeta ZIP con los impresos, los documentos adjuntos y una lista de lo que falta.": {
+        "en": "ZIP folder with the forms, the attached documents and a list of what is missing.",
+        "es": "Carpeta ZIP con los impresos, los documentos adjuntos y una lista de lo que falta."
+    },
+    "Datos completados desde la instalación": {
+        "en": "Data filled in from the installation",
+        "es": "Datos completados desde la instalación"
+    },
+    "La empresa presenta en nombre del titular: modelo firmado por ambos y copia del DNI del titular": {
+        "en": "The company files on behalf of the owner: form signed by both and a copy of the owner's ID",
+        "es": "La empresa presenta en nombre del titular: modelo firmado por ambos y copia del DNI del titular"
+    },
+    "Fecha del CIE de la ficha": {
+        "en": "CIE date on the installation record",
+        "es": "Fecha del CIE de la ficha"
     }
 }

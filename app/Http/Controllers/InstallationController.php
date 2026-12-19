@@ -3,17 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\Installation;
+use App\Models\MunicipalProcedureAttachment;
 use App\Models\Person;
 use App\Models\RemoteStation;
 use App\Models\SerialNumber;
 use App\Models\User;
 use App\Rules\ValidCadastralReference;
+use App\Rules\ValidSupplyPointCode;
+use App\Services\MunicipalProcedures\MunicipalProcedureWorkflow;
 use App\Services\Operations\ProjectProfitability;
 use App\Services\Projects\ProjectWorkspace;
 use App\Support\BusinessLineCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -136,12 +140,13 @@ class InstallationController extends Controller
     /**
      * Update an installation.
      */
-    public function update(Request $request, Installation $installation): RedirectResponse
+    public function update(Request $request, Installation $installation, MunicipalProcedureWorkflow $procedures): RedirectResponse
     {
         [$data, $remoteStation] = $this->validatedInstallationData($request, $installation);
-        DB::transaction(function () use ($installation, $data, $remoteStation): void {
+        DB::transaction(function () use ($request, $installation, $data, $remoteStation, $procedures): void {
             $installation->update($data);
             $this->bindRemoteStation($installation, $remoteStation);
+            $procedures->fillFromInstallation($installation, $request->user());
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Installation updated.')]);
@@ -155,8 +160,10 @@ class InstallationController extends Controller
     public function destroy(Installation $installation): RedirectResponse
     {
         $person = $installation->customer;
+        $municipalFiles = MunicipalProcedureAttachment::whereIn('municipal_procedure_id', $installation->municipalProcedures()->select('id'))->pluck('path')->all();
 
         $installation->delete();
+        Storage::disk(config('filesystems.private'))->delete($municipalFiles);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Installation deleted.')]);
 
@@ -245,6 +252,12 @@ class InstallationController extends Controller
             'site_postal_code' => ['nullable', 'string', 'max:255'],
             'site_country' => ['nullable', 'string', 'max:255'],
             'cadastral_reference' => ['nullable', 'string', 'max:40', new ValidCadastralReference],
+            'cups' => ['nullable', 'string', 'max:40', new ValidSupplyPointCode],
+            'cau' => ['nullable', 'string', 'max:40', new ValidSupplyPointCode(selfConsumption: true)],
+            'cie_number' => ['nullable', 'string', 'max:60'],
+            'cie_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'commissioning_reference' => ['nullable', 'string', 'max:60'],
+            'commissioning_date' => ['nullable', 'date', 'before_or_equal:today'],
             'site_latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'site_longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'site_geocoding_provider' => ['nullable', 'string', Rule::in(['nominatim'])],
@@ -452,6 +465,12 @@ class InstallationController extends Controller
             'site_postal_code' => $installation->site_postal_code,
             'site_country' => $installation->site_country,
             'cadastral_reference' => $installation->cadastral_reference,
+            'cups' => $installation->cups,
+            'cau' => $installation->cau,
+            'cie_number' => $installation->cie_number,
+            'cie_date' => $installation->cie_date?->toDateString(),
+            'commissioning_reference' => $installation->commissioning_reference,
+            'commissioning_date' => $installation->commissioning_date?->toDateString(),
             'site_latitude' => $installation->site_latitude,
             'site_longitude' => $installation->site_longitude,
             'site_geocoding_provider' => $installation->site_geocoding_provider,

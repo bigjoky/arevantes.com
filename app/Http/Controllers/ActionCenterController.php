@@ -20,7 +20,10 @@ use App\Models\WorkOrder;
 use App\Services\AfterSales\RecurringServiceCorrectivePlanWorkflow;
 use App\Services\Finance\FinancialAlertService;
 use App\Services\Finance\OutstandingBalanceCalculator;
+use App\Services\MunicipalProcedures\MunicipalProcedureDeadlines;
 use App\Services\Work\TechnicianSchedule;
+use App\Support\MunicipalProcedures\MunicipalityCatalog;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -32,6 +35,7 @@ class ActionCenterController extends Controller
         private OutstandingBalanceCalculator $balances,
         private FinancialAlertService $financialAlerts,
         private RecurringServiceCorrectivePlanWorkflow $correctiveWorkflow,
+        private MunicipalProcedureDeadlines $municipalDeadlines,
     ) {}
 
     public function __invoke(Request $request, TechnicianSchedule $schedule): JsonResponse
@@ -40,6 +44,10 @@ class ActionCenterController extends Controller
 
         if (Gate::allows('view-installations')) {
             $groups->push($this->monitoring());
+        }
+
+        if (Gate::allows('manage-installations')) {
+            $groups->push($this->municipalProcedures());
         }
 
         if (Gate::allows('manage-operations')) {
@@ -86,6 +94,24 @@ class ActionCenterController extends Controller
             'groups' => $groups,
             'generated_at' => now()->toIso8601String(),
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function municipalProcedures(): array
+    {
+        $attention = $this->municipalDeadlines->attention();
+        $catalog = app(MunicipalityCatalog::class);
+        $items = $attention->take(10)->map(fn (array $item) => [
+            'id' => 'municipal-procedure-'.$item['procedure']->id,
+            'title' => ($catalog->procedure($item['procedure']->municipality, $item['procedure']->type)['label'] ?? $item['procedure']->type)
+                .' · '.($item['procedure']->installation->project_reference ?: $item['procedure']->installation->site_name ?: '#'.$item['procedure']->installation_id),
+            'subtitle' => $item['deadline']['label'],
+            'href' => '/installations/'.$item['procedure']->installation_id.'/municipal-procedures#tramite-'.$item['procedure']->id,
+            'severity' => $item['deadline']['severity'],
+            'due_at' => CarbonImmutable::parse($item['deadline']['date'])->toIso8601String(),
+        ]);
+
+        return $this->group(__('Municipal procedures'), $attention->count(), $items);
     }
 
     /** @param list<string> $types @return array<string, mixed> */
