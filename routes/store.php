@@ -26,6 +26,7 @@ Route::post('pedido', [CheckoutController::class, 'update'])->middleware('thrott
 Route::post('pedido/pago', [PaymentController::class, 'start'])->middleware('throttle:20,1')->name('payment.start');
 Route::get('pedido/pago/ok', [PaymentController::class, 'ok'])->name('payment.ok');
 Route::get('pedido/pago/ko', [PaymentController::class, 'ko'])->name('payment.ko');
+Route::get('pedido/pago/stripe', [PaymentController::class, 'stripeReturn'])->name('payment.stripe');
 Route::get('pedido/confirmado', [PaymentController::class, 'complete'])->name('payment.complete');
 
 Route::get('entrar', [BuyerController::class, 'login'])->name('login');

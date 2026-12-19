@@ -2211,5 +2211,8 @@
     "Accounting review": "Revisión contable",
     "Accounting settings": "Reglas de cuentas",
     "Accounting reclassification": "Reclasificación",
-    "Inmovilizado": "Inmovilizado"
+    "Inmovilizado": "Inmovilizado",
+    "Stripe payments are confirmed by Stripe.": "Los pagos con Stripe los confirma Stripe.",
+    "Stripe did not accept the refund. Try again or refund it from the Stripe dashboard.": "Stripe no ha aceptado la devolución. Inténtalo de nuevo o devuélvelo desde el panel de Stripe.",
+    "Stripe is not available right now. Try again in a few minutes.": "Stripe no está disponible ahora mismo. Inténtalo de nuevo en unos minutos."
 }

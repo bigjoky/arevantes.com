@@ -134,7 +134,9 @@ class StoreSalesOrder
             'customer_snapshot' => $person->customerSnapshot(),
             'notes' => trim(implode("\n", array_filter([
                 'Pedido web '.$order->reference.' (Suministros Arevantes).',
-                $payment ? sprintf('Pagado con Redsys: %s € · pedido %s · autorización %s.', number_format($payment->amount->value / 100, 2, ',', '.'), $payment->reference, $payment->meta['authorisation_code'] ?? '—') : null,
+                $payment ? ($payment->driver === 'stripe'
+                    ? sprintf('Pagado con Stripe: %s € · pago %s.', number_format($payment->amount->value / 100, 2, ',', '.'), $payment->meta['payment_intent'] ?? $payment->reference)
+                    : sprintf('Pagado con Redsys: %s € · pedido %s · autorización %s.', number_format($payment->amount->value / 100, 2, ',', '.'), $payment->reference, $payment->meta['authorisation_code'] ?? '—')) : null,
                 $shipping ? 'Entrega: '.$shipping.'.' : null,
                 ! str_starts_with((string) $order->shippingLines->first()?->identifier, 'pickup-') && $order->shippingAddress && $order->shippingAddress->line_one !== $order->billingAddress?->line_one ? 'Dirección de envío: '.$order->shippingAddress->line_one.', '.$order->shippingAddress->postcode.' '.$order->shippingAddress->city.'.' : null,
             ]))),

@@ -6,6 +6,7 @@ use App\Models\CompanyProfile;
 use App\Models\Store\StoreProductLink;
 use App\Models\Store\StoreSetting;
 use App\Services\Store\Redsys\RedsysGateway;
+use App\Services\Store\Stripe\StripeGateway;
 
 /**
  * Lista de comprobación de la apertura de la tienda, calculada con la
@@ -21,6 +22,7 @@ class StoreOpeningCheck
         private StoreShipping $shipping,
         private StoreStockSync $stock,
         private RedsysGateway $redsys,
+        private StripeGateway $stripe,
     ) {}
 
     /**
@@ -53,10 +55,18 @@ class StoreOpeningCheck
         $items[] = $this->item('shipping', 'Catálogo y entrega', 'Envíos y recogida', $choices->isNotEmpty() ? 'ok' : 'missing',
             $choices->isNotEmpty() ? $choices->map(fn (array $choice) => $choice['name'].' ('.number_format((float) $choice['price'], 2, ',', '.').' €)')->implode(', ').'.' : 'Ninguna tarifa: el comprador no puede elegir entrega.', '/store/opening/shipping');
 
-        $configured = $this->redsys->configured();
-        $live = config('store.redsys.environment') === 'live';
-        $items[] = $this->item('payment', 'Pago', 'TPV de Redsys', ! $configured ? 'missing' : ($live ? 'ok' : 'warning'),
-            ! $configured ? 'Faltan el código de comercio y la clave (STORE_REDSYS_MERCHANT_CODE y STORE_REDSYS_SECRET).' : ($live ? 'Entorno real.' : 'Entorno de pruebas: no cobra de verdad. Para abrir, STORE_REDSYS_ENV=live con las claves reales.'), null, true);
+        // Basta una pasarela en real: Redsys, Stripe o las dos.
+        $redsys = $this->redsys->configured();
+        $redsysLive = $redsys && config('store.redsys.environment') === 'live';
+        $stripe = $this->stripe->configured();
+        $stripeLive = $this->stripe->live();
+        $items[] = $this->item('payment', 'Pago', 'Pasarela de pago', $redsysLive || $stripeLive ? 'ok' : ($redsys || $stripe ? 'warning' : 'missing'),
+            ! $redsys && ! $stripe ? 'Ninguna configurada: Redsys (STORE_REDSYS_MERCHANT_CODE y STORE_REDSYS_SECRET) o Stripe (STORE_STRIPE_SECRET).' : ($redsysLive || $stripeLive ? 'Cobra de verdad.' : 'Solo en pruebas: no cobra de verdad. Para abrir, claves reales de Redsys (STORE_REDSYS_ENV=live) o de Stripe (sk_live_…).'), null, true);
+        $items[] = $this->item('redsys', 'Pago', 'Redsys (tarjeta y Bizum)', $redsysLive ? 'ok' : 'info',
+            ! $redsys ? 'Sin configurar.' : ($redsysLive ? 'Entorno real.' : 'Entorno de pruebas.'), null, false);
+        $items[] = $this->item('stripe', 'Pago', 'Stripe (tarjeta, Apple Pay y Google Pay)', ! $stripe ? 'info' : ($stripe && ! $this->stripe->webhookConfigured() ? 'warning' : ($stripeLive ? 'ok' : 'info')),
+            ! $stripe ? 'Sin configurar (opcional).' : (($stripeLive ? 'Entorno real.' : 'Entorno de pruebas.').($this->stripe->webhookConfigured() ? '' : ' Falta el webhook (STORE_STRIPE_WEBHOOK_SECRET): sin él, un pago se confirma solo si el comprador vuelve a la tienda.')),
+            null, $stripeLive && ! $this->stripe->webhookConfigured());
         $items[] = $this->item('bizum', 'Pago', 'Bizum', $this->redsys->bizum() ? 'ok' : 'info',
             $this->redsys->bizum() ? 'Activado.' : 'Desactivado. Solo si el banco lo tiene contratado (STORE_REDSYS_BIZUM).', null, false);
 

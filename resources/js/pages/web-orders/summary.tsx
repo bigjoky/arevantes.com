@@ -28,6 +28,7 @@ type Props = {
         payments: number;
         card: number;
         bizum: number;
+        stripe: number;
         amount: number;
         reconciled: number;
         pending: number;
@@ -207,6 +208,9 @@ export default function WebOrdersSummary({
                                         Bizum
                                     </th>
                                     <th className="py-2 text-right font-normal">
+                                        Stripe
+                                    </th>
+                                    <th className="py-2 text-right font-normal">
                                         Conciliado
                                     </th>
                                     <th className="py-2 text-right font-normal">
@@ -228,6 +232,9 @@ export default function WebOrdersSummary({
                                         </td>
                                         <td className="py-2 text-right tabular-nums">
                                             {money(payout.bizum)}
+                                        </td>
+                                        <td className="py-2 text-right tabular-nums">
+                                            {money(payout.stripe)}
                                         </td>
                                         <td className="py-2 text-right tabular-nums">
                                             {money(payout.reconciled)}

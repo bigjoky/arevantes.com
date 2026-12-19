@@ -732,4 +732,115 @@ class StorePaymentTest extends TestCase
         $this->expectException(RedsysSignatureException::class);
         app(RedsysGateway::class)->verify('HMAC_SHA256_V1', null, 'x');
     }
+
+    /** Sesión de Checkout como la devolvería Stripe para la transacción pendiente. */
+    private function stripeSession(string $paymentStatus = 'paid', ?int $amount = null, string $status = 'complete'): array
+    {
+        $intent = Transaction::where('driver', 'stripe')->firstOrFail();
+
+        return [
+            'id' => $intent->reference, 'object' => 'checkout.session', 'status' => $status, 'payment_status' => $paymentStatus,
+            'amount_total' => $amount ?? $intent->amount->value, 'currency' => 'eur',
+            'payment_intent' => ['id' => 'pi_test_1', 'latest_charge' => ['id' => 'ch_test_1', 'payment_method_details' => ['card' => ['brand' => 'visa', 'last4' => '4242', 'country' => 'ES', 'wallet' => null]]]],
+        ];
+    }
+
+    /** Carrito con 2 unidades y salida a Stripe Checkout; devuelve la petición de sesión enviada. */
+    private function payWithStripe(array &$session): array
+    {
+        config(['store.stripe' => ['secret' => 'sk_test_arevantes', 'webhook_secret' => 'whsec_prueba']]);
+        Http::fake([
+            'api.stripe.com/v1/checkout/sessions/*' => function () use (&$session) {
+                return Http::response($session ?: $this->stripeSession());
+            },
+            'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_test_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1']),
+            'api.stripe.com/v1/refunds' => Http::response(['id' => 're_test_1', 'status' => 'succeeded']),
+        ]);
+        $link = $this->published();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 2])->assertSessionHasNoErrors();
+        $this->post('/tienda/pedido', [
+            'customer_type' => 'retail', 'name' => 'Ana Ruiz', 'company_name' => '', 'tax_identifier' => '', 'email' => 'ana@example.test',
+            'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
+        ])->assertSessionHasNoErrors();
+        $this->get('/tienda/pedido')->assertInertia(fn (Assert $page) => $page->where('payment.methods', ['card', 'stripe']));
+        $this->post('/tienda/pedido/pago', ['method' => 'stripe'])->assertSessionHasErrors('accept_terms');
+        $this->post('/tienda/pedido/pago', ['method' => 'stripe', 'accept_terms' => true])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
+
+        $sent = Http::recorded(fn ($request) => $request->method() === 'POST' && str_ends_with($request->url(), '/checkout/sessions'))->sole()[0];
+        $this->assertSame('Bearer sk_test_arevantes', $sent->header('Authorization')[0]);
+
+        return $sent->data();
+    }
+
+    public function test_stripe_checkout_charges_invoices_and_refunds_like_redsys(): void
+    {
+        $session = [];
+        $sent = $this->payWithStripe($session);
+        $this->assertSame('payment', $sent['mode']);
+        $this->assertSame('eur', $sent['line_items'][0]['price_data']['currency']);
+        $this->assertSame(3630, (int) $sent['line_items'][0]['price_data']['unit_amount']);
+        $this->assertSame('ana@example.test', $sent['customer_email']);
+        $this->assertStringContainsString('/tienda/pedido/pago/stripe?session_id={CHECKOUT_SESSION_ID}', $sent['success_url']);
+        $intent = Transaction::where('driver', 'stripe')->sole();
+        $this->assertSame(['intent', 'pending', 'cs_test_1'], [$intent->type, $intent->status, $intent->reference]);
+        $this->assertNull(Order::firstOrFail()->placed_at);
+
+        // Vuelta del comprador: la sesión se lee de la API de Stripe.
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1')->assertRedirect('/tienda/pedido/confirmado');
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1');
+        $capture = Transaction::where('type', 'capture')->sole();
+        $this->assertSame(['stripe', 'paid', '4242', 'pi_test_1'], [$capture->driver, $capture->status, $capture->last_four, $capture->meta['payment_intent']]);
+        $this->assertSame('payment-received', Order::firstOrFail()->status);
+        $this->get('/tienda/pedido/confirmado')->assertInertia(fn (Assert $page) => $page->where('order.status', 'paid'));
+
+        $invoice = SalesDocument::where('type', 'invoice')->sole();
+        $payment = SalesDocumentPayment::sole();
+        $this->assertSame(['36.30', 'card', 'Stripe pi_test_1'], [$payment->amount, $payment->method, $payment->reference]);
+        $this->assertStringContainsString('Pagado con Stripe', SalesDocument::where('type', 'order')->sole()->notes);
+
+        $this->assertTrue($capture->refund(3630, 'Devolución total')->success);
+        $refundCall = Http::recorded(fn ($request) => str_ends_with($request->url(), '/refunds'))->sole()[0];
+        $this->assertSame(['payment_intent' => 'pi_test_1', 'amount' => '3630'], array_map('strval', $refundCall->data()));
+        $this->assertNotEmpty($refundCall->header('Idempotency-Key')[0]);
+        $credit = SalesDocument::where('type', 'credit_note')->sole();
+        $this->assertSame($invoice->id, $credit->source_document_id);
+        $this->assertStringContainsString('Devolución por Stripe', $credit->notes);
+    }
+
+    public function test_stripe_webhook_needs_a_valid_signature_and_confirms_the_payment(): void
+    {
+        $session = [];
+        $this->payWithStripe($session);
+        $payload = json_encode(['id' => 'evt_1', 'type' => 'checkout.session.completed', 'data' => ['object' => ['id' => 'cs_test_1']]]);
+        $sign = fn (string $secret, int $time) => 't='.$time.',v1='.hash_hmac('sha256', $time.'.'.$payload, $secret);
+        $post = fn (string $header) => $this->call('POST', '/tienda/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => $header, 'CONTENT_TYPE' => 'application/json'], $payload);
+
+        $post($sign('otra_clave', time()))->assertStatus(400);
+        $post($sign('whsec_prueba', time() - 3600))->assertStatus(400);
+        $this->assertSame(0, Transaction::where('type', 'capture')->count());
+
+        $post($sign('whsec_prueba', time()))->assertOk();
+        $post($sign('whsec_prueba', time()))->assertOk();
+        $this->assertSame(1, Transaction::where('type', 'capture')->where('driver', 'stripe')->count());
+        $this->assertSame(1, SalesDocument::where('type', 'invoice')->count());
+    }
+
+    public function test_an_unpaid_expired_or_wrong_amount_stripe_session_never_places_the_order(): void
+    {
+        $session = [];
+        $this->payWithStripe($session);
+        $session = $this->stripeSession('unpaid', status: 'open');
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1');
+        $this->assertSame('pending', Transaction::where('driver', 'stripe')->sole()->status);
+        $this->get('/tienda/pedido/confirmado')->assertInertia(fn (Assert $page) => $page->where('order.status', 'pending'));
+
+        $session = $this->stripeSession(amount: 100);
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1');
+        $intent = Transaction::where('driver', 'stripe')->sole();
+        $this->assertSame(['intent', 'failed'], [$intent->type, $intent->status]);
+        $this->assertNull(Order::firstOrFail()->placed_at);
+        $this->assertSame(0, SalesDocument::count());
+
+        $this->get('/tienda/pedido/pago/stripe?session_id=../../v1/customers')->assertRedirect('/tienda/pedido/confirmado');
+    }
 }

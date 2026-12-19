@@ -306,7 +306,7 @@ export default function WebOrder({
                                                             transaction.type
                                                         ] ?? transaction.type}
                                                         {transaction.method &&
-                                                            ` · ${transaction.method === 'bizum' ? 'Bizum' : 'Tarjeta'}`}
+                                                            ` · ${transaction.method === 'bizum' ? 'Bizum' : transaction.method === 'stripe' ? 'Stripe' : 'Tarjeta'}`}
                                                         {!transaction.success && (
                                                             <Badge
                                                                 variant="destructive"
