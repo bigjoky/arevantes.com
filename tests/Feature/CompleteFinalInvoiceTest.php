@@ -74,6 +74,7 @@ class CompleteFinalInvoiceTest extends TestCase
 
         $html = view('pdf.sales-document', $this->pdfData($final))->render();
         $this->assertStringContainsString('Total de la instalación', $html);
+        $this->assertMatchesRegularExpression('/<div class="totals-block">\s*<table class="totals">/', $html);
         $this->assertStringContainsString('12.100,00', $html);
         $this->assertStringContainsString('-10.000,00', $html);
 
