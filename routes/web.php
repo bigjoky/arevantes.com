@@ -774,6 +774,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('sales', [SalesDocumentController::class, 'store'])->middleware('can:manage-installations')->name('sales-documents.store');
     Route::get('sales/{salesDocument}/edit-issued', [SalesDocumentController::class, 'editIssued'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.edit-issued');
     Route::put('sales/{salesDocument}/issued', [SalesDocumentController::class, 'updateIssued'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.update-issued');
+    Route::put('sales/{salesDocument}/issued-date', [SalesDocumentController::class, 'updateIssuedDate'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.update-issued-date');
     Route::get('sales/{salesDocument}/edit', [SalesDocumentController::class, 'edit'])->middleware('can:manage-installations')->name('sales-documents.edit');
     Route::put('sales/{salesDocument}', [SalesDocumentController::class, 'update'])->middleware('can:manage-installations')->name('sales-documents.update');
     Route::get('sales/{salesDocument}', [SalesDocumentController::class, 'show'])->middleware('can:manage-installations')->name('sales-documents.show');

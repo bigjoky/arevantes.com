@@ -124,6 +124,34 @@ class CompleteFinalInvoiceTest extends TestCase
         $this->assertSame([$first->id, $second->id], $final->lines()->whereNotNull('deducted_document_id')->pluck('deducted_document_id')->all());
     }
 
+    public function test_an_admin_can_correct_only_the_date_of_a_complete_final_invoice(): void
+    {
+        $this->issuedAdvance(5000, '2026-07-10');
+        $this->issuedAdvance(5000, '2026-07-20');
+        $this->post(route('quotes.convert', $this->quote), ['type' => 'invoice', 'billing_amount' => 2100, 'complete_installation' => '1', 'issue_date' => '2026-07-30'])->assertSessionHasNoErrors();
+        $final = SalesDocument::where('quote_id', $this->quote->id)->latest('id')->firstOrFail();
+        $final->update(['collect_before_invoice' => false]);
+        $this->post(route('sales-documents.issue', $final), ['issue_date' => '2026-07-30', 'due_date' => '2026-07-30'])->assertSessionHasNoErrors();
+        $final->refresh();
+        $this->assertFalse(IssuedInvoiceCorrection::eligible($final));
+        $this->assertTrue(IssuedInvoiceCorrection::dateEligible($final));
+        $oldPdf = $final->archived_pdf_path;
+
+        $this->put(route('sales-documents.update-issued-date', $final), ['issue_date' => '2026-07-15', 'revision' => IssuedInvoiceCorrection::revision($final), 'correction_reason' => 'Fecha de la operación'])
+            ->assertSessionHasErrors('correction_reason');
+        $this->put(route('sales-documents.update-issued-date', $final), ['issue_date' => '2026-07-25', 'revision' => IssuedInvoiceCorrection::revision($final), 'correction_reason' => 'Fecha de la operación'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $final->refresh();
+        $this->assertSame('2026-07-25', $final->issue_date->toDateString());
+        $this->assertSame('2026-07-25', $final->due_date->toDateString());
+        $this->assertSame('2100.00', $final->amount);
+        $this->assertSame(2, $final->lines()->whereNotNull('deducted_document_id')->count());
+        $this->assertNotSame($oldPdf, $final->archived_pdf_path);
+        $corrections = JournalEntry::whereMorphedTo('source', $final)->where('entry_kind', 'invoice_correction')->orderBy('id')->get();
+        $this->assertSame(['2026-07-30', '2026-07-25'], $corrections->map(fn ($entry) => substr((string) $entry->entry_date, 0, 10))->all());
+    }
+
     private function issuedAdvance(float $amount, string $date): SalesDocument
     {
         $this->post(route('quotes.convert', $this->quote), ['type' => 'invoice', 'billing_amount' => $amount, 'issue_date' => $date])->assertRedirect()->assertSessionHasNoErrors();
