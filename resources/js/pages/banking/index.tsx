@@ -11,4 +11,3 @@ export default function BankingIndex(
         <LegacyBanking {...props} />
     );
 }
-BankingIndex.layout = LegacyBanking.layout;

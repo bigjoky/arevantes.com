@@ -272,6 +272,23 @@ class BankingController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Bank account updated.')]);
     }
 
+    /** Aligns the account's opening balance with its earliest statement; audited, never touches movements or journal entries. */
+    public function alignOpeningBalance(Request $request, BankAccount $account, FinanceWorkspace $workspace): RedirectResponse
+    {
+        $data = $request->validate(['import_id' => ['required', 'integer'], 'amount' => ['required', 'numeric']]);
+        DB::transaction(function () use ($request, $account, $workspace, $data) {
+            $locked = BankAccount::lockForUpdate()->findOrFail($account->id);
+            $proposal = $workspace->openingProposal($locked);
+            if (! $proposal || $proposal['import_id'] !== (int) $data['import_id'] || ! BigDecimal::of((string) $data['amount'])->isEqualTo($proposal['amount'])) {
+                throw ValidationException::withMessages(['amount' => 'El saldo inicial propuesto ha cambiado. Revisa la cuenta antes de confirmarlo.']);
+            }
+            $locked->update(['opening_balance' => $proposal['amount']]);
+            AuditLog::create(['user_id' => $request->user()->id, 'event' => 'bank_opening_balance_aligned', 'auditable_type' => $locked->getMorphClass(), 'auditable_id' => $locked->id, 'old_values' => ['opening_balance' => $proposal['current']], 'new_values' => ['opening_balance' => $proposal['amount'], 'statement_import_id' => $proposal['import_id'], 'statement_from' => $proposal['statement_from']], 'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 255), 'route' => $request->route()?->getName(), 'method' => $request->method()]);
+        });
+
+        return back()->with('toast', ['type' => 'success', 'message' => 'Saldo inicial ajustado al primer extracto.']);
+    }
+
     public function storeProduct(Request $request, BankFinancialProductManager $manager): RedirectResponse
     {
         $manager->create($this->validatedProduct($request), $request->user()->id);

@@ -8,6 +8,7 @@ import { Panel, Empty, money, date } from '@/components/billing/workspace';
 import Form from '@/components/finance/protected-form';
 import { PageShell, PageHeader } from '@/components/page-shell';
 import Dialog from '@/components/projects/protected-dialog';
+import ProjectForm from '@/components/projects/protected-form';
 import { Button } from '@/components/ui/button';
 import {
     DialogContent,
@@ -24,6 +25,69 @@ import {
 } from '../banking/legacy-index';
 import { FinanceAccounts } from './workspace';
 import type { Account } from './workspace';
+function OpeningBalanceNotice({ account }: { account: Account }) {
+    const proposal = account.opening_proposal;
+
+    if (!proposal) {
+        return null;
+    }
+
+    return (
+        <Panel title={`Saldo inicial de ${account.name}`}>
+            <p>
+                El primer extracto importado empieza el{' '}
+                {date(proposal.statement_from)} con un saldo de{' '}
+                {money(proposal.amount)}, pero la cuenta tiene registrado{' '}
+                {money(proposal.current)}. Por eso el saldo que ves no coincide
+                con el del banco.
+            </p>
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button>Ajustar saldo inicial</Button>
+                </DialogTrigger>
+                <DialogContent className="finance-mobile-dialog">
+                    <DialogHeader>
+                        <DialogTitle>Ajustar saldo inicial</DialogTitle>
+                    </DialogHeader>
+                    <p>
+                        El saldo inicial de {account.name} pasará de{' '}
+                        {money(proposal.current)} a {money(proposal.amount)}. No
+                        se modifican movimientos ni asientos, y el cambio queda
+                        registrado.
+                    </p>
+                    <ProjectForm
+                        action={`/banking/accounts/${account.id}/opening-balance`}
+                        method="post"
+                        className="finance-form"
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <input
+                                    type="hidden"
+                                    name="import_id"
+                                    value={proposal.import_id}
+                                />
+                                <input
+                                    type="hidden"
+                                    name="amount"
+                                    value={proposal.amount}
+                                />
+                                {Object.entries(errors).map(([key, error]) => (
+                                    <p role="alert" key={key}>
+                                        {error}
+                                    </p>
+                                ))}
+                                <Button disabled={processing}>
+                                    Confirmar ajuste
+                                </Button>
+                            </>
+                        )}
+                    </ProjectForm>
+                </DialogContent>
+            </Dialog>
+        </Panel>
+    );
+}
 type Props = ComponentProps<typeof LegacyBanking> &
     ReconciliationExtras & {
         financeAccounts: Account[] | null;
@@ -81,6 +145,12 @@ export default function BanksWorkspace(p: Props) {
             </nav>
             {tab === 'accounts' && (
                 <>
+                    {p.capabilities.manage &&
+                        (p.financeAccounts ?? [])
+                            .filter((a) => a.opening_proposal)
+                            .map((a) => (
+                                <OpeningBalanceNotice key={a.id} account={a} />
+                            ))}
                     <FinanceAccounts accounts={p.financeAccounts ?? []} />
                     {p.selectedAccount && p.capabilities.manage && (
                         <Dialog>
@@ -157,40 +227,62 @@ export default function BanksWorkspace(p: Props) {
                             </DialogContent>
                         </Dialog>
                     )}
-                    <Panel title="Saldo y control bancario">
+                    <Panel
+                        title={`Banco frente a contabilidad${p.selectedAccount ? ` · ${p.selectedAccount.name}` : ''}`}
+                    >
                         {p.control ? (
-                            <div className="finance-four">
-                                {[
-                                    [
-                                        'Último saldo de extracto',
-                                        p.control.statementBalance,
-                                    ],
-                                    [
-                                        'Saldo reconstruido al último extracto',
-                                        p.control.calculatedBankBalance,
-                                    ],
-                                    ['Saldo contable', p.control.ledgerBalance],
-                                    [
-                                        'Diferencia contable',
-                                        p.control.accountingDifference,
-                                    ],
-                                ].map(([label, value]) => (
-                                    <div key={String(label)}>
-                                        <span>{label}</span>
-                                        <strong className="mt-2 block text-xl">
-                                            {money(Number(value))}
-                                        </strong>
-                                    </div>
-                                ))}
-                            </div>
+                            <>
+                                <div className="finance-four">
+                                    {[
+                                        [
+                                            `Saldo según el banco · ${date(p.control.periodTo)}`,
+                                            p.control.statementBalance,
+                                        ],
+                                        [
+                                            'Saldo en contabilidad',
+                                            p.control.ledgerBalance,
+                                        ],
+                                        [
+                                            'Pendiente de contabilizar',
+                                            p.control.accountingDifference,
+                                        ],
+                                    ].map(([label, value]) => (
+                                        <div key={String(label)}>
+                                            <span>{label}</span>
+                                            <strong className="mt-2 block text-xl">
+                                                {money(Number(value))}
+                                            </strong>
+                                        </div>
+                                    ))}
+                                </div>
+                                {!p.control.matchesStatement && (
+                                    <p role="alert">
+                                        Los movimientos importados no cuadran
+                                        con el extracto: faltan o sobran{' '}
+                                        {money(
+                                            Math.abs(
+                                                p.control.statementDifference,
+                                            ),
+                                        )}
+                                        . Revisa la importación.
+                                    </p>
+                                )}
+                                {!p.control.matchesAccounting && (
+                                    <p>
+                                        La diferencia desaparece al conciliar o
+                                        contabilizar los movimientos por
+                                        revisar.{' '}
+                                        <Link
+                                            href={`/banking?account=${p.selectedAccount?.id ?? ''}&tab=reconciliation&status=pending`}
+                                        >
+                                            Revisar movimientos
+                                        </Link>
+                                    </p>
+                                )}
+                            </>
                         ) : (
                             <Empty />
                         )}
-                        <p>
-                            Saldo registrado no equivale a disponible
-                            confirmado. La fecha de control corresponde al
-                            último extracto cuando existe.
-                        </p>
                     </Panel>
                 </>
             )}

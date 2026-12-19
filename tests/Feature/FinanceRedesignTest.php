@@ -149,4 +149,49 @@ class FinanceRedesignTest extends TestCase
         $this->get('/finance?area=treasury&month=2026-08')->assertInertia(fn (Assert $p) => $p->where('movements.total', 1)->where('movements.data.0.id', $tx->id)->where('cashCategories.0.name', 'Sin clasificar')->where('cashCategories.0.in', '10.10'));
         $this->get('/finance?area=treasury&month=2026-09')->assertInertia(fn (Assert $p) => $p->where('movements.total', 0));
     }
+
+    public function test_opening_balance_aligns_with_first_statement_only_with_the_current_proposal_and_is_audited(): void
+    {
+        $account = $this->account(['opening_balance' => '0.00']);
+        $this->transaction($account, '50.00', ['booked_on' => '2026-01-10']);
+        $import = $account->statementImports()->create(['filename' => 'n43.txt', 'file_hash' => Str::random(64), 'format' => 'norma43', 'period_from' => '2026-01-01', 'period_to' => '2026-01-31', 'opening_balance' => '438.52', 'closing_balance' => '488.52', 'created_transactions' => 1, 'duplicate_transactions' => 0, 'control_valid' => true]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get('/banking')->assertInertia(fn (Assert $p) => $p->where('financeAccounts.0.opening_proposal.amount', '438.52')->where('financeAccounts.0.opening_proposal.import_id', $import->id)->where('financeAccounts.0.pending_count', 1));
+
+        $this->post('/banking/accounts/'.$account->id.'/opening-balance', ['import_id' => $import->id, 'amount' => '400.00'])->assertSessionHasErrors('amount');
+        $this->assertSame('0.00', $account->fresh()->opening_balance);
+
+        $this->post('/banking/accounts/'.$account->id.'/opening-balance', ['import_id' => $import->id, 'amount' => '438.52'])->assertSessionHasNoErrors();
+        $this->assertSame('438.52', $account->fresh()->opening_balance);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'bank_opening_balance_aligned', 'auditable_id' => $account->id, 'user_id' => $admin->id]);
+        $this->get('/finance')->assertInertia(fn (Assert $p) => $p->where('metrics.registered', '488.52')->where('accounts.0.opening_proposal', null));
+
+        Gate::define('manage-treasury', fn () => false);
+        $this->post('/banking/accounts/'.$account->id.'/opening-balance', ['import_id' => $import->id, 'amount' => '438.52'])->assertForbidden();
+    }
+
+    public function test_undated_obligations_are_not_omitted_from_forecast_and_overdue_counts_as_due(): void
+    {
+        $this->account();
+        $this->invoice(['due_date' => today()->subDays(3)->toDateString()]);
+        EconomicFixture::expense(['expense_category_id' => ExpenseCategory::firstOrFail()->id, 'type' => 'invoice', 'number' => 'EXP-NODUE', 'amount' => '30.00', 'subtotal' => '30.00', 'tax_amount' => '0', 'paid_amount' => '0', 'currency_code' => 'EUR', 'status' => 'pending', 'expense_date' => today()->subDays(10), 'due_date' => null]);
+        $result = app(TreasuryForecast::class)->build(today()->year, 'optimistic', exact: true);
+        $this->assertSame(['count' => 1, 'in' => '0.00', 'out' => '30.00'], $result['undated']);
+        $this->assertSame('30.00', $result['days']->first()['out']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/finance')->assertInertia(fn (Assert $p) => $p
+            ->where('metrics.due7', '121.00')
+            ->where('metrics.undated', '30.00')
+            ->where('payments.0.number', 'EXP-NODUE')
+            ->where('payments.0.due_date', null));
+    }
+
+    public function test_dashboard_opens_on_latest_month_with_bank_movements(): void
+    {
+        $this->travelTo('2026-12-19');
+        $account = $this->account();
+        $this->transaction($account, '-5.00', ['booked_on' => '2026-08-31']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->get('/finance')->assertInertia(fn (Assert $p) => $p->where('filters.month', '2026-08')->where('metrics.flow', '-5.00'));
+        $this->get('/finance?month=2026-12')->assertInertia(fn (Assert $p) => $p->where('filters.month', '2026-12')->where('metrics.flow', '0.00'));
+    }
 }

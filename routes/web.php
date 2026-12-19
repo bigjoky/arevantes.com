@@ -609,6 +609,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('tax/returns/{taxReturn}/payments', [TaxController::class, 'pay'])->middleware('can:manage-tax')->name('tax.returns.payments.store');
     Route::get('banking', [BankingController::class, 'index'])->middleware('can:view-finance')->name('banking.index');
     Route::patch('banking/accounts/{account}', [BankingController::class, 'updateAccount'])->middleware('can:manage-treasury')->name('banking.accounts.update');
+    Route::post('banking/accounts/{account}/opening-balance', [BankingController::class, 'alignOpeningBalance'])->middleware('can:manage-treasury')->name('banking.accounts.opening-balance');
     Route::post('banking/accounts', [BankingController::class, 'storeAccount'])->middleware('can:manage-treasury')->name('banking.accounts.store');
     Route::post('banking/products', [BankingController::class, 'storeProduct'])->middleware('can:manage-treasury')->name('banking.products.store');
     Route::patch('banking/products/{product}', [BankingController::class, 'updateProduct'])->middleware('can:manage-treasury')->name('banking.products.update');

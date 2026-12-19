@@ -49,20 +49,20 @@ class TreasuryForecast
 
         $events = collect();
         SalesDocument::withSum(['childDocuments as credited_total' => fn ($q) => $q->where('type', 'credit_note')->whereNotIn('status', ['draft', 'cancelled'])], 'amount')->where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])
-            ->whereDate('due_date', '<=', $end)->get()->each(function (SalesDocument $document) use ($events, $start, $scenario) {
+            ->where(fn ($q) => $q->whereDate('due_date', '<=', $end)->orWhere(fn ($q) => $q->whereNull('due_date')->whereDate('issue_date', '<=', $end)))->get()->each(function (SalesDocument $document) use ($events, $start, $scenario) {
                 $outstanding = $this->balances->receivableDecimal($document);
-                $this->addEvent($events, $this->effectiveDate($document->due_date, $start), 'in', $outstanding, BigDecimal::of($outstanding)->multipliedBy((string) $this->collectionFactor($scenario)), 'receivable', $document->id, $document->number, '/sales/'.$document->id);
+                $this->addEvent($events, $this->effectiveDate($document->due_date ?? $document->issue_date, $start), 'in', $outstanding, BigDecimal::of($outstanding)->multipliedBy((string) $this->collectionFactor($scenario)), 'receivable', $document->id, $document->number, '/sales/'.$document->id, $document->due_date === null);
             });
         PurchaseDocument::withSum('creditNotes as credited_total', 'amount')->where('type', 'supplier_invoice')
-            ->whereIn('status', ['registered', 'pending', 'partial', 'overdue'])->whereDate('due_date', '<=', $end)->get()
+            ->whereIn('status', ['registered', 'pending', 'partial', 'overdue'])->where(fn ($q) => $q->whereDate('due_date', '<=', $end)->orWhere(fn ($q) => $q->whereNull('due_date')->whereDate('issue_date', '<=', $end)))->get()
             ->each(function (PurchaseDocument $document) use ($events, $start) {
                 $outstanding = $this->balances->net($document->amount, $document->paid_amount, (string) BigDecimal::of((string) ($document->credited_total ?? 0))->abs());
-                $this->addEvent($events, $this->effectiveDate($document->due_date, $start), 'out', $outstanding, $outstanding, 'supplier_invoice', $document->id, $document->supplier_number ?: $document->number, '/purchases/'.$document->id);
+                $this->addEvent($events, $this->effectiveDate($document->due_date ?? $document->issue_date, $start), 'out', $outstanding, $outstanding, 'supplier_invoice', $document->id, $document->supplier_number ?: $document->number, '/purchases/'.$document->id, $document->due_date === null);
             });
-        Expense::where('currency_code', 'EUR')->whereIn('status', ['pending', 'partial', 'overdue'])->whereDate('due_date', '<=', $end)->get()
+        Expense::where('currency_code', 'EUR')->whereIn('status', ['pending', 'partial', 'overdue'])->where(fn ($q) => $q->whereDate('due_date', '<=', $end)->orWhere(fn ($q) => $q->whereNull('due_date')->whereDate('expense_date', '<=', $end)))->get()
             ->each(function (Expense $expense) use ($events, $start) {
                 $outstanding = $this->balances->net($expense->amount, $expense->paid_amount);
-                $this->addEvent($events, $this->effectiveDate($expense->due_date, $start), 'out', $outstanding, $outstanding, 'expense', $expense->id, $expense->number ?: $expense->document_number ?: __('Expense #:id', ['id' => $expense->id]), '/expenses/'.$expense->id);
+                $this->addEvent($events, $this->effectiveDate($expense->due_date ?? $expense->expense_date, $start), 'out', $outstanding, $outstanding, 'expense', $expense->id, $expense->number ?: $expense->document_number ?: __('Expense #:id', ['id' => $expense->id]), '/expenses/'.$expense->id, $expense->due_date === null);
             });
         ($purchaseCommitments ?? $this->commitments->build($year)['rows'])
             ->filter(fn (array $commitment) => CarbonImmutable::parse($commitment['expectedPaymentOn'])->lessThanOrEqualTo($end))
@@ -156,6 +156,8 @@ class TreasuryForecast
             'closingBalance' => $weeks->last()['closing'],
             'days' => $days,
             'weeks' => $weeks,
+            // Obligations without a due date are placed on their document date (or today when already past) so the forecast never omits them silently.
+            'undated' => ['count' => $events->where('undated', true)->count(), 'in' => $this->sum($events->where('undated', true)->where('direction', 'in'), 'originalAmount'), 'out' => $this->sum($events->where('undated', true)->where('direction', 'out'), 'originalAmount')],
         ];
         if ($exact) {
             return $result;
@@ -175,7 +177,7 @@ class TreasuryForecast
         return $numeric($result);
     }
 
-    private function addEvent(Collection $events, CarbonImmutable $date, string $direction, mixed $originalAmount, mixed $scenarioAmount, string $sourceType, int $sourceId, string $label, string $href): void
+    private function addEvent(Collection $events, CarbonImmutable $date, string $direction, mixed $originalAmount, mixed $scenarioAmount, string $sourceType, int $sourceId, string $label, string $href, bool $undated = false): void
     {
         $amount = $this->money($scenarioAmount);
         if (BigDecimal::of($amount)->isLessThanOrEqualTo('0')) {
@@ -190,6 +192,7 @@ class TreasuryForecast
             'sourceId' => $sourceId,
             'label' => $label,
             'href' => $href,
+            'undated' => $undated,
         ]);
     }
 

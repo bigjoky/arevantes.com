@@ -1,4 +1,204 @@
 {
+    "Vence": {
+        "en": "Due",
+        "es": "Vence"
+    },
+    "El primer extracto importado empieza el": {
+        "en": "The first imported statement starts on",
+        "es": "El primer extracto importado empieza el"
+    },
+    "con un saldo de": {
+        "en": "with a balance of",
+        "es": "con un saldo de"
+    },
+    ", pero la cuenta tiene registrado": {
+        "en": ", but the account records",
+        "es": ", pero la cuenta tiene registrado"
+    },
+    ". Por eso el saldo que ves no coincide con el del banco.": {
+        "en": ". That is why the balance you see does not match the bank's.",
+        "es": ". Por eso el saldo que ves no coincide con el del banco."
+    },
+    "Ajustar saldo inicial": {
+        "en": "Adjust opening balance",
+        "es": "Ajustar saldo inicial"
+    },
+    "El saldo inicial de": {
+        "en": "The opening balance of",
+        "es": "El saldo inicial de"
+    },
+    "pasará de": {
+        "en": "will change from",
+        "es": "pasará de"
+    },
+    ". No se modifican movimientos ni asientos, y el cambio queda registrado.": {
+        "en": ". No movements or journal entries are changed, and the change is logged.",
+        "es": ". No se modifican movimientos ni asientos, y el cambio queda registrado."
+    },
+    "Confirmar ajuste": {
+        "en": "Confirm adjustment",
+        "es": "Confirmar ajuste"
+    },
+    "Saldo en contabilidad": {
+        "en": "Balance in accounting",
+        "es": "Saldo en contabilidad"
+    },
+    "Pendiente de contabilizar": {
+        "en": "Pending posting",
+        "es": "Pendiente de contabilizar"
+    },
+    "Los movimientos importados no cuadran con el extracto: faltan o sobran": {
+        "en": "Imported movements do not match the statement: missing or extra",
+        "es": "Los movimientos importados no cuadran con el extracto: faltan o sobran"
+    },
+    ". Revisa la importación.": {
+        "en": ". Review the import.",
+        "es": ". Revisa la importación."
+    },
+    "La diferencia desaparece al conciliar o contabilizar los movimientos por revisar.": {
+        "en": "The difference disappears once the movements to review are reconciled or posted.",
+        "es": "La diferencia desaparece al conciliar o contabilizar los movimientos por revisar."
+    },
+    "Revisar movimientos": {
+        "en": "Review movements",
+        "es": "Revisar movimientos"
+    },
+    "movimiento": {
+        "en": "movement",
+        "es": "movimiento"
+    },
+    "Hay saldos pendientes de revisión; los totales afectados no están disponibles.": {
+        "en": "Some balances need review; the affected totals are not available.",
+        "es": "Hay saldos pendientes de revisión; los totales afectados no están disponibles."
+    },
+    "Consulta a": {
+        "en": "View as of",
+        "es": "Consulta a"
+    },
+    ". El saldo bancario y las previsiones actuales no se presentan como históricos.": {
+        "en": ". Current bank balance and forecasts are not presented as historical.",
+        "es": ". El saldo bancario y las previsiones actuales no se presentan como históricos."
+    },
+    "Las previsiones históricas no están disponibles.": {
+        "en": "Historical forecasts are not available.",
+        "es": "Las previsiones históricas no están disponibles."
+    },
+    "Saldo en bancos": {
+        "en": "Bank balance",
+        "es": "Saldo en bancos"
+    },
+    "Vencido o vence en 7 días": {
+        "en": "Overdue or due within 7 days",
+        "es": "Vencido o vence en 7 días"
+    },
+    "El saldo bancario histórico no está disponible.": {
+        "en": "The historical bank balance is not available.",
+        "es": "El saldo bancario histórico no está disponible."
+    },
+    "Cobros y pagos pendientes": {
+        "en": "Pending receipts and payments",
+        "es": "Cobros y pagos pendientes"
+    },
+    "Saldo en bancos hoy": {
+        "en": "Bank balance today",
+        "es": "Saldo en bancos hoy"
+    },
+    "Saldo en bancos más cobros previstos menos pagos previstos. Lo vencido se cuenta hoy. Escenario probable: 90 % de los cobros; conservador: 70 %; optimista: 100 %.": {
+        "en": "Bank balance plus expected receipts minus expected payments. Overdue items count today. Probable scenario: 90% of receipts; conservative: 70%; optimistic: 100%.",
+        "es": "Saldo en bancos más cobros previstos menos pagos previstos. Lo vencido se cuenta hoy. Escenario probable: 90 % de los cobros; conservador: 70 %; optimista: 100 %."
+    },
+    "Incluye": {
+        "en": "Includes",
+        "es": "Incluye"
+    },
+    "documento": {
+        "en": "document",
+        "es": "documento"
+    },
+    "documentos": {
+        "en": "documents",
+        "es": "documentos"
+    },
+    "sin fecha de vencimiento (": {
+        "en": "without a due date (",
+        "es": "sin fecha de vencimiento ("
+    },
+    "a cobrar,": {
+        "en": "to collect,",
+        "es": "a cobrar,"
+    },
+    "a pagar), situados en su fecha de documento o hoy si ya pasó. Ponles fecha en Facturación para afinar la previsión.": {
+        "en": "to pay), placed on their document date or today if already past. Set their due dates in Billing to refine the forecast.",
+        "es": "a pagar), situados en su fecha de documento o hoy si ya pasó. Ponles fecha en Facturación para afinar la previsión."
+    },
+    "Por cobrar": {
+        "en": "To collect",
+        "es": "Por cobrar"
+    },
+    "Por pagar": {
+        "en": "To pay",
+        "es": "Por pagar"
+    },
+    "Facturas emitidas sin cobrar": {
+        "en": "Issued invoices not yet collected",
+        "es": "Facturas emitidas sin cobrar"
+    },
+    "Facturas y gastos sin pagar": {
+        "en": "Unpaid invoices and expenses",
+        "es": "Facturas y gastos sin pagar"
+    },
+    "Según los extractos importados": {
+        "en": "According to imported statements",
+        "es": "Según los extractos importados"
+    },
+    "Entradas menos salidas del mes": {
+        "en": "Inflows minus outflows for the month",
+        "es": "Entradas menos salidas del mes"
+    },
+    "Saldo en bancos más cobros menos pagos previstos": {
+        "en": "Bank balance plus expected receipts minus payments",
+        "es": "Saldo en bancos más cobros menos pagos previstos"
+    },
+    "Hoy, todas las cuentas": {
+        "en": "Today, all accounts",
+        "es": "Hoy, todas las cuentas"
+    },
+    "Punto de partida de la previsión": {
+        "en": "Forecast starting point",
+        "es": "Punto de partida de la previsión"
+    },
+    "Facturas, gastos y previsiones": {
+        "en": "Invoices, expenses and forecasts",
+        "es": "Facturas, gastos y previsiones"
+    },
+    "Banco frente a contabilidad": {
+        "en": "Bank vs. accounting",
+        "es": "Banco frente a contabilidad"
+    },
+    "Saldo según el banco": {
+        "en": "Balance per bank",
+        "es": "Saldo según el banco"
+    },
+    "Saldo inicial de": {
+        "en": "Opening balance of",
+        "es": "Saldo inicial de"
+    },
+    "Saldo inicial ajustado al primer extracto.": {
+        "en": "Opening balance aligned with the first statement.",
+        "es": "Saldo inicial ajustado al primer extracto."
+    },
+    "por revisar": {
+        "en": "to review",
+        "es": "por revisar"
+    },
+    "Saldo al": {
+        "en": "Balance at",
+        "es": "Saldo al"
+    },
+    "Flujo bancario": {
+        "en": "Bank flow",
+        "es": "Flujo bancario"
+    },
     "AREVANTES · Inicio": {
         "en": "AREVANTES · Home",
         "es": "AREVANTES · Inicio"
