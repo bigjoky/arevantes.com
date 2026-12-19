@@ -43,6 +43,8 @@ type Options<T extends TreeLine> = {
     describe?: (line: T, index: number) => string;
     /** Nivel máximo dentro de este árbol. */
     maxDepth?: number;
+    /** Niveles que hay por encima del árbol (p. ej. 1 para los componentes de una línea). */
+    levelOffset?: number;
 };
 
 const format = (text: string, values: Record<string, string | number>) =>
@@ -60,6 +62,7 @@ export function useLineTree<T extends TreeLine>({
     onChange,
     describe,
     maxDepth = MAX_LINE_DEPTH,
+    levelOffset = 0,
 }: Options<T>) {
     const { locale } = useLocale();
     const t = useCallback((text: string) => translate(text, locale), [locale]);
@@ -143,7 +146,7 @@ export function useLineTree<T extends TreeLine>({
             left:
                 container.scrollLeft +
                 (state.target.depth - 1) * LINE_INDENT_PX,
-            depth: state.target.depth,
+            depth: state.target.depth + levelOffset,
             parent,
         };
     };
@@ -152,7 +155,7 @@ export function useLineTree<T extends TreeLine>({
         format(t('Posición :position de :total, nivel :depth.'), {
             position: state.target.slot + 1,
             total: restIndexes(state.from, state.end).length + 1,
-            depth: state.target.depth,
+            depth: state.target.depth + levelOffset,
         });
 
     const update = (state: Active | null) => {
@@ -216,7 +219,7 @@ export function useLineTree<T extends TreeLine>({
         setAnnouncement(
             format(t('Línea movida a la posición :position, nivel :depth.'), {
                 position: state.target.slot + 1,
-                depth: state.target.depth,
+                depth: state.target.depth + levelOffset,
             }),
         );
     };
