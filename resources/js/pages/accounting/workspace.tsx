@@ -32,6 +32,7 @@ import type {
     AccountingPeriod,
     PeriodSummary,
 } from '@/components/accounting/monthly-close';
+import { ReviewInbox } from '@/components/accounting/review-inbox';
 import { ThirdPartyBalances } from '@/components/accounting/third-party-balances';
 import type { PartyBalance } from '@/components/accounting/third-party-balances';
 import {
@@ -150,6 +151,7 @@ type Props = {
         customers: PartyBalance[];
         suppliers: PartyBalance[];
     };
+    review?: null | Record<string, number>;
     closing: null | {
         month: number;
         periods: AccountingPeriod[];
@@ -664,6 +666,7 @@ export default function AccountingWorkspace(p: Props) {
                             {s.draftEntries} borradores excluidos · Resultado
                             pendiente de regularizar: {money(s.unclosedResult)}
                         </p>
+                        {p.review && <ReviewInbox counts={p.review} />}
                         {p.closing && (
                             <MonthlyClose
                                 year={f.year}

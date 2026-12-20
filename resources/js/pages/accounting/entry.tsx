@@ -1,8 +1,11 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowLeft, PencilLine, Plus, Save, Scale, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { roleNames } from '@/components/accounting/account-input';
-import { JournalCorrectionPanel } from '@/components/accounting/journal-correction';
+import {
+    JournalCorrectionHistory,
+    JournalCorrectionPanel,
+} from '@/components/accounting/journal-correction';
 import { Panel, date, money } from '@/components/billing/workspace';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import Form from '@/components/projects/protected-form';
@@ -72,6 +75,21 @@ export default function JournalEntry({
             ),
         ) ?? '/accounting?area=entries';
     const [editing, setEditing] = useState(!entry);
+    const [correcting, setCorrecting] = useState<
+        null | 'choose' | 'accounts' | 'reverse'
+    >(null);
+    const posted = entry?.status === 'posted';
+    const canChange = posted && !!entry?.can_correct;
+    const reverseBlocked = !entry
+        ? ''
+        : entry.source || entry.entry_kind !== 'manual'
+          ? 'Los asientos generados por un documento se anulan desde ese documento.'
+          : entry.reversal
+            ? 'Este asiento ya tiene una reversión registrada.'
+            : !canManage
+              ? 'Tu perfil no puede registrar reversiones.'
+              : '';
+    const canReverse = posted && !reverseBlocked;
     const form = useForm({
         entry_date: entry?.entry_date ?? new Date().toLocaleDateString('en-CA'),
         description: entry?.description ?? '',
@@ -104,6 +122,33 @@ export default function JournalEntry({
                 i === n ? { ...l, [key]: value } : l,
             ),
         );
+    const accountNames = new Map(postingAccounts.map((a) => [a.code, a.name]));
+    const totalDebit = form.data.lines.reduce((t, l) => t + cents(l.debit), 0);
+    const totalCredit = form.data.lines.reduce(
+        (t, l) => t + cents(l.credit),
+        0,
+    );
+    const difference = totalDebit - totalCredit;
+    const balanceLast = () => {
+        const last = form.data.lines.length - 1;
+        const others = form.data.lines
+            .slice(0, last)
+            .reduce((t, l) => t + cents(l.debit) - cents(l.credit), 0);
+        form.setData(
+            'lines',
+            form.data.lines.map((l, n) =>
+                n === last
+                    ? {
+                          ...l,
+                          debit:
+                              others < 0 ? (-others / 100).toFixed(2) : '0.00',
+                          credit:
+                              others > 0 ? (others / 100).toFixed(2) : '0.00',
+                      }
+                    : l,
+            ),
+        );
+    };
     const protection = useOperationsFormProtection(() => form);
     const save = () => {
         if (!protection.beginSubmit()) {
@@ -156,6 +201,23 @@ export default function JournalEntry({
                                     Editar borrador
                                 </Button>
                             )}
+                            {(canChange || (posted && canManage)) && (
+                                <Button
+                                    variant={
+                                        correcting ? 'secondary' : 'default'
+                                    }
+                                    onClick={() =>
+                                        setCorrecting(
+                                            correcting ? null : 'choose',
+                                        )
+                                    }
+                                >
+                                    <PencilLine />
+                                    {correcting
+                                        ? 'Cerrar corrección'
+                                        : 'Corregir'}
+                                </Button>
+                            )}
                         </>
                     }
                 />
@@ -167,38 +229,6 @@ export default function JournalEntry({
                             <p>{entry.draft_metadata.reference}</p>
                         </Panel>
                     )}
-                {entry?.resolution && (
-                    <Panel title="Origen de las cuentas contabilizadas">
-                        <p>
-                            Revisión de configuración:{' '}
-                            {entry.resolution.configuration_revision}
-                        </p>
-                        {entry.resolution.decisions.map((d, i) => (
-                            <p key={i}>
-                                {roleNames[d.role] ?? d.role} · {d.code} ·{' '}
-                                {(
-                                    {
-                                        operation: 'Selección de la operación',
-                                        specific: 'Asignación específica',
-                                        rule: 'Regla configurable',
-                                        category: 'Predeterminado de categoría',
-                                        system: 'Cuenta general',
-                                        posted_document:
-                                            'Cuenta del documento contabilizado',
-                                    } as Record<string, string>
-                                )[d.origin] ?? 'Origen no disponible'}
-                                {d.rule_position ? ` · ${d.rule_position}` : ''}
-                            </p>
-                        ))}
-                    </Panel>
-                )}
-                {entry?.status === 'posted' && (
-                    <JournalCorrectionPanel
-                        key={entry.correction_revision}
-                        entry={entry}
-                        accounts={postingAccounts}
-                    />
-                )}
                 {entry && (
                     <>
                         <div>
@@ -292,26 +322,52 @@ export default function JournalEntry({
                                     }
                                 />
                             </label>
-                            {form.data.lines.map((l, i) => (
-                                <div className="accounting-draft-line" key={i}>
-                                    <label>
-                                        Cuenta
+                            <div
+                                className="accounting-draft-lines"
+                                role="table"
+                                aria-label="Apuntes"
+                            >
+                                <div
+                                    className="accounting-draft-line accounting-draft-head"
+                                    role="row"
+                                >
+                                    <span role="columnheader">Cuenta</span>
+                                    <span role="columnheader">Descripción</span>
+                                    <span role="columnheader">Debe</span>
+                                    <span role="columnheader">Haber</span>
+                                    <span />
+                                </div>
+                                {form.data.lines.map((l, i) => (
+                                    <div
+                                        className="accounting-draft-line"
+                                        role="row"
+                                        key={i}
+                                    >
+                                        <span>
+                                            <Input
+                                                aria-label={`Cuenta del apunte ${i + 1}`}
+                                                list="posting-accounts"
+                                                required
+                                                value={l.account_code}
+                                                onChange={(e) =>
+                                                    update(
+                                                        i,
+                                                        'account_code',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                            <small className="accounting-muted">
+                                                {l.account_code
+                                                    ? (accountNames.get(
+                                                          l.account_code,
+                                                      ) ??
+                                                      'Cuenta no encontrada')
+                                                    : ' '}
+                                            </small>
+                                        </span>
                                         <Input
-                                            list="posting-accounts"
-                                            required
-                                            value={l.account_code}
-                                            onChange={(e) =>
-                                                update(
-                                                    i,
-                                                    'account_code',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        />
-                                    </label>
-                                    <label>
-                                        Descripción
-                                        <Input
+                                            aria-label={`Descripción del apunte ${i + 1}`}
                                             maxLength={255}
                                             value={l.description}
                                             onChange={(e) =>
@@ -322,10 +378,8 @@ export default function JournalEntry({
                                                 )
                                             }
                                         />
-                                    </label>
-                                    <label>
-                                        Debe
                                         <Input
+                                            aria-label={`Debe del apunte ${i + 1}`}
                                             type="number"
                                             min="0"
                                             step="0.01"
@@ -338,10 +392,8 @@ export default function JournalEntry({
                                                 )
                                             }
                                         />
-                                    </label>
-                                    <label>
-                                        Haber
                                         <Input
+                                            aria-label={`Haber del apunte ${i + 1}`}
                                             type="number"
                                             min="0"
                                             step="0.01"
@@ -354,26 +406,69 @@ export default function JournalEntry({
                                                 )
                                             }
                                         />
-                                    </label>
-                                    {form.data.lines.length > 2 && (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            aria-label="Quitar apunte"
-                                            onClick={() =>
-                                                form.setData(
-                                                    'lines',
-                                                    form.data.lines.filter(
-                                                        (_, n) => n !== i,
-                                                    ),
-                                                )
-                                            }
-                                        >
-                                            <Trash2 />
-                                        </Button>
-                                    )}
+                                        {form.data.lines.length > 2 ? (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                aria-label="Quitar apunte"
+                                                onClick={() =>
+                                                    form.setData(
+                                                        'lines',
+                                                        form.data.lines.filter(
+                                                            (_, n) => n !== i,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                <Trash2 />
+                                            </Button>
+                                        ) : (
+                                            <span />
+                                        )}
+                                    </div>
+                                ))}
+                                <div
+                                    className="accounting-draft-line accounting-draft-totals"
+                                    role="row"
+                                    data-balanced={
+                                        difference === 0 && totalDebit > 0
+                                            ? 'yes'
+                                            : 'no'
+                                    }
+                                    aria-live="polite"
+                                >
+                                    <strong>
+                                        {difference !== 0 ? (
+                                            <>
+                                                Descuadre:{' '}
+                                                {money(
+                                                    Math.abs(difference) / 100,
+                                                )}
+                                            </>
+                                        ) : totalDebit > 0 ? (
+                                            'Cuadrado'
+                                        ) : (
+                                            'Sin importes'
+                                        )}
+                                    </strong>
+                                    <span>
+                                        {difference !== 0 && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={balanceLast}
+                                            >
+                                                <Scale />
+                                                Cuadrar con el último apunte
+                                            </Button>
+                                        )}
+                                    </span>
+                                    <strong>{money(totalDebit / 100)}</strong>
+                                    <strong>{money(totalCredit / 100)}</strong>
+                                    <span />
                                 </div>
-                            ))}
+                            </div>
                             <datalist id="posting-accounts">
                                 {postingAccounts.map((a) => (
                                     <option key={a.code} value={a.code}>
@@ -409,29 +504,41 @@ export default function JournalEntry({
                                     {error}
                                 </p>
                             ))}
-                            <label>
-                                Observaciones
-                                <Input
-                                    value={form.data.notes}
-                                    onChange={(e) =>
-                                        form.setData('notes', e.target.value)
-                                    }
-                                    maxLength={2000}
-                                />
-                            </label>
-                            <label>
-                                Referencia justificativa
-                                <Input
-                                    value={form.data.reference}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'reference',
-                                            e.target.value,
-                                        )
-                                    }
-                                    maxLength={255}
-                                />
-                            </label>
+                            <details
+                                open={
+                                    !!(form.data.notes || form.data.reference)
+                                }
+                            >
+                                <summary>
+                                    Observaciones y referencia (opcional)
+                                </summary>
+                                <label>
+                                    Observaciones
+                                    <Input
+                                        value={form.data.notes}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'notes',
+                                                e.target.value,
+                                            )
+                                        }
+                                        maxLength={2000}
+                                    />
+                                </label>
+                                <label>
+                                    Referencia justificativa
+                                    <Input
+                                        value={form.data.reference}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'reference',
+                                                e.target.value,
+                                            )
+                                        }
+                                        maxLength={255}
+                                    />
+                                </label>
+                            </details>
                             <p className="accounting-muted">
                                 El borrador no afecta a saldos. Para
                                 contabilizar, Debe y Haber deben coincidir y
@@ -458,7 +565,11 @@ export default function JournalEntry({
                                 >
                                     {({ errors, processing }) => (
                                         <>
-                                            <input type="hidden" name="entry_date" value={entry.entry_date} />
+                                            <input
+                                                type="hidden"
+                                                name="entry_date"
+                                                value={entry.entry_date}
+                                            />
                                             <ConfirmSubmit
                                                 disabled={processing}
                                                 description="El asiento se contabilizará y afectará a los saldos."
@@ -478,6 +589,95 @@ export default function JournalEntry({
                             )}
                         </Panel>
                     )
+                )}
+                {entry && posted && correcting && (
+                    <CorrectionChooser
+                        choice={correcting}
+                        onChoose={setCorrecting}
+                        canChange={canChange}
+                        canReverse={canReverse}
+                        reverseBlocked={reverseBlocked}
+                    />
+                )}
+                {entry && posted && correcting === 'accounts' && canChange && (
+                    <JournalCorrectionPanel
+                        key={entry.correction_revision}
+                        entry={entry}
+                        accounts={postingAccounts}
+                    />
+                )}
+                {entry && posted && correcting === 'reverse' && canReverse && (
+                    <Panel title="Anular con una reversión">
+                        <p className="accounting-muted">
+                            Se registra el asiento inverso en un periodo
+                            abierto. El asiento original se conserva y la
+                            reversión no puede repetirse.
+                        </p>
+                        <Form
+                            action={`/accounting/entries/${entry.id}/reverse`}
+                            method="post"
+                            className="accounting-entry-form"
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    <label>
+                                        Fecha de reversión
+                                        <Input
+                                            name="entry_date"
+                                            type="date"
+                                            required
+                                        />
+                                    </label>
+                                    <label>
+                                        Motivo
+                                        <Input
+                                            name="description"
+                                            required
+                                            maxLength={255}
+                                        />
+                                    </label>
+                                    <ConfirmSubmit
+                                        variant="outline"
+                                        disabled={processing}
+                                        description="Se registrará una reversión del asiento original."
+                                    >
+                                        Registrar reversión
+                                    </ConfirmSubmit>
+                                    {Object.values(errors).map((e, i) => (
+                                        <p role="alert" key={i}>
+                                            {e}
+                                        </p>
+                                    ))}
+                                </>
+                            )}
+                        </Form>
+                    </Panel>
+                )}
+                {entry && posted && <JournalCorrectionHistory entry={entry} />}
+                {entry?.resolution && (
+                    <Panel title="Origen de las cuentas contabilizadas">
+                        <p>
+                            Revisión de configuración:{' '}
+                            {entry.resolution.configuration_revision}
+                        </p>
+                        {entry.resolution.decisions.map((d, i) => (
+                            <p key={i}>
+                                {roleNames[d.role] ?? d.role} · {d.code} ·{' '}
+                                {(
+                                    {
+                                        operation: 'Selección de la operación',
+                                        specific: 'Asignación específica',
+                                        rule: 'Regla configurable',
+                                        category: 'Predeterminado de categoría',
+                                        system: 'Cuenta general',
+                                        posted_document:
+                                            'Cuenta del documento contabilizado',
+                                    } as Record<string, string>
+                                )[d.origin] ?? 'Origen no disponible'}
+                                {d.rule_position ? ` · ${d.rule_position}` : ''}
+                            </p>
+                        ))}
+                    </Panel>
                 )}
                 {entry && (
                     <>
@@ -518,59 +718,6 @@ export default function JournalEntry({
                                 Consultar asiento de reversión
                             </Link>
                         )}
-                        {entry.status === 'posted' &&
-                            !entry.source &&
-                            entry.entry_kind === 'manual' &&
-                            !entry.reversal &&
-                            canManage && (
-                                <Panel title="Corrección mediante reversión">
-                                    <p className="accounting-muted">
-                                        Se conserva el asiento original. La
-                                        reversión se registra en un periodo
-                                        abierto y no puede repetirse.
-                                    </p>
-                                    <Form
-                                        action={`/accounting/entries/${entry.id}/reverse`}
-                                        method="post"
-                                        className="accounting-entry-form"
-                                    >
-                                        {({ errors, processing }) => (
-                                            <>
-                                                <label>
-                                                    Fecha de reversión
-                                                    <Input
-                                                        name="entry_date"
-                                                        type="date"
-                                                        required
-                                                    />
-                                                </label>
-                                                <label>
-                                                    Motivo
-                                                    <Input
-                                                        name="description"
-                                                        required
-                                                        maxLength={255}
-                                                    />
-                                                </label>
-                                                <ConfirmSubmit
-                                                    variant="outline"
-                                                    disabled={processing}
-                                                    description="Se registrará una reversión del asiento original."
-                                                >
-                                                    Registrar reversión
-                                                </ConfirmSubmit>
-                                                {Object.values(errors).map(
-                                                    (e, i) => (
-                                                        <p role="alert" key={i}>
-                                                            {e}
-                                                        </p>
-                                                    ),
-                                                )}
-                                            </>
-                                        )}
-                                    </Form>
-                                </Panel>
-                            )}
                     </>
                 )}
             </PageShell>
@@ -618,5 +765,74 @@ function LinesTable({ lines }: { lines: Line[] }) {
                 ))}
             </div>
         </>
+    );
+}
+
+const cents = (value: string) =>
+    Math.round((Number.parseFloat(value) || 0) * 100);
+
+function CorrectionChooser({
+    choice,
+    onChoose,
+    canChange,
+    canReverse,
+    reverseBlocked,
+}: {
+    choice: 'choose' | 'accounts' | 'reverse';
+    onChoose: (choice: 'choose' | 'accounts' | 'reverse') => void;
+    canChange: boolean;
+    canReverse: boolean;
+    reverseBlocked: string;
+}) {
+    const option = (
+        key: 'accounts' | 'reverse',
+        title: string,
+        text: string,
+        enabled: boolean,
+        blocked: string,
+    ) => (
+        <button
+            type="button"
+            className={`accounting-choice ${choice === key ? 'active' : ''}`}
+            aria-pressed={choice === key}
+            disabled={!enabled}
+            onClick={() => onChoose(key)}
+        >
+            <strong>{title}</strong>
+            <span>{enabled ? text : blocked}</span>
+        </button>
+    );
+
+    return (
+        <Panel title="¿Qué quieres corregir?">
+            <div className="accounting-choices">
+                {option(
+                    'accounts',
+                    'Cambiar cuentas o conceptos',
+                    'Los importes no cambian. Si cambias una cuenta se registra un asiento de rectificación enlazado.',
+                    canChange,
+                    'Tu perfil no puede rectificar asientos.',
+                )}
+                {option(
+                    'reverse',
+                    'Anular el asiento',
+                    'Registra el asiento inverso y deja este sin efecto. El original se conserva.',
+                    canReverse,
+                    reverseBlocked,
+                )}
+                {canChange ? (
+                    <Link
+                        className="accounting-choice"
+                        href="/accounting/reclassification"
+                    >
+                        <strong>Mover apuntes de varios asientos</strong>
+                        <span>
+                            Reclasificación supervisada por lotes: eliges
+                            apuntes de una cuenta y los pasas a otra.
+                        </span>
+                    </Link>
+                ) : null}
+            </div>
+        </Panel>
     );
 }

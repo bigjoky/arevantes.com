@@ -202,6 +202,10 @@ class AccountingControlTest extends TestCase
             $this->get(route('accounting.review', ['issue' => $issue]))->assertOk();
         }
         $this->get(route('accounting.control'))->assertOk();
+        $this->get('/accounting?area=overview&year=2026')->assertOk()->assertInertia(fn ($p) => $p
+            ->where('review.missing_party', fn ($count) => $count >= 1)
+            ->where('review', fn ($counts) => collect($counts)->every(fn ($count) => $count > 0)));
+        $this->get('/accounting?area=entries&year=2026')->assertInertia(fn ($p) => $p->where('review', null));
         $this->assertDatabaseCount('accounting_configurations', 0);
     }
 

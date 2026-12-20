@@ -21,6 +21,7 @@ use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Services\Accounting\AccountingAccountPolicy;
 use App\Services\Accounting\AccountingPeriodManager;
+use App\Services\Accounting\AccountingReview;
 use App\Services\Accounting\AccountingWorkspace;
 use App\Services\Accounting\AccountUsage;
 use App\Services\Accounting\JournalCorrection;
@@ -143,11 +144,20 @@ class AccountingWorkspaceController extends Controller
             'capabilities' => ['reclassify' => Gate::allows('correct-journal-entries'), 'manage' => Gate::allows('manage-accounting'), 'accounts' => Gate::allows('manage-ledger-accounts'), 'books' => false, 'multiCompany' => false, 'statutoryMapping' => false, 'import' => false],
             'thirdParties' => $area === 'reports' && $view === 'parties' ? app(ThirdPartyBalances::class)->for($f['year']) : null,
             'closing' => $area === 'overview' ? $this->closing($f) : null,
+            'review' => $area === 'overview' && Gate::allows('view-finance') ? $this->reviewCounts() : null,
             'financialCategory' => ($f['financial_category'] ?? null) ? FinancialCategory::find($f['financial_category'])?->only(['id', 'code', 'name']) : null,
             'selectedAccount' => $area === 'accounts' && ($f['selected'] ?? null) ? $this->selectedAccount($f, $workspace, $allAccounts) : null,
             'parents' => $area === 'accounts' && Gate::allows('manage-ledger-accounts') ? LedgerAccount::where('is_active', true)->orderBy('code')->get(['code', 'name', 'type']) : [],
             'kinds' => JournalEntry::whereDate('entry_date', '>=', $f['from'])->whereDate('entry_date', '<=', $f['to'])->distinct()->orderBy('entry_kind')->pluck('entry_kind'),
         ]);
+    }
+
+    /** Pending review warnings by criterion, for the summary; only criteria with something to look at. */
+    private function reviewCounts(): array
+    {
+        $report = app(AccountingReview::class);
+
+        return collect($report::ISSUES)->mapWithKeys(fn ($issue) => [$issue => $report->query($issue)->count()])->filter()->all();
     }
 
     /** The account opened in the side panel of the chart: balances, where it is used and what can be done with it. */

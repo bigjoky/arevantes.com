@@ -1,20 +1,11 @@
 import '@/../css/accounting-mobile07.css';
 import { Form, Head, Link } from '@inertiajs/react';
+import { reviewLabels as labels } from '@/components/accounting/review-inbox';
 import { Panel } from '@/components/billing/workspace';
 import { PageHeader, PageShell, PaginationBar } from '@/components/page-shell';
 import type { PaginationLink } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-const labels: Record<string, string> = {
-    missing_party: 'Terceros sin cuenta específica',
-    generic_accounts: 'Cuentas generales utilizadas',
-    duplicate_accounts: 'Posibles subcuentas duplicadas',
-    incompatible_assignments: 'Asignaciones incompatibles',
-    poor_concepts: 'Conceptos poco informativos',
-    missing_references: 'Referencias documentales pendientes',
-    pending_classification: 'Movimientos pendientes de clasificación',
-    inactive_rules: 'Reglas con cuentas inactivas',
-};
 export default function Review({
     issue,
     counts,
