@@ -848,7 +848,11 @@ export function MovementsInbox({
 
     return (
         <Panel title="Movimientos">
-            <Form action="/banking" method="get" className="finance-controls">
+            <Form
+                action="/banking"
+                method="get"
+                className="finance-controls finance-inbox-filters"
+            >
                 <input type="hidden" name="tab" value="movements" />
                 <label>
                     Cuenta
@@ -961,33 +965,39 @@ export function MovementsInbox({
                                     {date(row.booked_on)}
                                 </td>
                                 <td data-label="Concepto">
-                                    <span title={row.description}>
-                                        {row.concept?.title ?? row.description}
-                                    </span>
-                                    {(row.concept?.category ||
-                                        row.concept?.detail) && (
-                                        <small>
-                                            {[
-                                                row.concept?.category,
-                                                row.concept?.detail,
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' · ')}
-                                        </small>
-                                    )}
-                                    {row.rule_suggestion &&
-                                        isOpen(row) &&
-                                        !row.rule_suggestion.conflict && (
+                                    <div>
+                                        <span title={row.description}>
+                                            {row.concept?.title ??
+                                                row.description}
+                                        </span>
+                                        {(row.concept?.category ||
+                                            row.concept?.detail) && (
                                             <small>
-                                                Regla «
-                                                {row.rule_suggestion.rule_name}
-                                                »:{' '}
-                                                {
-                                                    row.rule_suggestion
-                                                        .ledger_account.code
-                                                }
+                                                {[
+                                                    row.concept?.category,
+                                                    row.concept?.detail,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
                                             </small>
                                         )}
+                                        {row.rule_suggestion &&
+                                            isOpen(row) &&
+                                            !row.rule_suggestion.conflict && (
+                                                <small>
+                                                    Regla «
+                                                    {
+                                                        row.rule_suggestion
+                                                            .rule_name
+                                                    }
+                                                    »:{' '}
+                                                    {
+                                                        row.rule_suggestion
+                                                            .ledger_account.code
+                                                    }
+                                                </small>
+                                            )}
+                                    </div>
                                 </td>
                                 <td
                                     data-label="Importe"
@@ -1000,16 +1010,18 @@ export function MovementsInbox({
                                     {money(row.amount)}
                                 </td>
                                 <td data-label="Estado">
-                                    {statusLabel(row)}
-                                    {row.status === 'partial' && (
-                                        <small>
-                                            Pendiente:{' '}
-                                            {money(
-                                                row.reconciliation_details
-                                                    ?.remaining ?? null,
-                                            )}
-                                        </small>
-                                    )}
+                                    <div>
+                                        {statusLabel(row)}
+                                        {row.status === 'partial' && (
+                                            <small>
+                                                Pendiente:{' '}
+                                                {money(
+                                                    row.reconciliation_details
+                                                        ?.remaining ?? null,
+                                                )}
+                                            </small>
+                                        )}
+                                    </div>
                                 </td>
                                 <td data-label="Acción">
                                     {accountId && isOpen(row) ? (
