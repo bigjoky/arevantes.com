@@ -46,6 +46,7 @@ import type { Page } from '@/components/billing/workspace';
 import { PageHeader, PageShell, PageTabs } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { entryNumber } from '@/lib/accounting/entry-number';
 import { accountingDetail } from '@/lib/accounting/mobile-navigation';
 import '@/../css/accounting.css';
 
@@ -248,7 +249,9 @@ export function EntryTable({
                             <tr key={e.id}>
                                 <td>{date(e.entry_date)}</td>
                                 <td>
-                                    <Link href={e.href}>{e.number}</Link>
+                                    <Link href={e.href}>
+                                        {entryNumber(e.number)}
+                                    </Link>
                                 </td>
                                 <td>
                                     {kindLabels[e.entry_kind] ?? e.entry_kind}
@@ -323,7 +326,7 @@ export function EntryTable({
                 {entries.data.map((e) => (
                     <article key={e.id} className="accounting-mobile-row">
                         <span>
-                            {date(e.entry_date)} · {e.number}
+                            {date(e.entry_date)} · {entryNumber(e.number)}
                         </span>
                         <Link href={accountingDetail(e.href, origin)}>
                             <strong>{e.description}</strong>
@@ -1012,9 +1015,9 @@ export default function AccountingWorkspace(p: Props) {
                                                                             <Link
                                                                                 href={`/accounting/entries/${l.entry_id}`}
                                                                             >
-                                                                                {
-                                                                                    l.number
-                                                                                }
+                                                                                {entryNumber(
+                                                                                    l.number,
+                                                                                )}
                                                                             </Link>
                                                                         </td>
                                                                         <td>
@@ -1057,9 +1060,9 @@ export default function AccountingWorkspace(p: Props) {
                                                                     )}
                                                                 >
                                                                     <strong>
-                                                                        {
-                                                                            l.number
-                                                                        }{' '}
+                                                                        {entryNumber(
+                                                                            l.number,
+                                                                        )}{' '}
                                                                         ·{' '}
                                                                         {date(
                                                                             l.entry_date,

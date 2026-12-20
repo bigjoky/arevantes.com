@@ -12,6 +12,7 @@ import Form from '@/components/projects/protected-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
+import { entryNumber } from '@/lib/accounting/entry-number';
 import { accountingReturn } from '@/lib/accounting/mobile-navigation';
 import ConfirmSubmit from '@/pages/human-resources/confirm-submit';
 import { State } from './workspace';
@@ -169,11 +170,21 @@ export default function JournalEntry({
 
     return (
         <>
-            <Head title={entry?.number ?? 'Nuevo asiento'} />
+            <Head
+                title={
+                    entry
+                        ? `Asiento ${entryNumber(entry.number)}`
+                        : 'Nuevo asiento'
+                }
+            />
             {protection.confirmation}
             <PageShell mode="full" className="accounting-workspace">
                 <PageHeader
-                    title={entry?.number ?? 'Nuevo asiento'}
+                    title={
+                        entry
+                            ? `Asiento ${entryNumber(entry.number)}`
+                            : 'Nuevo asiento'
+                    }
                     description={
                         entry?.description ??
                         'Prepara los apuntes y guarda el borrador antes de contabilizar.'
@@ -711,7 +722,8 @@ export default function JournalEntry({
                             <Link
                                 href={`/accounting/entries/${entry.original.id}`}
                             >
-                                Asiento original: {entry.original.number}
+                                Asiento original:{' '}
+                                {entryNumber(entry.original.number)}
                             </Link>
                         )}
                         {entry.reversal && (

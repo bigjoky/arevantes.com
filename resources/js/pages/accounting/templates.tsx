@@ -21,6 +21,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { entryNumber } from '@/lib/accounting/entry-number';
 type Account = { code: string; name: string };
 type Line = {
     account_code: string;
@@ -371,10 +372,11 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
                                 {money(Number(run.amount))}
                             </td>
                             <td className="font-mono text-xs">
-                                {run.journal_entry?.number ?? '—'}
+                                {entryNumber(run.journal_entry?.number)}
                             </td>
                             <td className="font-mono text-xs">
-                                {run.reversal_entry?.number ??
+                                {(run.reversal_entry &&
+                                    entryNumber(run.reversal_entry.number)) ??
                                     (run.reversal_due_on
                                         ? `Prevista ${shortDate(run.reversal_due_on)}`
                                         : '—')}
@@ -406,10 +408,13 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
                             {shortDate(run.scheduled_on)}
                         </strong>
                         <span>Importe: {money(Number(run.amount))}</span>
-                        <span>Asiento: {run.journal_entry?.number ?? '—'}</span>
+                        <span>
+                            Asiento: {entryNumber(run.journal_entry?.number)}
+                        </span>
                         <span>
                             Reversión:{' '}
-                            {run.reversal_entry?.number ??
+                            {(run.reversal_entry &&
+                                entryNumber(run.reversal_entry.number)) ??
                                 (run.reversal_due_on
                                     ? `Prevista ${shortDate(run.reversal_due_on)}`
                                     : '—')}
