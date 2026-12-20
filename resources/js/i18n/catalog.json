@@ -28854,5 +28854,9 @@
     "Tu perfil no puede registrar reversiones.": {
         "en": "Your profile cannot record reversals.",
         "es": "Tu perfil no puede registrar reversiones."
+    },
+    "Borrador guardado": {
+        "en": "Draft saved",
+        "es": "Borrador guardado"
     }
 }
