@@ -129,6 +129,7 @@ class BuyerController extends Controller
                     return [
                         'reference' => $order->reference, 'status' => $order->status, 'placed_at' => $order->placed_at?->toDateString(), 'total' => $order->total ? $order->total->value / 100 : null,
                         'invoice' => $invoice?->locked_at ? ['number' => $invoice->number, 'url' => OrderInvoiceController::url($order->id, 1)] : null,
+                        'credit_note' => ($number = data_get($order->meta, 'arevantes_credit_note')) ? ['number' => $number, 'url' => OrderInvoiceController::url($order->id, 1, 'credit_note')] : null,
                     ];
                 })->values()
             : collect();

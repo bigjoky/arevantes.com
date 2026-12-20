@@ -438,6 +438,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('store/web-orders/summary', [WebOrderController::class, 'summary'])->middleware('can:manage-store-orders')->name('store.web-orders.summary');
     Route::get('store/web-orders/{order}', [WebOrderController::class, 'show'])->whereNumber('order')->middleware('can:manage-store-orders')->name('store.web-orders.show');
     Route::post('store/web-orders/{order}/status', [WebOrderController::class, 'updateStatus'])->whereNumber('order')->middleware('can:manage-store-orders')->name('store.web-orders.status');
+    Route::post('store/web-orders/{order}/ready-for-pickup', [WebOrderController::class, 'readyForPickup'])->whereNumber('order')->middleware('can:manage-store-orders')->name('store.web-orders.ready');
     Route::post('store/web-orders/{order}/refund', [WebOrderController::class, 'refund'])->whereNumber('order')->middleware(['can:manage-store-orders', 'throttle:10,1'])->name('store.web-orders.refund');
     Route::get('store/customers', [StoreCustomerController::class, 'index'])->middleware('can:manage-store-orders')->name('store.customers.index');
     Route::post('store/customers/{buyer}/business', [StoreCustomerController::class, 'grant'])->whereNumber('buyer')->middleware('can:manage-store-orders')->name('store.customers.grant');

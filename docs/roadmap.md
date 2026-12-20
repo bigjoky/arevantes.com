@@ -303,6 +303,19 @@ Verificación: pruebas nuevas o ampliadas en `StorePaymentTest` y
 factura descargable y enlace sin firma rechazado; devolución fallida repetida
 avisando una vez; pie con subdominio).
 
+Avisos al comprador (20/12/2026), con los mismos límites que la confirmación
+(una vez cada uno y solo con `STORE_CUSTOMER_MAIL_APPROVED`): «va de camino»
+cuando el pedido de venta queda entregado en un envío (en una recogida,
+entregado es que ya se lo llevó y no se avisa); «listo para recoger» con el
+botón nuevo de «Pedidos web» en los pedidos de recogida pagados, que pasa el
+pedido a «Listo para recoger» aunque los correos estén desactivados (el aviso
+dice entonces que hay que llamar al cliente); y «devolución» tras una
+devolución total, con la rectificativa descargable por enlace firmado. «Mi
+cuenta» enlaza también la rectificativa. Verificación: 3 pruebas nuevas en
+`StorePaymentTest` (recogida avisada una vez y entregada sin más correos;
+envío avisado y botón rechazado si no es recogida; rectificativa en el correo,
+descargable y rechazada sin firma).
+
 Pendiente (dependencias → criterio de aceptación):
 - Textos de condiciones de venta y desistimiento (usuario o asesoría) → los dos
   publicados en «Textos legales de la tienda» y el pago disponible.
@@ -320,8 +333,13 @@ Pendiente (dependencias → criterio de aceptación):
   la devolución por otra vía desde «Pedidos web».
 - Compra de prueba con Stripe en localhost:8000 (falta una clave sk_test_… del
   usuario) → pago, factura y devolución con la tarjeta de prueba de Stripe.
-- Correos de «enviado» y «listo para recoger» al comprador → aviso al expedir
-  el pedido, con los mismos límites que la confirmación.
+- Seguimiento del transportista en el correo de «va de camino» (Arevantes no
+  guarda número de seguimiento en el albarán) → campo en la expedición y
+  enlace en el aviso.
+- Aviso al comprador de una devolución parcial (hoy solo la total avisa, porque
+  la rectificativa parcial la prepara el personal) → correo al emitirla.
+- Horario y dirección de cada punto de recogida (no existen en Arevantes) →
+  datos del almacén mostrados en el checkout y en el aviso de «listo».
 - Portes por volumen o peso: decisión del usuario sobre tarifas → el checkout
   calcula el envío con el volumen y el peso de embalajes y packs (hoy los
   portes son fijos por zona y las medidas no intervienen).
@@ -353,8 +371,6 @@ Pendiente (dependencias → criterio de aceptación):
 - Registro en tesorería del dinero devuelto por Redsys (Arevantes no tiene pagos
   a clientes) → la rectificativa deja saldo a favor del cliente hasta poder
   registrar la salida.
-- Factura descargable desde «Mi cuenta» del comprador → el cliente obtiene el
-  PDF archivado sin pedirlo.
 - Contrato y claves reales de Redsys, y alta de Bizum (usuario) → pago real en
   producción con `STORE_REDSYS_ENV=live`.
 - Conciliación automática de las remesas de Redsys (depende de un extracto real

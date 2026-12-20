@@ -2185,5 +2185,14 @@
     "Total paid: :total (VAT included)": "Total pagado: :total (IVA incluido)",
     "Download invoice :number": "Descargar la factura :number",
     "We will send you the invoice as soon as it is issued.": "Te enviaremos la factura en cuanto esté emitida.",
-    "Stripe could not complete a refund of web order :reference.": "Stripe no ha podido completar una devolución del pedido web :reference."
+    "Stripe could not complete a refund of web order :reference.": "Stripe no ha podido completar una devolución del pedido web :reference.",
+    "Your order :reference is on its way": "Tu pedido :reference va de camino",
+    "Your order :reference has left our warehouse.": "Tu pedido :reference ha salido de nuestro almacén.",
+    "Delivery address: :address": "Dirección de entrega: :address",
+    "Your order :reference is ready for pickup": "Tu pedido :reference está listo para recoger",
+    "Your order :reference is ready. You can collect it at: :place.": "Tu pedido :reference está listo. Puedes recogerlo en: :place.",
+    "Bring the order reference with you.": "Trae contigo la referencia del pedido.",
+    "Refund of your order :reference": "Devolución de tu pedido :reference",
+    "We have refunded :amount to the payment method you used. It may take a few days to appear.": "Te hemos devuelto :amount al medio de pago que usaste. Puede tardar unos días en aparecer.",
+    "Download credit note :number": "Descargar la factura rectificativa :number"
 }
