@@ -190,3 +190,25 @@ móvil). Ninguna fase se considera publicada por estar probada en local.
   con movimientos; fechas legibles en gráficos.
 - Detectado al probar: los gastos tipo tique pendientes no aparecen en Facturación ni en
   el Resumen, aunque la previsión sí los cuenta (FIN-SIMPLE-07).
+
+## 7. Fase 2 implantada (20/12/2026, en rama)
+
+- **Una sola lista de movimientos.** Bancos queda en Cuentas · Movimientos ·
+  Importación · Reglas. Movimientos abre en «Por revisar» y sustituye a la
+  pestaña Conciliación y a la lista repetida de Cuentas.
+- **«Resolver» en cada movimiento pendiente**, con las salidas posibles según
+  permisos: la cuenta que propone una regla, vincular a un cobro, pago,
+  impuesto o traspaso (mismo control auditado de antes), contabilizar
+  directamente con reparto entre cuentas, o crear una regla a partir del
+  concepto. La regla solo propone; no contabiliza nada hasta aplicarla.
+- **Contabilización en bloque** de los movimientos seleccionados de la página,
+  con una cuenta y un asiento por movimiento (todo o nada).
+- **Conceptos legibles**: «ADEUDO DE CUOTA DE LA SEGURIDAD SOCIAL» o
+  «TRANSFERENCIAS» en lugar de «Concept 04/007 · TRANSFERENCI AS», con la
+  categoría AEB debajo. Se recompone del registro original de Norma 43; la
+  descripción guardada no cambia.
+- **Selector de cuentas** por código o nombre, que excluye la cuenta del banco y
+  ordena primero las de gastos (cargos) o ingresos (abonos).
+- Sigue en «Herramientas bancarias avanzadas» (fase 3): deshacer una
+  contabilización y editar o aplicar reglas.
+

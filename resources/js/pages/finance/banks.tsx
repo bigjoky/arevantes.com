@@ -2,7 +2,9 @@ import '@/../css/finance-mobile.css';
 import '@/../css/finance.css';
 import { Head, Link } from '@inertiajs/react';
 import type { ComponentProps } from 'react';
-import { ReconciliationPanel } from '@/components/banking/reconciliation-workspace';
+import { MovementsInbox } from '@/components/banking/movements-inbox';
+import type { InboxMovement } from '@/components/banking/movements-inbox';
+import { UnmatchedOperationsPanel } from '@/components/banking/reconciliation-workspace';
 import type { ReconciliationExtras } from '@/components/banking/reconciliation-workspace';
 import { Panel, Empty, money, date } from '@/components/billing/workspace';
 import Form from '@/components/finance/protected-form';
@@ -129,10 +131,10 @@ export default function BanksWorkspace(p: Props) {
             />
             <nav className="finance-tabs" aria-label="Vistas bancarias">
                 {[
-                    ['accounts', 'Cuentas bancarias'],
-                    ['reconciliation', 'Conciliación'],
+                    ['accounts', 'Cuentas'],
+                    ['movements', 'Movimientos'],
                     ['import', 'Importación'],
-                    ['rules', 'Reglas de conciliación'],
+                    ['rules', 'Reglas'],
                 ].map(([key, label]) => (
                     <Link
                         key={key}
@@ -273,7 +275,7 @@ export default function BanksWorkspace(p: Props) {
                                         contabilizar los movimientos por
                                         revisar.{' '}
                                         <Link
-                                            href={`/banking?account=${p.selectedAccount?.id ?? ''}&tab=reconciliation&status=pending`}
+                                            href={`/banking?account=${p.selectedAccount?.id ?? ''}&tab=movements`}
                                         >
                                             Revisar movimientos
                                         </Link>
@@ -345,206 +347,35 @@ export default function BanksWorkspace(p: Props) {
                         )}
                     </Panel>
                 ))}
-            {tab === 'reconciliation' && (
-                <ReconciliationPanel
-                    accounts={p.accounts}
-                    accountId={p.selectedAccount?.id || null}
-                    transactions={p.transactions}
-                    extras={p}
-                    filters={p.filters}
-                    canMatch={p.capabilities.reconcile === true}
-                    canCorrect={p.capabilities.correctReconciliation === true}
-                />
-            )}
-            {tab === 'accounts' && (
-                <Panel title="Movimientos bancarios">
-                    <Form
-                        action="/banking"
-                        method="get"
-                        className="finance-controls"
-                    >
-                        <input type="hidden" name="tab" value={tab} />
-                        <label>
-                            Cuenta
-                            <select
-                                name="account"
-                                defaultValue={p.selectedAccount?.id}
-                            >
-                                {p.accounts.map((a) => (
-                                    <option key={a.id} value={a.id}>
-                                        {a.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <label>
-                            Buscar
-                            <Input
-                                name="search"
-                                defaultValue={p.filters.search}
-                                placeholder="Buscar concepto o referencia..."
-                            />
-                        </label>
-                        <label>
-                            Estado
-                            <select
-                                name="status"
-                                defaultValue={p.filters.status}
-                            >
-                                <option value="">Todos los movimientos</option>
-                                <option value="pending">Por conciliar</option>
-                                <option value="reconciled">Conciliados</option>
-                                <option value="accounted">
-                                    Contabilizados
-                                </option>
-                            </select>
-                        </label>
-                        <label>
-                            Desde
-                            <Input
-                                name="from"
-                                type="date"
-                                defaultValue={p.filters.from}
-                            />
-                        </label>
-                        <label>
-                            Hasta
-                            <Input
-                                name="to"
-                                type="date"
-                                defaultValue={p.filters.to}
-                            />
-                        </label>
-                        <Button variant="outline">Aplicar filtros</Button>
-                    </Form>
-                    <div className="finance-table-scroll">
-                        <table className="finance-bank-table">
-                            <thead>
-                                <tr>
-                                    <th>Fecha</th>
-                                    <th>Concepto original del banco</th>
-                                    <th>Importe</th>
-                                    <th>Correspondencia</th>
-                                    <th>Estado</th>
-                                    <th>Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {p.transactions.data.map((t) => (
-                                    <tr key={t.id}>
-                                        <td data-label="Fecha">
-                                            {date(t.booked_on)}
-                                            <small>
-                                                Valor: {date(t.value_on)}
-                                            </small>
-                                        </td>
-                                        <td data-label="Concepto">
-                                            {t.description}
-                                            <small>{t.reference}</small>
-                                        </td>
-                                        <td data-label="Importe">
-                                            {money(t.amount)}
-                                        </td>
-                                        <td data-label="Correspondencia">
-                                            {t.status === 'pending' &&
-                                            t.candidates.length
-                                                ? t.candidates.map((c) => (
-                                                      <small key={c.value}>
-                                                          {c.label} ·{' '}
-                                                          {c.confidence}%
-                                                      </small>
-                                                  ))
-                                                : t.status === 'pending'
-                                                  ? 'Sin correspondencia'
-                                                  : t.reconciliation
-                                                    ? 'Pago vinculado'
-                                                    : t.transfer
-                                                      ? 'Transferencia interna'
-                                                      : 'Asiento vinculado'}
-                                        </td>
-                                        <td data-label="Estado">
-                                            {t.status === 'pending'
-                                                ? 'Sin conciliar'
-                                                : t.status === 'reconciled'
-                                                  ? 'Conciliado'
-                                                  : 'Contabilizado'}
-                                        </td>
-                                        <td data-label="Acciones">
-                                            {p.capabilities.manage &&
-                                            t.status === 'pending' &&
-                                            t.candidates.length > 0 ? (
-                                                <Button
-                                                    variant="outline"
-                                                    asChild
-                                                >
-                                                    <Link
-                                                        href={`/banking?account=${p.selectedAccount?.id || ''}&tab=reconciliation`}
-                                                    >
-                                                        Revisar movimiento
-                                                    </Link>
-                                                </Button>
-                                            ) : p.capabilities.manage &&
-                                              t.reconciliation ? (
-                                                <Button
-                                                    variant="outline"
-                                                    asChild
-                                                >
-                                                    <Link
-                                                        href={`/banking?account=${p.selectedAccount?.id || ''}&tab=reconciliation`}
-                                                    >
-                                                        Revisar movimiento
-                                                    </Link>
-                                                </Button>
-                                            ) : (
-                                                <Button
-                                                    asChild
-                                                    size="sm"
-                                                    variant="outline"
-                                                >
-                                                    <Link
-                                                        href={`/banking?view=manage&account=${p.selectedAccount?.id}&search=${encodeURIComponent(t.reference ?? t.description)}`}
-                                                    >
-                                                        Ver detalle
-                                                    </Link>
-                                                </Button>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                    {p.transactions.data.length === 0 && <Empty />}
-                    <nav
-                        className="finance-controls"
-                        aria-label="Paginación bancaria"
-                    >
-                        {p.transactions.links.map((l, i) =>
-                            l.url ? (
-                                <Link
-                                    key={i}
-                                    href={l.url}
-                                    aria-current={l.active ? 'page' : undefined}
-                                >
-                                    {l.label
-                                        .replace(/&[^;]+;/g, '')
-                                        .replace(/<[^>]+>/g, '')}
-                                </Link>
-                            ) : (
-                                <span key={i}>
-                                    {l.label
-                                        .replace(/&[^;]+;/g, '')
-                                        .replace(/<[^>]+>/g, '')}
-                                </span>
-                            ),
-                        )}
-                    </nav>
-                    <p>
-                        Las sugerencias requieren revisar importe, fecha y
-                        documento. Conciliar un pago ya registrado lo vincula,
-                        sin duplicarlo.
-                    </p>
-                </Panel>
+            {tab === 'movements' && (
+                <>
+                    <MovementsInbox
+                        accounts={p.accounts}
+                        accountId={p.selectedAccount?.id ?? null}
+                        bankCode={
+                            p.selectedAccount?.ledger_account?.code ?? null
+                        }
+                        transactions={
+                            p.transactions as unknown as {
+                                data: InboxMovement[];
+                                links: {
+                                    url: string | null;
+                                    label: string;
+                                    active: boolean;
+                                }[];
+                                total: number;
+                            }
+                        }
+                        filters={p.filters}
+                        ledgerAccounts={p.ledgerAccounts}
+                        capabilities={p.capabilities}
+                    />
+                    <UnmatchedOperationsPanel
+                        accountId={p.selectedAccount?.id ?? null}
+                        extras={p}
+                        filters={p.filters}
+                    />
+                </>
             )}
             <Button variant="outline" asChild>
                 <Link

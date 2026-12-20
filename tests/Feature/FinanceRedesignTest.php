@@ -8,6 +8,7 @@ use App\Models\BankTransaction;
 use App\Models\BankTransfer;
 use App\Models\ExpenseCategory;
 use App\Models\FinancialForecastItem;
+use App\Models\LedgerAccount;
 use App\Models\SalesDocument;
 use App\Models\User;
 use App\Services\Finance\TreasuryForecast;
@@ -193,5 +194,43 @@ class FinanceRedesignTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $this->get('/finance')->assertInertia(fn (Assert $p) => $p->where('filters.month', '2026-08')->where('metrics.flow', '-5.00'));
         $this->get('/finance?month=2026-12')->assertInertia(fn (Assert $p) => $p->where('filters.month', '2026-12')->where('metrics.flow', '0.00'));
+    }
+
+    public function test_movements_inbox_opens_on_open_movements_with_readable_norma43_concepts(): void
+    {
+        $account = $this->account();
+        $record = str_pad('22', 22).'15321'.'1'.str_pad('8856', 14, '0', STR_PAD_LEFT).'0000000000'.'ADEUDO DE CU'.'OTA DE LA SEGURI';
+        $open = $this->transaction($account, '-88.56', ['description' => 'Concept 15/321 ADEUDO DE CUOTA DE LA SEGURIDAD SOCIAL', 'reference' => '0000000000 ADEUDO DE CU OTA DE LA SEGURI', 'raw_data' => ['format' => 'norma43', 'record_22' => $record, 'records_23' => []]]);
+        $transfer = $this->transaction($account, '-500.00', ['description' => 'Concept 04/007', 'reference' => '0000000000 TRANSFERENCI AS', 'raw_data' => ['format' => 'norma43', 'record_22' => str_pad('22', 22).'040071'.str_pad('50000', 14, '0', STR_PAD_LEFT).'0000000000'.'TRANSFERENCI'.'AS              ', 'records_23' => []]]);
+        $this->transaction($account, '-5.00', ['status' => 'accounted']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        foreach (['movements', 'reconciliation'] as $tab) {
+            $this->get('/banking?account='.$account->id.'&tab='.$tab)->assertInertia(fn (Assert $p) => $p
+                ->where('bankTab', 'movements')
+                ->where('filters.status', 'open')
+                ->has('transactions.data', 2));
+        }
+        $this->get('/banking?account='.$account->id.'&tab=movements')->assertInertia(fn (Assert $p) => $p
+            ->where('transactions.data', fn ($rows) => collect($rows)->firstWhere('id', $open->id)['concept'] === ['title' => 'ADEUDO DE CUOTA DE LA SEGURIDAD SOCIAL', 'category' => 'Nóminas y seguros sociales', 'detail' => null, 'pattern' => 'ADEUDO DE CUOTA DE LA SEGURIDAD SOCIAL']
+                && collect($rows)->firstWhere('id', $transfer->id)['concept'] === ['title' => 'TRANSFERENCIAS', 'category' => 'Transferencias y traspasos', 'detail' => null, 'pattern' => 'Concept 04/007']));
+        $this->get('/banking?account='.$account->id.'&tab=movements&status=')->assertInertia(fn (Assert $p) => $p->where('filters.status', '')->has('transactions.data', 3));
+        $this->get('/banking?account='.$account->id)->assertInertia(fn (Assert $p) => $p->where('bankTab', 'accounts')->where('filters.status', ''));
+    }
+
+    public function test_rule_created_from_a_movement_uses_its_concept_and_only_proposes_the_account(): void
+    {
+        $ledger = LedgerAccount::where('is_postable', true)->where('is_active', true)->where('code', 'like', '6%')->firstOrFail();
+        $account = $this->account();
+        $movement = $this->transaction($account, '-20.00', ['description' => 'Concept 17/313 LIQUIDACION DE INTERESES-COMISIONES-GASTOS']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        // Same payload the «Resolver › Crear regla» form sends.
+        $this->post('/banking/accounts/'.$account->id.'/rules', ['name' => 'Comisiones bancarias', 'pattern' => 'LIQUIDACION DE INTERESES-COMISIONES-GASTOS', 'direction' => 'out', 'ledger_account_id' => $ledger->id, 'match_field' => 'description', 'match_operator' => 'contains', 'priority' => '100', 'confidence' => '90', 'is_active' => '1'])->assertSessionHasNoErrors();
+
+        $this->assertSame('pending', $movement->fresh()->status);
+        $this->get('/banking?account='.$account->id.'&tab=movements')->assertInertia(fn (Assert $p) => $p
+            ->where('transactions.data.0.rule_suggestion.rule_name', 'Comisiones bancarias')
+            ->where('transactions.data.0.rule_suggestion.ledger_account.code', $ledger->code));
     }
 }
