@@ -231,8 +231,62 @@
 }
 .accounting-draft-line {
     display: grid;
-    grid-template-columns: 2fr 2fr 1fr 1fr auto;
+    grid-template-columns: 2fr 2fr 1fr 1fr 2.75rem;
     gap: 8px;
+    align-items: start;
+}
+.accounting-draft-lines {
+    display: grid;
+    gap: 6px;
+}
+.accounting-draft-line > span {
+    display: grid;
+    gap: 2px;
+}
+.accounting-draft-head {
+    font-size: 12px;
+    color: var(--muted-foreground);
+}
+.accounting-draft-totals {
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+}
+.accounting-draft-totals[data-balanced='no'] > strong:first-child {
+    color: var(--destructive);
+}
+.accounting-draft-totals[data-balanced='yes'] > strong:first-child {
+    color: var(--primary);
+}
+.accounting-choices {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+.accounting-choice {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    font-size: 13px;
+}
+.accounting-choice:hover:not(:disabled) {
+    border-color: var(--primary);
+}
+.accounting-choice.active {
+    border-color: var(--primary);
+    background: color-mix(in oklab, var(--primary) 8%, transparent);
+}
+.accounting-choice:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.accounting-choice > span {
+    color: var(--muted-foreground);
 }
 .accounting-history {
     display: grid;
@@ -263,6 +317,9 @@
     }
     .accounting-draft-line {
         grid-template-columns: 1fr 1fr;
+    }
+    .accounting-draft-head {
+        display: none;
     }
     .accounting-kpi strong {
         font-size: 21px;
@@ -418,4 +475,18 @@
     .accounting-table
     :is(th, td):is(:nth-child(3), :nth-child(7)) {
     display: none;
+}
+
+/* Pending review inside the summary (phase 4). */
+.accounting-review-inbox {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+.accounting-review-inbox a {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
 }

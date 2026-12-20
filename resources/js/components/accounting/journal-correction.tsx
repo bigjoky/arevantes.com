@@ -43,6 +43,73 @@ type PostingLine = {
     debit: string;
     credit: string;
 };
+/** What has already been annotated or rectified on a posted entry; nothing when there is no history. */
+export function JournalCorrectionHistory({ entry }: { entry: Entry }) {
+    if (!entry.corrections?.length && !entry.reclassification_batches?.length) {
+        return null;
+    }
+
+    return (
+        <Panel title="Anotaciones y rectificaciones">
+            <p className="mb-3 text-sm">
+                El concepto y los apuntes originales se conservan. Los cambios
+                descriptivos se muestran como anotaciones; los cambios de cuenta
+                generan un asiento enlazado.
+            </p>
+            {entry.reclassification_batches?.map((b) => (
+                <p key={b.id}>
+                    <Link href={`/accounting/reclassification/${b.id}`}>
+                        Lote de reclasificación · {b.reason}
+                    </Link>
+                </p>
+            ))}
+            {entry.corrections?.map((c) => (
+                <article
+                    key={c.id}
+                    className="mb-3 space-y-1 rounded border p-3"
+                >
+                    <strong>{c.reason}</strong>
+                    <p>
+                        {new Intl.DateTimeFormat('es-ES', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            timeZone: 'Europe/Madrid',
+                            timeZoneName: 'shortOffset',
+                        }).format(new Date(c.recorded_at_utc))}{' '}
+                        · {c.creator?.name ?? 'Usuario no disponible'}
+                    </p>
+                    {c.description && <p>Concepto anotado: {c.description}</p>}
+                    {c.reference && (
+                        <p>Referencia justificativa: {c.reference}</p>
+                    )}
+                    {c.notes && <p>{c.notes}</p>}
+                    <ul>
+                        {c.line_changes.map((l) => (
+                            <li key={l.id}>
+                                Apunte #{l.id} · {l.account_code} ·{' '}
+                                {l.description || '—'}
+                            </li>
+                        ))}
+                    </ul>
+                    {c.correction_entry_id ? (
+                        <Link
+                            href={`/accounting/entries/${c.correction_entry_id}`}
+                        >
+                            Consultar asiento de rectificación
+                        </Link>
+                    ) : (
+                        <p>Sin cambio de importes ni asiento económico.</p>
+                    )}
+                </article>
+            ))}
+        </Panel>
+    );
+}
+
+/** Change the accounts or descriptions of a posted entry; amounts never change. */
 export function JournalCorrectionPanel({
     entry,
     accounts,
@@ -136,77 +203,8 @@ export function JournalCorrectionPanel({
 
     return (
         <>
-            <Panel title="Anotaciones y rectificaciones">
-                {entry.can_correct && (
-                    <Link href="/accounting/reclassification">
-                        Reclasificación contable supervisada
-                    </Link>
-                )}
-                {entry.reclassification_batches?.map((b) => (
-                    <p key={b.id}>
-                        <Link href={`/accounting/reclassification/${b.id}`}>
-                            Lote de reclasificación · {b.reason}
-                        </Link>
-                    </p>
-                ))}
-                <p className="mb-3 text-sm">
-                    El concepto y los apuntes originales se conservan. Los
-                    cambios descriptivos se muestran como anotaciones; los
-                    cambios de cuenta generan un asiento enlazado.
-                </p>
-                {entry.corrections?.length ? (
-                    entry.corrections.map((c) => (
-                        <article
-                            key={c.id}
-                            className="mb-3 space-y-1 rounded border p-3"
-                        >
-                            <strong>{c.reason}</strong>
-                            <p>
-                                {new Intl.DateTimeFormat('es-ES', {
-                                    day: '2-digit',
-                                    month: '2-digit',
-                                    year: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                    timeZone: 'Europe/Madrid',
-                                    timeZoneName: 'shortOffset',
-                                }).format(new Date(c.recorded_at_utc))}{' '}
-                                · {c.creator?.name ?? 'Usuario no disponible'}
-                            </p>
-                            {c.description && (
-                                <p>Concepto anotado: {c.description}</p>
-                            )}
-                            {c.reference && (
-                                <p>Referencia justificativa: {c.reference}</p>
-                            )}
-                            {c.notes && <p>{c.notes}</p>}
-                            <ul>
-                                {c.line_changes.map((l) => (
-                                    <li key={l.id}>
-                                        Apunte #{l.id} · {l.account_code} ·{' '}
-                                        {l.description || '—'}
-                                    </li>
-                                ))}
-                            </ul>
-                            {c.correction_entry_id ? (
-                                <Link
-                                    href={`/accounting/entries/${c.correction_entry_id}`}
-                                >
-                                    Consultar asiento de rectificación
-                                </Link>
-                            ) : (
-                                <p>
-                                    Sin cambio de importes ni asiento económico.
-                                </p>
-                            )}
-                        </article>
-                    ))
-                ) : (
-                    <p>Sin anotaciones ni rectificaciones registradas.</p>
-                )}
-            </Panel>
             {entry.can_correct && (
-                <Panel title="Rectificar cuentas o conceptos">
+                <Panel title="Cambiar cuentas o conceptos">
                     <form
                         className="space-y-4"
                         onSubmit={(e) => {
