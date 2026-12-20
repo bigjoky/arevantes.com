@@ -49,6 +49,7 @@ type Account = {
     opening_balance: string;
     is_active: boolean;
     balance: number;
+    ledger_account?: { code: string } | null;
 };
 type Candidate = {
     value: string;

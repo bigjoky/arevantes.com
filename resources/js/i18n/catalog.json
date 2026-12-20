@@ -1,4 +1,204 @@
 {
+    "Nueva subcuenta": {
+        "en": "New subaccount",
+        "es": "Nueva subcuenta"
+    },
+    "Cambiar": {
+        "en": "Change",
+        "es": "Cambiar"
+    },
+    "Busca por código o nombre, por ejemplo 626 o comisiones": {
+        "en": "Search by code or name, for example 626 or fees",
+        "es": "Busca por código o nombre, por ejemplo 626 o comisiones"
+    },
+    "Cuentas contables": {
+        "en": "Ledger accounts",
+        "es": "Cuentas contables"
+    },
+    "Crear la subcuenta": {
+        "en": "Create subaccount",
+        "es": "Crear la subcuenta"
+    },
+    "Ninguna cuenta coincide.": {
+        "en": "No account matches.",
+        "es": "Ninguna cuenta coincide."
+    },
+    "Se crea un asiento con el banco y la cuenta que elijas. Si el importe corresponde a varias cuentas, repártelo.": {
+        "en": "An entry is created between the bank and the account you choose. If the amount belongs to several accounts, split it.",
+        "es": "Se crea un asiento con el banco y la cuenta que elijas. Si el importe corresponde a varias cuentas, repártelo."
+    },
+    "Nombre de la nueva subcuenta": {
+        "en": "New subaccount name",
+        "es": "Nombre de la nueva subcuenta"
+    },
+    "Quitar reparto": {
+        "en": "Remove split",
+        "es": "Quitar reparto"
+    },
+    "Repartir entre varias cuentas": {
+        "en": "Split across several accounts",
+        "es": "Repartir entre varias cuentas"
+    },
+    "Contabilizando…": {
+        "en": "Posting…",
+        "es": "Contabilizando…"
+    },
+    "Contabilizar": {
+        "en": "Post",
+        "es": "Contabilizar"
+    },
+    "La regla no contabiliza nada por sí sola: propone la cuenta en los movimientos que coincidan y tú decides cuándo aplicarla desde Reglas.": {
+        "en": "The rule posts nothing by itself: it proposes the account on matching movements and you decide when to apply it from Rules.",
+        "es": "La regla no contabiliza nada por sí sola: propone la cuenta en los movimientos que coincidan y tú decides cuándo aplicarla desde Reglas."
+    },
+    "Nombre de la regla": {
+        "en": "Rule name",
+        "es": "Nombre de la regla"
+    },
+    "Si el concepto contiene": {
+        "en": "If the concept contains",
+        "es": "Si el concepto contiene"
+    },
+    "Aplicar a": {
+        "en": "Apply to",
+        "es": "Aplicar a"
+    },
+    "Solo cargos": {
+        "en": "Charges only",
+        "es": "Solo cargos"
+    },
+    "Solo abonos": {
+        "en": "Credits only",
+        "es": "Solo abonos"
+    },
+    "Cargos y abonos": {
+        "en": "Charges and credits",
+        "es": "Cargos y abonos"
+    },
+    "Proponer la cuenta": {
+        "en": "Propose account",
+        "es": "Proponer la cuenta"
+    },
+    "Crear regla": {
+        "en": "Create rule",
+        "es": "Crear regla"
+    },
+    "Resolver": {
+        "en": "Resolve",
+        "es": "Resolver"
+    },
+    "Contabilizar movimiento": {
+        "en": "Post movement",
+        "es": "Contabilizar movimiento"
+    },
+    "Resolver movimiento": {
+        "en": "Resolve movement",
+        "es": "Resolver movimiento"
+    },
+    "Contabilizar en": {
+        "en": "Post to",
+        "es": "Contabilizar en"
+    },
+    "Lo propone la regla «": {
+        "en": "Proposed by rule «",
+        "es": "Lo propone la regla «"
+    },
+    "». Revisa la cuenta antes de confirmar.": {
+        "en": "». Check the account before confirming.",
+        "es": "». Revisa la cuenta antes de confirmar."
+    },
+    "Vincular a un cobro, pago o traspaso": {
+        "en": "Link to a receipt, payment or transfer",
+        "es": "Vincular a un cobro, pago o traspaso"
+    },
+    "Si corresponde a una factura, un gasto, un impuesto o un traspaso entre tus cuentas.": {
+        "en": "If it belongs to an invoice, an expense, a tax or a transfer between your accounts.",
+        "es": "Si corresponde a una factura, un gasto, un impuesto o un traspaso entre tus cuentas."
+    },
+    "Contabilizar directamente": {
+        "en": "Post directly",
+        "es": "Contabilizar directamente"
+    },
+    "Para comisiones, intereses, seguros sociales o gastos sin factura: eliges la cuenta contable.": {
+        "en": "For fees, interest, social security or expenses without an invoice: you choose the ledger account.",
+        "es": "Para comisiones, intereses, seguros sociales o gastos sin factura: eliges la cuenta contable."
+    },
+    "Crear una regla para los que se repiten": {
+        "en": "Create a rule for recurring ones",
+        "es": "Crear una regla para los que se repiten"
+    },
+    "Los próximos movimientos con este concepto te propondrán la misma cuenta.": {
+        "en": "Future movements with this concept will propose the same account.",
+        "es": "Los próximos movimientos con este concepto te propondrán la misma cuenta."
+    },
+    "Tu usuario puede consultar este movimiento, pero no vincularlo ni contabilizarlo.": {
+        "en": "Your user can view this movement but cannot link or post it.",
+        "es": "Tu usuario puede consultar este movimiento, pero no vincularlo ni contabilizarlo."
+    },
+    "Volver a las opciones": {
+        "en": "Back to options",
+        "es": "Volver a las opciones"
+    },
+    "Contabilizar seleccionados": {
+        "en": "Post selected",
+        "es": "Contabilizar seleccionados"
+    },
+    "cargos y": {
+        "en": "charges and",
+        "es": "cargos y"
+    },
+    "abonos · neto": {
+        "en": "credits · net",
+        "es": "abonos · neto"
+    },
+    ". Se crea un asiento por movimiento con la misma cuenta; si uno falla, no se contabiliza ninguno.": {
+        "en": ". One entry per movement is created with the same account; if one fails, none is posted.",
+        "es": ". Se crea un asiento por movimiento con la misma cuenta; si uno falla, no se contabiliza ninguno."
+    },
+    "Mostrar": {
+        "en": "Show",
+        "es": "Mostrar"
+    },
+    "Por revisar": {
+        "en": "To review",
+        "es": "Por revisar"
+    },
+    "Vinculados": {
+        "en": "Linked",
+        "es": "Vinculados"
+    },
+    "Concepto o referencia": {
+        "en": "Concept or reference",
+        "es": "Concepto o referencia"
+    },
+    "Selección": {
+        "en": "Selection",
+        "es": "Selección"
+    },
+    "Seleccionar todos los de esta página": {
+        "en": "Select all on this page",
+        "es": "Seleccionar todos los de esta página"
+    },
+    "Regla «": {
+        "en": "Rule «",
+        "es": "Regla «"
+    },
+    "No quedan movimientos por revisar en esta cuenta.": {
+        "en": "No movements left to review in this account.",
+        "es": "No quedan movimientos por revisar en esta cuenta."
+    },
+    "No hay movimientos con estos filtros.": {
+        "en": "No movements match these filters.",
+        "es": "No hay movimientos con estos filtros."
+    },
+    "Ver también los ya resueltos": {
+        "en": "Also show resolved ones",
+        "es": "Ver también los ya resueltos"
+    },
+    "Reglas": {
+        "en": "Rules",
+        "es": "Reglas"
+    },
     "Vence": {
         "en": "Due",
         "es": "Vence"

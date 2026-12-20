@@ -27,6 +27,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\JournalPoster;
 use App\Services\Accounting\LedgerAccountResolver;
+use App\Services\Banking\BankConcept;
 use App\Services\Banking\BankFinancialProductManager;
 use App\Services\Banking\BankReconciliationRuleEngine;
 use App\Services\Banking\BankTransactionAnalyzer;
@@ -68,7 +69,10 @@ class BankingController extends Controller
         $filters = [
             'search' => trim($request->string('search')->toString()),
             'erp_search' => $request->input('erp_search', ''), 'amount_min' => $request->input('amount_min', ''), 'amount_max' => $request->input('amount_max', ''),
-            'status' => in_array($request->string('status')->toString(), ['pending', 'partial', 'reconciled', 'accounted'], true) ? $request->string('status')->toString() : '',
+            // The movements inbox opens on what still needs a decision; an explicit empty status shows everything.
+            'status' => in_array($request->string('status')->toString(), ['open', 'pending', 'partial', 'reconciled', 'accounted'], true)
+                ? $request->string('status')->toString()
+                : (! $request->has('status') && in_array($request->input('tab'), ['movements', 'reconciliation'], true) ? 'open' : ''),
             'from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) ? $from : '',
             'to' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) ? $to : '',
         ];
@@ -82,7 +86,7 @@ class BankingController extends Controller
             ? $account->transactions()->with(['reconciliation', 'posting.counterpart:id,code,name', 'outgoingTransfer', 'incomingTransfer'])
             : BankTransaction::query()->whereRaw('1 = 0'))
             ->when($filters['search'], fn ($query, $search) => $query->where(fn ($query) => $query->where('description', 'like', "%{$search}%")->orWhere('reference', 'like', "%{$search}%")))
-            ->when($filters['status'], fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['status'], fn ($query, $status) => $status === 'open' ? $query->whereIn('status', ['pending', 'partial']) : $query->where('status', $status))
             ->when($filters['from'], fn ($query, $from) => $query->whereDate('booked_on', '>=', $from))
             ->when($filters['to'], fn ($query, $to) => $query->whereDate('booked_on', '<=', $to))
             ->when($request->filled('amount_min'), fn ($q) => $q->where('amount', '>=', $request->input('amount_min')))
@@ -95,7 +99,8 @@ class BankingController extends Controller
         $activeRules = $account ? $this->ruleEngine->rules($account) : collect();
         $reconciliationWorkspace = app(ReconciliationWorkspace::class);
         $reconciliationWorkspace->prepare($transactions->getCollection());
-        $transactions->through(function ($transaction) use ($medianAmount, $candidatePool, $activeRules, $reconciliationWorkspace) {
+        $concepts = app(BankConcept::class);
+        $transactions->through(function ($transaction) use ($medianAmount, $candidatePool, $activeRules, $reconciliationWorkspace, $concepts) {
             $candidates = $transaction->status === 'pending' ? collect($this->candidates($transaction, false, $candidatePool))->where('creates_payment', false)->values()->all() : [];
 
             return [
@@ -106,6 +111,7 @@ class BankingController extends Controller
                 'candidates' => $candidates,
                 'reconciliation_details' => $reconciliationWorkspace->transaction($transaction),
                 'rule_suggestion' => $transaction->status === 'pending' ? $this->ruleEngine->suggest($transaction, $activeRules) : null,
+                'concept' => $concepts->describe($transaction),
                 ...$this->transactionAnalyzer->analyze($transaction, $candidates, $medianAmount),
             ];
         });
@@ -183,7 +189,11 @@ class BankingController extends Controller
             return [...$run->toArray(), 'posting_count' => $applied->count(), 'can_reverse' => ! $run->reversed_at && $stateIsReversible];
         }) : [];
 
-        return Inertia::render('banking/index', ['unmatchedOperations' => $reconciliationWorkspace->unmatched($request, $account?->id), 'accounts' => $accounts, 'selectedAccount' => $account ? [...$account->toArray(), 'iban' => ($request->input('view') === 'manage' && $request->user()->can('manage-treasury')) ? $account->iban : ($account->iban ? '•••• '.substr($account->iban, -4) : null)] : null, 'transactions' => $transactions, 'imports' => $imports, 'control' => $account ? $this->bankControl($account) : null, 'ledgerAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->whereNotIn('code', ['430', '400', '410', '43000000', '40000000', '41000000', '472', '477'])->orderBy('code')->get(['id', 'code', 'name', 'type']), 'liabilityAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->where('type', 'liability')->orderBy('code')->get(['id', 'code', 'name']), 'products' => $products, 'productSummary' => $productSummary, 'summary' => $summary, 'financeAccounts' => $request->input('view') === 'manage' ? null : app(FinanceWorkspace::class)->accounts(), 'capabilities' => ['manage' => $request->user()->can('manage-treasury'), 'accounting' => $request->user()->can('manage-accounting'), 'reconcile' => ControlledReconciliation::authorized($request->user()), 'correctReconciliation' => $request->user()->can('correct-bank-reconciliations'), 'automaticReconciliation' => false], 'bankTab' => in_array($request->input('tab'), ['accounts', 'reconciliation', 'import', 'rules'], true) ? $request->input('tab') : 'accounts', 'filters' => $filters, 'reconciliationRules' => $rules, 'rulePreview' => $account ? $this->ruleEngine->preview($account, $activeRules) : null, 'ruleRuns' => $ruleRuns]);
+        return Inertia::render('banking/index', ['unmatchedOperations' => $reconciliationWorkspace->unmatched($request, $account?->id), 'accounts' => $accounts, 'selectedAccount' => $account ? [...$account->toArray(), 'iban' => ($request->input('view') === 'manage' && $request->user()->can('manage-treasury')) ? $account->iban : ($account->iban ? '•••• '.substr($account->iban, -4) : null)] : null, 'transactions' => $transactions, 'imports' => $imports, 'control' => $account ? $this->bankControl($account) : null, 'ledgerAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->whereNotIn('code', ['430', '400', '410', '43000000', '40000000', '41000000', '472', '477'])->orderBy('code')->get(['id', 'code', 'name', 'type']), 'liabilityAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->where('type', 'liability')->orderBy('code')->get(['id', 'code', 'name']), 'products' => $products, 'productSummary' => $productSummary, 'summary' => $summary, 'financeAccounts' => $request->input('view') === 'manage' ? null : app(FinanceWorkspace::class)->accounts(), 'capabilities' => ['manage' => $request->user()->can('manage-treasury'), 'accounting' => $request->user()->can('manage-accounting'), 'reconcile' => ControlledReconciliation::authorized($request->user()), 'correctReconciliation' => $request->user()->can('correct-bank-reconciliations'), 'automaticReconciliation' => false], 'bankTab' => match ($request->input('tab')) {
+            'movements', 'reconciliation' => 'movements',
+            'import', 'rules' => $request->input('tab'),
+            default => 'accounts',
+        }, 'filters' => $filters, 'reconciliationRules' => $rules, 'rulePreview' => $account ? $this->ruleEngine->preview($account, $activeRules) : null, 'ruleRuns' => $ruleRuns]);
     }
 
     public function storeRule(Request $request, BankAccount $account): RedirectResponse

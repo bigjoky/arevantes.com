@@ -354,3 +354,109 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* Movements inbox (FIN-SIMPLE-04) */
+.finance-inbox-table td small {
+    display: block;
+    color: var(--muted-foreground);
+}
+.finance-amount-out {
+    white-space: nowrap;
+}
+.finance-amount-in {
+    white-space: nowrap;
+    color: var(--primary);
+}
+.finance-bulk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+}
+.finance-resolve-options {
+    display: grid;
+    gap: 8px;
+}
+.finance-resolve-option {
+    display: grid;
+    gap: 3px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: left;
+    cursor: pointer;
+}
+.finance-resolve-option:hover,
+.finance-resolve-option:focus-visible {
+    border-color: var(--primary);
+}
+.finance-resolve-option.is-suggested {
+    border-color: var(--primary);
+}
+.finance-resolve-option span {
+    font-size: 13px;
+    color: var(--muted-foreground);
+}
+.finance-allocation {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.finance-allocation legend {
+    padding: 0 4px;
+    font-size: 13px;
+}
+.finance-allocation-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+}
+.finance-account-picker {
+    display: grid;
+    gap: 4px;
+}
+.finance-account-picker ul {
+    display: grid;
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+.finance-account-picker button {
+    width: 100%;
+    padding: 7px 10px;
+    text-align: left;
+    font-size: 13px;
+    cursor: pointer;
+}
+.finance-account-picker button:hover,
+.finance-account-picker button:focus-visible {
+    background: var(--accent);
+}
+.finance-account-picker li > small {
+    display: block;
+    padding: 7px 10px;
+    color: var(--muted-foreground);
+}
+.finance-picked-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+}
