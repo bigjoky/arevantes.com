@@ -586,6 +586,7 @@
 .accounting-review-inbox {
     display: grid;
     gap: 4px;
+    font-size: 13px;
     margin-bottom: 8px;
 }
 .accounting-review-inbox a {

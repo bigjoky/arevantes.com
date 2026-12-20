@@ -206,7 +206,7 @@ export function JournalCorrectionPanel({
             {entry.can_correct && (
                 <Panel title="Cambiar cuentas o conceptos">
                     <form
-                        className="space-y-4"
+                        className="space-y-4 text-sm"
                         onSubmit={(e) => {
                             e.preventDefault();
 

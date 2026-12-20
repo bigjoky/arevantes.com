@@ -554,7 +554,7 @@ export default function JournalEntry({
                     entry && (
                         <Panel title="Apuntes del asiento">
                             <LinesTable lines={entry.lines} />
-                            <p>
+                            <p className="accounting-muted">
                                 Debe: {money(entry.debit)} · Haber:{' '}
                                 {money(entry.credit)}
                             </p>
@@ -690,6 +690,9 @@ export default function JournalEntry({
                                             {
                                                 created: 'Creado',
                                                 updated: 'Actualizado',
+                                                journal_draft_saved:
+                                                    'Borrador guardado',
+                                                posted: 'Contabilizado',
                                                 deleted: 'Eliminado',
                                             } as Record<string, string>
                                         )[h.event] ?? h.event}{' '}
