@@ -68,6 +68,7 @@ type BankRow = {
     description: string;
     status: string;
     reconciliation_details?: ReconciliationDetails;
+    concept?: { title: string; category: string | null };
 };
 type PageLink = { url: string | null; label: string; active: boolean };
 export type ReconciliationExtras = {
@@ -326,7 +327,16 @@ export function MovementReview({
                     <DialogTitle>Conciliación y discrepancias</DialogTitle>
                 </DialogHeader>
                 <p className="break-words">
-                    {row.description} · {row.reference || '—'}
+                    {row.concept ? (
+                        <span title={row.description}>
+                            {row.concept.title}
+                            {row.concept.category
+                                ? ` · ${row.concept.category}`
+                                : ''}
+                        </span>
+                    ) : (
+                        `${row.description} · ${row.reference || '—'}`
+                    )}
                 </p>
                 <p>
                     {date(row.booked_on)} · {money(row.amount)} · Pendiente:{' '}

@@ -56,6 +56,13 @@ type Capabilities = {
 const isOpen = (row: InboxMovement) =>
     row.status === 'pending' || row.status === 'partial';
 
+/** Lower case without accents, so «comision» finds «Comisiones» and «comisión». */
+const fold = (value: string) =>
+    value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
 /** Groups a bank charge or credit usually lands in, in the order they are offered. */
 function preferredGroups(amount: number) {
     return amount < 0 ? ['6', '4', '5', '2', '1'] : ['7', '4', '5', '1', '2'];
@@ -82,7 +89,7 @@ function AccountPicker({
     const selected = accounts.find((account) => account.code === value);
     const matches = useMemo(() => {
         const groups = preferredGroups(amount);
-        const needle = query.trim().toLowerCase();
+        const needle = fold(query.trim());
 
         return accounts
             .filter((account) => account.code !== exclude)
@@ -90,7 +97,7 @@ function AccountPicker({
                 (account) =>
                     needle === '' ||
                     account.code.startsWith(needle) ||
-                    account.name.toLowerCase().includes(needle),
+                    fold(account.name).includes(needle),
             )
             .sort((a, b) => {
                 const rank = (code: string) => {
