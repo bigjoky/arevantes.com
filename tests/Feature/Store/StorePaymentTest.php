@@ -19,6 +19,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Notifications\Store\StoreOrderConfirmed;
+use App\Notifications\Store\StoreOrderProgress;
 use App\Notifications\StoreOrderNotification;
 use App\Services\Inventory\StockLedger;
 use App\Services\Store\Redsys\RedsysGateway;
@@ -30,6 +31,7 @@ use App\Services\Store\StoreStockSync;
 use App\Services\Tax\VatReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -910,5 +912,76 @@ class StorePaymentTest extends TestCase
         Notification::assertSentTimes(StoreOrderNotification::class, 1);
         $this->actingAs($this->admin)->get('/store/web-orders?tab=attention')
             ->assertInertia(fn (Assert $page) => $page->where('orders.0.refund_failed', true));
+    }
+
+    /** Correo que recibió el comprador de un tipo dado (enviado, listo, devuelto). */
+    private function progressMail(string $kind): MailMessage
+    {
+        $mail = null;
+        Notification::assertSentOnDemand(StoreOrderProgress::class, function (StoreOrderProgress $notification, array $channels, object $notifiable) use ($kind, &$mail) {
+            if ($notification->kind !== $kind) {
+                return false;
+            }
+            $mail = $notification->toMail($notifiable);
+
+            return strtolower($notifiable->routes['mail']) === 'ana@example.test';
+        });
+
+        return $mail;
+    }
+
+    public function test_pickup_orders_are_marked_ready_and_the_buyer_is_told_once(): void
+    {
+        config(['automation.approved.store_customer_mail' => true]);
+        Notification::fake();
+        $this->paidOrder(['pickup-BAE']);
+        $order = Order::firstOrFail();
+
+        $this->actingAs($this->admin)->post('/store/web-orders/'.$order->id.'/ready-for-pickup')->assertSessionHasNoErrors();
+        $this->assertSame('ready-for-pickup', $order->fresh()->status);
+        $this->post('/store/web-orders/'.$order->id.'/ready-for-pickup')->assertSessionHasErrors('status');
+        Notification::assertSentOnDemandTimes(StoreOrderProgress::class, 1);
+        $this->assertStringContainsString('Recogida en', implode(' ', $this->progressMail('ready')->introLines));
+
+        // Ya en manos del cliente: entregado y sin más correos.
+        SalesDocument::where('type', 'order')->sole()->update(['fulfillment_status' => 'complete']);
+        $this->assertSame('dispatched', $order->fresh()->status);
+        Notification::assertSentOnDemandTimes(StoreOrderProgress::class, 1);
+    }
+
+    public function test_shipped_orders_email_the_buyer_and_shipping_orders_cannot_be_ready_for_pickup(): void
+    {
+        config(['automation.approved.store_customer_mail' => true]);
+        Notification::fake();
+        $this->paidOrder();
+        $order = Order::firstOrFail();
+        $this->actingAs($this->admin)->post('/store/web-orders/'.$order->id.'/ready-for-pickup')->assertSessionHasErrors('status');
+
+        SalesDocument::where('type', 'order')->sole()->update(['fulfillment_status' => 'complete']);
+        $this->assertSame('dispatched', $order->fresh()->status);
+        $this->assertStringContainsString('Calle Real 3', implode(' ', $this->progressMail('shipped')->introLines));
+        Notification::assertSentOnDemandTimes(StoreOrderProgress::class, 1);
+    }
+
+    public function test_a_full_refund_emails_the_buyer_a_signed_credit_note(): void
+    {
+        $this->paidOrder();
+        config(['automation.approved.store_customer_mail' => true]);
+        Notification::fake();
+        Http::fake(function ($httpRequest) {
+            $sent = json_decode(base64_decode($httpRequest['Ds_MerchantParameters']), true);
+            $encoded = strtr(base64_encode(json_encode(['Ds_Order' => $sent['DS_MERCHANT_ORDER'], 'Ds_Amount' => $sent['DS_MERCHANT_AMOUNT'], 'Ds_Response' => '0900'])), '+/', '-_');
+
+            return Http::response(['Ds_SignatureVersion' => 'HMAC_SHA256_V1', 'Ds_MerchantParameters' => $encoded, 'Ds_Signature' => $this->signature($encoded, $sent['DS_MERCHANT_ORDER'])]);
+        });
+        $this->assertTrue(Transaction::where('type', 'capture')->sole()->refund(3630)->success);
+
+        $credit = SalesDocument::where('type', 'credit_note')->sole();
+        $mail = $this->progressMail('refunded');
+        $this->assertStringContainsString('36,30 €', implode(' ', $mail->introLines));
+        $this->assertStringContainsString($credit->number, $mail->actionText);
+        $this->get('/tienda/pedido/'.Order::firstOrFail()->id.'/rectificativa')->assertForbidden();
+        $download = $this->get($mail->actionUrl)->assertOk();
+        $this->assertStringContainsString($credit->number, $download->headers->get('Content-Disposition'));
     }
 }

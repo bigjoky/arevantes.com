@@ -49,6 +49,14 @@ class WebOrderController extends Controller
         return back();
     }
 
+    public function readyForPickup(int $order, StoreOrderActions $actions): RedirectResponse
+    {
+        $mailed = $actions->readyForPickup($this->order($order));
+        Inertia::flash('toast', ['type' => 'success', 'message' => $mailed ? 'Pedido listo para recoger. Hemos avisado al cliente por correo.' : 'Pedido listo para recoger. Los correos a clientes no están activados: avísale por teléfono.']);
+
+        return back();
+    }
+
     public function refund(Request $request, int $order, StoreOrderActions $actions): RedirectResponse
     {
         $data = $request->validate([

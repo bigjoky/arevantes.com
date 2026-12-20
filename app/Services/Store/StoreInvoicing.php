@@ -154,6 +154,7 @@ class StoreInvoicing
         unset($meta['arevantes_refund_pending']);
         $order->forceFill(['status' => 'refunded', 'meta' => [...$meta, 'arevantes_credit_note' => $credit->number]])->save();
         $this->releaseReservations($order);
+        app(StoreBuyerMail::class)->send($order->refresh(), 'refunded', $credit->number);
 
         return $credit;
     }

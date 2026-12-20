@@ -30,6 +30,7 @@ Route::get('pedido/pago/ko', [PaymentController::class, 'ko'])->name('payment.ko
 Route::get('pedido/pago/stripe', [PaymentController::class, 'stripeReturn'])->name('payment.stripe');
 Route::get('pedido/confirmado', [PaymentController::class, 'complete'])->name('payment.complete');
 Route::get('pedido/{order}/factura', [OrderInvoiceController::class, 'show'])->whereNumber('order')->middleware(['signed', 'throttle:30,1'])->name('order.invoice');
+Route::get('pedido/{order}/rectificativa', [OrderInvoiceController::class, 'creditNote'])->whereNumber('order')->middleware(['signed', 'throttle:30,1'])->name('order.credit-note');
 
 Route::get('entrar', [BuyerController::class, 'login'])->name('login');
 Route::post('entrar', [BuyerController::class, 'authenticate'])->middleware('throttle:10,1')->name('login.store');

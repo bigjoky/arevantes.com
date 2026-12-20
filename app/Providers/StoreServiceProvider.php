@@ -111,7 +111,7 @@ class StoreServiceProvider extends ServiceProvider
 
         // Estados de pedido en castellano, como el resto de Arevantes.
         // Colores con el mismo significado que en facturación: pendiente ámbar, en curso azul, hecho verde.
-        foreach (['awaiting-payment' => ['Pendiente de pago', '#e58600'], 'payment-offline' => ['Pago fuera de línea', '#1682c4'], 'payment-received' => ['Pagado', '#008354'], 'dispatched' => ['Enviado', '#008354'], 'refunded' => ['Devuelto', '#b42318']] as $status => [$label, $color]) {
+        foreach (['awaiting-payment' => ['Pendiente de pago', '#e58600'], 'payment-offline' => ['Pago fuera de línea', '#1682c4'], 'payment-received' => ['Pagado', '#008354'], 'ready-for-pickup' => ['Listo para recoger', '#1682c4'], 'dispatched' => ['Enviado', '#008354'], 'refunded' => ['Devuelto', '#b42318']] as $status => [$label, $color]) {
             config()->set("lunar.orders.statuses.{$status}.label", $label);
             config()->set("lunar.orders.statuses.{$status}.color", $color);
         }

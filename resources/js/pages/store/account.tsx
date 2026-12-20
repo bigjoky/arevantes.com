@@ -19,10 +19,12 @@ type Order = {
     placed_at: string | null;
     total: number | null;
     invoice: { number: string; url: string } | null;
+    credit_note: { number: string; url: string } | null;
 };
 
 const orderStatus: Record<string, string> = {
     'payment-received': 'En preparación',
+    'ready-for-pickup': 'Listo para recoger',
     dispatched: 'Enviado o recogido',
     refunded: 'Devuelto',
 };
@@ -120,6 +122,15 @@ export default function StoreAccount({
                                                 className="text-[13px] font-medium text-[#00594a] underline"
                                             >
                                                 Factura {order.invoice.number}
+                                            </a>
+                                        )}
+                                        {order.credit_note && (
+                                            <a
+                                                href={order.credit_note.url}
+                                                className="text-[13px] font-medium text-[#00594a] underline"
+                                            >
+                                                Rectificativa{' '}
+                                                {order.credit_note.number}
                                             </a>
                                         )}
                                         <span className="font-medium">

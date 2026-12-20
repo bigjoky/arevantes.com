@@ -1,6 +1,11 @@
 import '@/../css/billing.css';
-import { Head, Link, useForm } from '@inertiajs/react';
-import { AlertTriangle, ExternalLink, RotateCcw } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    ExternalLink,
+    PackageCheck,
+    RotateCcw,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageHeader, PageShell } from '@/components/page-shell';
@@ -98,7 +103,9 @@ const statusTone: Record<string, string> = {
     'awaiting-payment': 'billing-state-pending',
     'payment-offline': 'billing-state-issued',
     'payment-received': 'billing-state-paid',
+    'ready-for-pickup': 'billing-state-issued',
     dispatched: 'billing-state-paid',
+    refunded: 'billing-state-pending',
 };
 const fulfillment: Record<string, string> = {
     pending: 'Por preparar',
@@ -169,6 +176,22 @@ export default function WebOrder({
                     secondaryNavigation={null}
                     actions={
                         <>
+                            {order.pickup &&
+                                order.status === 'payment-received' && (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            router.post(
+                                                `/store/web-orders/${order.id}/ready-for-pickup`,
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        <PackageCheck className="size-4" />
+                                        Listo para recoger
+                                    </Button>
+                                )}
                             <StatusDialog order={order} statuses={statuses} />
                             {charges.length > 0 && (
                                 <RefundDialog order={order} charges={charges} />

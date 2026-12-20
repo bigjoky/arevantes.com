@@ -13,6 +13,8 @@ use Lunar\Models\Order;
  */
 class StoreFulfillmentSync
 {
+    public function __construct(private StoreBuyerMail $mail) {}
+
     public function salesDocumentUpdated(SalesDocument $document): void
     {
         if ($document->type !== 'order' || ! $document->wasChanged('fulfillment_status') || $document->fulfillment_status !== 'complete') {
@@ -24,5 +26,9 @@ class StoreFulfillmentSync
             return;
         }
         $order->forceFill(['status' => 'dispatched', 'meta' => [...(array) ($order->meta ?? []), 'dispatched_at' => now()->toIso8601String()]])->save();
+        // En una recogida, entregado es que ya se lo ha llevado: no hay nada que avisar.
+        if (! StoreBuyerMail::isPickup($order)) {
+            $this->mail->send($order, 'shipped');
+        }
     }
 }
