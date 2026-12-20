@@ -47,6 +47,7 @@ class Storefront
             'buyer' => $buyer ? ['name' => $buyer->name, 'business_pending' => $buyer->businessPending()] : null,
             'delivery' => ['zones' => $zones, 'pickups' => $pickups],
             'legal' => ['terms' => $settings->hasTerms(), 'withdrawal' => $settings->hasWithdrawal()],
+            'site_url' => config('store.domain') ? rtrim((string) config('app.url'), '/') : '',
         ];
     }
 }

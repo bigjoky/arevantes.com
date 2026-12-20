@@ -2178,5 +2178,12 @@
     "Accept the terms of sale and the withdrawal policy to pay.": "Acepta las condiciones de venta y la política de desistimiento para pagar.",
     "Stripe payments are confirmed by Stripe.": "Los pagos con Stripe los confirma Stripe.",
     "Stripe did not accept the refund. Try again or refund it from the Stripe dashboard.": "Stripe no ha aceptado la devolución. Inténtalo de nuevo o devuélvelo desde el panel de Stripe.",
-    "Stripe is not available right now. Try again in a few minutes.": "Stripe no está disponible ahora mismo. Inténtalo de nuevo en unos minutos."
+    "Stripe is not available right now. Try again in a few minutes.": "Stripe no está disponible ahora mismo. Inténtalo de nuevo en unos minutos.",
+    "Order :reference confirmed · :store": "Pedido :reference confirmado · :store",
+    "We have received the payment for your order :reference. These are the items:": "Hemos recibido el pago de tu pedido :reference. Estos son los artículos:",
+    "Delivery: :delivery": "Entrega: :delivery",
+    "Total paid: :total (VAT included)": "Total pagado: :total (IVA incluido)",
+    "Download invoice :number": "Descargar la factura :number",
+    "We will send you the invoice as soon as it is issued.": "Te enviaremos la factura en cuanto esté emitida.",
+    "Stripe could not complete a refund of web order :reference.": "Stripe no ha podido completar una devolución del pedido web :reference."
 }

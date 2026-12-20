@@ -18,15 +18,20 @@ use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Notifications\Store\StoreOrderConfirmed;
+use App\Notifications\StoreOrderNotification;
 use App\Services\Inventory\StockLedger;
 use App\Services\Store\Redsys\RedsysGateway;
 use App\Services\Store\Redsys\RedsysSignatureException;
 use App\Services\Store\StoreCatalogPublisher;
+use App\Services\Store\StoreInvoicing;
+use App\Services\Store\StoreSalesOrder;
 use App\Services\Store\StoreStockSync;
 use App\Services\Tax\VatReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
@@ -334,6 +339,8 @@ class StorePaymentTest extends TestCase
         $this->assertTrue($capture->refund(1513)->success);
         $this->assertSame(0, SalesDocument::where('type', 'credit_note')->count());
         $this->assertStringContainsString($invoice->number, Order::firstOrFail()->meta['arevantes_refund_pending']);
+        $this->assertSame('payment-received', Order::firstOrFail()->status);
+        $this->assertSame(1, StockReservation::where('status', 'active')->count());
 
         $this->assertTrue($capture->refund(2117)->success);
         $credit = SalesDocument::where('type', 'credit_note')->sole();
@@ -344,6 +351,12 @@ class StorePaymentTest extends TestCase
         $meta = Order::firstOrFail()->meta;
         $this->assertSame($credit->number, $meta['arevantes_credit_note']);
         $this->assertArrayNotHasKey('arevantes_refund_pending', (array) $meta);
+        // Devuelto entero: el pedido pasa a «Devuelto», la reserva se libera y vuelve a la web.
+        $this->assertSame('refunded', Order::firstOrFail()->status);
+        $this->assertSame(0, StockReservation::where('status', 'active')->count());
+        $this->assertStringContainsString('Devolución total', StockReservation::where('status', 'released')->sole()->release_reason);
+        $this->assertSame(7, StoreProductLink::sole()->fresh()->synced_stock);
+        $this->actingAs($this->admin)->get('/store/web-orders?tab=to_prepare')->assertInertia(fn (Assert $page) => $page->where('orders', fn ($orders) => collect($orders)->isEmpty()));
     }
 
     public function test_staff_see_web_orders_and_dispatching_marks_the_web_order_as_sent(): void
@@ -754,6 +767,7 @@ class StorePaymentTest extends TestCase
                 return Http::response($session ?: $this->stripeSession());
             },
             'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_test_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1']),
+            'api.stripe.com/v1/refunds/*' => Http::response(['id' => 're_test_1', 'status' => 'failed', 'failure_reason' => 'expired_or_canceled_card']),
             'api.stripe.com/v1/refunds' => Http::response(['id' => 're_test_1', 'status' => 'succeeded']),
         ]);
         $link = $this->published();
@@ -842,5 +856,59 @@ class StorePaymentTest extends TestCase
         $this->assertSame(0, SalesDocument::count());
 
         $this->get('/tienda/pedido/pago/stripe?session_id=../../v1/customers')->assertRedirect('/tienda/pedido/confirmado');
+    }
+
+    public function test_the_buyer_gets_one_confirmation_with_a_signed_invoice_link(): void
+    {
+        Notification::fake();
+        $this->paidOrder();
+        Notification::assertNothingSent(); // correos a clientes sin aprobar
+
+        Order::query()->update(['meta' => collect(Order::firstOrFail()->meta)->except('confirmation_sent_at')->all()]);
+        config(['automation.approved.store_customer_mail' => true]);
+        $order = Order::firstOrFail();
+        (new CreateStoreSalesOrder($order->id))->handle(app(StoreSalesOrder::class), app(StoreInvoicing::class));
+        (new CreateStoreSalesOrder($order->id))->handle(app(StoreSalesOrder::class), app(StoreInvoicing::class));
+
+        $invoice = SalesDocument::where('type', 'invoice')->sole();
+        Notification::assertSentOnDemandTimes(StoreOrderConfirmed::class, 1);
+        $mail = null;
+        Notification::assertSentOnDemand(StoreOrderConfirmed::class, function (StoreOrderConfirmed $notification, array $channels, object $notifiable) use (&$mail, $invoice) {
+            $mail = $notification->toMail($notifiable);
+
+            return strtolower($notifiable->routes['mail']) === 'ana@example.test' && $notification->invoiceNumber === $invoice->number;
+        });
+        $this->assertStringContainsString($order->reference, $mail->subject);
+        $this->assertStringContainsString('36,30 €', implode(' ', $mail->introLines));
+
+        $this->get('/tienda/pedido/'.$order->id.'/factura')->assertForbidden();
+        $download = $this->get($mail->actionUrl)->assertOk();
+        $this->assertSame('application/pdf', $download->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $download->getContent());
+    }
+
+    public function test_a_stripe_refund_that_fails_later_flags_the_order(): void
+    {
+        $session = [];
+        $this->payWithStripe($session);
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1');
+        $capture = Transaction::where('type', 'capture')->sole();
+        $this->assertTrue($capture->refund(3630)->success);
+        $this->assertSame('refunded', Order::firstOrFail()->status);
+
+        Notification::fake();
+        $payload = json_encode(['id' => 'evt_2', 'type' => 'refund.updated', 'data' => ['object' => ['id' => 're_test_1', 'status' => 'succeeded']]]);
+        $time = time();
+        $headers = ['HTTP_STRIPE_SIGNATURE' => 't='.$time.',v1='.hash_hmac('sha256', $time.'.'.$payload, 'whsec_prueba'), 'CONTENT_TYPE' => 'application/json'];
+        // El estado se lee de la API, no del aviso: Stripe dice que ha fallado.
+        $this->call('POST', '/tienda/stripe/webhook', [], [], [], $headers, $payload)->assertOk();
+        $this->call('POST', '/tienda/stripe/webhook', [], [], [], $headers, $payload)->assertOk();
+
+        $refund = Transaction::where('type', 'refund')->sole();
+        $this->assertSame(['failed', false], [$refund->status, (bool) $refund->success]);
+        $this->assertStringContainsString('expired_or_canceled_card', Order::firstOrFail()->meta['arevantes_refund_failed']);
+        Notification::assertSentTimes(StoreOrderNotification::class, 1);
+        $this->actingAs($this->admin)->get('/store/web-orders?tab=attention')
+            ->assertInertia(fn (Assert $page) => $page->where('orders.0.refund_failed', true));
     }
 }

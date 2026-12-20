@@ -131,6 +131,7 @@ export default function StoreLayout({
             <main className="flex-1">{children}</main>
             <div className="av-site av-footer-host">
                 <PublicSiteFooter
+                    siteUrl={store.site_url}
                     extraLegalLinks={[
                         ...(store.legal.terms
                             ? [

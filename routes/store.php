@@ -5,6 +5,7 @@ use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CatalogController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\LegalController;
+use App\Http\Controllers\Storefront\OrderInvoiceController;
 use App\Http\Controllers\Storefront\PaymentController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,7 @@ Route::get('pedido/pago/ok', [PaymentController::class, 'ok'])->name('payment.ok
 Route::get('pedido/pago/ko', [PaymentController::class, 'ko'])->name('payment.ko');
 Route::get('pedido/pago/stripe', [PaymentController::class, 'stripeReturn'])->name('payment.stripe');
 Route::get('pedido/confirmado', [PaymentController::class, 'complete'])->name('payment.complete');
+Route::get('pedido/{order}/factura', [OrderInvoiceController::class, 'show'])->whereNumber('order')->middleware(['signed', 'throttle:30,1'])->name('order.invoice');
 
 Route::get('entrar', [BuyerController::class, 'login'])->name('login');
 Route::post('entrar', [BuyerController::class, 'authenticate'])->middleware('throttle:10,1')->name('login.store');

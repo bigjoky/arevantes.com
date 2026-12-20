@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Store\StoreBuyer;
+use App\Models\Store\StoreOrderLink;
 use App\Services\Store\StoreCart;
 use App\Services\Store\Storefront;
 use App\Services\Store\StoreSetup;
@@ -116,9 +117,20 @@ class BuyerController extends Controller
         if (! $buyer) {
             return redirect($this->storefront->base().'/entrar');
         }
+        $invoices = $buyer->lunar_customer_id
+            ? StoreOrderLink::query()->whereIn('lunar_order_id', Order::where('customer_id', $buyer->lunar_customer_id)->select('id'))->whereNotNull('invoice_id')->with('invoice:id,number,locked_at')->get()
+                ->mapWithKeys(fn (StoreOrderLink $link) => [$link->lunar_order_id => $link->invoice])
+            : collect();
         $orders = $buyer->lunar_customer_id
             ? Order::where('customer_id', $buyer->lunar_customer_id)->whereNotNull('placed_at')->latest('placed_at')->limit(50)->get()
-                ->map(fn (Order $order) => ['reference' => $order->reference, 'status' => $order->status, 'placed_at' => $order->placed_at?->toDateString(), 'total' => $order->total ? $order->total->value / 100 : null])->values()
+                ->map(function (Order $order) use ($invoices) {
+                    $invoice = $invoices->get($order->id);
+
+                    return [
+                        'reference' => $order->reference, 'status' => $order->status, 'placed_at' => $order->placed_at?->toDateString(), 'total' => $order->total ? $order->total->value / 100 : null,
+                        'invoice' => $invoice?->locked_at ? ['number' => $invoice->number, 'url' => OrderInvoiceController::url($order->id, 1)] : null,
+                    ];
+                })->values()
             : collect();
 
         return Inertia::render('store/account', [

@@ -285,31 +285,43 @@ Stripe en real. Verificación: 3 pruebas nuevas en `StorePaymentTest` (cobro,
 factura y devolución; webhook con firma mala, caducada y repetida; sesión sin
 pagar o con importe distinto).
 
+Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
+pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
+sin expedir se libera (vuelve a la venta en la web); el pedido de venta de
+Arevantes se conserva con su rectificativa. (2) Correo de confirmación al
+comprador cuando el pedido pasa a Arevantes, una sola vez y solo con
+`STORE_CUSTOMER_MAIL_APPROVED`: artículos, entrega, total y botón para
+descargar la factura emitida (enlace firmado de 60 días, sin cuenta); si la
+factura queda pendiente, se dice. (3) «Mi cuenta» enlaza la factura de cada
+pedido. (4) Con `STORE_DOMAIN` el pie enlaza la web principal con URL absoluta.
+(5) Devolución de Stripe que falla después (webhook `refund.updated`,
+`refund.failed` o `charge.refund.updated`, estado leído de la API): la
+devolución deja de contar, el pedido vuelve a «Requiere atención» con el motivo
+y el personal recibe aviso; la rectificativa ya emitida no se anula sola.
+Verificación: pruebas nuevas o ampliadas en `StorePaymentTest` y
+`StoreOpeningTest` (reserva liberada y stock web repuesto; correo único con
+factura descargable y enlace sin firma rechazado; devolución fallida repetida
+avisando una vez; pie con subdominio).
+
 Pendiente (dependencias → criterio de aceptación):
 - Textos de condiciones de venta y desistimiento (usuario o asesoría) → los dos
   publicados en «Textos legales de la tienda» y el pago disponible.
 - Importes de envío y recogida (usuario) → al menos una tarifa en «Envíos y
   recogida» y la entrega elegible en el checkout.
-- Tras una devolución total el pedido sigue «Pagado» y su reserva de stock se
-  mantiene (visto en la compra de prueba) → la devolución total cancela el
-  pedido de venta, libera la reserva y el pedido web pasa a «Devuelto».
-- Cuenta de Stripe y claves (usuario): en Stripe, webhook a
-  `https://<tienda>/stripe/webhook` con los eventos `checkout.session.*` → pago
+- Cuenta de Stripe y claves (usuario, cuenta bloqueada hasta el 23/12/2026):
+  en Stripe, webhook a `https://<tienda>/stripe/webhook` con los eventos
+  `checkout.session.*` y `refund.updated` → pago
   real con `sk_live_…` y su clave de webhook en el servidor.
 - Conciliación de las remesas de Stripe (abono neto de comisiones, con su propio
   calendario) → la remesa se casa con sus cobros y la comisión de Stripe queda
   como gasto.
-- Devolución de Stripe que quede «pending» y falle después en la red de la
-  tarjeta (raro) → hoy se da por hecha; escuchar `charge.refund.updated` y
-  anularla si falla.
+- Devolución fallida tras emitir la rectificativa (raro) → hoy se avisa y se
+  resuelve a mano; si se repite, flujo para anular la rectificativa o registrar
+  la devolución por otra vía desde «Pedidos web».
 - Compra de prueba con Stripe en localhost:8000 (falta una clave sk_test_… del
   usuario) → pago, factura y devolución con la tarjeta de prueba de Stripe.
-- Correo de confirmación del pedido al comprador (hoy solo existe el aviso de
-  cuenta de empresa; la confirmación de la pantalla dice que se le avisará) →
-  el comprador recibe el resumen del pedido pagado por correo.
-- Con `STORE_DOMAIN` el pie de la tienda enlaza aviso legal, privacidad y
-  cookies con rutas relativas que no existen en el subdominio → enlaces
-  absolutos a la web principal.
+- Correos de «enviado» y «listo para recoger» al comprador → aviso al expedir
+  el pedido, con los mismos límites que la confirmación.
 - Portes por volumen o peso: decisión del usuario sobre tarifas → el checkout
   calcula el envío con el volumen y el peso de embalajes y packs (hoy los
   portes son fijos por zona y las medidas no intervienen).

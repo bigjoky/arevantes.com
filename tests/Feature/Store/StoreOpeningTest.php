@@ -7,6 +7,7 @@ use App\Models\PermissionProfile;
 use App\Models\Store\StoreSetting;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\Store\Storefront;
 use App\Services\Store\StoreOpeningCheck;
 use App\Services\Store\StoreShipping;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -139,5 +140,12 @@ Segunda.', 'withdrawal' => 'Catorce días naturales.']);
         $this->assertSame('ok', $this->checkItem('invoice_limit')['status']);
         $this->post('/store/opening/invoice-limit', ['confirmed' => false]);
         $this->assertNull(StoreSetting::current()->simplified_limit_confirmed_at);
+    }
+
+    public function test_with_its_own_subdomain_the_footer_links_back_to_the_main_site(): void
+    {
+        $this->assertSame('', app(Storefront::class)->shared()['site_url']);
+        config(['store.domain' => 'tienda.example.test', 'app.url' => 'https://arevantes.example.test/']);
+        $this->assertSame('https://arevantes.example.test', app(Storefront::class)->shared()['site_url']);
     }
 }

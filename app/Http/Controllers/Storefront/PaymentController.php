@@ -9,6 +9,7 @@ use App\Services\Store\StoreCart;
 use App\Services\Store\StoreCheckoutPayment;
 use App\Services\Store\Storefront;
 use App\Services\Store\Stripe\StripeGateway;
+use App\Services\Store\Stripe\StripePayment;
 use App\Services\Store\Stripe\StripeSignatureException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -95,6 +96,11 @@ class PaymentController extends Controller
             // Se vuelve a leer la sesión para tener el pago y su cargo completos.
             $session = filled($object['id'] ?? null) && $this->stripe->configured() ? $this->stripe->session((string) $object['id']) : $object;
             $this->payments->applyStripe($session);
+        }
+        if (in_array($event['type'], ['refund.updated', 'refund.failed', 'charge.refund.updated'], true)) {
+            $id = (string) data_get($event, 'data.object.id', '');
+            $refund = $id !== '' && $this->stripe->configured() ? $this->stripe->refundStatus($id) : (array) data_get($event, 'data.object', []);
+            app(StripePayment::class)->applyRefundUpdate($refund);
         }
 
         return response('OK');
