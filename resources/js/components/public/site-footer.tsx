@@ -1,18 +1,47 @@
 import { Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import { useCompanyBrand } from '@/components/brand-logo';
 
-/** Pie de la web principal. La tienda añade sus propios textos legales. */
+/** Enlace a la web principal: normal si está en otro dominio, de Inertia si no. */
+function SiteLink({
+    siteUrl,
+    href,
+    ...props
+}: {
+    siteUrl: string;
+    href: string;
+    children: ReactNode;
+    'aria-label'?: string;
+}) {
+    return siteUrl ? (
+        <a href={siteUrl + href} {...props} />
+    ) : (
+        <Link href={href} {...props} />
+    );
+}
+
+/**
+ * Pie de la web principal. La tienda añade sus propios textos legales y, si va en
+ * su propio subdominio, pasa `siteUrl` para que los enlaces de la web principal
+ * apunten a ella (enlaces normales, no visitas de Inertia, al ser otro dominio).
+ */
 export function PublicSiteFooter({
     extraLegalLinks = [],
+    siteUrl = '',
 }: {
     extraLegalLinks?: { href: string; label: string }[];
+    siteUrl?: string;
 }) {
     const brand = useCompanyBrand();
 
     return (
         <footer className="av-footer">
             <div className="av-footer-top">
-                <Link href="/" aria-label="Arevantes, inicio">
+                <SiteLink
+                    siteUrl={siteUrl}
+                    href="/"
+                    aria-label="Arevantes, inicio"
+                >
                     <img
                         className="av-logo"
                         src={brand.canonicalLogoUrl}
@@ -20,28 +49,46 @@ export function PublicSiteFooter({
                         width="182"
                         height="42"
                     />
-                </Link>
+                </SiteLink>
                 <nav aria-label="Navegación de pie de página">
-                    <Link href="/servicios">Servicios</Link>
-                    <Link href="/proyectos">Proyectos</Link>
-                    <Link href="/empresa">Empresa</Link>
-                    <Link href="/proceso">Proceso</Link>
-                    <Link href="/contacto">Contacto</Link>
+                    <SiteLink siteUrl={siteUrl} href="/servicios">
+                        Servicios
+                    </SiteLink>
+                    <SiteLink siteUrl={siteUrl} href="/proyectos">
+                        Proyectos
+                    </SiteLink>
+                    <SiteLink siteUrl={siteUrl} href="/empresa">
+                        Empresa
+                    </SiteLink>
+                    <SiteLink siteUrl={siteUrl} href="/proceso">
+                        Proceso
+                    </SiteLink>
+                    <SiteLink siteUrl={siteUrl} href="/contacto">
+                        Contacto
+                    </SiteLink>
                 </nav>
                 <span>Baena · Córdoba · Andalucía</span>
             </div>
             <div className="av-footer-bottom">
                 <span>© {new Date().getFullYear()} Arevantes, S.L.</span>
                 <nav aria-label="Información legal">
-                    <Link href="/aviso-legal">Aviso legal</Link>
-                    <Link href="/privacidad">Privacidad</Link>
-                    <Link href="/cookies">Cookies</Link>
+                    <SiteLink siteUrl={siteUrl} href="/aviso-legal">
+                        Aviso legal
+                    </SiteLink>
+                    <SiteLink siteUrl={siteUrl} href="/privacidad">
+                        Privacidad
+                    </SiteLink>
+                    <SiteLink siteUrl={siteUrl} href="/cookies">
+                        Cookies
+                    </SiteLink>
                     {extraLegalLinks.map((link) => (
                         <Link key={link.href} href={link.href}>
                             {link.label}
                         </Link>
                     ))}
-                    <Link href="/login">Área privada</Link>
+                    <SiteLink siteUrl={siteUrl} href="/login">
+                        Área privada
+                    </SiteLink>
                 </nav>
             </div>
         </footer>

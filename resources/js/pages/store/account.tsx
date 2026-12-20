@@ -18,11 +18,13 @@ type Order = {
     status: string;
     placed_at: string | null;
     total: number | null;
+    invoice: { number: string; url: string } | null;
 };
 
 const orderStatus: Record<string, string> = {
     'payment-received': 'En preparación',
     dispatched: 'Enviado o recogido',
+    refunded: 'Devuelto',
 };
 
 export default function StoreAccount({
@@ -111,10 +113,20 @@ export default function StoreAccount({
                                                 'En preparación'}
                                         </span>
                                     </span>
-                                    <span className="font-medium">
-                                        {order.total === null
-                                            ? ''
-                                            : money(order.total)}
+                                    <span className="flex items-baseline gap-3">
+                                        {order.invoice && (
+                                            <a
+                                                href={order.invoice.url}
+                                                className="text-[13px] font-medium text-[#00594a] underline"
+                                            >
+                                                Factura {order.invoice.number}
+                                            </a>
+                                        )}
+                                        <span className="font-medium">
+                                            {order.total === null
+                                                ? ''
+                                                : money(order.total)}
+                                        </span>
                                     </span>
                                 </li>
                             ))}

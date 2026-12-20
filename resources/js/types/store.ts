@@ -8,6 +8,8 @@ export type StoreShared = {
     buyer: { name: string; business_pending: boolean } | null;
     delivery: { zones: string[]; pickups: string[] };
     legal: { terms: boolean; withdrawal: boolean };
+    /** Web principal, solo si la tienda va en su propio subdominio. */
+    site_url: string;
 };
 
 export type StoreFormat = {

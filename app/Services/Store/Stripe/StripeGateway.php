@@ -65,6 +65,16 @@ class StripeGateway
         return $this->client()->get(self::API.'/checkout/sessions/'.$id, ['expand' => ['payment_intent.latest_charge']])->throw()->json();
     }
 
+    /** @return array<string, mixed> devolución tal como la tiene Stripe ahora */
+    public function refundStatus(string $id): array
+    {
+        if (! preg_match('/^re_[A-Za-z0-9_]+$/', $id)) {
+            throw new RuntimeException('Identificador de devolución de Stripe no válido.');
+        }
+
+        return $this->client()->get(self::API.'/refunds/'.$id)->throw()->json();
+    }
+
     /** @return array<string, mixed> devolución creada (status: succeeded, pending o failed) */
     public function refund(string $paymentIntent, int $cents, string $idempotencyKey): array
     {

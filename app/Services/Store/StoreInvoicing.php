@@ -4,6 +4,7 @@ namespace App\Services\Store;
 
 use App\Models\SalesDocument;
 use App\Models\SalesDocumentPayment;
+use App\Models\StockReservation;
 use App\Models\Store\StoreOrderLink;
 use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Billing\SalesDocumentIssuer;
@@ -151,8 +152,32 @@ class StoreInvoicing
             $credit = $this->issuer->issue($credit, ['issue_date' => today()->toDateString()], null);
         }
         unset($meta['arevantes_refund_pending']);
-        $order->forceFill(['meta' => [...$meta, 'arevantes_credit_note' => $credit->number]])->save();
+        $order->forceFill(['status' => 'refunded', 'meta' => [...$meta, 'arevantes_credit_note' => $credit->number]])->save();
+        $this->releaseReservations($order);
 
         return $credit;
+    }
+
+    /**
+     * Devolución total: lo reservado y aún sin expedir vuelve a estar libre (y a la
+     * venta en la web). Lo ya expedido no se toca: la mercancía devuelta entra por
+     * almacén cuando llegue.
+     */
+    private function releaseReservations(Order $order): void
+    {
+        $documentId = StoreOrderLink::where('lunar_order_id', $order->id)->value('sales_document_id');
+        if (! $documentId) {
+            return;
+        }
+        DB::transaction(function () use ($documentId, $order): void {
+            StockReservation::query()->where('sales_document_id', $documentId)->where('status', 'active')->lockForUpdate()->get()
+                ->each(function (StockReservation $reservation) use ($order): void {
+                    $consumed = (float) $reservation->consumed_quantity;
+                    $reservation->update([
+                        ...($consumed > 0 ? ['quantity' => $consumed, 'status' => 'fulfilled'] : ['status' => 'released']),
+                        'release_reason' => 'Devolución total del pedido web '.$order->reference.'.',
+                    ]);
+                });
+        });
     }
 }

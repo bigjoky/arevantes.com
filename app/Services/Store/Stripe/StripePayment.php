@@ -3,6 +3,7 @@
 namespace App\Services\Store\Stripe;
 
 use App\Jobs\Store\CreateStoreCreditNote;
+use App\Services\Store\StoreStaffAlerts;
 use Illuminate\Support\Facades\Log;
 use Lunar\Base\DataTransferObjects\PaymentAuthorize;
 use Lunar\Base\DataTransferObjects\PaymentCapture;
@@ -66,5 +67,28 @@ class StripePayment extends AbstractPayment
     {
         // Checkout en modo payment ya captura el cobro.
         return new PaymentCapture(true);
+    }
+
+    /**
+     * Stripe avisa de que una devolución aceptada ha fallado después (la red de la
+     * tarjeta la rechaza): la transacción deja de contar y el pedido pide atención.
+     * La rectificativa ya emitida no se anula sola: es un documento fiscal.
+     */
+    public function applyRefundUpdate(array $refund): ?Transaction
+    {
+        $status = (string) ($refund['status'] ?? '');
+        $transaction = Transaction::query()->where('type', 'refund')->where('driver', 'stripe')->where('reference', (string) ($refund['id'] ?? ''))->first();
+        if (! $transaction || ! in_array($status, ['failed', 'canceled'], true) || ! $transaction->success) {
+            return $transaction;
+        }
+        $transaction->update(['success' => false, 'status' => 'failed', 'notes' => $refund['failure_reason'] ?? $transaction->notes,
+            'meta' => [...(array) ($transaction->meta ?? []), 'stripe_status' => $status, 'failure_reason' => $refund['failure_reason'] ?? null]]);
+        $order = $transaction->order;
+        $amount = number_format($transaction->amount->value / 100, 2, ',', '.').' €';
+        $order->forceFill(['meta' => [...(array) ($order->meta ?? []), 'arevantes_refund_failed' => 'Stripe no pudo completar la devolución de '.$amount.' ('.($refund['failure_reason'] ?? $status).'). Devuélvelo por otra vía; la rectificativa, si se emitió, sigue vigente.']])->save();
+        app(StoreStaffAlerts::class)->send('refund_failed', ['reference' => (string) $order->reference]);
+        Log::warning('Stripe: devolución fallida.', ['order' => $order->reference, 'refund' => $refund['id'] ?? null]);
+
+        return $transaction;
     }
 }
