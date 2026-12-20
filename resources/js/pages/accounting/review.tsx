@@ -6,6 +6,7 @@ import { PageHeader, PageShell, PaginationBar } from '@/components/page-shell';
 import type { PaginationLink } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { entryNumber } from '@/lib/accounting/entry-number';
 export default function Review({
     issue,
     counts,
@@ -67,7 +68,11 @@ export default function Review({
                                     className="flex items-center justify-between gap-3 py-3"
                                     key={`${r.id}:${i}`}
                                 >
-                                    <span>{r.title}</span>
+                                    <span>
+                                        {issue === 'poor_concepts'
+                                            ? `Asiento ${entryNumber(r.title)}`
+                                            : r.title}
+                                    </span>
                                     <Link href={r.href}>Revisar origen</Link>
                                 </li>
                             ))}
