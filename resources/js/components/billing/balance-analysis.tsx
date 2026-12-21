@@ -72,9 +72,11 @@ export function BalanceAnalysis({ data }: { data: BalanceAnalysisData }) {
     return (
         <>
             <Panel title="Antigüedad de los saldos">
-                {data.asOf && <p>{`Saldos a ${date(data.asOf)}`}</p>}
+                {data.asOf && (
+                    <p className="billing-note">{`Saldos a ${date(data.asOf)}`}</p>
+                )}
                 <div className="billing-table-wrap always-scroll">
-                    <table className="billing-table">
+                    <table className="billing-table billing-analysis-table">
                         <thead>
                             <tr>
                                 <th>Saldo</th>
@@ -104,7 +106,7 @@ export function BalanceAnalysis({ data }: { data: BalanceAnalysisData }) {
                     </table>
                 </div>
                 {review > 0 && (
-                    <p role="status">
+                    <p role="status" className="billing-note">
                         Hay facturas con el saldo pendiente de revisión que no
                         se incluyen en estos importes.
                     </p>
@@ -113,10 +115,12 @@ export function BalanceAnalysis({ data }: { data: BalanceAnalysisData }) {
             {data.risk && (
                 <Panel title="Riesgo de cobro por cliente">
                     {data.risk.rows.length === 0 ? (
-                        <p>Ningún cliente tiene facturas pendientes.</p>
+                        <p className="billing-note">
+                            Ningún cliente tiene facturas pendientes.
+                        </p>
                     ) : (
                         <div className="billing-table-wrap always-scroll">
-                            <table className="billing-table">
+                            <table className="billing-table billing-analysis-table">
                                 <thead>
                                     <tr>
                                         <th>Cliente</th>
@@ -205,7 +209,7 @@ export function BalanceAnalysis({ data }: { data: BalanceAnalysisData }) {
                             </table>
                         </div>
                     )}
-                    <p>
+                    <p className="billing-note">
                         Riesgo alto: promesa incumplida o deuda de más de 90
                         días. Riesgo medio: facturas vencidas o un cliente que
                         supera el límite de concentración fijado en Presupuesto
