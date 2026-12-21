@@ -125,6 +125,8 @@ export default function ProductStorePanel({
             )}
             {store.formats && (
                 <StoreFormatsForm
+                    // Al guardar packs nuevos, el formulario se rehace con sus identificadores.
+                    key={store.formats.packs.map((pack) => pack.id).join('-')}
                     productId={productId}
                     formats={store.formats}
                     unitPrice={store.web_price}
