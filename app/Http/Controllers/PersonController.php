@@ -7,6 +7,7 @@ use App\Models\CrmTag;
 use App\Models\Person;
 use App\Models\SavedCrmFilter;
 use App\Models\User;
+use App\Services\Accounting\ThirdPartyAccounts;
 use App\Services\Customers\CustomerProfile;
 use App\Services\Customers\CustomerWorkspace;
 use App\Services\Security\AssignedRecordAccess;
@@ -99,6 +100,7 @@ class PersonController extends Controller
     {
         return Inertia::render('people/create', [
             'category' => 'customer',
+            'nextAccountNumber' => app(ThirdPartyAccounts::class)->next('customer'),
             ...$this->sectionProps('customer'),
         ]);
     }
@@ -182,6 +184,8 @@ class PersonController extends Controller
         return Inertia::render('people/edit', [
             'person' => [
                 ...$this->personSummary($person),
+                'account_number' => $person->account_number,
+                'account_locked' => app(ThirdPartyAccounts::class)->hasPostings($person),
                 'tax_id' => $person->tax_id,
                 'lead_source' => $person->lead_source,
                 'billing_email' => $person->billing_email,

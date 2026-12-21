@@ -10,6 +10,7 @@ use App\Models\Supplier;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Services\Accounting\AccountingAccountPolicy;
+use App\Services\Accounting\ThirdPartyAccounts;
 use App\Services\SupplierCreation;
 use App\Support\BusinessLineCatalog;
 use App\Support\DecimalInput;
@@ -44,6 +45,7 @@ class CatalogController extends Controller
             'initialTab' => $initialTab,
             'products' => Product::with(['unit:id,name,symbol', 'taxRate:id,name,rate', 'components.product.unit:id,name,symbol'])->orderBy('name')->get(),
             'suppliers' => Supplier::orderBy('legal_name')->get(),
+            'nextSupplierNumber' => app(ThirdPartyAccounts::class)->next('supplier'),
             'units' => Unit::where('is_active', true)->orderBy('name')->get(),
             'taxRates' => TaxRate::where('is_active', true)->orderByDesc('is_default')->orderByDesc('rate')->get(),
             'documentSeries' => DocumentSeries::orderBy('document_type')->get(),
@@ -209,7 +211,8 @@ class CatalogController extends Controller
 
     private function validateSupplier(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
+            'account_number' => app(ThirdPartyAccounts::class)->rules('supplier', $request->route('supplier') instanceof Supplier ? $request->route('supplier') : null),
             'legal_name' => ['required', 'string', 'max:255'],
             'trade_name' => ['nullable', 'string', 'max:255'],
             'tax_id' => ['nullable', 'string', 'max:30'],
@@ -228,5 +231,8 @@ class CatalogController extends Controller
             'notes' => ['nullable', 'string'],
             'is_active' => ['boolean'],
         ]);
+
+        // An empty number keeps the current one, or lets a new supplier take the next free number.
+        return array_filter($data, fn ($value, $key) => $key !== 'account_number' || $value !== null, ARRAY_FILTER_USE_BOTH);
     }
 }

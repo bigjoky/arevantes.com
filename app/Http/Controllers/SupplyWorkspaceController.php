@@ -17,6 +17,7 @@ use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Services\Accounting\PartyLedger;
 use App\Services\Accounting\SupplierPaymentSourceResolver;
+use App\Services\Accounting\ThirdPartyAccounts;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\PurchaseInvoiceMatcher;
 use App\Services\Finance\PurchaseCommitmentAnalysis;
@@ -224,7 +225,7 @@ class SupplyWorkspaceController extends Controller
             ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('legal_name', 'like', "%{$search}%")->orWhere('tax_id', 'like', "%{$search}%")))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_active', $status === 'active'));
 
-        return Inertia::render('supply/suppliers', ['suppliers' => $rows->orderBy('legal_name')->paginate(15)->withQueryString(), 'filters' => $filters, 'capabilities' => $this->capabilities()]);
+        return Inertia::render('supply/suppliers', ['suppliers' => $rows->orderBy('legal_name')->paginate(15)->withQueryString(), 'filters' => $filters, 'capabilities' => $this->capabilities(), 'nextSupplierNumber' => app(ThirdPartyAccounts::class)->next('supplier')]);
     }
 
     public function supplierShow(Supplier $supplier, Request $request): Response

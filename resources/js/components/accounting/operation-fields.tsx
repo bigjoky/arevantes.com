@@ -33,15 +33,19 @@ export function AccountingOperationFields({
     }[kind];
 
     return (
-        <fieldset className="my-4 space-y-3 rounded border p-4">
-            <legend className="font-semibold">
-                Decisiones contables de esta operación
-            </legend>
+        <details
+            className="my-4 space-y-3 rounded border p-4"
+            open={Object.values(initial ?? {}).some(Boolean) || !!categoryId}
+        >
+            <summary className="cursor-pointer font-semibold">
+                Cambiar las cuentas de esta operación (opcional)
+            </summary>
             <p className="text-sm text-muted-foreground">
-                Opcional. Una cuenta indicada aquí tiene prioridad sobre el
-                tercero, producto y reglas. Si se deja vacía, se utiliza la
-                jerarquía configurada. El cobro de una factura contabilizada
-                conserva su cuenta de cliente.
+                No hace falta tocar nada: se contabiliza sola con la subcuenta
+                del cliente o proveedor y las cuentas del producto y del IVA.
+                Una cuenta indicada aquí tiene prioridad solo en esta operación.
+                El cobro de una factura contabilizada conserva su cuenta de
+                cliente.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
                 {roles.map((role) => (
@@ -92,7 +96,7 @@ export function AccountingOperationFields({
                 No cambia asientos existentes. Las cuentas fiscales y la
                 naturaleza de cada apunte siguen protegidas.
             </p>
-        </fieldset>
+        </details>
     );
 }
 export function readAccountingFields(

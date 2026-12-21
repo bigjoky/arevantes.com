@@ -17,6 +17,7 @@ use App\Services\Accounting\HistoricalCreditorAudit;
 use App\Services\Accounting\HistoricalCreditorCorrection;
 use App\Services\Accounting\RecurringEntryProcessor;
 use App\Services\Accounting\SupplierMasterRecovery;
+use App\Services\Accounting\ThirdPartyAccountNormalizer;
 use App\Services\AfterSales\ServiceWorkGenerator;
 use App\Services\AfterSales\SlaManager;
 use App\Services\Store\StoreBusinessAccess;
@@ -52,6 +53,10 @@ Artisan::command('accounting:creditor-correction {expense} {supplier} {account} 
     $entry = $correction->apply($expense, $supplier, $account, (string) $this->option('revision'), (string) $this->option('reason'), $actor);
     $this->info("Creditor correction posted as journal entry {$entry->id}.");
 })->purpose('Preview one explicitly selected historic creditor correction; apply requires admin, revision and reason');
+
+Artisan::command('accounting:third-party-accounts {--apply} {--date=}', function (ThirdPartyAccountNormalizer $normalizer) {
+    $this->line(json_encode($normalizer->run((bool) $this->option('apply'), $this->option('date') ?: today()->toDateString()), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+})->purpose('Preview or give customers and suppliers their number and 8-digit subaccounts, moving their balances with audited entries');
 
 Artisan::command('accounting:supplier-masters {--apply}', function (SupplierMasterRecovery $recovery) {
     $this->line(json_encode($recovery->run((bool) $this->option('apply')), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

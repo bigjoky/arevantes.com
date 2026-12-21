@@ -6,6 +6,7 @@ use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\FiscalEntity;
 use App\Models\Supplier;
+use App\Services\SupplierCreation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,7 +26,7 @@ class ExpenseCreditorRegistry
             $entity = FiscalEntity::firstOrCreate(['country' => $country, 'tax_id_key' => $key],
                 ['tax_id' => $data['issuer_tax_id'], 'legal_name' => $data['issuer_legal_name'], 'trade_names' => [], 'addresses' => [], 'is_active' => true]);
             FiscalEntity::whereKey($entity->id)->lockForUpdate()->firstOrFail();
-            $supplier = app(\App\Services\SupplierCreation::class)->create([
+            $supplier = app(SupplierCreation::class)->create([
                 'legal_name' => $data['issuer_legal_name'], 'tax_id' => $data['issuer_tax_id'],
                 'country' => $country, 'is_active' => true,
             ])['supplier'];

@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\Quote;
 use App\Models\SalesDocument;
 use App\Models\User;
+use App\Services\Accounting\ThirdPartyAccounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -45,6 +46,7 @@ class CollectBeforeInvoiceTest extends TestCase
         $this->assertSame('605.00', $milestone->paid_amount);
         $this->assertSame('cleared', $quote->fresh()->financial_status);
         $this->assertEquals(-605, $this->balance('438'));
+        $this->assertEquals(-605, $this->balance(ThirdPartyAccounts::code('438', Person::findOrFail($quote->person_id)->account_number)));
         $this->assertEquals(0, $this->balance('430'));
         $this->assertEquals(0, $this->balance('700'));
         Mail::assertNothingSent();
@@ -86,8 +88,9 @@ class CollectBeforeInvoiceTest extends TestCase
         $this->assertSame(1, $milestone->payments()->count());
     }
 
+    /** Balance of a PGC account including the third parties' subaccounts (438 → 43800001…). */
     private function balance(string $account): float
     {
-        return (float) JournalLine::whereHas('account', fn ($q) => $q->where('code', $account))->selectRaw('coalesce(sum(debit-credit),0) as balance')->value('balance');
+        return (float) JournalLine::whereHas('account', fn ($q) => $q->where('code', 'like', $account.'%'))->selectRaw('coalesce(sum(debit-credit),0) as balance')->value('balance');
     }
 }

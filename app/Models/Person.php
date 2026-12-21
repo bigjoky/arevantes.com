@@ -26,6 +26,7 @@ class Person extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'account_number',
         'category',
         'customer_type',
         'lifecycle_status',

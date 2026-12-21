@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Services\Accounting;
+
+use App\Models\LedgerAccount;
+use App\Models\Person;
+use App\Models\Supplier;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Customer and supplier subaccounts of the Spanish PGC (RD 1514/2007, groups 40 and 43).
+ *
+ * Every third party has a number; its personal accounts are the PGC account followed by that
+ * number, padded with zeros to a fixed length: customer 718 → 43000718; supplier 718 →
+ * 40000718 (goods) and 41000718 (services and expenses). The chart never posts the same
+ * third party in two subaccounts of the same account, and every invoice of a numbered third
+ * party is posted on its own subaccount without asking.
+ */
+class ThirdPartyAccounts
+{
+    public const LENGTH = 8;
+
+    public const ACCOUNTS = [
+        'customer' => ['receivable_account_code' => '430'],
+        'supplier' => ['payable_account_code' => '400', 'service_payable_account_code' => '410'],
+    ];
+
+    public static function max(): int
+    {
+        return (int) str_repeat('9', self::LENGTH - 3);
+    }
+
+    public static function code(string $account, int $number): string
+    {
+        return $account.str_pad((string) $number, self::LENGTH - strlen($account), '0', STR_PAD_LEFT);
+    }
+
+    public static function kind(Person|Supplier $party): ?string
+    {
+        return $party instanceof Supplier ? 'supplier' : ($party->category === 'customer' ? 'customer' : null);
+    }
+
+    /** @return array<string, string> field => subaccount code */
+    public static function codes(string $kind, int $number): array
+    {
+        return array_map(fn ($account) => self::code($account, $number), self::ACCOUNTS[$kind]);
+    }
+
+    public function next(string $kind): int
+    {
+        $number = (int) $this->query($kind)->max('account_number') + 1;
+        while (! $this->available($kind, $number)) {
+            $number++;
+        }
+
+        return $number;
+    }
+
+    /** Why a number cannot be used, or null when it can. */
+    public function problem(string $kind, int $number, ?int $ignoreId = null): ?string
+    {
+        if ($number < 1 || $number > self::max()) {
+            return __('The number must be between 1 and :max.', ['max' => self::max()]);
+        }
+        if ($this->query($kind)->where('account_number', $number)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
+            return __('Another :kind already has this number.', ['kind' => $kind === 'customer' ? __('customer') : __('supplier')]);
+        }
+        foreach (self::codes($kind, $number) as $field => $code) {
+            $owner = $this->query($kind)->where($field, $code)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists();
+            if ($owner) {
+                return __('The account :code already belongs to another third party.', ['code' => $code]);
+            }
+        }
+
+        return null;
+    }
+
+    /** Validation for the number field of the customer and supplier forms. */
+    public function rules(string $kind, Person|Supplier|null $party = null): array
+    {
+        return ['nullable', 'integer', function (string $attribute, mixed $value, \Closure $fail) use ($kind, $party) {
+            if ($value === null || $value === '') {
+                return;
+            }
+            if ($problem = $this->problem($kind, (int) $value, $party?->id)) {
+                $fail($problem);
+
+                return;
+            }
+            if ($party?->account_number !== null && (int) $value !== (int) $party->account_number && $this->hasPostings($party)) {
+                $fail(__('This third party already has postings on its accounts; its number can no longer change.'));
+            }
+        }];
+    }
+
+    public function hasPostings(Person|Supplier $party): bool
+    {
+        $kind = self::kind($party);
+        $codes = array_filter(array_map(fn ($field) => $party->$field, array_keys(self::ACCOUNTS[$kind] ?? [])));
+
+        return $codes && DB::table('journal_lines')->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')->whereIn('ledger_accounts.code', $codes)->exists();
+    }
+
+    public function available(string $kind, int $number, ?int $ignoreId = null): bool
+    {
+        return $this->problem($kind, $number, $ignoreId) === null;
+    }
+
+    /**
+     * Give the third party its number and subaccounts, creating the ledger accounts that do not
+     * exist. With $replace the existing associations are moved to the new subaccounts (renumbering
+     * or normalising legacy codes); posted lines are never rewritten.
+     */
+    public function provision(Person|Supplier $party, ?int $number = null, bool $replace = false): void
+    {
+        $kind = self::kind($party);
+        if (! $kind) {
+            return;
+        }
+
+        DB::transaction(function () use ($party, $kind, $number, $replace) {
+            $number ??= $party->account_number ?? $this->next($kind);
+            if ($problem = $this->problem($kind, $number, $party->id)) {
+                throw ValidationException::withMessages(['account_number' => $problem]);
+            }
+            $changes = ['account_number' => $number];
+            foreach (self::codes($kind, $number) as $field => $code) {
+                if ($replace || blank($party->$field)) {
+                    $this->account($code, $this->name($party));
+                    $changes[$field] = $code;
+                }
+            }
+            $party->forceFill($changes)->saveQuietly();
+        });
+    }
+
+    /**
+     * Advance subaccount (438 customers, 407 suppliers) of a numbered third party, created the first
+     * time an advance is posted. Null when the third party has no number yet.
+     */
+    public function advance(Person|Supplier $party): ?string
+    {
+        $kind = self::kind($party);
+        if (! $kind || $party->account_number === null) {
+            return null;
+        }
+
+        return $this->account(self::code($kind === 'customer' ? '438' : '407', (int) $party->account_number), $this->name($party))->code;
+    }
+
+    public function name(Person|Supplier $party): string
+    {
+        $name = $party instanceof Supplier
+            ? ($party->legal_name ?: $party->trade_name)
+            : ($party->company_name ?: trim($party->first_name.' '.$party->last_name));
+
+        return mb_substr(trim((string) $name) ?: __('Third party'), 0, 255);
+    }
+
+    private function account(string $code, string $name): LedgerAccount
+    {
+        $existing = LedgerAccount::where('code', $code)->first();
+        if ($existing) {
+            if (! $existing->is_postable) {
+                throw ValidationException::withMessages(['account_number' => __('The account :code exists but does not accept postings.', ['code' => $code])]);
+            }
+            if (! $existing->is_active) {
+                $existing->update(['is_active' => true]);
+            }
+
+            return $existing;
+        }
+        $parent = LedgerAccount::whereIn('code', array_map(fn ($length) => substr($code, 0, $length), range(3, self::LENGTH - 1)))
+            ->orderByRaw('length(code) desc')->firstOrFail();
+
+        return LedgerAccount::create([
+            'code' => $code, 'name' => $name, 'type' => $parent->type, 'parent_code' => $parent->code,
+            'level' => strlen($code), 'is_postable' => true, 'is_active' => true, 'source' => 'custom',
+            'financial_category_id' => $parent->financial_category_id,
+        ]);
+    }
+
+    private function query(string $kind)
+    {
+        return $kind === 'customer' ? Person::withTrashed()->where('category', 'customer') : Supplier::query();
+    }
+}

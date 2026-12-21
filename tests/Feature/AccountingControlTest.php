@@ -46,13 +46,18 @@ class AccountingControlTest extends TestCase
         return LedgerAccount::firstOrCreate(['code' => $code], ['name' => 'SYN '.$code, 'type' => $type, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
     }
 
-    public function test_identity_save_does_not_create_or_reactivate_customer_accounts(): void
+    public function test_new_customer_gets_its_number_and_subaccount_once(): void
     {
         $this->admin();
         $before = LedgerAccount::count();
         $p = Person::create(['category' => 'customer', 'first_name' => 'Synthetic', 'last_name' => 'Customer']);
-        $this->assertNull($p->fresh()->receivable_account_code);
-        $this->assertSame($before, LedgerAccount::count());
+        $this->assertSame(1, $p->fresh()->account_number);
+        $this->assertSame('43000001', $p->fresh()->receivable_account_code);
+        $this->assertSame('4300', LedgerAccount::where('code', '43000001')->value('parent_code'));
+        $p->update(['first_name' => 'Renamed']);
+        $this->assertSame($before + 1, LedgerAccount::count());
+        $lead = Person::create(['category' => 'lead', 'first_name' => 'Not yet a customer']);
+        $this->assertNull($lead->fresh()->account_number);
     }
 
     public function test_assignment_is_explicit_validated_and_future_only(): void
@@ -197,7 +202,8 @@ class AccountingControlTest extends TestCase
     public function test_review_queries_and_entry_detail_are_operational_read_only(): void
     {
         $this->admin();
-        Person::create(['category' => 'customer', 'first_name' => 'Synthetic review']);
+        $unassigned = Person::create(['category' => 'customer', 'first_name' => 'Synthetic review']);
+        DB::table('people')->where('id', $unassigned->id)->update(['receivable_account_code' => null]);
         foreach (AccountingReview::ISSUES as $issue) {
             $this->get(route('accounting.review', ['issue' => $issue]))->assertOk();
         }

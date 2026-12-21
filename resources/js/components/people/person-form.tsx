@@ -2,6 +2,7 @@ import type { FormComponentRef } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { ThirdPartyNumberField } from '@/components/accounting/third-party-number-field';
 import {
     FormActions,
     FormErrorSummary,
@@ -31,6 +32,8 @@ export type PersonFormValue = {
     last_name?: string | null;
     company_name?: string | null;
     tax_id?: string | null;
+    account_number?: number | null;
+    account_locked?: boolean;
     staff_role?: string | null;
     document_type?: string | null;
     document_number?: string | null;
@@ -72,6 +75,7 @@ type PersonFormProps = {
     forcedCategory?: 'customer' | 'staff';
     submitLabel?: string;
     staffRoles?: string[];
+    nextAccountNumber?: number;
 };
 
 const fieldClassName = 'grid gap-2';
@@ -85,6 +89,7 @@ export default function PersonForm({
     forcedCategory,
     submitLabel = 'Add person',
     staffRoles = [],
+    nextAccountNumber,
 }: PersonFormProps) {
     const { locale, t } = useLocale();
     const category = forcedCategory ?? person?.category ?? 'customer';
@@ -397,6 +402,18 @@ export default function PersonForm({
                                     error={errors.tax_id}
                                     required={isCustomer && !isResidential}
                                 />
+                                {isCustomer && (
+                                    <ThirdPartyNumberField
+                                        kind="customer"
+                                        defaultValue={
+                                            person
+                                                ? person.account_number
+                                                : nextAccountNumber
+                                        }
+                                        error={errors.account_number}
+                                        locked={person?.account_locked}
+                                    />
+                                )}
                             </div>
 
                             <div className="grid gap-4 md:grid-cols-3">
