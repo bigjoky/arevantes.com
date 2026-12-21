@@ -41,6 +41,9 @@ class StripeGateway
     {
         return $this->client()->asForm()->post(self::API.'/checkout/sessions', array_filter([
             'mode' => 'payment',
+            // Solo lo que anuncia la tienda: con tarjeta, Stripe incluye Apple Pay y Google Pay.
+            // Sin fijarlo ofrecería también los métodos activos en la cuenta (Klarna, Bancontact…).
+            'payment_method_types' => ['card'],
             'locale' => 'es',
             'client_reference_id' => $data['reference'],
             'customer_email' => $data['email'],

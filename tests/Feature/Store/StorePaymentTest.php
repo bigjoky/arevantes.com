@@ -793,6 +793,7 @@ class StorePaymentTest extends TestCase
         $session = [];
         $sent = $this->payWithStripe($session);
         $this->assertSame('payment', $sent['mode']);
+        $this->assertSame(['card'], $sent['payment_method_types']);
         $this->assertSame('eur', $sent['line_items'][0]['price_data']['currency']);
         $this->assertSame(3630, (int) $sent['line_items'][0]['price_data']['unit_amount']);
         $this->assertSame('ana@example.test', $sent['customer_email']);
