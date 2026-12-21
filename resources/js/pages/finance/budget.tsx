@@ -26,7 +26,6 @@ type Due = {
     days_overdue: number;
     status: string;
     outstanding: number;
-    promise_breached?: boolean;
     payment_batch?: {
         id: number;
         number: string;
@@ -78,22 +77,12 @@ type BudgetPeriod = {
 };
 type Flow = {
     month: string;
-    in: number;
-    out: number;
     net: number;
-    forecastIn: number;
-    forecastOut: number;
-    budgetIn: number;
-    budgetOut: number;
     budgetNet: number;
 };
 type Performance = {
     month: string;
-    revenue: number;
-    costs: number;
     result: number;
-    budgetRevenue: number;
-    budgetCosts: number;
     budgetResult: number;
 };
 type ForecastItem = {
@@ -270,13 +259,9 @@ export default function FinanceBudget({
     budgets: Budget[];
     budgetPeriod: BudgetPeriod;
     budgetSummary: {
-        revenue: number;
-        costs: number;
         result: number;
         actualResult: number;
         variance: number;
-        cashIn: number;
-        cashOut: number;
         cashNet: number;
         actualCashNet: number;
         cashVariance: number;
@@ -290,8 +275,6 @@ export default function FinanceBudget({
     };
     comparison: {
         previousYear: number;
-        revenue: number;
-        costs: number;
         result: number;
         revenueChange: number | null;
         resultChange: number | null;

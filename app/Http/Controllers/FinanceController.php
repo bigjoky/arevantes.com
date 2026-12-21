@@ -24,17 +24,12 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Finance\BudgetCsvImporter;
-use App\Services\Finance\CollectionFollowUp;
 use App\Services\Finance\FinanceWorkspace;
 use App\Services\Finance\FinancialAlertService;
 use App\Services\Finance\FinancialTaxonomyComparison;
-use App\Services\Finance\ForecastAccuracy;
 use App\Services\Finance\OutstandingBalanceCalculator;
-use App\Services\Finance\ProjectProfitability;
-use App\Services\Finance\PurchaseCommitmentAnalysis;
 use App\Services\Finance\ReceivableRiskAnalysis;
 use App\Services\Finance\TreasuryForecast;
-use App\Services\Supply\SupplyScenarioPlanner;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
@@ -57,7 +52,7 @@ class FinanceController extends Controller
         private FinancialAlertService $financialAlerts,
     ) {}
 
-    public function index(Request $request, TreasuryForecast $forecast, ProjectProfitability $profitability, FinancialTaxonomyComparison $taxonomyComparison, PurchaseCommitmentAnalysis $commitmentAnalysis, ReceivableRiskAnalysis $receivableRiskAnalysis, SupplyScenarioPlanner $supplyScenarioPlanner): Response|RedirectResponse
+    public function index(Request $request, TreasuryForecast $forecast, FinancialTaxonomyComparison $taxonomyComparison, ReceivableRiskAnalysis $receivableRisk): Response|RedirectResponse
     {
         $selectedYear = (int) $request->attributes->get('selected_fiscal_year', now()->year);
         $end = FiscalYear::where('year', $selectedYear)->value('ends_on');
@@ -79,28 +74,25 @@ class FinanceController extends Controller
         }
 
         $year = $this->year($request);
-        $scenario = $request->validate(['scenario' => ['nullable', Rule::in(['conservative', 'probable', 'optimistic'])]])['scenario'] ?? 'probable';
         $taxonomyId = $request->validate(['taxonomy' => ['nullable', 'integer', 'exists:financial_categories,id']])['taxonomy'] ?? null;
         $planningRequestId = $request->validate([
             'planning_request' => ['nullable', 'integer', Rule::exists('planning_scenario_requests', 'id')->where('area', 'finance')],
         ])['planning_request'] ?? null;
         $planningRequestId = $planningRequestId !== null ? (int) $planningRequestId : null;
-        $customerPayments = SalesDocumentPayment::with('document:id,number,person_id,installation_id')->whereYear('paid_at', $year)->get();
-        $supplierPayments = SupplierPayment::with(['expense:id,number', 'purchaseDocument:id,number'])->whereYear('paid_at', $year)->get();
+        $customerPayments = SalesDocumentPayment::whereYear('paid_at', $year)->get(['id', 'paid_at', 'amount']);
+        $supplierPayments = SupplierPayment::whereYear('paid_at', $year)->get(['id', 'paid_at', 'amount']);
         $sales = SalesDocument::whereIn('type', ['invoice', 'credit_note'])->whereNotNull('locked_at')->whereYear('issue_date', $year)->get();
         $purchases = PurchaseDocument::whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNot('status', 'review_required')->whereYear('issue_date', $year)->get();
         $expenses = Expense::whereYear('expense_date', $year)->get();
         $budgets = FinancialBudget::with('financialCategory:id,code,name,reporting_group')->where('year', $year)->orderBy('month')->orderBy('category')->get();
-        $forecastItems = FinancialForecastItem::with(['financialCategory:id,code,name,reporting_group', 'installation:id,project_reference,site_name', 'settler:id,name'])
-            ->where(function ($query) use ($year) {
-                $query->whereYear('due_on', $year)->orWhereYear('settled_on', $year);
-            })
-            ->when($planningRequestId, fn ($query, int $id) => $query->where('planning_scenario_request_id', $id))
+        // Only the arrival from a planning request lists its forecast items here; the rest live in Previsiones.
+        $forecastItems = $planningRequestId === null ? collect() : FinancialForecastItem::with('financialCategory:id,code,name,reporting_group')
+            ->where('planning_scenario_request_id', $planningRequestId)
+            ->where(fn ($query) => $query->whereYear('due_on', $year)->orWhereYear('settled_on', $year))
             ->latest('due_on')
             ->limit(100)
             ->get();
         $budgetPeriod = FinancialBudgetPeriod::with(['approver:id,name', 'versions.approver:id,name'])->where('year', $year)->first();
-        $receivables = SalesDocument::with(['customer:id,first_name,last_name,company_name', 'collectionAction.assignee:id,name', 'collectionAction.events.creator:id,name'])->where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])->get();
         $payableInvoices = PurchaseDocument::with('supplier:id,legal_name,trade_name')->withSum('creditNotes as credited_total', 'amount')->where('type', 'supplier_invoice')->whereIn('status', ['registered', 'pending', 'partial', 'overdue'])->get();
         $payableExpenses = Expense::with('supplier:id,legal_name,trade_name')->whereIn('status', ['pending', 'partial', 'overdue'])->get();
         $activeBatchItems = $this->activePaymentBatchItems();
@@ -108,31 +100,15 @@ class FinanceController extends Controller
         $revenue = (float) $sales->sum(fn ($document) => (float) $document->subtotal - (float) $document->discount_amount);
         $costs = (float) $purchases->sum(fn ($document) => (float) $document->subtotal + (float) $document->shipping_cost)
             + (float) $expenses->sum('subtotal');
-        $operatingResult = $revenue - $costs;
-        $cashFlow = collect(range(1, 12))->map(function ($month) use ($year, $customerPayments, $supplierPayments, $receivables, $payableInvoices, $payableExpenses, $budgets) {
+        $cashFlow = collect(range(1, 12))->map(function ($month) use ($customerPayments, $supplierPayments, $budgets) {
             $in = (float) $customerPayments->filter(fn ($payment) => $payment->paid_at->month === $month)->sum('amount');
             $out = (float) $supplierPayments->filter(fn ($payment) => $payment->paid_at->month === $month)->sum('amount');
             $budgetIn = (float) $budgets->where('month', $month)->where('category', 'cash_in')->sum('amount');
             $budgetOut = (float) $budgets->where('month', $month)->where('category', 'cash_out')->sum('amount');
-            $forecastIn = (float) $receivables
-                ->filter(fn ($document) => $this->forecastMonth($document->due_date, $year) === $month)
-                ->sum(fn ($document) => $this->balances->receivable($document));
-            $forecastOut = (float) $payableInvoices
-                ->filter(fn ($document) => $this->forecastMonth($document->due_date, $year) === $month)
-                ->sum(fn ($document) => $this->balances->purchase($document))
-                + (float) $payableExpenses
-                    ->filter(fn ($expense) => $this->forecastMonth($expense->due_date, $year) === $month)
-                    ->sum(fn ($expense) => $this->balances->expense($expense));
 
             return [
                 'month' => now()->month($month)->translatedFormat('M'),
-                'in' => round($in, 2),
-                'out' => round($out, 2),
                 'net' => round($in - $out, 2),
-                'forecastIn' => round($forecastIn, 2),
-                'forecastOut' => round($forecastOut, 2),
-                'budgetIn' => round($budgetIn, 2),
-                'budgetOut' => round($budgetOut, 2),
                 'budgetNet' => round($budgetIn - $budgetOut, 2),
             ];
         });
@@ -145,99 +121,27 @@ class FinanceController extends Controller
 
             return [
                 'month' => now()->month($month)->translatedFormat('M'),
-                'revenue' => round($revenue, 2),
-                'costs' => round($costs, 2),
                 'result' => round($revenue - $costs, 2),
-                'budgetRevenue' => round($budgetRevenue, 2),
-                'budgetCosts' => round($budgetCosts, 2),
                 'budgetResult' => round($budgetRevenue - $budgetCosts, 2),
             ];
         });
         $company = CompanyProfile::firstOrFail();
-        $receivableRisk = $receivableRiskAnalysis->build($receivables, (float) $company->customer_concentration_alert_percent);
-        $purchaseCommitments = $commitmentAnalysis->build($year);
-        $treasuryForecast = $forecast->build($year, $scenario, $purchaseCommitments['rows']);
-        $budgetAlerts = $this->financialAlerts->evaluate($year, $performance, $cashFlow, $treasuryForecast, $company, $receivableRisk['rows']);
-        $receivableRows = $receivables->map(function ($item) {
-            $promiseBreached = $item->collectionAction?->status === 'promised'
-                && $item->collectionAction->promised_on?->isBefore(today());
-
-            return [
-                'id' => $item->id,
-                'number' => $item->number,
-                'party' => $item->customer?->company_name ?: trim(($item->customer?->first_name ?? '').' '.($item->customer?->last_name ?? '')),
-                'due_date' => $item->due_date?->toDateString(),
-                'days_overdue' => $this->daysOverdue($item->due_date),
-                'status' => $item->status,
-                'outstanding' => $this->balances->receivable($item),
-                'promise_breached' => $promiseBreached,
-                'collection_action' => app(CollectionFollowUp::class)->present($item->collectionAction),
-            ];
-        })->sortByDesc('days_overdue')->values();
-        $receivableTotal = (float) $receivableRows->sum('outstanding');
-        $payableTotal = (float) $payables->sum('outstanding');
-        $overdueReceivable = (float) $receivableRows->where('days_overdue', '>', 0)->sum('outstanding');
-        $overduePayable = (float) $payables->where('days_overdue', '>', 0)->sum('outstanding');
-        $bankPosition = BankAccount::where('is_active', true)
-            ->withSum('transactions as transaction_total', 'amount')
-            ->withSum(['transactions as pending_amount' => fn ($query) => $query->where('status', 'pending')], 'amount')
-            ->withCount(['transactions as pending_transactions' => fn ($query) => $query->where('status', 'pending')])
-            ->withMax('transactions as last_transaction_on', 'booked_on')
-            ->orderBy('name')
-            ->get()
-            ->map(function (BankAccount $account): array {
-                $latestImport = $account->statementImports()->whereNull('rolled_back_at')->latest()->first();
-
-                return [
-                    'id' => $account->id,
-                    'name' => $account->name,
-                    'bankName' => $account->bank_name,
-                    'currency' => $account->currency,
-                    'balance' => round((float) $account->opening_balance + (float) ($account->transaction_total ?? 0), 2),
-                    'pendingTransactions' => (int) $account->pending_transactions,
-                    'pendingAmount' => round((float) ($account->pending_amount ?? 0), 2),
-                    'lastTransactionOn' => $account->last_transaction_on ? substr((string) $account->last_transaction_on, 0, 10) : null,
-                    'lastImportAt' => $latestImport?->created_at?->toIso8601String(),
-                    'lastStatementTo' => $latestImport?->period_to?->toDateString(),
-                    'statementControl' => $latestImport?->control_valid === null ? 'unavailable' : ($latestImport->control_valid ? 'valid' : 'mismatch'),
-                ];
-            });
+        $budgetAlerts = $this->financialAlerts->evaluate(
+            $year,
+            $performance,
+            $cashFlow,
+            $forecast->build($year),
+            $company,
+            $receivableRisk->build(null, (float) $company->customer_concentration_alert_percent)['rows'],
+        );
 
         return Inertia::render('finance/budget', [
             'year' => $year,
-            'summary' => [
-                'cashIn' => round((float) $customerPayments->sum('amount'), 2),
-                'cashOut' => round((float) $supplierPayments->sum('amount'), 2),
-                'netCash' => round((float) $customerPayments->sum('amount') - (float) $supplierPayments->sum('amount'), 2),
-                'receivable' => round($receivableTotal, 2),
-                'payable' => round($payableTotal, 2),
-                'overdueReceivable' => round($overdueReceivable, 2),
-                'overduePayable' => round($overduePayable, 2),
-                'revenue' => round($revenue, 2),
-                'costs' => round($costs, 2),
-                'operatingResult' => round($operatingResult, 2),
-                'operatingMargin' => $revenue !== 0.0 ? round($operatingResult / $revenue * 100, 1) : null,
-            ],
             'cashFlow' => $cashFlow,
             'performance' => $performance,
-            'vat' => ['output' => round((float) $sales->sum('tax_amount'), 2), 'input' => round((float) $purchases->sum('tax_amount') + (float) $expenses->sum('tax_amount'), 2)],
-            'aging' => [
-                'receivable' => $this->aging($receivableRows),
-                'payable' => $this->aging($payables),
-            ],
-            'receivables' => $receivableRows,
-            'receivableRisk' => $receivableRisk,
             'payables' => $payables,
-            'profitability' => $profitability->forYear($year, $purchaseCommitments['rows']),
-            'purchaseCommitments' => $purchaseCommitments,
-            'supplyScenario' => $supplyScenarioPlanner->forecast(today(), 45),
-            'treasuryForecast' => $treasuryForecast,
             'forecastItems' => $forecastItems,
             'planningRequestId' => $planningRequestId,
-            'forecastAccuracy' => app(ForecastAccuracy::class)->build($forecastItems
-                ->where('status', 'settled')
-                ->filter(fn (FinancialForecastItem $item) => $item->settled_on?->year === $year)
-                ->values()),
             'budgets' => $budgets,
             'financialCategories' => FinancialCategory::active()
                 ->orderBy('reporting_group')
@@ -299,9 +203,7 @@ class FinanceController extends Controller
                 'customerConcentrationPercent' => (float) $company->customer_concentration_alert_percent,
             ],
             'comparison' => $this->comparison($year, $revenue, $costs),
-            'kpis' => $this->kpis($year, $revenue, $costs, $receivableTotal, $payableTotal, $overdueReceivable, $overduePayable, $receivableRows->where('promise_breached', true)->count()),
             'paymentBatches' => $this->paymentBatchRows(),
-            'bankPosition' => $bankPosition,
             'bankAccounts' => BankAccount::where('is_active', true)->orderBy('name')->get(['id', 'name', 'iban']),
             'financeUsers' => User::whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']),
             'can' => [
@@ -930,7 +832,6 @@ class FinanceController extends Controller
         return (int) ($validated['year'] ?? $request->attributes->get('selected_fiscal_year', now()->year));
     }
 
-    /** @param Collection<int, FinancialForecastItem> $items */
     private function assertBudgetEditable(int $year): void
     {
         if (FinancialBudgetPeriod::where('year', $year)->where('status', 'approved')->exists()) {
@@ -1029,39 +930,9 @@ class FinanceController extends Controller
         });
     }
 
-    private function forecastMonth(?CarbonInterface $dueDate, int $year): ?int
-    {
-        if (! $dueDate || $year < now()->year) {
-            return null;
-        }
-        if ($year === now()->year && $dueDate->isBefore(today())) {
-            return now()->month;
-        }
-
-        return $dueDate->year === $year ? $dueDate->month : null;
-    }
-
     private function daysOverdue(?CarbonInterface $dueDate): int
     {
         return $dueDate?->isBefore(today()) ? (int) $dueDate->diffInDays(today()) : 0;
-    }
-
-    private function aging(Collection $items): array
-    {
-        $buckets = ['current' => 0.0, 'days_1_30' => 0.0, 'days_31_60' => 0.0, 'days_61_90' => 0.0, 'over_90' => 0.0];
-        foreach ($items as $item) {
-            $days = (int) ($item['days_overdue'] ?? 0);
-            $bucket = match (true) {
-                $days === 0 => 'current',
-                $days <= 30 => 'days_1_30',
-                $days <= 60 => 'days_31_60',
-                $days <= 90 => 'days_61_90',
-                default => 'over_90',
-            };
-            $buckets[$bucket] += (float) $item['outstanding'];
-        }
-
-        return array_map(fn ($amount) => round($amount, 2), $buckets);
     }
 
     private function budgetSummary(int $year, float $revenue, float $costs, float $cashIn, float $cashOut): array
@@ -1073,13 +944,9 @@ class FinanceController extends Controller
         $budgetCashOut = (float) ($budget['cash_out'] ?? 0);
 
         return [
-            'revenue' => $budgetRevenue,
-            'costs' => $budgetCosts,
             'result' => round($budgetRevenue - $budgetCosts, 2),
             'actualResult' => round($revenue - $costs, 2),
             'variance' => round(($revenue - $costs) - ($budgetRevenue - $budgetCosts), 2),
-            'cashIn' => $budgetCashIn,
-            'cashOut' => $budgetCashOut,
             'cashNet' => round($budgetCashIn - $budgetCashOut, 2),
             'actualCashNet' => round($cashIn - $cashOut, 2),
             'cashVariance' => round(($cashIn - $cashOut) - ($budgetCashIn - $budgetCashOut), 2),
@@ -1094,23 +961,9 @@ class FinanceController extends Controller
 
         return [
             'previousYear' => $year - 1,
-            'revenue' => round($previousRevenue, 2),
-            'costs' => round($previousCosts, 2),
             'result' => round($previousRevenue - $previousCosts, 2),
             'revenueChange' => $previousRevenue !== 0.0 ? round(($revenue - $previousRevenue) / abs($previousRevenue) * 100, 1) : null,
             'resultChange' => ($previousRevenue - $previousCosts) !== 0.0 ? round((($revenue - $costs) - ($previousRevenue - $previousCosts)) / abs($previousRevenue - $previousCosts) * 100, 1) : null,
-        ];
-    }
-
-    private function kpis(int $year, float $revenue, float $costs, float $receivable, float $payable, float $overdueReceivable, float $overduePayable, int $brokenPromises): array
-    {
-        return [
-            'dso' => $revenue > 0 ? round($receivable / $revenue * 365, 1) : null,
-            'dpo' => $costs > 0 ? round($payable / $costs * 365, 1) : null,
-            'overdueReceivableRatio' => $receivable > 0 ? round($overdueReceivable / $receivable * 100, 1) : 0,
-            'overduePayableRatio' => $payable > 0 ? round($overduePayable / $payable * 100, 1) : 0,
-            'cashConversion' => $revenue > 0 ? round(((float) SalesDocumentPayment::whereYear('paid_at', $year)->sum('amount')) / $revenue * 100, 1) : null,
-            'brokenPromises' => $brokenPromises,
         ];
     }
 
