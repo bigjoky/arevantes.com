@@ -54,7 +54,7 @@ class BillingRedesignTest extends TestCase
         $this->get('/sales?sort=number&direction=asc')->assertInertia(fn (Assert $page) => $page->where('invoices.data.0.number', 'BILL-00'));
     }
 
-    public function test_supplier_projection_includes_independent_expense_invoices_and_excludes_receipts(): void
+    public function test_supplier_invoice_list_excludes_receipts_but_pending_payments_include_them(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
         foreach (['invoice', 'receipt'] as $type) {
@@ -63,7 +63,7 @@ class BillingRedesignTest extends TestCase
         $this->actingAs($user)->get('/billing/suppliers')->assertInertia(fn (Assert $page) => $page->component('billing/invoices')->where('invoices.total', 1)->where('invoices.data.0.kind', 'expense'));
         $expense = Expense::where('type', 'invoice')->firstOrFail();
         $this->get('/billing/suppliers/expense/'.$expense->id)->assertOk()->assertInertia(fn (Assert $page) => $page->component('billing/invoice')->where('detail.document_number', 'Original-invoice'));
-        $this->get('/billing/payments?tab=pending')->assertOk()->assertInertia(fn (Assert $page) => $page->component('billing/payments')->where('pending.total', 1));
+        $this->get('/billing/payments?tab=pending')->assertOk()->assertInertia(fn (Assert $page) => $page->component('billing/payments')->where('pending.total', 2));
     }
 
     public function test_due_buckets_do_not_overlap_and_today_is_not_overdue(): void

@@ -7,6 +7,7 @@ use App\Models\BankReconciliation;
 use App\Models\BankTransaction;
 use App\Models\BankTransfer;
 use App\Models\ExpenseCategory;
+use App\Models\FinancialCategory;
 use App\Models\FinancialForecastItem;
 use App\Models\LedgerAccount;
 use App\Models\PurchaseDocument;
@@ -16,6 +17,7 @@ use App\Models\User;
 use App\Services\Finance\TreasuryForecast;
 use App\Support\WorkspaceNavigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -337,5 +339,47 @@ class FinanceRedesignTest extends TestCase
             ->where('forecastAccuracy.amountVariance', 100)
             ->where('forecastAccuracy.meanAbsolutePercentageError', 10)
             ->where('forecastAccuracy.averageDaysVariance', 5));
+    }
+
+    public function test_unpaid_tickets_count_the_same_in_summary_pending_list_aging_and_forecast(): void
+    {
+        $this->account();
+        $base = ['expense_category_id' => ExpenseCategory::firstOrFail()->id, 'subtotal' => '40.00', 'tax_amount' => '0', 'amount' => '40.00', 'paid_amount' => '0', 'currency_code' => 'EUR', 'status' => 'pending', 'expense_date' => today()->subDays(3), 'due_date' => today()->subDay()];
+        $ticket = EconomicFixture::expense([...$base, 'type' => 'receipt', 'number' => 'EXP-TIQUE', 'merchant_name' => 'Ferretería', 'paid_amount' => '10.00', 'status' => 'partial']);
+        EconomicFixture::expense([...$base, 'type' => 'receipt', 'number' => 'EXP-PAGADO', 'paid_amount' => '40.00', 'status' => 'paid']);
+        EconomicFixture::expense([...$base, 'type' => 'invoice', 'number' => 'EXP-FACTURA']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $this->get('/finance')->assertInertia(fn (Assert $p) => $p->where('metrics.payable', '70.00')->where('metrics.due7', '70.00')->has('payments', 2));
+        $this->get('/billing/payments?tab=pending&search=EXP-TIQUE')->assertInertia(fn (Assert $p) => $p
+            ->has('pending.data', 1)
+            ->where('pending.data.0.balance', '30.00')
+            ->where('pending.data.0.href', '/expenses/'.$ticket->id));
+        $this->get('/billing/payments?tab=analysis')->assertInertia(fn (Assert $p) => $p->where('analysis.payable.total', '70.00'));
+        $this->get('/billing')->assertInertia(fn (Assert $p) => $p->where('metrics.payable', '70.00')->where('counts.payable', 2));
+        $this->assertSame('70.00', app(TreasuryForecast::class)->build(today()->year, 'probable', exact: true)['days']->first()['out']);
+        $this->get('/expenses/'.$ticket->id)->assertOk()->assertInertia(fn (Assert $p) => $p->component('expenses/show'));
+        // A ticket is not a received invoice, so the invoice book does not list it.
+        $this->get('/billing/suppliers')->assertInertia(fn (Assert $p) => $p->has('invoices.data', 1)->where('invoices.data.0.number', 'EXP-FACTURA'));
+    }
+
+    public function test_system_categories_are_in_spanish_and_new_ones_need_only_a_name(): void
+    {
+        $this->assertSame('Cobros de clientes', FinancialCategory::where('code', 'customer_collections')->value('name'));
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        foreach (['Vehículos y combustible', 'Vehículos y combustible', '4x4'] as $name) {
+            $this->post('/finance/categories', ['name' => $name, 'reporting_group' => 'costs'])->assertSessionHasNoErrors();
+        }
+        $this->assertSame(['vehiculos_y_combustible', 'vehiculos_y_combustible_2', 'categoria_4x4'], FinancialCategory::where('is_system', false)->orderBy('id')->pluck('code')->all());
+    }
+
+    public function test_category_translation_keeps_names_edited_by_hand(): void
+    {
+        $migration = require database_path('migrations/2026_12_21_090000_translate_system_financial_categories.php');
+        $migration->down();
+        DB::table('financial_categories')->where('code', 'debt_service')->update(['name' => 'Préstamo ICO']);
+        $migration->up();
+        $this->assertSame('Préstamo ICO', FinancialCategory::where('code', 'debt_service')->value('name'));
+        $this->assertSame('Pago de nóminas', FinancialCategory::where('code', 'payroll_payments')->value('name'));
     }
 }

@@ -1,4 +1,10 @@
 {
+    "rule_operator_exact": "exactly",
+    "rule_operator_starts_with": "starting with",
+    "rule_operator_contains": "containing",
+    "rule_field_reference": "reference",
+    "rule_field_description": "description",
+    "rule_field_either": "description or reference",
     "Fixed assets": "Fixed assets",
     "Suppliers linked to fixed assets cannot be deleted. Deactivate them instead.": "Suppliers linked to fixed assets cannot be deleted. Deactivate them instead.",
     "A fixed asset name is required and must not exceed 255 characters.": "A fixed asset name is required and must not exceed 255 characters.",

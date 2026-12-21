@@ -418,7 +418,7 @@ export function StatementImportPanel({ account }: { account: Account }) {
                     setError(
                         String(
                             errors.statement ??
-                                'The statement changed and could not be imported.',
+                                'El extracto ha cambiado y no se ha podido importar.',
                         ),
                     ),
             },
@@ -429,17 +429,17 @@ export function StatementImportPanel({ account }: { account: Account }) {
         <div className="grid gap-3 rounded-md border bg-muted/20 p-3">
             <div>
                 <div className="text-sm font-medium">
-                    Preview statement import
+                    Comprobar el extracto antes de importarlo
                 </div>
                 <div className="text-xs text-muted-foreground">
-                    Validate the file and inspect duplicates before creating any
-                    bank movement.
+                    Revisa el archivo y los movimientos repetidos antes de
+                    guardar nada.
                 </div>
             </div>
             <div className="flex flex-wrap items-end gap-3">
                 <div className="grid min-w-64 flex-1 gap-2">
                     <Label htmlFor={`statement-${account.id}`}>
-                        Statement CSV or Norma 43
+                        Extracto en CSV o Norma 43
                     </Label>
                     <Input
                         key={inputVersion}
@@ -461,7 +461,7 @@ export function StatementImportPanel({ account }: { account: Account }) {
                     onClick={() => void previewStatement()}
                 >
                     <FileSearch />
-                    {previewing ? 'Checking…' : 'Preview'}
+                    {previewing ? 'Comprobando…' : 'Comprobar'}
                 </Button>
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
@@ -486,34 +486,36 @@ export function StatementImportPanel({ account }: { account: Account }) {
                         </div>
                         <div className="flex flex-wrap gap-2">
                             <Badge variant="outline">
-                                {preview.total} rows
+                                {preview.total} filas
                             </Badge>
-                            <Badge>{preview.created} new</Badge>
+                            <Badge>{preview.created} nuevos</Badge>
                             <Badge variant="secondary">
-                                {preview.duplicates} already imported
+                                {preview.duplicates} ya importados
                             </Badge>
                         </div>
                     </div>
                     {preview.opening_balance !== null && (
                         <div className="grid grid-cols-2 rounded-md border sm:grid-cols-3">
                             <Metric
-                                label="Opening balance"
+                                label="Saldo inicial"
                                 value={money(
                                     preview.opening_balance,
                                     account.currency,
                                 )}
                             />
                             <Metric
-                                label="Closing balance"
+                                label="Saldo final"
                                 value={money(
                                     preview.closing_balance ?? 0,
                                     account.currency,
                                 )}
                             />
                             <Metric
-                                label="Norma 43 control"
+                                label="Control de Norma 43"
                                 value={
-                                    preview.control_valid ? 'Valid' : 'Mismatch'
+                                    preview.control_valid
+                                        ? 'Correcto'
+                                        : 'No cuadra'
                                 }
                             />
                         </div>
@@ -523,11 +525,11 @@ export function StatementImportPanel({ account }: { account: Account }) {
                             <table className="w-full min-w-[38rem] text-xs">
                                 <thead>
                                     <tr className="border-b text-left text-muted-foreground">
-                                        <th className="py-2">Date</th>
-                                        <th>Description</th>
-                                        <th>Reference</th>
-                                        <th className="text-right">Amount</th>
-                                        <th>Status</th>
+                                        <th className="py-2">Fecha</th>
+                                        <th>Concepto</th>
+                                        <th>Referencia</th>
+                                        <th className="text-right">Importe</th>
+                                        <th>Estado</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -559,8 +561,8 @@ export function StatementImportPanel({ account }: { account: Account }) {
                                                     }
                                                 >
                                                     {movement.status === 'new'
-                                                        ? 'New'
-                                                        : 'Already imported'}
+                                                        ? 'Nuevo'
+                                                        : 'Ya importado'}
                                                 </Badge>
                                             </td>
                                         </tr>
@@ -578,16 +580,16 @@ export function StatementImportPanel({ account }: { account: Account }) {
                                 }
                             />
                             <span>
-                                The Norma 43 totals do not match its control
-                                record. I have reviewed the discrepancy and want
-                                to import it anyway.
+                                Los totales de Norma 43 no cuadran con su
+                                registro de control. He revisado la diferencia y
+                                quiero importarlo de todos modos.
                             </span>
                         </label>
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="text-xs text-muted-foreground">
-                            The final import repeats duplicate and integrity
-                            checks in case data changed after this preview.
+                            Al importar se vuelven a comprobar los repetidos y
+                            los totales, por si algo ha cambiado.
                         </p>
                         <Button
                             type="button"
@@ -600,11 +602,13 @@ export function StatementImportPanel({ account }: { account: Account }) {
                             onClick={importStatement}
                         >
                             <Upload />
-                            {importing
-                                ? 'Importing…'
-                                : preview.created === 0
-                                  ? 'Nothing new to import'
-                                  : `Import ${preview.created} movements`}
+                            {importing ? (
+                                'Importando…'
+                            ) : preview.created === 0 ? (
+                                'No hay nada nuevo que importar'
+                            ) : (
+                                <>Importar {preview.created} movimientos</>
+                            )}
                         </Button>
                     </div>
                 </div>
@@ -624,16 +628,19 @@ export function ImportRollbackDialog({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button size="sm" variant="ghost">
-                    <Trash2 /> Roll back
+                    <Trash2 /> Deshacer importación
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Roll back statement import</DialogTitle>
+                    <DialogTitle>
+                        Deshacer la importación del extracto
+                    </DialogTitle>
                     <DialogDescription>
-                        This removes the {statementImport.transactions_count}{' '}
-                        pending movements created by {statementImport.filename}.
-                        The import record and reason remain in the audit trail.
+                        Se eliminarán los {statementImport.transactions_count}{' '}
+                        movimientos por revisar creados desde{' '}
+                        {statementImport.filename}. La importación y el motivo
+                        quedan registrados.
                     </DialogDescription>
                 </DialogHeader>
                 <Form
@@ -648,12 +655,12 @@ export function ImportRollbackDialog({
                                 <Label
                                     htmlFor={`rollback-${statementImport.id}`}
                                 >
-                                    Reason
+                                    Motivo
                                 </Label>
                                 <Textarea
                                     id={`rollback-${statementImport.id}`}
                                     name="reason"
-                                    placeholder="For example: wrong bank account selected"
+                                    placeholder="Por ejemplo: elegí la cuenta bancaria equivocada"
                                     required
                                 />
                                 {errors.reason && (
@@ -663,7 +670,7 @@ export function ImportRollbackDialog({
                                 )}
                             </div>
                             <Button variant="destructive" disabled={processing}>
-                                <Trash2 /> Remove pending movements
+                                <Trash2 /> Eliminar los movimientos por revisar
                             </Button>
                         </>
                     )}
@@ -672,6 +679,23 @@ export function ImportRollbackDialog({
         </Dialog>
     );
 }
+
+const matchFields: Record<string, string> = {
+    either: 'concepto o referencia',
+    description: 'concepto',
+    reference: 'referencia',
+};
+const matchOperators: Record<string, string> = {
+    contains: 'contiene',
+    starts_with: 'empieza por',
+    exact: 'es exactamente',
+};
+const runStatus: Record<string, string> = {
+    running: 'En curso',
+    completed: 'Terminada',
+    completed_with_errors: 'Terminada con errores',
+    reversed: 'Deshecha',
+};
 
 export function ReconciliationRules({
     account,
@@ -695,18 +719,23 @@ export function ReconciliationRules({
             <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div>
                     <div className="text-sm font-semibold">
-                        Reusable accounting rules
+                        Reglas de contabilización
                     </div>
                     <div className="text-xs font-normal text-muted-foreground">
-                        {rules.filter((rule) => rule.is_active).length} active ·{' '}
-                        {preview.matched} of {preview.pending} pending movements
-                        can be safely posted
-                        {preview.conflicts > 0 &&
-                            ` · ${preview.conflicts} conflicts blocked`}
+                        {rules.filter((rule) => rule.is_active).length} activas
+                        · {preview.matched} de {preview.pending} movimientos por
+                        revisar encajan con una regla
+                        {preview.conflicts > 0 && (
+                            <>
+                                {' '}
+                                · {preview.conflicts} bloqueados por varias
+                                reglas
+                            </>
+                        )}
                     </div>
                 </div>
                 <Badge variant={preview.matched ? 'secondary' : 'outline'}>
-                    Preview · {preview.matched} matches
+                    Encajan · {preview.matched} movimientos
                 </Badge>
             </summary>
             <div className="grid gap-5 border-t p-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(19rem,0.6fr)]">
@@ -717,18 +746,18 @@ export function ReconciliationRules({
                         className="grid gap-3 rounded-md border bg-muted/20 p-3 md:grid-cols-2 xl:grid-cols-4"
                     >
                         <div className="grid gap-2 xl:col-span-2">
-                            <Label>Rule name</Label>
+                            <Label>Nombre de la regla</Label>
                             <Input
                                 name="name"
-                                placeholder="Monthly bank fees"
+                                placeholder="Comisiones bancarias mensuales"
                                 required
                             />
                         </div>
                         <div className="grid gap-2 xl:col-span-2">
-                            <Label>Post to account</Label>
+                            <Label>Contabilizar en la cuenta</Label>
                             <Select name="ledger_account_id" required>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Select ledger account" />
+                                    <SelectValue placeholder="Elige una cuenta contable" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {ledgerAccounts.map((ledger) => (
@@ -743,26 +772,26 @@ export function ReconciliationRules({
                             </Select>
                         </div>
                         <div className="grid gap-2">
-                            <Label>Search in</Label>
+                            <Label>Buscar en</Label>
                             <Select name="match_field" defaultValue="either">
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="either">
-                                        Description or reference
+                                        Concepto o referencia
                                     </SelectItem>
                                     <SelectItem value="description">
-                                        Description
+                                        Concepto
                                     </SelectItem>
                                     <SelectItem value="reference">
-                                        Reference
+                                        Referencia
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="grid gap-2">
-                            <Label>Condition</Label>
+                            <Label>Condición</Label>
                             <Select
                                 name="match_operator"
                                 defaultValue="contains"
@@ -772,19 +801,19 @@ export function ReconciliationRules({
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="contains">
-                                        Contains
+                                        Contiene
                                     </SelectItem>
                                     <SelectItem value="starts_with">
-                                        Starts with
+                                        Empieza por
                                     </SelectItem>
                                     <SelectItem value="exact">
-                                        Exact text
+                                        Texto exacto
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="grid gap-2 xl:col-span-2">
-                            <Label>Text pattern</Label>
+                            <Label>Texto que buscar</Label>
                             <Input
                                 name="pattern"
                                 placeholder="COMISION MANTENIMIENTO"
@@ -793,45 +822,45 @@ export function ReconciliationRules({
                             />
                         </div>
                         <div className="grid gap-2">
-                            <Label>Direction</Label>
+                            <Label>Tipo de movimiento</Label>
                             <Select name="direction" defaultValue="out">
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="out">
-                                        Money out
+                                    <SelectItem value="out">Cargos</SelectItem>
+                                    <SelectItem value="in">Abonos</SelectItem>
+                                    <SelectItem value="any">
+                                        Cargos y abonos
                                     </SelectItem>
-                                    <SelectItem value="in">Money in</SelectItem>
-                                    <SelectItem value="any">Either</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         <Field
-                            label="Minimum amount"
+                            label="Importe mínimo"
                             name="min_amount"
                             type="number"
                         />
                         <Field
-                            label="Maximum amount"
+                            label="Importe máximo"
                             name="max_amount"
                             type="number"
                         />
                         <Field
-                            label="Priority"
+                            label="Prioridad"
                             name="priority"
                             type="number"
                             value="100"
                         />
                         <Field
-                            label="Confidence %"
+                            label="Confianza (%)"
                             name="confidence"
                             type="number"
                             value="95"
                         />
                         <input type="hidden" name="is_active" value="1" />
                         <Button className="self-end xl:col-span-4 xl:justify-self-start">
-                            <ListPlus /> Create and preview rule
+                            <ListPlus /> Crear regla y ver qué encaja
                         </Button>
                     </Form>
 
@@ -862,32 +891,34 @@ export function ReconciliationRules({
                                                 >
                                                     {rule.is_active
                                                         ? `${matched} now`
-                                                        : 'Inactive'}
+                                                        : 'Inactiva'}
                                                 </Badge>
                                                 <Badge variant="outline">
                                                     v{rule.current_version}
                                                 </Badge>
                                             </div>
                                             <div className="mt-1 text-xs text-muted-foreground">
-                                                Priority {rule.priority} ·{' '}
+                                                Prioridad {rule.priority} ·{' '}
                                                 {rule.direction === 'out'
-                                                    ? 'outgoing'
+                                                    ? 'cargos'
                                                     : rule.direction === 'in'
-                                                      ? 'incoming'
-                                                      : 'any direction'}{' '}
-                                                · {rule.match_field}{' '}
-                                                {rule.match_operator.replace(
-                                                    '_',
-                                                    ' ',
-                                                )}{' '}
+                                                      ? 'abonos'
+                                                      : 'cargos y abonos'}{' '}
+                                                ·{' '}
+                                                {matchFields[rule.match_field]}{' '}
+                                                {
+                                                    matchOperators[
+                                                        rule.match_operator
+                                                    ]
+                                                }{' '}
                                                 “{rule.pattern}” →{' '}
                                                 <span className="font-mono">
                                                     {rule.ledger_account.code}
                                                 </span>{' '}
                                                 {rule.ledger_account.name} ·{' '}
-                                                {rule.confidence}% confidence ·
-                                                used {rule.application_count}{' '}
-                                                times
+                                                {rule.confidence}% de confianza
+                                                · usada {rule.application_count}{' '}
+                                                veces
                                             </div>
                                         </div>
                                         <RuleGovernance
@@ -900,8 +931,9 @@ export function ReconciliationRules({
                         })}
                         {rules.length === 0 && (
                             <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-                                No rules yet. Create a narrow, high-confidence
-                                rule and verify its preview before applying it.
+                                Aún no hay reglas. Crea una muy concreta y
+                                comprueba qué movimientos encajan antes de
+                                aplicarla.
                             </div>
                         )}
                     </div>
@@ -909,25 +941,25 @@ export function ReconciliationRules({
                     {preview.details.length > 0 && (
                         <details className="rounded-md border">
                             <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
-                                Movement-level preview ·{' '}
+                                Movimientos que encajan ·{' '}
                                 {preview.details.length}
                                 {preview.details.length <
                                 preview.matched + preview.conflicts
-                                    ? ' shown'
+                                    ? ' mostrados'
                                     : ''}
                             </summary>
                             <TableViewport className="border-t">
                                 <table className="w-full min-w-[48rem] text-xs">
                                     <thead>
                                         <tr className="border-b text-left text-muted-foreground">
-                                            <th className="py-2">Date</th>
-                                            <th>Movement</th>
+                                            <th className="py-2">Fecha</th>
+                                            <th>Movimiento</th>
                                             <th className="text-right">
-                                                Amount
+                                                Importe
                                             </th>
-                                            <th>Selected rule</th>
-                                            <th>Ledger account</th>
-                                            <th>Decision</th>
+                                            <th>Regla aplicable</th>
+                                            <th>Cuenta contable</th>
+                                            <th>Resultado</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -970,7 +1002,8 @@ export function ReconciliationRules({
                                                     {item.conflict ? (
                                                         <div>
                                                             <Badge variant="destructive">
-                                                                Blocked conflict
+                                                                Bloqueado:
+                                                                varias reglas
                                                             </Badge>
                                                             <div className="mt-1 text-muted-foreground">
                                                                 {item.alternatives
@@ -985,7 +1018,8 @@ export function ReconciliationRules({
                                                         </div>
                                                     ) : (
                                                         <Badge variant="secondary">
-                                                            Ready to post
+                                                            Listo para
+                                                            contabilizar
                                                         </Badge>
                                                     )}
                                                 </td>
@@ -1000,24 +1034,24 @@ export function ReconciliationRules({
 
                 <div className="grid content-start gap-4">
                     <div className="rounded-md border p-4">
-                        <div className="font-medium">Safe execution</div>
+                        <div className="font-medium">Aplicar las reglas</div>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            Only pending movements above the selected confidence
-                            are posted. Every run and resulting journal entry
-                            retains the rule and operator trace.
+                            Solo se contabilizan los movimientos por revisar que
+                            llegan a la confianza elegida. Queda registrado qué
+                            regla se usó y quién la aplicó.
                         </p>
                         {preview.truncated && (
                             <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-                                Preview limited to {preview.scanned} movements.
-                                Apply in batches and review each result.
+                                Se han comprobado {preview.scanned} movimientos.
+                                Aplica las reglas por tandas y revisa cada
+                                resultado.
                             </p>
                         )}
                         {preview.conflicts > 0 && (
                             <p className="mt-2 text-xs text-destructive">
-                                {preview.conflicts} movement
-                                {preview.conflicts === 1 ? '' : 's'} matched
-                                rules pointing to different accounts. They are
-                                blocked until the rules are narrowed or removed.
+                                {preview.conflicts} movimientos encajan con
+                                reglas de cuentas distintas. Quedan bloqueados
+                                hasta que concretes o quites alguna regla.
                             </p>
                         )}
                         <Form
@@ -1027,7 +1061,7 @@ export function ReconciliationRules({
                             onSubmit={(event) => {
                                 if (
                                     !window.confirm(
-                                        `Post ${eligibleMatches} movements at or above ${minimumConfidence}% confidence?`,
+                                        `¿Contabilizar ${eligibleMatches} movimientos con una confianza de al menos el ${minimumConfidence} %?`,
                                     )
                                 ) {
                                     event.preventDefault();
@@ -1040,7 +1074,7 @@ export function ReconciliationRules({
                                 value={`APPLY-${preview.matched}`}
                             />
                             <div className="grid gap-2">
-                                <Label>Minimum confidence</Label>
+                                <Label>Confianza mínima</Label>
                                 <Select
                                     name="minimum_confidence"
                                     value={minimumConfidence}
@@ -1055,7 +1089,7 @@ export function ReconciliationRules({
                                         </SelectItem>
                                         <SelectItem value="98">98%</SelectItem>
                                         <SelectItem value="95">
-                                            95% · Recommended
+                                            95 % · Recomendada
                                         </SelectItem>
                                         <SelectItem value="90">90%</SelectItem>
                                         <SelectItem value="80">80%</SelectItem>
@@ -1063,8 +1097,8 @@ export function ReconciliationRules({
                                 </Select>
                             </div>
                             <Button disabled={eligibleMatches === 0}>
-                                <RefreshCw /> Apply {eligibleMatches} eligible
-                                matches
+                                <RefreshCw /> Contabilizar {eligibleMatches}{' '}
+                                movimientos
                             </Button>
                         </Form>
                     </div>
@@ -1072,7 +1106,7 @@ export function ReconciliationRules({
                     {runs.length > 0 && (
                         <div className="rounded-md border p-4">
                             <div className="text-sm font-medium">
-                                Recent rule runs
+                                Últimas aplicaciones de reglas
                             </div>
                             <div className="mt-3 grid gap-2">
                                 {runs.map((run) => (
@@ -1083,23 +1117,27 @@ export function ReconciliationRules({
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <div>
-                                                    Run #{run.id} · {run.status}
+                                                    Aplicación n.º{run.id} ·{' '}
+                                                    {runStatus[run.status] ??
+                                                        run.status}
                                                 </div>
                                                 <div className="text-muted-foreground">
                                                     {date(run.created_at)} ·{' '}
                                                     {run.triggered_by?.name ??
-                                                        'User'}{' '}
-                                                    · minimum{' '}
+                                                        'Usuario'}{' '}
+                                                    · confianza mínima{' '}
                                                     {run.minimum_confidence}%
                                                 </div>
                                             </div>
                                             <div className="text-right">
                                                 <div>
-                                                    {run.matched_count} posted
+                                                    {run.matched_count}{' '}
+                                                    contabilizados
                                                 </div>
                                                 <div className="text-muted-foreground">
-                                                    {run.skipped_count} skipped
-                                                    · {run.failed_count} failed
+                                                    {run.skipped_count} omitidos
+                                                    · {run.failed_count} con
+                                                    error
                                                 </div>
                                             </div>
                                         </div>
@@ -1111,9 +1149,9 @@ export function ReconciliationRules({
                                                     undefined
                                                 }
                                             >
-                                                Reversed by{' '}
+                                                Deshecha por{' '}
                                                 {run.reversed_by?.name ??
-                                                    'User'}{' '}
+                                                    'Usuario'}{' '}
                                                 · {date(run.reversed_at)} ·{' '}
                                                 {run.reversal_reason}
                                             </div>
@@ -1126,7 +1164,7 @@ export function ReconciliationRules({
                                                 onSubmit={(event) => {
                                                     if (
                                                         !window.confirm(
-                                                            `Reverse all ${run.posting_count} postings from run #${run.id}?`,
+                                                            `¿Deshacer los ${run.posting_count} asientos de la aplicación n.º ${run.id}?`,
                                                         )
                                                     ) {
                                                         event.preventDefault();
@@ -1142,14 +1180,14 @@ export function ReconciliationRules({
                                                     name="reason"
                                                     minLength={10}
                                                     maxLength={500}
-                                                    placeholder="Reason for reversing the complete run"
+                                                    placeholder="Motivo para deshacerla entera"
                                                     required
                                                 />
                                                 <Button
                                                     size="sm"
                                                     variant="outline"
                                                 >
-                                                    Undo complete run
+                                                    Deshacer todo
                                                 </Button>
                                             </Form>
                                         )}
@@ -1174,7 +1212,7 @@ function RuleGovernance({
     return (
         <details className="basis-full rounded-md border border-dashed">
             <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium">
-                Edit, pause or inspect version history
+                Editar, pausar o ver los cambios
             </summary>
             <div className="grid gap-4 border-t p-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
                 <Form
@@ -1183,11 +1221,11 @@ function RuleGovernance({
                     className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
                 >
                     <div className="grid gap-2 xl:col-span-2">
-                        <Label>Name</Label>
+                        <Label>Nombre</Label>
                         <Input name="name" defaultValue={rule.name} required />
                     </div>
                     <div className="grid gap-2 xl:col-span-2">
-                        <Label>Ledger account</Label>
+                        <Label>Cuenta contable</Label>
                         <Select
                             name="ledger_account_id"
                             defaultValue={String(rule.ledger_account.id)}
@@ -1209,7 +1247,7 @@ function RuleGovernance({
                         </Select>
                     </div>
                     <div className="grid gap-2">
-                        <Label>Search in</Label>
+                        <Label>Buscar en</Label>
                         <Select
                             name="match_field"
                             defaultValue={rule.match_field}
@@ -1219,19 +1257,19 @@ function RuleGovernance({
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="either">
-                                    Description or reference
+                                    Concepto o referencia
                                 </SelectItem>
                                 <SelectItem value="description">
-                                    Description
+                                    Concepto
                                 </SelectItem>
                                 <SelectItem value="reference">
-                                    Reference
+                                    Referencia
                                 </SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
                     <div className="grid gap-2">
-                        <Label>Condition</Label>
+                        <Label>Condición</Label>
                         <Select
                             name="match_operator"
                             defaultValue={rule.match_operator}
@@ -1241,19 +1279,19 @@ function RuleGovernance({
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="contains">
-                                    Contains
+                                    Contiene
                                 </SelectItem>
                                 <SelectItem value="starts_with">
-                                    Starts with
+                                    Empieza por
                                 </SelectItem>
                                 <SelectItem value="exact">
-                                    Exact text
+                                    Texto exacto
                                 </SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
                     <div className="grid gap-2 xl:col-span-2">
-                        <Label>Text pattern</Label>
+                        <Label>Texto que buscar</Label>
                         <Input
                             name="pattern"
                             defaultValue={rule.pattern}
@@ -1262,38 +1300,40 @@ function RuleGovernance({
                         />
                     </div>
                     <div className="grid gap-2">
-                        <Label>Direction</Label>
+                        <Label>Tipo de movimiento</Label>
                         <Select name="direction" defaultValue={rule.direction}>
                             <SelectTrigger>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="out">Money out</SelectItem>
-                                <SelectItem value="in">Money in</SelectItem>
-                                <SelectItem value="any">Either</SelectItem>
+                                <SelectItem value="out">Cargos</SelectItem>
+                                <SelectItem value="in">Abonos</SelectItem>
+                                <SelectItem value="any">
+                                    Cargos y abonos
+                                </SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
                     <Field
-                        label="Minimum amount"
+                        label="Importe mínimo"
                         name="min_amount"
                         type="number"
                         value={rule.min_amount ?? ''}
                     />
                     <Field
-                        label="Maximum amount"
+                        label="Importe máximo"
                         name="max_amount"
                         type="number"
                         value={rule.max_amount ?? ''}
                     />
                     <Field
-                        label="Priority"
+                        label="Prioridad"
                         name="priority"
                         type="number"
                         value={String(rule.priority)}
                     />
                     <Field
-                        label="Confidence %"
+                        label="Confianza (%)"
                         name="confidence"
                         type="number"
                         value={String(rule.confidence)}
@@ -1305,27 +1345,28 @@ function RuleGovernance({
                             value="1"
                             defaultChecked={rule.is_active}
                         />
-                        Active
+                        Activa
                     </label>
                     <div className="grid gap-2 sm:col-span-2 xl:col-span-3">
-                        <Label>Reason for change</Label>
+                        <Label>Motivo del cambio</Label>
                         <Input
                             name="change_reason"
                             minLength={10}
                             maxLength={500}
-                            placeholder="Explain why this rule is changing"
+                            placeholder="Explica por qué cambia esta regla"
                             required
                         />
                     </div>
                     <Button className="sm:col-span-2 xl:col-span-4 xl:justify-self-start">
-                        <Pencil /> Save as version {rule.current_version + 1}
+                        <Pencil /> Guardar como versión{' '}
+                        {rule.current_version + 1}
                     </Button>
                 </Form>
 
                 <div className="grid content-start gap-3">
                     <div>
                         <div className="text-xs font-medium">
-                            Immutable history
+                            Historial de cambios
                         </div>
                         <div className="mt-2 grid max-h-48 gap-2 overflow-y-auto">
                             {rule.versions.map((version) => (
@@ -1334,8 +1375,8 @@ function RuleGovernance({
                                     className="rounded border p-2 text-xs"
                                 >
                                     <div className="font-medium">
-                                        Version {version.version} ·{' '}
-                                        {version.changer?.name ?? 'System'}
+                                        Versión {version.version} ·{' '}
+                                        {version.changer?.name ?? 'Del sistema'}
                                     </div>
                                     <div className="text-muted-foreground">
                                         {date(version.created_at)} ·{' '}
@@ -1351,16 +1392,16 @@ function RuleGovernance({
                             method="delete"
                             className="grid gap-2 rounded border border-destructive/30 p-2"
                         >
-                            <Label>Reason for pausing</Label>
+                            <Label>Motivo de la pausa</Label>
                             <Input
                                 name="reason"
                                 minLength={10}
                                 maxLength={500}
-                                placeholder="Why should future matches stop?"
+                                placeholder="¿Por qué debe dejar de aplicarse?"
                                 required
                             />
                             <Button size="sm" variant="outline">
-                                <Trash2 /> Pause rule
+                                <Trash2 /> Pausar regla
                             </Button>
                         </Form>
                     )}
@@ -1386,11 +1427,10 @@ export function FinancialProducts({
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 className="font-semibold">
-                        Credit cards and facilities
+                        Tarjetas y pólizas de crédito
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Control limits, drawn balances, available credit and
-                        contract maturities.
+                        Límite, dispuesto, disponible y vencimiento de cada una.
                     </p>
                 </div>
                 <ProductDialog
@@ -1417,17 +1457,17 @@ export function FinancialProducts({
                     {summaries.flatMap((summary) => [
                         <ProductMetric
                             key={`${summary.currency}-limit`}
-                            label={`Total limit · ${summary.currency}`}
+                            label={<>Límite total · {summary.currency}</>}
                             value={money(summary.limit, summary.currency)}
                         />,
                         <ProductMetric
                             key={`${summary.currency}-used`}
-                            label={`Drawn / used · ${summary.currency}`}
+                            label={<>Dispuesto · {summary.currency}</>}
                             value={money(summary.used, summary.currency)}
                         />,
                         <ProductMetric
                             key={`${summary.currency}-available`}
-                            label={`Available · ${summary.currency}`}
+                            label={<>Disponible · {summary.currency}</>}
                             value={money(summary.available, summary.currency)}
                         />,
                     ])}
@@ -1452,19 +1492,19 @@ export function FinancialProducts({
                                     </h3>
                                     <Badge variant="outline">
                                         {product.type === 'credit_card'
-                                            ? 'Credit card'
+                                            ? 'Tarjeta de crédito'
                                             : product.linked_cards.length > 0
-                                              ? 'Shared card credit'
-                                              : 'Credit facility'}
+                                              ? 'Límite compartido entre tarjetas'
+                                              : 'Póliza de crédito'}
                                     </Badge>
                                     {product.expired && (
                                         <Badge variant="destructive">
-                                            Expired
+                                            Vencida
                                         </Badge>
                                     )}
                                     {product.shared_credit_facility && (
                                         <Badge variant="secondary">
-                                            Shared ·{' '}
+                                            Comparte límite ·{' '}
                                             {
                                                 product.shared_credit_facility
                                                     .name
@@ -1474,12 +1514,12 @@ export function FinancialProducts({
                                     {!product.expired &&
                                         product.expires_soon && (
                                             <Badge variant="secondary">
-                                                Expires soon
+                                                Vence pronto
                                             </Badge>
                                         )}
                                 </div>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    {product.provider ?? 'Bank product'}
+                                    {product.provider ?? 'Producto bancario'}
                                     {product.identifier_last_four
                                         ? ` · •••• ${product.identifier_last_four}`
                                         : ''}
@@ -1504,8 +1544,8 @@ export function FinancialProducts({
                             <ProductValue
                                 label={
                                     product.shared_credit_facility
-                                        ? 'Shared limit'
-                                        : 'Limit'
+                                        ? 'Límite compartido'
+                                        : 'Límite'
                                 }
                                 value={money(
                                     Number(
@@ -1519,8 +1559,8 @@ export function FinancialProducts({
                             <ProductValue
                                 label={
                                     product.shared_credit_facility
-                                        ? 'This card'
-                                        : 'Used'
+                                        ? 'Esta tarjeta'
+                                        : 'Dispuesto'
                                 }
                                 value={money(
                                     Number(product.used_amount),
@@ -1528,7 +1568,7 @@ export function FinancialProducts({
                                 )}
                             />
                             <ProductValue
-                                label="Available"
+                                label="Disponible"
                                 value={money(
                                     product.available_amount,
                                     product.currency,
@@ -1544,12 +1584,12 @@ export function FinancialProducts({
                             />
                         </div>
                         <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-                            <span>{product.utilization}% utilized</span>
+                            <span>{product.utilization}% dispuesto</span>
                             {!product.shared_credit_facility_id && (
                                 <span>
                                     {product.linked_cards.length > 0
-                                        ? 'Debit account'
-                                        : 'Settlement'}
+                                        ? 'Cuenta de cargo'
+                                        : 'Se carga en'}
                                     : {product.bank_account.name}
                                     {product.ledger_account
                                         ? ` · ${product.ledger_account.code}`
@@ -1557,13 +1597,11 @@ export function FinancialProducts({
                                 </span>
                             )}
                             {product.expires_on && (
-                                <span>
-                                    Maturity: {date(product.expires_on)}
-                                </span>
+                                <span>Vence el {date(product.expires_on)}</span>
                             )}
                             {product.linked_cards.length > 0 && (
                                 <span>
-                                    Shared by:{' '}
+                                    Lo comparten:{' '}
                                     {product.linked_cards
                                         .map((card) => card.name)
                                         .join(', ')}
@@ -1573,15 +1611,21 @@ export function FinancialProducts({
                         {product.next_closing_on && product.next_payment_on && (
                             <div className="mt-3 rounded-md bg-muted/60 px-3 py-2 text-xs">
                                 <span className="font-medium">
-                                    {product.shared_credit_facility_id
-                                        ? 'This card feeds the shared receipt'
-                                        : `${product.linked_cards.length} cards feed one shared receipt`}
+                                    {product.shared_credit_facility_id ? (
+                                        'Se paga con el recibo compartido'
+                                    ) : (
+                                        <>
+                                            Un solo recibo para{' '}
+                                            {product.linked_cards.length}{' '}
+                                            tarjetas
+                                        </>
+                                    )}
                                 </span>
                                 <span className="mt-1 block text-muted-foreground">
-                                    Closes {date(product.next_closing_on)} ·
-                                    charged {date(product.next_payment_on)}
+                                    Cierra el {date(product.next_closing_on)} ·
+                                    se carga el {date(product.next_payment_on)}
                                     {product.payment_bank_account
-                                        ? ` to ${product.payment_bank_account.name}`
+                                        ? ` · ${product.payment_bank_account.name}`
                                         : ''}
                                 </span>
                             </div>
@@ -1590,8 +1634,8 @@ export function FinancialProducts({
                 ))}
                 {products.length === 0 && (
                     <p className="py-6 text-center text-sm text-muted-foreground lg:col-span-2">
-                        Add credit cards and credit facilities to include them
-                        in the daily treasury position.
+                        Añade tus tarjetas y pólizas para tenerlas en cuenta en
+                        la previsión de caja.
                     </p>
                 )}
             </div>
@@ -1624,16 +1668,15 @@ function SharedCreditDialog({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button variant="outline" disabled={cards.length < 2}>
-                    <Link2 /> Create shared limit
+                    <Link2 /> Compartir límite
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Create shared card credit</DialogTitle>
+                    <DialogTitle>Crear un límite compartido</DialogTitle>
                     <DialogDescription>
-                        The cards draw from one limit, close into one monthly
-                        receipt and charge it to your bank account on the chosen
-                        payment day.
+                        Las tarjetas gastan de un mismo límite y se pagan
+                        juntas, en un único recibo mensual, el día que elijas.
                     </DialogDescription>
                 </DialogHeader>
                 <Form
@@ -1655,15 +1698,15 @@ function SharedCreditDialog({
                                     value={cardId}
                                 />
                             ))}
-                            <ProductField label="Shared facility name">
+                            <ProductField label="Nombre">
                                 <Input
                                     name="name"
-                                    defaultValue="Shared corporate card credit"
+                                    defaultValue="Tarjetas de empresa"
                                     required
                                 />
                             </ProductField>
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <ProductField label="Single shared limit">
+                                <ProductField label="Límite común">
                                     <Input
                                         name="credit_limit"
                                         type="number"
@@ -1673,10 +1716,10 @@ function SharedCreditDialog({
                                         required
                                     />
                                 </ProductField>
-                                <ProductField label="Bank reference">
+                                <ProductField label="Referencia del banco">
                                     <Input name="contract_reference" />
                                 </ProductField>
-                                <ProductField label="Account charged for the receipt">
+                                <ProductField label="Cuenta donde se carga el recibo">
                                     <Select
                                         name="bank_account_id"
                                         defaultValue={String(accounts[0]?.id)}
@@ -1696,7 +1739,7 @@ function SharedCreditDialog({
                                         </SelectContent>
                                     </Select>
                                 </ProductField>
-                                <ProductField label="Receipt charge day">
+                                <ProductField label="Día de cargo del recibo">
                                     <Input
                                         name="payment_day"
                                         type="number"
@@ -1713,13 +1756,12 @@ function SharedCreditDialog({
                                 value="31"
                             />
                             <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-                                Monthly cycle: card charges → month-end close →
-                                one receipt → debit from the selected account.
-                                The intermediate credit is not treated as a bank
-                                account.
+                                Cada mes: compras con las tarjetas → cierre a
+                                fin de mes → un solo recibo → cargo en la cuenta
+                                elegida.
                             </p>
                             <div className="grid gap-2">
-                                <Label>Select at least two cards</Label>
+                                <Label>Elige al menos dos tarjetas</Label>
                                 {cards.map((card) => (
                                     <label
                                         key={card.id}
@@ -1748,7 +1790,7 @@ function SharedCreditDialog({
                                                         ),
                                                         card.currency,
                                                     )}{' '}
-                                                    used
+                                                    dispuestos
                                                 </span>
                                             </span>
                                         </span>
@@ -1769,7 +1811,7 @@ function SharedCreditDialog({
                             <Button
                                 disabled={processing || selected.length < 2}
                             >
-                                <Link2 /> Link selected cards
+                                <Link2 /> Unir las tarjetas elegidas
                             </Button>
                         </>
                     )}
@@ -1806,23 +1848,29 @@ function ProductDialog({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 {product ? (
-                    <Button variant="ghost" size="icon" title="Edit product">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Editar tarjeta o póliza"
+                    >
                         <Pencil />
                     </Button>
                 ) : (
                     <Button disabled={accounts.length === 0}>
-                        <Plus /> Financial product
+                        <Plus /> Tarjeta o póliza
                     </Button>
                 )}
             </DialogTrigger>
             <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>
-                        {product ? 'Edit' : 'New'} financial product
+                        {product
+                            ? 'Editar tarjeta o póliza'
+                            : 'Nueva tarjeta o póliza'}
                     </DialogTitle>
                     <DialogDescription>
-                        Store only the last four card digits. Never enter a full
-                        card number, PIN or CVV.
+                        Guarda solo los cuatro últimos dígitos. Nunca escribas
+                        el número completo, el PIN ni el CVV.
                     </DialogDescription>
                 </DialogHeader>
                 <Form
@@ -1838,7 +1886,7 @@ function ProductDialog({
                     {({ errors, processing }) => (
                         <>
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <ProductField label="Product type">
+                                <ProductField label="Tipo">
                                     <Select
                                         name="type"
                                         value={type}
@@ -1849,28 +1897,28 @@ function ProductDialog({
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="credit_card">
-                                                Credit card
+                                                Tarjeta de crédito
                                             </SelectItem>
                                             <SelectItem value="credit_facility">
-                                                Credit facility
+                                                Póliza de crédito
                                             </SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </ProductField>
-                                <ProductField label="Name">
+                                <ProductField label="Nombre">
                                     <Input
                                         name="name"
                                         defaultValue={product?.name}
                                         required
                                     />
                                 </ProductField>
-                                <ProductField label="Bank / issuer">
+                                <ProductField label="Banco o emisor">
                                     <Input
                                         name="provider"
                                         defaultValue={product?.provider ?? ''}
                                     />
                                 </ProductField>
-                                <ProductField label="Settlement account">
+                                <ProductField label="Cuenta de cargo">
                                     <Select
                                         name="bank_account_id"
                                         defaultValue={String(
@@ -1893,7 +1941,7 @@ function ProductDialog({
                                         </SelectContent>
                                     </Select>
                                 </ProductField>
-                                <ProductField label="Liability ledger account">
+                                <ProductField label="Cuenta contable de la deuda">
                                     <Select
                                         name="ledger_account_id"
                                         defaultValue={String(defaultLiability)}
@@ -1919,7 +1967,7 @@ function ProductDialog({
                                     </Select>
                                 </ProductField>
                                 {type === 'credit_card' && (
-                                    <ProductField label="Credit arrangement">
+                                    <ProductField label="Límite de la tarjeta">
                                         <Select
                                             name="shared_credit_facility_id"
                                             value={sharedFacility}
@@ -1930,7 +1978,7 @@ function ProductDialog({
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="independent">
-                                                    Independent card limit
+                                                    Límite propio
                                                 </SelectItem>
                                                 {facilities.map((facility) => (
                                                     <SelectItem
@@ -1939,13 +1987,13 @@ function ProductDialog({
                                                             facility.id,
                                                         )}
                                                     >
-                                                        Shared · {facility.name}{' '}
-                                                        ·{' '}
+                                                        Comparte límite ·{' '}
+                                                        {facility.name} ·{' '}
                                                         {money(
                                                             facility.available_amount,
                                                             facility.currency,
                                                         )}{' '}
-                                                        available
+                                                        disponibles
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -1953,7 +2001,7 @@ function ProductDialog({
                                     </ProductField>
                                 )}
                                 {type === 'credit_card' ? (
-                                    <ProductField label="Last four digits">
+                                    <ProductField label="Cuatro últimos dígitos">
                                         <Input
                                             name="identifier_last_four"
                                             inputMode="numeric"
@@ -1966,7 +2014,7 @@ function ProductDialog({
                                         />
                                     </ProductField>
                                 ) : (
-                                    <ProductField label="Contract reference">
+                                    <ProductField label="Referencia del contrato">
                                         <Input
                                             name="contract_reference"
                                             defaultValue={
@@ -1976,7 +2024,7 @@ function ProductDialog({
                                         />
                                     </ProductField>
                                 )}
-                                <ProductField label="Currency">
+                                <ProductField label="Moneda">
                                     <Input
                                         name="currency"
                                         maxLength={3}
@@ -1988,7 +2036,7 @@ function ProductDialog({
                                 </ProductField>
                                 {(type !== 'credit_card' ||
                                     sharedFacility === 'independent') && (
-                                    <ProductField label="Credit limit">
+                                    <ProductField label="Límite de crédito">
                                         <Input
                                             name="credit_limit"
                                             type="number"
@@ -1999,7 +2047,7 @@ function ProductDialog({
                                         />
                                     </ProductField>
                                 )}
-                                <ProductField label="Currently used / drawn">
+                                <ProductField label="Dispuesto ahora">
                                     <Input
                                         name="used_amount"
                                         type="number"
@@ -2017,7 +2065,7 @@ function ProductDialog({
                                         required
                                     />
                                 </ProductField>
-                                <ProductField label="Annual interest rate %">
+                                <ProductField label="Interés anual (%)">
                                     <Input
                                         name="annual_interest_rate"
                                         type="number"
@@ -2029,7 +2077,7 @@ function ProductDialog({
                                         }
                                     />
                                 </ProductField>
-                                <ProductField label="Annual fee">
+                                <ProductField label="Cuota anual">
                                     <Input
                                         name="annual_fee"
                                         type="number"
@@ -2040,7 +2088,7 @@ function ProductDialog({
                                         }
                                     />
                                 </ProductField>
-                                <ProductField label="Billing day">
+                                <ProductField label="Día de cierre">
                                     <Input
                                         name="billing_day"
                                         type="number"
@@ -2051,7 +2099,7 @@ function ProductDialog({
                                         }
                                     />
                                 </ProductField>
-                                <ProductField label="Payment day">
+                                <ProductField label="Día de cargo">
                                     <Input
                                         name="payment_day"
                                         type="number"
@@ -2062,7 +2110,7 @@ function ProductDialog({
                                         }
                                     />
                                 </ProductField>
-                                <ProductField label="Start date">
+                                <ProductField label="Fecha de inicio">
                                     <Input
                                         name="starts_on"
                                         type="date"
@@ -2071,7 +2119,7 @@ function ProductDialog({
                                         )}
                                     />
                                 </ProductField>
-                                <ProductField label="Maturity / expiry">
+                                <ProductField label="Vencimiento">
                                     <Input
                                         name="expires_on"
                                         type="date"
@@ -2081,7 +2129,7 @@ function ProductDialog({
                                     />
                                 </ProductField>
                             </div>
-                            <ProductField label="Notes">
+                            <ProductField label="Notas">
                                 <Textarea
                                     name="notes"
                                     defaultValue={product?.notes ?? ''}
@@ -2098,7 +2146,7 @@ function ProductDialog({
                                     value="1"
                                     defaultChecked={product?.is_active ?? true}
                                 />
-                                Active
+                                Activa
                             </label>
                             {Object.keys(errors).length > 0 && (
                                 <p className="text-sm text-destructive">
@@ -2106,7 +2154,7 @@ function ProductDialog({
                                 </p>
                             )}
                             <Button disabled={processing}>
-                                {product ? 'Save product' : 'Create product'}
+                                {product ? 'Guardar cambios' : 'Añadir'}
                             </Button>
                         </>
                     )}
@@ -2131,7 +2179,13 @@ function ProductField({
     );
 }
 
-function ProductMetric({ label, value }: { label: string; value: string }) {
+function ProductMetric({
+    label,
+    value,
+}: {
+    label: React.ReactNode;
+    value: string;
+}) {
     return (
         <div className="bg-background p-3">
             <p className="text-xs text-muted-foreground">{label}</p>
@@ -2161,15 +2215,14 @@ export function AccountDialog() {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button>
-                    <Plus /> Bank account
+                    <Plus /> Cuenta bancaria
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>New bank account</DialogTitle>
+                    <DialogTitle>Nueva cuenta bancaria</DialogTitle>
                     <DialogDescription>
-                        Add the account used to import and reconcile bank
-                        movements.
+                        Añade la cuenta para importar y revisar sus movimientos.
                     </DialogDescription>
                 </DialogHeader>
                 <Form
@@ -2178,8 +2231,8 @@ export function AccountDialog() {
                     onSuccess={() => setOpen(false)}
                     className="grid gap-4"
                 >
-                    <Field label="Account name" name="name" />
-                    <Field label="Bank" name="bank_name" />
+                    <Field label="Nombre de la cuenta" name="name" />
+                    <Field label="Banco" name="bank_name" />
                     <Field label="IBAN" name="iban" />
                     <label>
                         Cuenta contable
@@ -2202,9 +2255,9 @@ export function AccountDialog() {
                         Crear o revisar una subcuenta bancaria
                     </Link>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label="Currency" name="currency" value="EUR" />
+                        <Field label="Moneda" name="currency" value="EUR" />
                         <Field
-                            label="Opening balance"
+                            label="Saldo inicial"
                             name="opening_balance"
                             type="number"
                             value="0"
@@ -2213,10 +2266,10 @@ export function AccountDialog() {
                     <label className="flex items-center gap-2 text-sm">
                         <input type="hidden" name="is_active" value="0" />
                         <Checkbox name="is_active" value="1" defaultChecked />
-                        Active
+                        Activa
                     </label>
                     <Button>
-                        <Landmark /> Create account
+                        <Landmark /> Crear cuenta
                     </Button>
                 </Form>
             </DialogContent>

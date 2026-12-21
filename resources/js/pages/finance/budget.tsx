@@ -225,6 +225,16 @@ const batchStatus: Record<string, string> = {
     reconciled: 'Conciliada',
     cancelled: 'Anulada',
 };
+const periodStatus: Record<string, string> = {
+    draft: 'Borrador',
+    approved: 'Aprobado',
+};
+const groupLabels: Record<string, string> = {
+    revenue: 'Ingresos',
+    costs: 'Gastos',
+    cash_in: 'Entradas de caja',
+    cash_out: 'Salidas de caja',
+};
 const alertStatus: Record<string, string> = {
     open: 'Abierto',
     in_review: 'En revisión',
@@ -501,7 +511,7 @@ export default function FinanceBudget({
                             <div className="flex items-center gap-2">
                                 <Target className="size-4 text-muted-foreground" />
                                 <h2 className="font-semibold">
-                                    Budget and comparison
+                                    Presupuesto frente a real
                                 </h2>
                             </div>
                             <Badge
@@ -511,51 +521,55 @@ export default function FinanceBudget({
                                         : 'outline'
                                 }
                             >
-                                {budgetPeriod.status}
+                                {periodStatus[budgetPeriod.status] ??
+                                    budgetPeriod.status}
                                 {budgetPeriod.currentRevision > 0 &&
-                                    ` · R${budgetPeriod.currentRevision}`}
+                                    ` · v${budgetPeriod.currentRevision}`}
                             </Badge>
                         </div>
                         <div className="grid grid-cols-2 border-y text-sm">
                             <Total
-                                label="Budget result"
+                                label="Resultado previsto"
                                 value={budgetSummary.result}
                             />
                             <Total
-                                label="Actual result"
+                                label="Resultado real"
                                 value={budgetSummary.actualResult}
                             />
                             <Total
-                                label="Budget variance"
+                                label="Desviación del resultado"
                                 value={budgetSummary.variance}
                                 strong
                             />
                             <Total
-                                label={`${comparison.previousYear} result`}
+                                label={
+                                    <>Resultado de {comparison.previousYear}</>
+                                }
                                 value={comparison.result}
                             />
                             <Total
-                                label="Budget cash net"
+                                label="Caja neta prevista"
                                 value={budgetSummary.cashNet}
                             />
                             <Total
-                                label="Actual cash net"
+                                label="Caja neta real"
                                 value={budgetSummary.actualCashNet}
                             />
                             <Total
-                                label="Cash budget variance"
+                                label="Desviación de caja"
                                 value={budgetSummary.cashVariance}
                                 strong
                             />
                         </div>
                         <p className="mt-3 text-sm text-muted-foreground">
-                            Revenue vs prior year:{' '}
+                            Ingresos frente al año anterior:{' '}
                             {comparison.revenueChange === null
-                                ? 'no baseline'
+                                ? 'sin datos del año anterior'
                                 : `${comparison.revenueChange}%`}
-                            {' · '}Result change:{' '}
+                            {' · '}
+                            {'Resultado frente al año anterior:'}{' '}
                             {comparison.resultChange === null
-                                ? 'no baseline'
+                                ? 'sin datos del año anterior'
                                 : `${comparison.resultChange}%`}
                         </p>
                         <BudgetGovernance
@@ -565,8 +579,8 @@ export default function FinanceBudget({
                         />
                         {budgetPeriod.status === 'approved' && (
                             <p className="mt-3 text-sm font-medium text-muted-foreground">
-                                This annual budget is locked. Reopen it before
-                                changing values.
+                                El presupuesto está aprobado y bloqueado.
+                                Reábrelo para cambiar importes.
                             </p>
                         )}
                         {can.manageTreasury &&
@@ -856,18 +870,18 @@ export default function FinanceBudget({
 
 function ExportMenu({ year }: { year: number }) {
     const exports = [
-        ['cash', 'Cash movements'],
-        ['vat', 'VAT register'],
-        ['receivables', 'Accounts receivable'],
-        ['payables', 'Accounts payable'],
-        ['budget', 'Budget values'],
+        ['cash', 'Movimientos de caja'],
+        ['vat', 'Registro de IVA'],
+        ['receivables', 'Facturas por cobrar'],
+        ['payables', 'Facturas por pagar'],
+        ['budget', 'Importes del presupuesto'],
     ];
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="outline">
-                    <Download /> Export
+                    <Download /> Exportar
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -893,7 +907,7 @@ function PaymentPlanForm({
     return (
         <details className="relative inline-block text-left">
             <summary className="cursor-pointer text-sm font-medium underline underline-offset-2">
-                Plan
+                Preparar pago
             </summary>
             <Form
                 action="/finance/payment-batches"
@@ -905,7 +919,7 @@ function PaymentPlanForm({
                     name="payables[0]"
                     value={`${item.kind === 'expense' ? 'expense' : 'invoice'}:${item.id}`}
                 />
-                <Field label="Payment date">
+                <Field label="Fecha de pago">
                     <Input
                         name="planned_on"
                         type="date"
@@ -913,22 +927,22 @@ function PaymentPlanForm({
                         required
                     />
                 </Field>
-                <Field label="Bank account">
+                <Field label="Cuenta bancaria">
                     <select
                         name="bank_account_id"
                         className={nativeSelectClass}
                     >
-                        <option value="">Select later</option>
+                        <option value="">Elegir más tarde</option>
                         {accounts.map((account) => (
                             <option key={account.id} value={account.id}>
                                 {account.name}
-                                {account.iban ? '' : ' · no IBAN'}
+                                {account.iban ? '' : ' · sin IBAN'}
                             </option>
                         ))}
                     </select>
                 </Field>
                 <Button size="sm">
-                    <WalletCards /> Prepare {money(item.outstanding)}
+                    <WalletCards /> Preparar {money(item.outstanding)}
                 </Button>
             </Form>
         </details>
@@ -945,23 +959,24 @@ function FinancialTaxonomyPanel({
         <details className="rounded-lg border">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
                 <div>
-                    <div className="font-semibold">Financial taxonomy</div>
+                    <div className="font-semibold">Categorías financieras</div>
                     <div className="text-sm text-muted-foreground">
-                        {items.filter((item) => item.isActive).length} active
-                        categories shared by budget, forecast and accounting.
+                        {items.filter((item) => item.isActive).length}{' '}
+                        categorías activas, comunes al presupuesto, las
+                        previsiones y la contabilidad.
                     </div>
                 </div>
-                <Badge variant="outline">{items.length} categories</Badge>
+                <Badge variant="outline">{items.length} categorías</Badge>
             </summary>
             <div className="grid gap-5 border-t p-4 lg:grid-cols-[1fr_1.4fr]">
                 <div className="overflow-x-auto rounded-md border">
                     <table className="w-full min-w-[34rem] text-sm">
                         <thead>
                             <tr className="border-b bg-muted/40 text-left text-muted-foreground">
-                                <th className="px-3 py-2">Category</th>
-                                <th className="px-3 py-2">Group</th>
-                                <th className="px-3 py-2 text-right">Usage</th>
-                                <th className="px-3 py-2 text-right">Status</th>
+                                <th className="px-3 py-2">Categoría</th>
+                                <th className="px-3 py-2">Grupo</th>
+                                <th className="px-3 py-2 text-right">Usos</th>
+                                <th className="px-3 py-2 text-right">Estado</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -971,30 +986,27 @@ function FinancialTaxonomyPanel({
                                     className="border-b last:border-0"
                                 >
                                     <td
-                                        data-label={financeLabel('Category')}
+                                        data-label={financeLabel('Categoría')}
                                         className="px-3 py-2"
                                     >
                                         <div className="font-medium">
                                             {item.name}
                                         </div>
-                                        <div className="font-mono text-xs text-muted-foreground">
-                                            {item.code}
-                                        </div>
                                     </td>
                                     <td
-                                        data-label={financeLabel('Group')}
-                                        className="px-3 py-2 capitalize"
+                                        data-label={financeLabel('Grupo')}
+                                        className="px-3 py-2"
                                     >
-                                        {item.reportingGroup.replace('_', ' ')}
+                                        {groupLabels[item.reportingGroup]}
                                     </td>
                                     <td
-                                        data-label={financeLabel('Usage')}
+                                        data-label={financeLabel('Usos')}
                                         className="px-3 py-2 text-right"
                                     >
                                         {item.usageCount}
                                     </td>
                                     <td
-                                        data-label={financeLabel('Status')}
+                                        data-label={financeLabel('Estado')}
                                         className="px-3 py-2 text-right"
                                     >
                                         {canManage && !item.isSystem ? (
@@ -1021,8 +1033,8 @@ function FinancialTaxonomyPanel({
                                                     variant="ghost"
                                                 >
                                                     {item.isActive
-                                                        ? 'Deactivate'
-                                                        : 'Activate'}
+                                                        ? 'Desactivar'
+                                                        : 'Activar'}
                                                 </Button>
                                             </Form>
                                         ) : (
@@ -1034,8 +1046,8 @@ function FinancialTaxonomyPanel({
                                                 }
                                             >
                                                 {item.isSystem
-                                                    ? 'System'
-                                                    : 'Inactive'}
+                                                    ? 'Del sistema'
+                                                    : 'Inactiva'}
                                             </Badge>
                                         )}
                                     </td>
@@ -1051,37 +1063,32 @@ function FinancialTaxonomyPanel({
                         resetOnSuccess
                         className="grid content-start gap-3 sm:grid-cols-2"
                     >
-                        <Field label="Name">
+                        <Field label="Nombre">
                             <Input name="name" maxLength={255} required />
                         </Field>
-                        <Field label="Stable code">
-                            <Input
-                                name="code"
-                                pattern="[a-z][a-z0-9_]{2,59}"
-                                placeholder="vehicle_fleet_costs"
-                                maxLength={60}
-                                required
-                            />
-                        </Field>
-                        <Field label="Reporting group">
+                        <Field label="Grupo">
                             <select
                                 name="reporting_group"
                                 className={nativeSelectClass}
                             >
-                                <option value="revenue">Revenue</option>
-                                <option value="costs">Costs</option>
-                                <option value="cash_in">Cash in</option>
-                                <option value="cash_out">Cash out</option>
+                                <option value="revenue">Ingresos</option>
+                                <option value="costs">Gastos</option>
+                                <option value="cash_in">
+                                    Entradas de caja
+                                </option>
+                                <option value="cash_out">
+                                    Salidas de caja
+                                </option>
                             </select>
                         </Field>
                         <div className="flex items-end">
                             <Button className="w-full">
-                                <Plus /> Create category
+                                <Plus /> Crear categoría
                             </Button>
                         </div>
                         <p className="text-xs text-muted-foreground sm:col-span-2">
-                            Codes are immutable. Deactivation preserves all
-                            historical links.
+                            Al desactivar una categoría se conserva todo su
+                            histórico.
                         </p>
                     </Form>
                 )}
@@ -1100,27 +1107,29 @@ function TaxonomyComparisonPanel({
         <section className="space-y-4" id="taxonomy-comparison">
             <div>
                 <h2 className="font-semibold">
-                    Actual vs budget vs forecast by taxonomy
+                    Real, presupuesto y previsión por categoría
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                    Accounting actuals and cash movements use the same stable
-                    categories as financial planning.
+                    Lo contabilizado y los movimientos de caja usan las mismas
+                    categorías que el presupuesto.
                 </p>
             </div>
             <div className="overflow-x-auto rounded-lg border">
                 <table className="w-full min-w-[64rem] text-sm">
                     <thead>
                         <tr className="border-b bg-muted/40 text-left text-muted-foreground">
-                            <th className="px-3 py-2">Category</th>
-                            <th className="px-3 py-2">Group</th>
-                            <th className="px-3 py-2 text-right">Budget</th>
-                            <th className="px-3 py-2 text-right">Forecast</th>
-                            <th className="px-3 py-2 text-right">Actual</th>
+                            <th className="px-3 py-2">Categoría</th>
+                            <th className="px-3 py-2">Grupo</th>
                             <th className="px-3 py-2 text-right">
-                                Actual − budget
+                                Presupuesto
+                            </th>
+                            <th className="px-3 py-2 text-right">Previsión</th>
+                            <th className="px-3 py-2 text-right">Real</th>
+                            <th className="px-3 py-2 text-right">
+                                Real − presupuesto
                             </th>
                             <th className="px-3 py-2 text-right">
-                                Actual − forecast
+                                Real − previsión
                             </th>
                         </tr>
                     </thead>
@@ -1128,36 +1137,33 @@ function TaxonomyComparisonPanel({
                         {comparison.rows.map((row) => (
                             <tr key={row.id} className="border-b last:border-0">
                                 <td
-                                    data-label={financeLabel('Category')}
+                                    data-label={financeLabel('Categoría')}
                                     className="px-3 py-2"
                                 >
                                     <div className="font-medium">
                                         {row.name}
                                     </div>
-                                    <div className="font-mono text-xs text-muted-foreground">
-                                        {row.code}
-                                    </div>
                                 </td>
                                 <td
-                                    data-label={financeLabel('Group')}
-                                    className="px-3 py-2 capitalize"
+                                    data-label={financeLabel('Grupo')}
+                                    className="px-3 py-2"
                                 >
-                                    {row.reportingGroup.replace('_', ' ')}
+                                    {groupLabels[row.reportingGroup]}
                                 </td>
                                 <td
-                                    data-label={financeLabel('Budget')}
+                                    data-label={financeLabel('Presupuesto')}
                                     className="px-3 py-2 text-right"
                                 >
                                     {money(row.budget)}
                                 </td>
                                 <td
-                                    data-label={financeLabel('Forecast')}
+                                    data-label={financeLabel('Previsión')}
                                     className="px-3 py-2 text-right"
                                 >
                                     {money(row.forecast)}
                                 </td>
                                 <td
-                                    data-label={financeLabel('Actual')}
+                                    data-label={financeLabel('Real')}
                                     className="px-3 py-2 text-right font-semibold"
                                 >
                                     <Link
@@ -1168,14 +1174,16 @@ function TaxonomyComparisonPanel({
                                     </Link>
                                 </td>
                                 <td
-                                    data-label={financeLabel('Actual − budget')}
+                                    data-label={financeLabel(
+                                        'Real − presupuesto',
+                                    )}
                                     className={`px-3 py-2 text-right ${taxonomyVarianceIsAdverse(row.reportingGroup, row.budgetVariance) ? 'text-destructive' : ''}`}
                                 >
                                     {money(row.budgetVariance)}
                                 </td>
                                 <td
                                     data-label={financeLabel(
-                                        'Actual − forecast',
+                                        'Real − previsión',
                                     )}
                                     className={`px-3 py-2 text-right ${taxonomyVarianceIsAdverse(row.reportingGroup, row.forecastVariance) ? 'text-destructive' : ''}`}
                                 >
@@ -1191,18 +1199,18 @@ function TaxonomyComparisonPanel({
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
                         <div>
                             <h3 className="font-semibold">
-                                Source evidence ·{' '}
-                                {comparison.selectedCategory.name}
+                                Detalle · {comparison.selectedCategory.name}
                             </h3>
                             <p className="text-sm text-muted-foreground">
-                                Up to 200 most recent movements for {year}.
+                                Los 200 movimientos más recientes, como máximo,
+                                de {year}.
                             </p>
                         </div>
                         <Button variant="outline" size="sm" asChild>
                             <Link
                                 href={`/finance?area=budget&year=${year}#taxonomy-comparison`}
                             >
-                                Clear evidence
+                                Cerrar detalle
                             </Link>
                         </Button>
                     </div>
@@ -1210,11 +1218,11 @@ function TaxonomyComparisonPanel({
                         <table className="w-full min-w-[42rem] text-sm">
                             <thead className="sticky top-0 bg-background">
                                 <tr className="border-b text-left text-muted-foreground">
-                                    <th className="px-3 py-2">Date</th>
-                                    <th className="px-3 py-2">Reference</th>
-                                    <th className="px-3 py-2">Origin</th>
+                                    <th className="px-3 py-2">Fecha</th>
+                                    <th className="px-3 py-2">Referencia</th>
+                                    <th className="px-3 py-2">Origen</th>
                                     <th className="px-3 py-2 text-right">
-                                        Amount
+                                        Importe
                                     </th>
                                 </tr>
                             </thead>
@@ -1222,14 +1230,14 @@ function TaxonomyComparisonPanel({
                                 {comparison.evidence.map((item) => (
                                     <tr key={item.id} className="border-b">
                                         <td
-                                            data-label={financeLabel('Date')}
+                                            data-label={financeLabel('Fecha')}
                                             className="px-3 py-2"
                                         >
                                             {date(item.date)}
                                         </td>
                                         <td
                                             data-label={financeLabel(
-                                                'Reference',
+                                                'Referencia',
                                             )}
                                             className="px-3 py-2 font-medium"
                                         >
@@ -1245,13 +1253,13 @@ function TaxonomyComparisonPanel({
                                             )}
                                         </td>
                                         <td
-                                            data-label={financeLabel('Origin')}
+                                            data-label={financeLabel('Origen')}
                                             className="px-3 py-2"
                                         >
                                             {item.description}
                                         </td>
                                         <td
-                                            data-label={financeLabel('Amount')}
+                                            data-label={financeLabel('Importe')}
                                             className="px-3 py-2 text-right font-medium"
                                         >
                                             {money(item.amount)}
@@ -1261,7 +1269,7 @@ function TaxonomyComparisonPanel({
                             </tbody>
                         </table>
                         {comparison.evidence.length === 0 && (
-                            <Empty text="No direct cash evidence for this category. Open the accounting drill-down for posted entries." />
+                            <Empty text="Esta categoría no tiene movimientos de caja directos. Abre su detalle en contabilidad para ver los asientos." />
                         )}
                     </div>
                 </div>
@@ -1286,34 +1294,32 @@ function BudgetGovernance({
                 <div>
                     <span className="font-medium">
                         {period.configuredValues}/{period.requiredValues}{' '}
-                        configured values
+                        importes rellenados
                     </span>
                     {period.approvedAt && (
                         <span className="ml-2 text-muted-foreground">
-                            Last approved {dateTime(period.approvedAt)}
-                            {period.approvedBy
-                                ? ` by ${period.approvedBy}`
-                                : ''}
+                            Última aprobación: {dateTime(period.approvedAt)}
+                            {period.approvedBy ? ` · ${period.approvedBy}` : ''}
                         </span>
                     )}
                 </div>
                 {!complete && period.status === 'draft' && (
                     <Badge variant="outline">
                         {period.requiredValues - period.configuredValues}{' '}
-                        missing
+                        importes por rellenar
                     </Badge>
                 )}
             </div>
             {period.reopenedAt && period.reopenReason && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                    Reopened {dateTime(period.reopenedAt)} ·{' '}
+                    Reabierto el {dateTime(period.reopenedAt)} ·{' '}
                     {period.reopenReason}
                 </p>
             )}
             {period.versions.length > 0 && (
                 <details className="mt-3 border-t pt-3">
                     <summary className="cursor-pointer font-medium">
-                        Approved revisions ({period.versions.length})
+                        Versiones aprobadas ({period.versions.length})
                     </summary>
                     <div className="mt-2 divide-y border-y">
                         {period.versions.map((version) => (
@@ -1322,7 +1328,7 @@ function BudgetGovernance({
                                 className="grid gap-2 py-3 sm:grid-cols-[auto_1fr_auto_auto_auto] sm:items-center"
                             >
                                 <Badge variant="outline">
-                                    R{version.revision}
+                                    v{version.revision}
                                 </Badge>
                                 <div className="min-w-0">
                                     <p>
@@ -1338,10 +1344,10 @@ function BudgetGovernance({
                                     )}
                                 </div>
                                 <span className="text-muted-foreground">
-                                    Result {money(version.operatingResult)}
+                                    Resultado {money(version.operatingResult)}
                                 </span>
                                 <span className="text-muted-foreground">
-                                    Cash {money(version.cashNet)}
+                                    Caja {money(version.cashNet)}
                                 </span>
                                 <Button variant="ghost" size="sm" asChild>
                                     <a
@@ -1361,21 +1367,21 @@ function BudgetGovernance({
                     method="post"
                     className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-[10rem_1fr_auto]"
                 >
-                    <Field label={`Confirm ${year}`}>
+                    <Field label={<>Para confirmar, escribe {year}</>}>
                         <Input
                             name="confirmation"
                             placeholder={String(year)}
                             required
                         />
                     </Field>
-                    <Field label="Approval notes">
+                    <Field label="Notas de la aprobación">
                         <Input
                             name="approval_notes"
-                            placeholder="Approved assumptions and scope"
+                            placeholder="Hipótesis y alcance aprobados"
                         />
                     </Field>
                     <div className="flex items-end">
-                        <Button disabled={!complete}>Approve and lock</Button>
+                        <Button disabled={!complete}>Aprobar y bloquear</Button>
                     </div>
                 </Form>
             )}
@@ -1385,16 +1391,16 @@ function BudgetGovernance({
                     method="post"
                     className="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-[1fr_auto]"
                 >
-                    <Field label="Reason for reopening">
+                    <Field label="Motivo de la reapertura">
                         <Input
                             name="reopen_reason"
                             minLength={5}
-                            placeholder="Explain why the approved budget must change"
+                            placeholder="Explica por qué debe cambiar el presupuesto aprobado"
                             required
                         />
                     </Field>
                     <div className="flex items-end">
-                        <Button variant="outline">Reopen budget</Button>
+                        <Button variant="outline">Reabrir presupuesto</Button>
                     </div>
                 </Form>
             )}
@@ -1437,7 +1443,7 @@ function BudgetForm({
                 className="grid gap-3 sm:grid-cols-5"
             >
                 <input type="hidden" name="year" value={year} />
-                <Field label="Month">
+                <Field label="Mes">
                     <select
                         name="month"
                         className={nativeSelectClass}
@@ -1453,7 +1459,7 @@ function BudgetForm({
                         ))}
                     </select>
                 </Field>
-                <Field label="Category">
+                <Field label="Grupo">
                     <select
                         name="category"
                         className={nativeSelectClass}
@@ -1465,13 +1471,13 @@ function BudgetForm({
                             )
                         }
                     >
-                        <option value="revenue">Revenue</option>
-                        <option value="costs">Costs</option>
-                        <option value="cash_in">Cash in</option>
-                        <option value="cash_out">Cash out</option>
+                        <option value="revenue">Ingresos</option>
+                        <option value="costs">Gastos</option>
+                        <option value="cash_in">Entradas de caja</option>
+                        <option value="cash_out">Salidas de caja</option>
                     </select>
                 </Field>
-                <Field label="Financial category">
+                <Field label="Categoría">
                     <select
                         key={reportingGroup}
                         name="financial_category_id"
@@ -1486,7 +1492,7 @@ function BudgetForm({
                         ))}
                     </select>
                 </Field>
-                <Field label="Amount">
+                <Field label="Importe">
                     <Input
                         name="amount"
                         type="number"
@@ -1497,7 +1503,7 @@ function BudgetForm({
                 </Field>
                 <div className="flex items-end">
                     <Button className="w-full">
-                        <Target /> Save
+                        <Target /> Guardar
                     </Button>
                 </div>
             </Form>
@@ -1508,7 +1514,7 @@ function BudgetForm({
             >
                 <input type="hidden" name="source_year" value={year - 1} />
                 <input type="hidden" name="target_year" value={year} />
-                <Field label={`Adjustment from ${year - 1}`}>
+                <Field label={<>Ajuste en % sobre {year - 1}</>}>
                     <Input
                         name="adjustment_percent"
                         type="number"
@@ -1521,10 +1527,10 @@ function BudgetForm({
                 </Field>
                 <label className="flex items-end gap-2 pb-2 text-sm">
                     <input type="checkbox" name="overwrite" value="1" />
-                    Overwrite existing values
+                    Sustituir los importes que ya existan
                 </label>
                 <div className="flex items-end">
-                    <Button variant="outline">Copy previous year</Button>
+                    <Button variant="outline">Copiar el año anterior</Button>
                 </div>
             </Form>
             <Form
@@ -1534,7 +1540,7 @@ function BudgetForm({
                 className="grid gap-3 border-t pt-3 sm:grid-cols-[1fr_1fr_auto]"
             >
                 <input type="hidden" name="year" value={year} />
-                <Field label="Budget CSV">
+                <Field label="Presupuesto en CSV">
                     <Input
                         name="budget_file"
                         type="file"
@@ -1544,17 +1550,17 @@ function BudgetForm({
                 </Field>
                 <label className="flex items-end gap-2 pb-2 text-sm">
                     <input type="checkbox" name="overwrite" value="1" />
-                    Overwrite existing values
+                    Sustituir los importes que ya existan
                 </label>
                 <div className="flex flex-wrap items-end gap-2">
                     <Button variant="outline" asChild>
                         <a
                             href={`/finance/export?type=budget_template&year=${year}`}
                         >
-                            <Download /> Template
+                            <Download /> Plantilla
                         </a>
                     </Button>
-                    <Button>Import CSV</Button>
+                    <Button>Importar CSV</Button>
                 </div>
             </Form>
             <Form
@@ -1562,7 +1568,7 @@ function BudgetForm({
                 method="patch"
                 className="grid gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-5"
             >
-                <Field label="Operating variance alert (%)">
+                <Field label="Avisar si el resultado se desvía más de (%)">
                     <Input
                         name="operating_variance_alert_percent"
                         type="number"
@@ -1573,7 +1579,7 @@ function BudgetForm({
                         required
                     />
                 </Field>
-                <Field label="Cash variance alert (%)">
+                <Field label="Avisar si la caja se desvía más de (%)">
                     <Input
                         name="cash_variance_alert_percent"
                         type="number"
@@ -1584,7 +1590,7 @@ function BudgetForm({
                         required
                     />
                 </Field>
-                <Field label="Minimum liquidity buffer">
+                <Field label="Colchón mínimo de liquidez">
                     <Input
                         name="liquidity_buffer_amount"
                         type="number"
@@ -1594,7 +1600,7 @@ function BudgetForm({
                         required
                     />
                 </Field>
-                <Field label="Customer concentration alert (%)">
+                <Field label="Avisar si un cliente concentra más de (%)">
                     <Input
                         name="customer_concentration_alert_percent"
                         type="number"
@@ -1609,25 +1615,27 @@ function BudgetForm({
                 </Field>
                 <div className="flex items-end">
                     <Button variant="outline" className="w-full">
-                        Save alerts
+                        Guardar avisos
                     </Button>
                 </div>
             </Form>
             <details className="border-t pt-3 text-sm" open={alertCount > 0}>
                 <summary className="cursor-pointer font-medium">
-                    Monthly variance matrix · {budgets.length} configured values
+                    Desviación mes a mes · {budgets.length} importes rellenados
                 </summary>
                 <div className="mt-3 overflow-x-auto">
                     <table className="w-full min-w-[42rem] text-xs">
                         <thead>
                             <tr className="border-b text-left text-muted-foreground">
-                                <th className="py-2">Month</th>
-                                <th className="text-right">Budget result</th>
-                                <th className="text-right">Actual result</th>
-                                <th className="text-right">Variance</th>
-                                <th className="text-right">Budget cash</th>
-                                <th className="text-right">Actual cash</th>
-                                <th className="text-right">Variance</th>
+                                <th className="py-2">Mes</th>
+                                <th className="text-right">
+                                    Resultado previsto
+                                </th>
+                                <th className="text-right">Resultado real</th>
+                                <th className="text-right">Desviación</th>
+                                <th className="text-right">Caja prevista</th>
+                                <th className="text-right">Caja real</th>
+                                <th className="text-right">Desviación</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1638,14 +1646,14 @@ function BudgetForm({
                                     className="border-b last:border-0"
                                 >
                                     <td
-                                        data-label={financeLabel('Month')}
+                                        data-label={financeLabel('Mes')}
                                         className="py-2 font-medium"
                                     >
                                         {month.month}
                                     </td>
                                     <td
                                         data-label={financeLabel(
-                                            'Budget result',
+                                            'Resultado previsto',
                                         )}
                                         className="text-right"
                                     >
@@ -1653,14 +1661,14 @@ function BudgetForm({
                                     </td>
                                     <td
                                         data-label={financeLabel(
-                                            'Actual result',
+                                            'Resultado real',
                                         )}
                                         className="text-right"
                                     >
                                         {money(month.result)}
                                     </td>
                                     <td
-                                        data-label={financeLabel('Variance')}
+                                        data-label={financeLabel('Desviación')}
                                         className="text-right"
                                     >
                                         {money(
@@ -1668,19 +1676,21 @@ function BudgetForm({
                                         )}
                                     </td>
                                     <td
-                                        data-label={financeLabel('Budget cash')}
+                                        data-label={financeLabel(
+                                            'Caja prevista',
+                                        )}
                                         className="text-right"
                                     >
                                         {money(cashFlow[index].budgetNet)}
                                     </td>
                                     <td
-                                        data-label={financeLabel('Actual cash')}
+                                        data-label={financeLabel('Caja real')}
                                         className="text-right"
                                     >
                                         {money(cashFlow[index].net)}
                                     </td>
                                     <td
-                                        data-label={financeLabel('Variance')}
+                                        data-label={financeLabel('Desviación')}
                                         className="text-right"
                                     >
                                         {money(
@@ -1697,7 +1707,7 @@ function BudgetForm({
             {budgets.length > 0 && (
                 <details className="border-t pt-3 text-sm">
                     <summary className="cursor-pointer font-medium">
-                        Manage configured values
+                        Ver o quitar importes rellenados
                     </summary>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         {budgets.map((budget) => (
@@ -1707,7 +1717,7 @@ function BudgetForm({
                             >
                                 <span>
                                     {monthLabel(budget.month)} ·{' '}
-                                    {budget.category.replace('_', ' ')} ·{' '}
+                                    {groupLabels[budget.category]} ·{' '}
                                     {money(Number(budget.amount))}
                                 </span>
                                 <Form
@@ -1715,7 +1725,7 @@ function BudgetForm({
                                     method="delete"
                                 >
                                     <Button size="sm" variant="ghost">
-                                        Remove
+                                        Quitar
                                     </Button>
                                 </Form>
                             </div>
@@ -1730,7 +1740,7 @@ function Field({
     label,
     children,
 }: {
-    label: string;
+    label: React.ReactNode;
     children: React.ReactNode;
 }) {
     return (
@@ -1745,7 +1755,7 @@ function Total({
     value,
     strong = false,
 }: {
-    label: string;
+    label: React.ReactNode;
     value: number;
     strong?: boolean;
 }) {

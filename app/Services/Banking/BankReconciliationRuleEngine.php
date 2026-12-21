@@ -195,6 +195,6 @@ class BankReconciliationRuleEngine
             ? __(' and amount is within the configured range')
             : '';
 
-        return __('Rule ":rule" matched :direction :field with :operator ":pattern": post to :account:range.', ['rule' => $rule->name, 'direction' => $direction, 'field' => $rule->match_field, 'operator' => $rule->match_operator, 'pattern' => $rule->pattern, 'account' => $rule->ledgerAccount->code, 'range' => $range]);
+        return __('Rule ":rule" matched :direction :field with :operator ":pattern": post to :account:range.', ['rule' => $rule->name, 'direction' => $direction, 'field' => __('rule_field_'.$rule->match_field), 'operator' => __('rule_operator_'.$rule->match_operator), 'pattern' => $rule->pattern, 'account' => $rule->ledgerAccount->code, 'range' => $range]);
     }
 }
