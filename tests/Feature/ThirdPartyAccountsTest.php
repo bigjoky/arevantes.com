@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccountingAccountAssignment;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Models\Person;
@@ -93,6 +94,11 @@ class ThirdPartyAccountsTest extends TestCase
         $this->assertTrue(LedgerAccount::where('code', '400000000711')->value('is_active'));
         $this->assertLessThanOrEqual(26, strlen(ThirdPartyAccountNormalizer::EVENT));
         $this->assertSame(2, JournalEntry::where('event', ThirdPartyAccountNormalizer::EVENT)->count());
+
+        // An assignment left on the former subaccount follows the third party to the new one.
+        $assignment = AccountingAccountAssignment::create(['entity_type' => $supplier->getMorphClass(), 'entity_id' => $supplier->id, 'role' => 'supplier', 'ledger_account_id' => LedgerAccount::where('code', '400000000711')->value('id'), 'updated_by' => $user->id]);
+        app(ThirdPartyAccountNormalizer::class)->run(true, '2026-12-01', $user->id);
+        $this->assertSame('40000711', LedgerAccount::whereKey($assignment->fresh()->ledger_account_id)->value('code'));
 
         $again = app(ThirdPartyAccountNormalizer::class)->run(true, '2026-12-01', $user->id);
         $this->assertSame([], $again['parties']);

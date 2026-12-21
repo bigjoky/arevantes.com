@@ -83,14 +83,14 @@ class AccountingControlTest extends TestCase
         $decision = app(AccountingAccountPolicy::class)->decision('receivable', fallback: '430');
         $this->assertSame($a->code, $decision['code']);
         $this->assertSame('system', $decision['origin']);
-        $this->assertSame('430', app(AccountingAccountPolicy::class)->code('receivable', specific: $p, legacySpecific: '430', fallback: '430'));
+        $this->assertSame('43000001', app(AccountingAccountPolicy::class)->code('receivable', specific: $p, legacySpecific: '430', fallback: '430'));
     }
 
     public function test_posted_account_correction_retains_original_and_is_idempotent(): void
     {
         $u = $this->admin();
-        $a = $this->account('6299001', 'expense');
         $entry = app(JournalPoster::class)->post('2026-09-21', 'Synthetic original', [['account_code' => '629', 'debit' => 100, 'credit' => 0], ['account_code' => '572', 'debit' => 0, 'credit' => 100]], $u->id);
+        $a = $this->account('6299001', 'expense');
         $before = $entry->fresh()->getAttributes();
         $line = $entry->lines()->with('account')->whereHas('account', fn ($q) => $q->where('code', '629'))->firstOrFail();
         $data = ['entry_date' => '2026-09-21', 'description' => 'Synthetic annotated concept', 'notes' => 'Synthetic notes', 'reference' => 'SYN-REF', 'reason' => 'Synthetic incorrect account', 'operation_key' => (string) Str::uuid(), 'revision' => app(JournalCorrection::class)->revision($entry), 'lines' => [['id' => $line->id, 'account_code' => $a->code, 'description' => 'Synthetic corrected line']], 'confirmed' => true];
@@ -172,7 +172,7 @@ class AccountingControlTest extends TestCase
         $this->admin();
         $data = ['revision' => 0, 'defaults' => ['receivable' => '700'], 'rules' => [], 'templates' => JournalConcepts::DEFAULTS, 'reason' => 'Synthetic reviewed configuration', 'confirmed' => true];
         $this->patch(route('accounting.control.save'), $data)->assertSessionHasErrors('accounting');
-        $data['defaults'] = ['receivable' => '430'];
+        $data['defaults'] = ['receivable' => '43000000'];
         $data['templates']['receipt']['es'] = '{unsupported}';
         $this->patch(route('accounting.control.save'), $data)->assertSessionHasErrors('templates');
         $data['templates'] = JournalConcepts::DEFAULTS;

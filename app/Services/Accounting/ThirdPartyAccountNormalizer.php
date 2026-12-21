@@ -23,9 +23,9 @@ class ThirdPartyAccountNormalizer
     public const EVENT = 'subaccount_transfer';
 
     private const GENERIC = [
-        'receivable_account_code' => ['430', '4300'],
-        'payable_account_code' => ['400', '4000'],
-        'service_payable_account_code' => ['410', '4100'],
+        'receivable_account_code' => ['430', '4300', '43000000'],
+        'payable_account_code' => ['400', '4000', '40000000'],
+        'service_payable_account_code' => ['410', '4100', '41000000'],
     ];
 
     public function __construct(private ThirdPartyAccounts $accounts, private PartyLedger $ledger) {}
@@ -46,7 +46,7 @@ class ThirdPartyAccountNormalizer
             $new = ThirdPartyAccounts::codes($kind, $number);
             $moves = $this->moves($party, $kind, $old, $new);
             $row = ['kind' => $kind, 'id' => $party->id, 'name' => $this->accounts->name($party), 'number' => $number, 'old' => $old, 'new' => $new, 'moves' => $moves];
-            if ($old === $new && $party->account_number === $number && ! $moves) {
+            if ($old === $new && $party->account_number === $number && ! $moves && $this->accounts->staleAssignments($party, $new)->isEmpty()) {
                 continue;
             }
             if ($apply) {

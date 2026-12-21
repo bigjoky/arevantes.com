@@ -65,10 +65,14 @@ class JournalPoster
             }
             $entry->fill($attributes)->save();
 
+            $grouping = app(GroupingAccounts::class);
             $accounts = LedgerAccount::whereIn('code', collect($lines)->pluck('account_code'))->orderBy('id')->sharedLock()->get()->keyBy('code');
             foreach ($lines as $line) {
                 $account = $accounts->get($line['account_code']);
-                if (! $account?->is_active || ! $account->is_postable) {
+                if ($account && ! $account->is_postable && $account->is_active && $grouping->accepts($account, $kind, (bool) $reverses)) {
+                    $code = $grouping->receiving($account, $line['debit'], $line['credit'], $kind, (bool) $reverses);
+                    $account = $code === $account->code ? $account : LedgerAccount::where('code', $code)->firstOrFail();
+                } elseif (! $account?->is_active || ! $account->is_postable) {
                     throw ValidationException::withMessages(['lines' => __('An accounting account is missing, inactive or not postable.')]);
                 }
                 $entry->lines()->create(['ledger_account_id' => $account->id, 'description' => $line['description'] ?? ($kind === 'automatic' ? mb_substr($account->name.' — '.$description, 0, 255) : null), 'debit' => $line['debit'], 'credit' => $line['credit']]);

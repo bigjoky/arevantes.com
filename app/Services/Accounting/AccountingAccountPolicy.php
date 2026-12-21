@@ -141,9 +141,14 @@ class AccountingAccountPolicy
         if (! $code) {
             throw ValidationException::withMessages(['accounting' => __('An accounting assignment is required for :role.', ['role' => $role])]);
         }
+        // Grouping accounts take no postings: the third party's own subaccount or the general one.
+        $own = $specific instanceof Person || $specific instanceof Supplier ? $specific->getAttribute(ThirdPartyAccounts::FIELDS[$role] ?? '') : null;
+        if (GroupingAccounts::groups((string) $code)) {
+            $code = $own && ! GroupingAccounts::groups($own) ? $own : app(GroupingAccounts::class)->detail((string) $code);
+        }
         $a = $this->valid((string) $code, $role);
 
-        return ['code' => $a->code, 'name' => $a->name, 'origin' => $origin, 'role' => $role, 'generic' => strlen($a->code) <= 4, 'rule_position' => $position, 'configuration_revision' => $config?->revision ?? 0];
+        return ['code' => $a->code, 'name' => $a->name, 'origin' => $origin, 'role' => $role, 'generic' => strlen($a->code) <= 4 || GroupingAccounts::isGeneral($a->code), 'rule_position' => $position, 'configuration_revision' => $config?->revision ?? 0];
     }
 
     public function code(string $role, ?Model $operation = null, ?Model $specific = null, ?Model $category = null, ?string $legacySpecific = null, ?string $categoryCode = null, ?string $fallback = null): string

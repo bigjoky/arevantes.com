@@ -71,8 +71,13 @@ class HistoricalCreditorCorrection
             $blockers[] = 'supplier_account_shared_with_other_identity';
         }
         $oldCode = $expense->supplier?->payable_account_code ?: '410';
+        // Without supplier the expense was posted on 410 or, once it only groups, on its general subaccount.
+        $generalCode = GroupingAccounts::generalCode($oldCode);
+        if ($entries->contains(fn ($entry) => $entry->lines->contains(fn ($line) => $line->account?->code === $generalCode))) {
+            $oldCode = $generalCode;
+        }
         $oldAccount = LedgerAccount::where('code', $oldCode)->first();
-        if (! in_array($oldCode, ['400', '410'], true) || ! $oldAccount?->is_active || ! $oldAccount?->is_postable) {
+        if (! in_array($oldCode, ['400', '410', '40000000', '41000000'], true) || ! $oldAccount?->is_active) {
             $blockers[] = 'non_generic_or_unavailable_original_account';
         }
         $actual = [];
@@ -89,15 +94,16 @@ class HistoricalCreditorCorrection
         foreach (app(AccountingSynchronizer::class)->expenseLines($expense) as [$code, $debit, $credit]) {
             $expected[$code] = ($expected[$code] ?? 0) + $this->cents($debit) - $this->cents($credit);
         }
-        $actual = array_filter($actual);
-        $expected = array_filter($expected);
+        $posted = $actual;
+        $actual = array_filter(app(GroupingAccounts::class)->comparable($actual));
+        $expected = array_filter(app(GroupingAccounts::class)->comparable($expected));
         ksort($actual);
         ksort($expected);
         if (! $entries->contains(fn ($entry) => $entry->event === 'document' && $entry->status === 'posted') || $actual !== $expected || array_sum($expected) !== 0) {
             $blockers[] = 'document_ledger_mismatch';
         }
         $amount = $this->cents($expense->amount);
-        if ($amount <= 0 || ($actual[$oldCode] ?? 0) !== -$amount) {
+        if ($amount <= 0 || ($posted[$oldCode] ?? 0) !== -$amount) {
             $blockers[] = 'invalid_creditor_amount';
         }
         $paymentPlans = [];
@@ -127,7 +133,8 @@ class HistoricalCreditorCorrection
             $fundingCode = $payment->ledgerAccount?->code ?: ($payment->method === 'cash' ? '570' : '572');
             $paymentAmount = $this->cents($payment->amount);
             $expectedPayment = [$oldCode => $paymentAmount, $fundingCode => -$paymentAmount];
-            $net = array_filter($net);
+            $net = array_filter(app(GroupingAccounts::class)->comparable($net));
+            $expectedPayment = app(GroupingAccounts::class)->comparable($expectedPayment);
             ksort($net);
             ksort($expectedPayment);
             $original = $journals->firstWhere('event', 'payment');
@@ -138,7 +145,7 @@ class HistoricalCreditorCorrection
                     $code = $line->account?->code ?? 'missing';
                     $originalNet[$code] = ($originalNet[$code] ?? 0) + $this->cents($line->debit) - $this->cents($line->credit);
                 }
-                $originalNet = array_filter($originalNet);
+                $originalNet = array_filter(app(GroupingAccounts::class)->comparable($originalNet));
                 ksort($originalNet);
                 if ($paymentAmount <= 0 || $payment->purchase_document_id || $journals->count() !== 2 || $net !== []
                     || ! $original || $original->status !== 'posted' || $originalNet !== $expectedPayment
@@ -208,7 +215,7 @@ class HistoricalCreditorCorrection
                 }
             })->orderBy('id')->lockForUpdate()->get();
             Supplier::whereKey($supplierId)->lockForUpdate()->firstOrFail();
-            LedgerAccount::whereIn('code', [$accountCode, $expense->supplier?->payable_account_code ?: '410'])->orderBy('id')->lockForUpdate()->get();
+            LedgerAccount::whereIn('code', [$accountCode, $expense->supplier?->payable_account_code ?: '410', '40000000', '41000000'])->orderBy('id')->lockForUpdate()->get();
             $plan = $this->preview($expenseId, $supplierId, $accountCode, $capitalizing);
             if (! hash_equals($plan['revision'], $revision) || ! $plan['eligible_for_reviewed_correction']) {
                 throw ValidationException::withMessages(['correction_reason' => __('The creditor correction is blocked or its evidence has changed. Generate a new preview.')]);

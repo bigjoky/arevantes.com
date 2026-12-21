@@ -11,6 +11,7 @@ use App\Models\Expense;
 use App\Models\FinancialCategory;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\LedgerAccount;
 use App\Models\Person;
 use App\Models\PurchaseDocument;
@@ -71,7 +72,7 @@ class AccountingWorkspaceController extends Controller
             ->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('number', 'like', "%$s%")->orWhere('description', 'like', "%$s%")->orWhereHas('lines', fn ($l) => $l->where('description', 'like', "%$s%"))->orWhereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class], fn ($d) => $d->where('number', 'like', "%$s%"))))
             ->when($f['entry_status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($f['kind'] ?? null, fn ($q, $s) => $q->where('entry_kind', $s))
-            ->when($f['account'] ?? null, fn ($q, $a) => $q->whereHas('lines.account', fn ($q) => $q->where('code', $a)))
+            ->when($f['account'] ?? null, fn ($q, $a) => $q->whereHas('lines.account', fn ($q) => $q->where('code', 'like', $a.'%')))
             ->when($f['financial_category'] ?? null, fn ($q, $c) => $q->whereHas('lines.account', fn ($q) => $q->where('financial_category_id', $c)));
         $entries->when($f['concept'] ?? null, fn ($q, $v) => $q->where(fn ($q) => $q->where('description', 'like', "%$v%")->orWhereHas('lines', fn ($l) => $l->where('description', 'like', "%$v%"))))
             ->when($f['reference'] ?? null, fn ($q, $v) => $q->whereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class, SalesDocumentPayment::class, SupplierPayment::class], function ($s, $type) use ($v) {
@@ -123,11 +124,13 @@ class AccountingWorkspaceController extends Controller
         $ledger = null;
         if (($f['account'] ?? null) && $area === 'reports' && $view === 'ledger') {
             $account = LedgerAccount::where('code', $f['account'])->firstOrFail();
-            $before = $account->lines()->whereHas('entry', fn ($q) => $q->where('status', 'posted')->whereDate('entry_date', '>=', $balanceFrom)->whereDate('entry_date', '<', $f['from']))->selectRaw('coalesce(sum(debit),0) debit, coalesce(sum(credit),0) credit')->first();
+            // A grouping account shows the movements of its subaccounts.
+            $ledgerAccounts = LedgerAccount::where('code', 'like', $account->code.'%')->select('id');
+            $before = JournalLine::whereIn('ledger_account_id', $ledgerAccounts)->whereHas('entry', fn ($q) => $q->where('status', 'posted')->whereDate('entry_date', '>=', $balanceFrom)->whereDate('entry_date', '<', $f['from']))->selectRaw('coalesce(sum(debit),0) debit, coalesce(sum(credit),0) credit')->first();
             $creditNature = in_array(AccountingAccountPolicy::nature($account), ['liability', 'equity', 'income'], true);
             $opening = $creditNature ? AccountingWorkspace::subtract($before->credit, $before->debit) : AccountingWorkspace::subtract($before->debit, $before->credit);
             // SQL window includes every filtered movement before pagination; stable date / entry / line ordering.
-            $lines = $workspace->lines($f['from'], $f['to'])->where('ledger_account_id', $account->id)->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            $lines = $workspace->lines($f['from'], $f['to'])->whereIn('ledger_account_id', $ledgerAccounts)->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
                 ->select('journal_lines.id', 'journal_lines.description', 'journal_lines.debit', 'journal_lines.credit', 'journal_entries.number', 'journal_entries.entry_date', 'journal_entries.id as entry_id')
                 ->selectRaw('sum('.($creditNature ? 'credit-debit' : 'debit-credit').') over (order by entry_date, journal_entries.id, journal_lines.id) as running')
                 ->orderBy('entry_date')->orderBy('journal_entries.id')->orderBy('journal_lines.id')->paginate($f['per_page'] ?? 10)->withQueryString()
@@ -241,7 +244,7 @@ class AccountingWorkspaceController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['Ejercicio', 'Desde', 'Hasta', 'Fecha', 'Asiento', 'Concepto', 'Cuenta', 'Descripción', 'Debe', 'Haber'], ';', '"', '');
             $workspace->lines($f['from'], $f['to'])->whereIn('journal_entry_id', $this->filteredEntries($f)->select('journal_entries.id'))
-                ->whereHas('account', fn ($q) => $q->when($f['account'] ?? null, fn ($q, $a) => $q->where('code', $a)))
+                ->whereHas('account', fn ($q) => $q->when($f['account'] ?? null, fn ($q, $a) => $q->where('code', 'like', $a.'%')))
                 ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')->select('journal_lines.*')->with(['account:id,code,name', 'entry:id,entry_date,number,description'])
                 ->orderBy('journal_entries.entry_date')->orderBy('journal_entries.id')->orderBy('journal_lines.id')->chunk(500, function ($lines) use ($out, $f) {
                     foreach ($lines as $l) {

@@ -62,8 +62,11 @@ class ExpensePaymentCancellation
                     $amount = (int) round((float) $payment->amount * 100);
                     $funding = $payment->ledgerAccount?->code ?: ($payment->method === 'cash' ? '570' : '572');
                     $expected = [$expense->creditor_account_code => $amount, $funding => -$amount];
+                    $expected = app(GroupingAccounts::class)->comparable($expected);
+                    $comparable = app(GroupingAccounts::class)->comparable($net);
                     ksort($expected);
-                    if ($entry->status !== 'posted' || $correction->status !== 'posted' || $net !== $expected) {
+                    ksort($comparable);
+                    if ($entry->status !== 'posted' || $correction->status !== 'posted' || $comparable !== $expected) {
                         throw ValidationException::withMessages(['reason' => __('The reclassified payment accounting does not match its document. Review it before cancelling.')]);
                     }
                     // Reverse the current payment position, not the former generic creditor.

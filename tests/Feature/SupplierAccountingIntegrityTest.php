@@ -45,7 +45,7 @@ class SupplierAccountingIntegrityTest extends TestCase
         $this->assertSame(1, $report['expenses_requiring_review']);
         $this->assertSame([$supplier->id], $report['expenses'][0]['matching_supplier_ids']);
         $this->assertContains('missing_supplier', $report['expenses'][0]['issues']);
-        $generic = collect($report['posted_creditor_balances'])->firstWhere('account_code', '410');
+        $generic = collect($report['posted_creditor_balances'])->firstWhere('account_code', '41000000');
         $this->assertSame(12100, $generic['credit_balance_cents']);
         $this->assertSame($before, $expense->fresh()->getAttributes());
         $this->assertSame($entries, JournalEntry::count());

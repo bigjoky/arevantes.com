@@ -33,7 +33,7 @@ class AccountingRedesignTest extends TestCase
 
     private function lines(string $amount = '100.00'): array
     {
-        return [['account_code' => '430', 'debit' => $amount, 'credit' => '0.00'], ['account_code' => '700', 'debit' => '0.00', 'credit' => $amount]];
+        return [['account_code' => '43000000', 'debit' => $amount, 'credit' => '0.00'], ['account_code' => '700', 'debit' => '0.00', 'credit' => $amount]];
     }
 
     private function draft(string $amount = '100.00'): JournalEntry
@@ -83,7 +83,7 @@ class AccountingRedesignTest extends TestCase
         $user = $this->admin();
         $entry = app(JournalPoster::class)->post('2026-03-10', 'Decimal', $this->lines('0.105'), $user->id);
         $this->assertSame('0.11', $entry->lines()->first()->debit);
-        foreach ([['account_code' => '430', 'debit' => '-1', 'credit' => '0'], ['account_code' => '430', 'debit' => '1', 'credit' => '1']] as $bad) {
+        foreach ([['account_code' => '43000000', 'debit' => '-1', 'credit' => '0'], ['account_code' => '43000000', 'debit' => '1', 'credit' => '1']] as $bad) {
             try {
                 app(JournalPoster::class)->post('2026-03-10', 'Inválido', [$bad, $this->lines()[1]], $user->id);
                 $this->fail('Expected rejection');
@@ -161,7 +161,7 @@ class AccountingRedesignTest extends TestCase
             app(JournalPoster::class)->post('2026-03-10', 'Venta '.$i, $this->lines('1'), $user->id);
         }
         $this->get('/accounting?area=reports&view=ledger&year=2026&account=430&from=2026-03-01&to=2026-03-31&page=2')->assertOk()->assertInertia(fn (Assert $p) => $p->where('ledger.opening', '50.00')->where('ledger.lines.data.0.running', '61.00')->where('ledger.lines.data.1.running', '62.00'));
-        $a = app(AccountingWorkspace::class)->accounts('2026-03-01', '2026-03-31', '2026-01-01')->where('code', '430')->first();
+        $a = app(AccountingWorkspace::class)->accounts('2026-03-01', '2026-03-31', '2026-01-01')->where('code', '43000000')->first();
         $row = app(AccountingWorkspace::class)->accountRow($a);
         $this->assertSame('50.00', $row['opening']);
         $this->assertSame('12.00', $row['debit']);

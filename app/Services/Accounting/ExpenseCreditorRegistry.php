@@ -56,6 +56,9 @@ class ExpenseCreditorRegistry
         $legacy = $role === 'supplier' ? $supplier?->payable_account_code : $supplier?->service_payable_account_code;
         $policy = app(AccountingAccountPolicy::class);
         if ($frozen && ! isset($overrides['supplier']) && ! isset($overrides['creditor'])) {
+            if (GroupingAccounts::groups($frozen)) {
+                $frozen = $legacy ?: app(GroupingAccounts::class)->detail($frozen);
+            }
             $account = $policy->valid($frozen, $role);
             $decision = ['role' => $role, 'code' => $account->code, 'name' => $account->name, 'origin' => 'stored_operation'];
         } else {

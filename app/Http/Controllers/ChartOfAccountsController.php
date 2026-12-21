@@ -7,6 +7,7 @@ use App\Models\LedgerAccount;
 use App\Services\Accounting\AccountingAccountPolicy;
 use App\Services\Accounting\AccountingWorkspace;
 use App\Services\Accounting\AccountUsage;
+use App\Services\Accounting\GroupingAccounts;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,7 +58,11 @@ class ChartOfAccountsController extends Controller
             if ($data['parent_code'] === $account->code || $this->isDescendant($data['parent_code'], $account->code)) {
                 throw ValidationException::withMessages(['parent_code' => __('An account cannot be placed below itself or one of its children.')]);
             }
-            if (! $data['is_postable'] && $account->lines()->exists()) {
+            $groups = GroupingAccounts::groups($account->code);
+            if ($groups && $data['is_postable']) {
+                throw ValidationException::withMessages(['is_postable' => __('An account with subaccounts only groups them and does not accept postings.')]);
+            }
+            if (! $groups && ! $data['is_postable'] && $account->lines()->exists()) {
                 throw ValidationException::withMessages(['is_postable' => __('An account with journal movements must remain postable.')]);
             }
             $account->update([...$data, 'source' => $account->source === 'pgc' ? 'customized' : $account->source]);
