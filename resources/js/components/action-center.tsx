@@ -62,11 +62,19 @@ export function ActionCenter() {
 
     useEffect(() => {
         const initial = window.setTimeout(refresh, 0);
-        const interval = window.setInterval(refresh, 60_000);
+        // A tab nobody is looking at does not need fresh counts; it catches up when shown.
+        const refreshIfVisible = () => {
+            if (!document.hidden) {
+                void refresh();
+            }
+        };
+        const interval = window.setInterval(refreshIfVisible, 60_000);
+        document.addEventListener('visibilitychange', refreshIfVisible);
 
         return () => {
             window.clearTimeout(initial);
             window.clearInterval(interval);
+            document.removeEventListener('visibilitychange', refreshIfVisible);
         };
     }, [refresh]);
 

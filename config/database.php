@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Str;
 use Pdo\Mysql;
+use Pdo\Pgsql;
 
 return [
 
@@ -97,6 +98,11 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // One network round trip per query instead of three (prepare, execute, deallocate).
+            // Values still travel apart from the SQL: this is not client-side emulation.
+            'options' => extension_loaded('pdo_pgsql') ? [
+                Pgsql::ATTR_DISABLE_PREPARES => (bool) env('DB_SINGLE_ROUND_TRIP', true),
+            ] : [],
         ],
 
         // Disposable PostgreSQL target used only by database:verify-postgres-backup.
