@@ -98,7 +98,7 @@ class WorkspaceNavigation
                 ['agenda', 'Agenda', ['/operations/agenda' => 'Agenda'], 'manage-operations', []],
             ], '/operations'],
             ['supply', 'Almacén y compras', 'boxes', [
-                ['products', 'Productos', ['/catalog' => 'Productos', '/catalog/settings' => null], null, []],
+                ['products', 'Productos', ['/catalog' => 'Productos', '/catalog/brands' => 'Marcas', '/catalog/settings' => null], null, []],
                 ['inventory', 'Inventario', ['/inventory' => 'Inventario', '/inventory/reservations' => null, '/inventory/movements' => null, '/inventory/warehouses' => null, '/inventory/serials' => null, '/inventory/counts' => null, '/inventory/losses' => null, '/inventory/requests' => null], null, []],
                 ['suppliers', 'Proveedores', ['/suppliers' => 'Proveedores', '/supplier-intelligence' => null, '/supplier-quality' => null], null, []],
                 ['purchases', 'Compras', ['/purchases' => 'Compras', '/purchase-receipts' => null, '/purchase-inbox' => null, '/supply-control' => null, '/supply-analytics' => null, '/replenishment' => null], null, []],
