@@ -385,15 +385,15 @@ class AccountingSynchronizer
                 if ($historical) {
                     $this->decisions[] = ['role' => $role, 'code' => $historical, 'origin' => 'posted_document', 'source_type' => $parent->getMorphClass(), 'source_id' => $parent->id];
 
-                    return app(AccountingAccountPolicy::class)->valid($historical, $role)->code;
+                    return GroupingAccounts::groups($historical) ? $historical : app(AccountingAccountPolicy::class)->valid($historical, $role)->code;
                 }
             }
         }
         // A customer or supplier without its subaccount gets it now, so the invoice is posted on
         // the third party's own account instead of the generic 430/400/410.
-        $field = ['receivable' => 'receivable_account_code', 'supplier' => 'payable_account_code', 'creditor' => 'service_payable_account_code'][$role] ?? null;
-        if ($field && blank($legacy) && ($specific instanceof Person || $specific instanceof Supplier) && ThirdPartyAccounts::kind($specific)
-            && array_key_exists($field, ThirdPartyAccounts::ACCOUNTS[ThirdPartyAccounts::kind($specific)]) && blank($specific->$field)) {
+        $field = ThirdPartyAccounts::FIELDS[$role] ?? null;
+        if ($field && ThirdPartyAccounts::missing($legacy) && ($specific instanceof Person || $specific instanceof Supplier) && ThirdPartyAccounts::kind($specific)
+            && array_key_exists($field, ThirdPartyAccounts::ACCOUNTS[ThirdPartyAccounts::kind($specific)]) && ThirdPartyAccounts::missing($specific->$field)) {
             app(ThirdPartyAccounts::class)->provision($specific);
             $legacy = $specific->refresh()->$field;
         }

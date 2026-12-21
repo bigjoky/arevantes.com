@@ -2,10 +2,12 @@
 
 namespace App\Services\Accounting;
 
+use App\Models\AccountingAccountAssignment;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Models\Person;
 use App\Models\Supplier;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +30,8 @@ class ThirdPartyAccounts
         'supplier' => ['payable_account_code' => '400', 'service_payable_account_code' => '410'],
     ];
 
+    public const FIELDS = ['receivable' => 'receivable_account_code', 'supplier' => 'payable_account_code', 'creditor' => 'service_payable_account_code'];
+
     public static function max(): int
     {
         return (int) str_repeat('9', self::LENGTH - 3);
@@ -47,6 +51,12 @@ class ThirdPartyAccounts
     public static function codes(string $kind, int $number): array
     {
         return array_map(fn ($account) => self::code($account, $number), self::ACCOUNTS[$kind]);
+    }
+
+    /** Without a subaccount of its own: empty, or the PGC account shared by every third party. */
+    public static function missing(?string $code): bool
+    {
+        return blank($code) || strlen($code) <= 4;
     }
 
     public function next(string $kind): int
@@ -128,13 +138,31 @@ class ThirdPartyAccounts
             }
             $changes = ['account_number' => $number];
             foreach (self::codes($kind, $number) as $field => $code) {
-                if ($replace || blank($party->$field)) {
+                if ($replace || self::missing($party->$field)) {
                     $this->account($code, $this->name($party));
                     $changes[$field] = $code;
                 }
             }
             $party->forceFill($changes)->saveQuietly();
+            if ($replace) {
+                foreach ($this->staleAssignments($party, self::codes($kind, $number)) as $assignment) {
+                    $assignment->update(['ledger_account_id' => LedgerAccount::where('code', $party->{self::FIELDS[$assignment->role]})->value('id')]);
+                }
+            }
         });
+    }
+
+    /**
+     * Assignments made on former subaccounts, which would keep sending new documents there.
+     *
+     * @return Collection<int, AccountingAccountAssignment>
+     */
+    public function staleAssignments(Person|Supplier $party, array $codes): Collection
+    {
+        $roles = array_filter(self::FIELDS, fn ($field) => isset($codes[$field]));
+
+        return AccountingAccountAssignment::where('entity_type', $party->getMorphClass())->where('entity_id', $party->id)->whereIn('role', array_keys($roles))->get()
+            ->filter(fn ($assignment) => LedgerAccount::whereKey($assignment->ledger_account_id)->value('code') !== $codes[self::FIELDS[$assignment->role]])->values();
     }
 
     /**

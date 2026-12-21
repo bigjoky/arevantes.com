@@ -692,7 +692,7 @@ class BankingTest extends TestCase
         $this->post(route('banking.reconcile', $transaction), $this->confirmation($transaction, 'customer:'.$payment->id))->assertRedirect()->assertSessionHasNoErrors();
         $reconciliation = BankReconciliation::with('journalEntry.lines.account')->firstOrFail();
         $this->assertSame('100.00', $reconciliation->journalEntry->lines->firstWhere('account.code', $account->ledgerAccount->code)->debit);
-        $this->assertSame('100.00', $reconciliation->journalEntry->lines->firstWhere('account.code', '572')->credit);
+        $this->assertSame('100.00', $reconciliation->journalEntry->lines->firstWhere('account.code', '57200000')->credit);
         $this->delete(route('banking.reconciliations.undo', $reconciliation->id), $this->correction())->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('pending', $transaction->fresh()->status);
     }

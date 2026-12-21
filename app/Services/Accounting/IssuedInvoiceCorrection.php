@@ -96,7 +96,10 @@ class IssuedInvoiceCorrection
                 }
                 $customer = Person::findOrFail($data['person_id']);
                 $oldCustomerAccount = app(PostedAccountSnapshot::class)->control($invoice, ['430']) ?: ($invoice->customer?->receivable_account_code ?: '430');
-                $newCustomerAccount = $customer->receivable_account_code ?: '430';
+                if (ThirdPartyAccounts::missing($customer->receivable_account_code)) {
+                    app(ThirdPartyAccounts::class)->provision($customer);
+                }
+                $newCustomerAccount = $customer->receivable_account_code ?: app(GroupingAccounts::class)->detail('430');
                 $oldLines = app(PostedAccountSnapshot::class)->lines($invoice) ?: $this->accounting->salesDocumentLines($invoice);
                 $posted = $invoice->accountingEntry()->exists();
                 if ($posted) {
@@ -105,7 +108,7 @@ class IssuedInvoiceCorrection
                 if ($oldCustomerAccount !== $newCustomerAccount) {
                     foreach ($payments as $payment) {
                         $this->assertDateOpen($payment->paid_at->toDateString());
-                        $cashAccount = $payment->method === 'cash' ? '570' : '572';
+                        $cashAccount = app(GroupingAccounts::class)->detail($payment->method === 'cash' ? '570' : '572');
                         if ($payment->accountingEntry()->exists()) {
                             $this->assertAccountingMatches($payment, [[$cashAccount, (float) $payment->amount, 0], [$oldCustomerAccount, 0, (float) $payment->amount]]);
                         }
@@ -138,7 +141,7 @@ class IssuedInvoiceCorrection
                 }
                 if ($oldCustomerAccount !== $newCustomerAccount) {
                     foreach ($payments as $payment) {
-                        $cashAccount = $payment->method === 'cash' ? '570' : '572';
+                        $cashAccount = app(GroupingAccounts::class)->detail($payment->method === 'cash' ? '570' : '572');
                         if ($payment->accountingEntry()->exists()) {
                             $entries = [...$entries, ...$this->postCorrection($payment, $payment->paid_at->toDateString(), [[$cashAccount, (float) $payment->amount, 0], [$oldCustomerAccount, 0, (float) $payment->amount]], $payment->paid_at->toDateString(), [[$cashAccount, (float) $payment->amount, 0], [$newCustomerAccount, 0, (float) $payment->amount]], $request->user()->id)];
                         } else {
@@ -338,8 +341,8 @@ class IssuedInvoiceCorrection
         foreach ($expectedLines as [$code, $debit, $credit]) {
             $expected[$code] = ($expected[$code] ?? 0) + (int) round(($debit - $credit) * 100);
         }
-        $actual = array_filter($actual);
-        $expected = array_filter($expected);
+        $actual = array_filter(app(GroupingAccounts::class)->comparable($actual));
+        $expected = array_filter(app(GroupingAccounts::class)->comparable($expected));
         ksort($actual);
         ksort($expected);
         if ($actual !== $expected) {

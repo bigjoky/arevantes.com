@@ -75,11 +75,11 @@ class AccountingConsolidationTest extends TestCase
         $p = Person::create(['category' => 'customer', 'first_name' => 'Synthetic one']);
         $other = Person::create(['category' => 'customer', 'first_name' => 'Synthetic other']);
         $first = $this->invoice($p, '4309101');
-        $this->invoice($p, '430', 200, '2026-10-10');
-        $this->invoice($other, '430', 700, '2026-10-10');
+        $this->invoice($p, '43000000', 200, '2026-10-10');
+        $this->invoice($other, '43000000', 700, '2026-10-10');
         $payment = $first->payments()->create(['amount' => 40, 'paid_at' => '2026-09-25', 'method' => 'bank_transfer']);
         app(AccountingSynchronizer::class)->syncCustomerPayment($payment, $this->actor->id);
-        app(JournalPoster::class)->post('2026-10-11', 'Synthetic unidentified shared account', [['account_code' => '430', 'debit' => 90, 'credit' => 0], ['account_code' => '700', 'debit' => 0, 'credit' => 90]], $this->actor->id);
+        app(JournalPoster::class)->post('2026-10-11', 'Synthetic unidentified shared account', [['account_code' => '43000000', 'debit' => 90, 'credit' => 0], ['account_code' => '700', 'debit' => 0, 'credit' => 90]], $this->actor->id);
         $s = app(PartyLedger::class)->summary('customer', $p->id, $this->request(['ledger_from' => '2026-10-01', 'ledger_to' => '2026-10-31']));
         $this->assertSame('60.00', $s['opening']);
         $this->assertSame('260.00', $s['closing']);

@@ -10,6 +10,7 @@ use App\Models\WebsiteContactReceipt;
 use App\Models\WebVitalSample;
 use App\Services\Accounting\AccountingHealthReport;
 use App\Services\Accounting\AccountingSynchronizer;
+use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\RecurringEntryProcessor;
 use App\Services\Accounting\SupplierMasterRecovery;
 use App\Services\Accounting\ThirdPartyAccountNormalizer;
@@ -35,6 +36,10 @@ Artisan::command('accounting:health', function (AccountingHealthReport $report) 
 Artisan::command('accounting:third-party-accounts {--apply} {--date=}', function (ThirdPartyAccountNormalizer $normalizer) {
     $this->line(json_encode($normalizer->run((bool) $this->option('apply'), $this->option('date') ?: today()->toDateString()), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 })->purpose('Preview or give customers and suppliers their number and 8-digit subaccounts, moving their balances with audited entries');
+
+Artisan::command('accounting:grouping-accounts {--apply} {--date=}', function (GroupingAccounts $grouping) {
+    $this->line(json_encode($grouping->sweep((bool) $this->option('apply'), $this->option('date') ?: today()->toDateString()), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+})->purpose('Preview or move the balance left on accounts with subaccounts to their general subaccounts with one audited entry');
 
 Artisan::command('accounting:supplier-masters {--apply}', function (SupplierMasterRecovery $recovery) {
     $this->line(json_encode($recovery->run((bool) $this->option('apply')), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

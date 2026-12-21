@@ -692,6 +692,7 @@
     "Cuentas por categoría e IVA": "Accounts by category and VAT",
     "Ejercicio y cierres": "Fiscal year and closings",
     "The number must be between 1 and :max.": "The number must be between 1 and :max.",
+    "An account with subaccounts only groups them and does not accept postings.": "An account with subaccounts only groups them and does not accept postings.",
     "Another :kind already has this number.": "Another :kind already has this number.",
     "customer": "customer",
     "supplier": "supplier",

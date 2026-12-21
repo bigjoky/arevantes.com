@@ -2215,5 +2215,6 @@
     "Bring the order reference with you.": "Trae contigo la referencia del pedido.",
     "Refund of your order :reference": "Devolución de tu pedido :reference",
     "We have refunded :amount to the payment method you used. It may take a few days to appear.": "Te hemos devuelto :amount al medio de pago que usaste. Puede tardar unos días en aparecer.",
-    "Download credit note :number": "Descargar la factura rectificativa :number"
+    "Download credit note :number": "Descargar la factura rectificativa :number",
+    "An account with subaccounts only groups them and does not accept postings.": "Una cuenta con subcuentas solo las agrupa y no admite apuntes."
 }

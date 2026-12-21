@@ -15,6 +15,7 @@ use App\Models\TaxReturn;
 use App\Models\TaxReturnPayment;
 use App\Models\User;
 use App\Services\Accounting\AccountingPeriodManager;
+use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\JournalPoster;
 use App\Services\Finance\ReceivedInvoiceIdentity;
 use App\Support\Time\BusinessTime;
@@ -194,14 +195,16 @@ class ControlledReconciliation
 
     private function reclassify(BankTransaction $bank, Model $payment, BankReconciliation $match, BigDecimal $amount, User $user): void
     {
-        $code = $bank->account->ledgerAccount?->code ?? '572';
+        // Payments without a bank account are posted on the general bank subaccount.
+        $generic = app(GroupingAccounts::class)->detail('572');
+        $code = $bank->account->ledgerAccount?->code ?? $generic;
         $entry = $payment instanceof TaxReturnPayment ? $payment->journalEntry : $payment->accountingEntry;
         $incoming = BigDecimal::of($bank->amount)->isPositive();
         $funding = $entry?->lines()->with('account')->where($incoming ? 'debit' : 'credit', '>', 0)->get();
-        if (($entry && $funding?->count() !== 1) || (! $entry && $code !== '572')) {
+        if (($entry && $funding?->count() !== 1) || (! $entry && $code !== $generic)) {
             $this->fail('Post and verify the ERP treasury entry before bank account reclassification.');
         }
-        $source = $funding?->count() === 1 ? $funding->first()->account->code : '572';
+        $source = $funding?->count() === 1 ? $funding->first()->account->code : $generic;
         if ($entry && $funding?->count() === 1) {
             foreach (AccountingEntryCorrection::where('journal_entry_id', $entry->id)->orderBy('id')->get() as $correction) {
                 foreach ($correction->line_changes as $change) {
@@ -211,7 +214,7 @@ class ControlledReconciliation
                 }
             }
         }
-        if ($source !== '572' && $source !== $code) {
+        if (! in_array($source, ['572', $generic], true) && $source !== $code) {
             $this->fail('The posted treasury account differs from the selected bank account. Accounting review is required.');
         }
         if ($code === $source) {
