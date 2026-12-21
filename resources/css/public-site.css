@@ -384,8 +384,10 @@
 /* Pie de la web reutilizado fuera de .av-site (tienda): sin alto mínimo de página. */
 .av-site.av-footer-host {
     min-height: 0;
-    margin-top: 24px;
-    border-top: 1px solid #e5e7e1;
+    width: 100%;
+    max-width: none;
+    margin: 24px 0 0;
+    background: transparent;
 }
 .av-footer-top,
 .av-footer-bottom {
@@ -617,6 +619,11 @@
     .av-site {
         max-width: 1760px;
         margin: auto;
+    }
+    /* La tienda es una columna flexible: el ancho máximo va en el pie, no en su contenedor. */
+    .av-footer-host .av-footer {
+        max-width: 1760px;
+        margin: 0 auto;
     }
 }
 @media (max-width: 1100px) {
