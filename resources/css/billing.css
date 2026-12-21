@@ -685,3 +685,17 @@
     border-radius: 5px;
     width: 100%;
 }
+
+/* Aging and credit risk (FIN-SIMPLE-05c) */
+.billing-table-wrap .billing-table.billing-analysis-table {
+    table-layout: auto;
+}
+.billing-analysis-table td:first-child,
+.billing-analysis-table td:first-child a {
+    white-space: normal;
+}
+.billing-panel .billing-note {
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
