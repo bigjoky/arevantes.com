@@ -103,7 +103,8 @@ class ThirdPartyAccountNormalizer
     /** The number already present in a legacy subaccount (43000007 → 7; 400000000711 → 711), if usable. */
     private function derivedNumber(Person|Supplier $party, string $kind, array $taken): ?int
     {
-        foreach (ThirdPartyAccounts::ACCOUNTS[$kind] as $field => $account) {
+        // When the codes disagree, the longest one comes from the former accounting numbering.
+        foreach (collect(ThirdPartyAccounts::ACCOUNTS[$kind])->sortByDesc(fn ($account, $field) => strlen((string) $party->$field)) as $field => $account) {
             $code = (string) $party->$field;
             if (str_starts_with($code, $account) && strlen($code) > strlen($account) + 1) {
                 $number = (int) substr($code, strlen($account));

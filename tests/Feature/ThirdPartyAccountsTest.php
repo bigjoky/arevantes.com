@@ -69,17 +69,21 @@ class ThirdPartyAccountsTest extends TestCase
         $supplier = Supplier::create(['legal_name' => 'Old Supplier', 'country' => 'ES']);
         LedgerAccount::create(['code' => '400000000711', 'name' => 'Old Supplier', 'type' => 'liability', 'parent_code' => '4000', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
         DB::table('suppliers')->where('id', $supplier->id)->update(['account_number' => null, 'payable_account_code' => '400000000711', 'service_payable_account_code' => null]);
+        // Its codes disagree: the former accounting number (539) wins over the generated one.
+        $mixed = Supplier::create(['legal_name' => 'Mixed Supplier', 'country' => 'ES']);
+        DB::table('suppliers')->where('id', $mixed->id)->update(['account_number' => null, 'payable_account_code' => '40000001', 'service_payable_account_code' => '410000000539']);
         app(JournalPoster::class)->post('2026-09-11', 'Legacy purchase', [['account_code' => '600', 'debit' => 50, 'credit' => 0], ['account_code' => '400000000711', 'debit' => 0, 'credit' => 50]], $user->id);
 
         $preview = app(ThirdPartyAccountNormalizer::class)->run(false, '2026-12-01', $user->id);
         $this->assertNull($customer->fresh()->account_number);
-        $this->assertCount(2, $preview['parties']);
+        $this->assertCount(3, $preview['parties']);
 
         app(ThirdPartyAccountNormalizer::class)->run(true, '2026-12-01', $user->id);
         $customer->refresh();
         $supplier->refresh();
         $this->assertSame('43000001', $customer->receivable_account_code);
         $this->assertSame(711, $supplier->account_number);
+        $this->assertSame(539, $mixed->fresh()->account_number);
         $this->assertSame(['40000711', '41000711'], [$supplier->payable_account_code, $supplier->service_payable_account_code]);
         $balance = fn ($code) => (string) DB::table('journal_lines')->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')->where('code', $code)->sum(DB::raw('debit - credit'));
         $this->assertEquals(121, $balance('43000001'));
