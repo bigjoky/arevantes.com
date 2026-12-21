@@ -120,7 +120,7 @@ export function BalanceAnalysis({ data }: { data: BalanceAnalysisData }) {
                         </p>
                     ) : (
                         <div className="billing-table-wrap always-scroll">
-                            <table className="billing-table billing-analysis-table">
+                            <table className="billing-table billing-analysis-table billing-risk-table">
                                 <thead>
                                     <tr>
                                         <th>Cliente</th>
