@@ -76,7 +76,7 @@ class FinanceWorkspace
 
     public function obligations(?string $asOf = null): Builder
     {
-        return DB::query()->fromSub($this->billing->invoices('suppliers', $asOf)->unionAll($this->billing->invoices('customers', $asOf)), 'obligations')
+        return DB::query()->fromSub($this->billing->payables($asOf)->unionAll($this->billing->invoices('customers', $asOf)), 'obligations')
             ->where(fn ($query) => $query->where('balance', '>', 0)->orWhere('balance_review_required', 1));
     }
 

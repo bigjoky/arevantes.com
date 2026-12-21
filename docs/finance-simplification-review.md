@@ -240,3 +240,11 @@ móvil). Ninguna fase se considera publicada por estar probada en local.
 - **Deuda registrada (FIN-SIMPLE-05b).** El servidor del Presupuesto sigue
   calculando esos datos hasta que sus pruebas se trasladen.
 
+## Fase 4 implantada (21/12/2026, en rama)
+
+- **Español llano** en Presupuesto, remesas, tarjetas y pólizas, importación de
+  extractos y reglas, también en los avisos que envía el servidor.
+- **Categorías financieras en español**, sin códigos a la vista. La migración solo
+  cambia los nombres originales en inglés; al crear una categoría basta el nombre.
+- **Tiques pendientes**: cuentan igual en Resumen, Cobros y pagos, antigüedad,
+  panel de Facturación y previsión. No aparecen en el listado de facturas recibidas.

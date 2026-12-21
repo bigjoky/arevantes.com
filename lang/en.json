@@ -1,4 +1,10 @@
 {
+    "rule_operator_exact": "exactly",
+    "rule_operator_starts_with": "starting with",
+    "rule_operator_contains": "containing",
+    "rule_field_reference": "reference",
+    "rule_field_description": "description",
+    "rule_field_either": "description or reference",
     "The nature and hierarchy of an account with journal movements cannot be changed.": "The nature and hierarchy of an account with journal movements cannot be changed.",
     "Review the supplier accounting account before continuing.": "Review the supplier accounting account before continuing.",
     "Multiple suppliers share this fiscal identity. Select and review the supplier explicitly.": "Multiple suppliers share this fiscal identity. Select and review the supplier explicitly.",

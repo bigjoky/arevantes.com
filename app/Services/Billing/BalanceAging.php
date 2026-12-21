@@ -21,7 +21,7 @@ class BalanceAging
         $reference = CarbonImmutable::parse($asOf ?? today()->toDateString())->startOfDay();
         $buckets = array_fill_keys(self::BUCKETS, BigDecimal::zero());
         $total = BigDecimal::zero();
-        $rows = $this->workspace->invoices($side, $asOf);
+        $rows = $side === 'suppliers' ? $this->workspace->payables($asOf) : $this->workspace->invoices($side, $asOf);
         $review = (clone $rows)->where('balance_review_required', 1)->count();
 
         foreach ($rows->where('balance', '>', 0)->get(['due_date', 'balance']) as $row) {

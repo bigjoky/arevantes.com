@@ -61,9 +61,10 @@ class BillingWorkspaceController extends Controller
         $issued = (clone $customer)->where('status', '<>', 'draft')->whereBetween('issue_date', [$context['from'], $context['to']]);
         $receipts = $workspace->payments($caps['customers'] && $caps['payments'], $caps['suppliers'] && $caps['payments'])->whereBetween('paid_at', [$context['from'], $context['to']]);
         $pendingCustomers = (clone $customer)->where('balance', '>', 0);
-        $pendingSuppliers = (clone $supplier)->where('balance', '>', 0);
+        $payables = $workspace->payables($cutoff);
+        $pendingSuppliers = (clone $payables)->where('balance', '>', 0);
         $customerReview = $caps['customers'] ? (clone $customer)->where('balance_review_required', 1)->count() : 0;
-        $supplierReview = $caps['suppliers'] ? (clone $supplier)->where('balance_review_required', 1)->count() : 0;
+        $supplierReview = $caps['suppliers'] ? (clone $payables)->where('balance_review_required', 1)->count() : 0;
         $overdue = (clone $pendingCustomers)->where('due_date', '<', today()->toDateString());
         $metrics = [
             'invoiced' => $caps['customers'] ? $workspace->totals(clone $issued, 'amount') : null,
@@ -191,7 +192,7 @@ class BillingWorkspaceController extends Controller
             $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
             $end = FiscalYear::where('year', $year)->first()?->ends_on?->toDateString() ?? $year.'-12-31';
             $cutoff = $end < today()->toDateString() ? $end : null;
-            $source = $workspace->invoices('suppliers', $cutoff);
+            $source = $workspace->payables($cutoff);
             if ($caps['customers']) {
                 $source->unionAll($workspace->invoices('customers', $cutoff));
             }

@@ -43,6 +43,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -362,17 +363,31 @@ class FinanceController extends Controller
     public function storeFinancialCategory(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:60', 'regex:/^[a-z][a-z0-9_]{2,59}$/', Rule::unique('financial_categories', 'code')],
+            'code' => ['nullable', 'string', 'max:60', 'regex:/^[a-z][a-z0-9_]{2,59}$/', Rule::unique('financial_categories', 'code')],
             'name' => ['required', 'string', 'max:255'],
             'reporting_group' => ['required', Rule::in(['revenue', 'costs', 'cash_in', 'cash_out'])],
         ]);
         FinancialCategory::create([
             ...$data,
+            'code' => $data['code'] ?? $this->financialCategoryCode($data['name']),
             'is_active' => true,
             'created_by' => $request->user()->id,
         ]);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Financial category created.')]);
+    }
+
+    /** Internal identifier used by CSV templates; people only choose the name. */
+    private function financialCategoryCode(string $name): string
+    {
+        $base = Str::limit(Str::slug($name, '_'), 50, '');
+        $base = preg_match('/^[a-z][a-z0-9_]{2,}$/', $base) ? $base : 'categoria_'.$base;
+        $code = $base = rtrim($base, '_');
+        for ($suffix = 2; FinancialCategory::where('code', $code)->exists(); $suffix++) {
+            $code = $base.'_'.$suffix;
+        }
+
+        return $code;
     }
 
     public function updateFinancialCategory(Request $request, FinancialCategory $financialCategory): RedirectResponse
