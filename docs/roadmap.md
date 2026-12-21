@@ -340,6 +340,11 @@ Stripe, que abona en sus propias remesas. La lista de apertura acepta Redsys o
 Stripe en real. Verificación: 3 pruebas nuevas en `StorePaymentTest` (cobro,
 factura y devolución; webhook con firma mala, caducada y repetida; sesión sin
 pagar o con importe distinto).
+Compra de prueba real con Stripe en localhost:8000 (21/12/2026, clave de prueba):
+pago con la tarjeta de prueba, factura simplificada, reserva, devolución total
+confirmada por Stripe, rectificativa y reserva liberada. Stripe Checkout queda
+limitado a tarjeta (con Apple Pay y Google Pay): sin fijarlo ofrecía también
+Klarna, Amazon Pay, Bancontact y EPS.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
@@ -400,8 +405,10 @@ Pendiente (dependencias → criterio de aceptación):
 - Devolución fallida tras emitir la rectificativa (raro) → hoy se avisa y se
   resuelve a mano; si se repite, flujo para anular la rectificativa o registrar
   la devolución por otra vía desde «Pedidos web».
-- Compra de prueba con Stripe en localhost:8000 (falta una clave sk_test_… del
-  usuario) → pago, factura y devolución con la tarjeta de prueba de Stripe.
+- Webhook de Stripe contra su entorno real de pruebas (Stripe CLI con la cuenta
+  del usuario) → el pedido se confirma aunque el comprador no vuelva a la tienda.
+  También sin probar en real: tarjeta rechazada, 3D Secure, devolución parcial,
+  Apple Pay y Google Pay.
 - Mapa del sitio y `robots.txt` con `STORE_DOMAIN` (hoy `public/robots.txt` es
   único y apunta al mapa de la web principal) → `robots.txt` por dominio que
   anuncie `{tienda}/sitemap.xml`, y alta del subdominio en Search Console
