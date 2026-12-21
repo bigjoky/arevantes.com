@@ -331,7 +331,7 @@ class ActionCenterController extends Controller
                     'id' => 'sale-'.$document->id,
                     'title' => $document->number.' · '.$this->customerName($document),
                     'subtitle' => __('Collect :amount', ['amount' => $this->money($this->balances->receivable($document))]).' · '.$detail,
-                    'href' => '/finance?year='.$document->issue_date->year,
+                    'href' => '/sales/'.$document->id,
                     'severity' => $action?->status === 'disputed' || $promiseBreached ? 'critical' : $this->dateSeverity($actionDate),
                     'due_at' => $actionDate?->toIso8601String(),
                 ];
@@ -419,7 +419,7 @@ class ActionCenterController extends Controller
                     'date' => $batch->planned_on->format('d/m/Y'),
                     'account' => $batch->account?->name ?: __('Default account'),
                 ]),
-                'href' => '/finance?year='.$batch->planned_on->year,
+                'href' => '/finance?area=budget&year='.$batch->planned_on->year.'#remesas',
                 'severity' => $batch->status === 'exported' && $batch->planned_on->isPast()
                     ? 'critical'
                     : ($batch->status === 'draft' ? 'warning' : $this->dateSeverity($batch->planned_on)),
@@ -547,7 +547,7 @@ class ActionCenterController extends Controller
                 default => __('Liquidity buffer'),
             },
             'subtitle' => $alert['message'].' '.$this->money(abs((float) $alert['variance'])),
-            'href' => $alert['href'] ?? '/finance?year='.$year.($alert['month'] ? '#budget-month-'.$alert['month'] : '#financial-alerts'),
+            'href' => $alert['href'] ?? '/finance?area=budget&year='.$year.($alert['month'] ? '#budget-month-'.$alert['month'] : '#financial-alerts'),
             'severity' => $alert['severity'],
             'due_at' => now()->toIso8601String(),
         ]);

@@ -76,12 +76,12 @@ class GroupingAccountsTest extends TestCase
     public function test_short_codes_are_posted_on_their_eight_digit_account(): void
     {
         $this->assertSame('43000000', app(AccountingAccountPolicy::class)->code('receivable', fallback: '430'));
-        $this->assertSame(['62900000', '41000000'], $this->codes($this->entry('629', '410', 10, 'automatic')));
-        $this->assertSame(['62900000', '57000000'], $this->codes($this->entry('629', '570', 10)));
+        $this->assertSame(['62300000', '41000000'], $this->codes($this->entry('623', '410', 10, 'automatic')));
+        $this->assertSame(['62300000', '57000000'], $this->codes($this->entry('623', '570', 10)));
         // A person must choose when the account has several.
-        $this->account('62900001');
+        $this->account('62300001');
         $this->expectException(ValidationException::class);
-        $this->entry('629', '570', 10);
+        $this->entry('623', '570', 10);
     }
 
     public function test_what_was_posted_before_can_be_undone_on_the_same_account(): void

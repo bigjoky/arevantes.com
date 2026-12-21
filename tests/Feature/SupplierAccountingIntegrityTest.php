@@ -55,8 +55,9 @@ class SupplierAccountingIntegrityTest extends TestCase
         $this->actingAs($user)->post(route('expenses.store'), $this->data())->assertRedirect()->assertSessionHasNoErrors();
         $expense = Expense::sole();
         $this->assertNotNull($expense->supplier_id);
-        $this->assertSame('41000001', $expense->creditor_account_code);
-        $this->assertSame($expense->creditor_account_code, $expense->supplier->service_payable_account_code);
+        // Materials are a purchase (group 60), so they are owed to a supplier (400).
+        $this->assertSame('40000001', $expense->creditor_account_code);
+        $this->assertSame($expense->creditor_account_code, $expense->supplier->payable_account_code);
         $this->assertTrue($expense->accountingEntry->lines()->whereHas('account', fn ($query) => $query->where('code', $expense->creditor_account_code))->exists());
         $payment = SupplierPayment::create(['expense_id' => $expense->id, 'created_by' => $user->id, 'amount' => 121, 'method' => 'cash', 'paid_at' => '2026-09-15']);
         app(AccountingSynchronizer::class)->syncSupplierPayment($payment);
@@ -94,7 +95,7 @@ class SupplierAccountingIntegrityTest extends TestCase
     {
         $expense = Expense::create([...$this->data(), 'number' => 'EXP-SYNC', 'amount' => 121, 'status' => 'pending']);
         $synchronizer = app(AccountingSynchronizer::class);
-        $account = LedgerAccount::where('code', '62900000')->firstOrFail();
+        $account = LedgerAccount::where('code', '60200000')->firstOrFail();
         $account->update(['is_active' => false]);
         try {
             $synchronizer->syncExpense($expense);

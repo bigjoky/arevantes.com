@@ -26,7 +26,11 @@ use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Finance\FinancialTaxonomyComparison;
+use App\Services\Finance\ForecastAccuracy;
+use App\Services\Finance\PurchaseCommitmentAnalysis;
+use App\Services\Finance\ReceivableRiskAnalysis;
 use App\Services\Finance\TreasuryForecast;
+use App\Services\Operations\ProjectMarginPortfolio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -132,21 +136,22 @@ class FinanceTest extends TestCase
             'paid_amount' => 0,
         ]);
 
-        $this->actingAs($user)->get(route('finance.index', ['year' => 2026]))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('purchaseCommitments.summary.orders', 1)
-                ->where('purchaseCommitments.summary.remainingNet', 700)
-                ->where('purchaseCommitments.summary.remainingCash', 847)
-                ->where('purchaseCommitments.summary.dueWithin30Days', 847)
-                ->where('purchaseCommitments.summary.unconfirmedOrders', 1)
-                ->where('purchaseCommitments.rows.0.number', 'PC-COMMIT-1')
-                ->where('purchaseCommitments.rows.0.invoiceCount', 1)
-                ->where('purchaseCommitments.rows.0.expectedPaymentOn', '2026-08-30')
-                ->where('purchaseCommitments.rows.0.href', '/purchases/'.$order->id)
-                ->where('profitability.0.committed_cost', 700)
-                ->where('profitability.0.margin', 2000)
-                ->where('profitability.0.projected_margin', 1300));
+        $commitments = app(PurchaseCommitmentAnalysis::class)->build(2026);
+        $this->assertSame(1, $commitments['summary']['orders']);
+        $this->assertEquals(700, $commitments['summary']['remainingNet']);
+        $this->assertEquals(847, $commitments['summary']['remainingCash']);
+        $this->assertEquals(847, $commitments['summary']['dueWithin30Days']);
+        $this->assertSame(1, $commitments['summary']['unconfirmedOrders']);
+        $this->assertSame('PC-COMMIT-1', $commitments['rows'][0]['number']);
+        $this->assertSame(1, $commitments['rows'][0]['invoiceCount']);
+        $this->assertSame('2026-08-30', $commitments['rows'][0]['expectedPaymentOn']);
+        $this->assertSame('/purchases/'.$order->id, $commitments['rows'][0]['href']);
+
+        // The invoiced part counts once: only what is still open on the order lowers the project margin.
+        $margin = app(ProjectMarginPortfolio::class)->analyze(Installation::whereKey($installation->id)->get())->first();
+        $this->assertEquals(700, $margin['committed_purchase_cost']);
+        $this->assertEquals(2000, $margin['actual_margin']);
+        $this->assertEquals(1300, $margin['actual_margin'] - $margin['committed_purchase_cost']);
 
         $event = collect(app(TreasuryForecast::class)->build(2026)['weeks'])
             ->flatMap(fn (array $week) => $week['events'])
@@ -156,7 +161,7 @@ class FinanceTest extends TestCase
         $this->assertSame('/purchases/'.$order->id, $event['href']);
     }
 
-    public function test_finance_exposes_daily_bank_position_and_statement_integrity(): void
+    public function test_banking_exposes_the_account_position_and_its_pending_movements(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $account = BankAccount::create(['name' => 'Operating EUR', 'bank_name' => 'Arevantes Bank', 'currency' => 'EUR', 'opening_balance' => 1000, 'is_active' => true]);
@@ -173,19 +178,16 @@ class FinanceTest extends TestCase
         $account->transactions()->create(['bank_statement_import_id' => $statementImport->id, 'booked_on' => '2026-08-04', 'amount' => -100, 'currency' => 'EUR', 'description' => 'Pending supplier payment', 'import_hash' => hash('sha256', 'position-pending'), 'status' => 'pending']);
         $account->transactions()->create(['bank_statement_import_id' => $statementImport->id, 'booked_on' => '2026-08-05', 'amount' => 50, 'currency' => 'EUR', 'description' => 'Reconciled receipt', 'import_hash' => hash('sha256', 'position-reconciled'), 'status' => 'reconciled']);
 
-        $this->actingAs($user)->get(route('finance.index', ['year' => 2026]))
+        $this->actingAs($user)->get(route('banking.index', ['account' => $account->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('bankPosition.0.name', 'Operating EUR')
-                ->where('bankPosition.0.bankName', 'Arevantes Bank')
-                ->where('bankPosition.0.balance', 950)
-                ->where('bankPosition.0.pendingTransactions', 1)
-                ->where('bankPosition.0.pendingAmount', -100)
-                ->where('bankPosition.0.lastTransactionOn', '2026-08-05')
-                ->where('bankPosition.0.statementControl', 'mismatch'));
+                ->where('financeAccounts.0.name', 'Operating EUR')
+                ->where('financeAccounts.0.balance', '950.00')
+                ->where('financeAccounts.0.pending', '-100.00')
+                ->where('financeAccounts.0.pending_count', 1));
     }
 
-    public function test_financial_dashboard_aggregates_cash_vat_and_outstanding_balances(): void
+    public function test_budget_page_compares_budget_with_actuals_and_only_carries_what_it_shows(): void
     {
         $this->travelTo('2026-07-26');
         $user = User::factory()->create(['role' => 'commercial']);
@@ -202,55 +204,39 @@ class FinanceTest extends TestCase
         FinancialBudget::create(['year' => 2026, 'month' => 7, 'category' => 'cash_out', 'amount' => 30, 'created_by' => $user->id]);
 
         $this->actingAs($user)->get(route('finance.index', ['year' => 2026]))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('finance/index')
-            ->where('summary.cashIn', 60)
-            ->where('summary.cashOut', 20)
-            ->where('summary.netCash', 40)
-            ->where('summary.receivable', 61)
-            ->where('summary.payable', 70)
-            ->where('summary.overdueReceivable', 0)
-            ->where('summary.overduePayable', 0)
-            ->where('summary.revenue', 100)
-            ->where('summary.costs', 75)
-            ->where('summary.operatingResult', 25)
-            ->where('summary.operatingMargin', 25)
-            ->where('vat.output', 21)
-            ->where('vat.input', 15)
-            ->where('aging.receivable.current', 61)
-            ->where('aging.payable.current', 70)
-            ->where('cashFlow.6.in', 60)
-            ->where('cashFlow.6.out', 20)
+            ->component('finance/budget')
             ->where('cashFlow.6.net', 40)
-            ->where('cashFlow.6.forecastIn', 61)
-            ->where('cashFlow.6.budgetIn', 90)
-            ->where('cashFlow.6.budgetOut', 30)
             ->where('cashFlow.6.budgetNet', 60)
-            ->where('cashFlow.7.forecastOut', 40)
-            ->where('performance.6.revenue', 100)
-            ->where('performance.6.costs', 75)
             ->where('performance.6.result', 25)
-            ->where('performance.6.budgetRevenue', 120)
-            ->where('performance.6.budgetCosts', 80)
             ->where('performance.6.budgetResult', 40)
+            ->where('budgetSummary.result', 40)
+            ->where('budgetSummary.actualResult', 25)
+            ->where('budgetSummary.variance', -15)
+            ->where('payables', fn ($rows) => (float) collect($rows)->sum('outstanding') === 70.0)
             ->where('budgetSummary.cashNet', 60)
             ->where('budgetSummary.actualCashNet', 40)
             ->where('budgetSummary.cashVariance', -20)
-            ->where('budgetAlerts.0.type', 'cash')
-            ->where('budgetAlerts.0.month', 7)
-            ->where('budgetAlerts.0.severity', 'critical')
-            ->where('budgetAlerts.1.type', 'operating')
+            // The undated pending expense now enters the forecast (FIN-SIMPLE-02), so with no bank balance it breaches the zero buffer.
+            ->where('budgetAlerts.0.type', 'liquidity')
+            ->where('budgetAlerts.1.type', 'cash')
             ->where('budgetAlerts.1.month', 7)
+            ->where('budgetAlerts.1.severity', 'critical')
+            ->where('budgetAlerts.2.type', 'operating')
+            ->where('budgetAlerts.2.month', 7)
             ->where('alertSettings.operatingVariancePercent', 10)
             ->where('alertSettings.cashVariancePercent', 10)
             ->where('alertSettings.liquidityBufferAmount', 0)
             ->where('budgetPeriod.status', 'draft')
             ->where('budgetPeriod.configuredValues', 4)
             ->where('budgetPeriod.requiredValues', 48)
-            ->where('receivables.0.promise_breached', true)
-            ->where('kpis.brokenPromises', 1)
             ->has('cashFlow', 12)
             ->has('performance', 12)
-            ->has('budgetAlerts', 2));
+            ->has('budgetAlerts', 3)
+            ->missingAll(['summary', 'vat', 'aging', 'receivables', 'receivableRisk', 'profitability', 'purchaseCommitments', 'supplyScenario', 'treasuryForecast', 'forecastAccuracy', 'kpis', 'bankPosition']));
+
+        $risk = app(ReceivableRiskAnalysis::class)->build();
+        $this->assertEquals(61, $risk['summary']['totalExposure']);
+        $this->assertSame(1, $risk['summary']['brokenPromises']);
 
         $this->actingAs($user)->get(route('finance.export', ['type' => 'cash', 'year' => 2026]))->assertOk()->assertDownload('finance-cash-2026.csv');
         $this->actingAs($user)->get(route('finance.export', ['type' => 'vat', 'year' => 2026]))->assertOk()->assertDownload('finance-vat-2026.csv');
@@ -310,9 +296,9 @@ class FinanceTest extends TestCase
         $this->assertDatabaseCount('financial_budgets', 2);
         $this->get(route('finance.index', ['year' => now()->year]))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('performance.0.budgetRevenue', 150)
+                ->where('performance.0.budgetResult', 150)
                 ->where('budgetPeriod.configuredValues', 1)
-                ->has('financialCategories', 12));
+                ->has('financialCategories', 18));
         $this->assertSame('sales_revenue', LedgerAccount::where('code', '700')->firstOrFail()->financialCategory?->code);
         $this->assertSame('payroll_costs', LedgerAccount::where('code', '640')->firstOrFail()->financialCategory?->code);
     }
@@ -627,22 +613,24 @@ class FinanceTest extends TestCase
             'customer_snapshot' => [],
         ]);
 
+        $risk = app(ReceivableRiskAnalysis::class)->build(null, 60);
+        $this->assertEquals(1000, data_get($risk, 'summary.totalExposure'));
+        $this->assertEquals(2, data_get($risk, 'summary.customers'));
+        $this->assertEquals(1, data_get($risk, 'summary.concentratedCustomers'));
+        $this->assertEquals(1, data_get($risk, 'summary.criticalCustomers'));
+        $this->assertEquals(800, data_get($risk, 'summary.overdueExposure'));
+        $this->assertEquals(60, data_get($risk, 'summary.concentrationThreshold'));
+        $this->assertEquals($largeCustomer->id, data_get($risk, 'rows.0.customerId'));
+        $this->assertEquals(800, data_get($risk, 'rows.0.outstanding'));
+        $this->assertEquals(800, data_get($risk, 'rows.0.over90'));
+        $this->assertEquals(80, data_get($risk, 'rows.0.sharePercent'));
+        $this->assertEquals('critical', data_get($risk, 'rows.0.riskLevel'));
+        $this->assertEquals('/sales/'.$overdue->id, data_get($risk, 'rows.0.documents.0.href'));
+        $this->assertEquals('/sales/'.$current->id, data_get($risk, 'rows.1.documents.0.href'));
+
         $this->actingAs($user)->get(route('finance.index', ['year' => 2026]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('receivableRisk.summary.totalExposure', 1000)
-                ->where('receivableRisk.summary.customers', 2)
-                ->where('receivableRisk.summary.concentratedCustomers', 1)
-                ->where('receivableRisk.summary.criticalCustomers', 1)
-                ->where('receivableRisk.summary.overdueExposure', 800)
-                ->where('receivableRisk.summary.concentrationThreshold', 60)
-                ->where('receivableRisk.rows.0.customerId', $largeCustomer->id)
-                ->where('receivableRisk.rows.0.outstanding', 800)
-                ->where('receivableRisk.rows.0.over90', 800)
-                ->where('receivableRisk.rows.0.sharePercent', 80)
-                ->where('receivableRisk.rows.0.riskLevel', 'critical')
-                ->where('receivableRisk.rows.0.documents.0.href', '/sales/'.$overdue->id)
-                ->where('receivableRisk.rows.1.documents.0.href', '/sales/'.$current->id)
                 ->where('budgetAlerts.0.type', 'concentration')
                 ->where('budgetAlerts.0.href', '/people/'.$largeCustomer->id)
                 ->where('budgetAlerts.0.variancePercent', 80));
@@ -763,18 +751,14 @@ class FinanceTest extends TestCase
         $this->assertSame('1100.00', $item->actual_amount);
         $this->assertSame('2026-08-06', $item->settled_on->toDateString());
         $this->assertSame($user->id, $item->settled_by);
-        $this->get(route('finance.index', ['year' => 2026]))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('forecastItems.0.baseline_amount', '1000.00')
-                ->where('forecastItems.0.actual_amount', '1100.00')
-                ->where('forecastItems.0.settler.name', $user->name)
-                ->where('forecastAccuracy.settledCount', 1)
-                ->where('forecastAccuracy.plannedTotal', 1000)
-                ->where('forecastAccuracy.actualTotal', 1100)
-                ->where('forecastAccuracy.amountVariance', 100)
-                ->where('forecastAccuracy.meanAbsolutePercentageError', 10)
-                ->where('forecastAccuracy.averageDaysVariance', 5));
+        $this->assertSame('1000.00', $item->baseline_amount);
+        $accuracy = app(ForecastAccuracy::class)->build(FinancialForecastItem::where('status', 'settled')->get());
+        $this->assertEquals(1, $accuracy['settledCount']);
+        $this->assertEquals(1000, $accuracy['plannedTotal']);
+        $this->assertEquals(1100, $accuracy['actualTotal']);
+        $this->assertEquals(100, $accuracy['amountVariance']);
+        $this->assertEquals(10, $accuracy['meanAbsolutePercentageError']);
+        $this->assertEquals(5, $accuracy['averageDaysVariance']);
 
         $this->delete(route('finance.forecast-items.destroy', $item))
             ->assertRedirect()
@@ -922,7 +906,9 @@ class FinanceTest extends TestCase
         $batch = PaymentBatch::firstOrFail();
         $this->assertSame('PAY-'.now()->year.'-00001', $batch->number);
         $this->assertSame('121.00', $batch->items()->firstOrFail()->amount);
-        $this->get(route('finance.index', ['view' => 'manage']))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->get(route('finance.index', ['view' => 'manage']))->assertRedirect('/finance?area=budget');
+        $this->get(route('finance.index', ['area' => 'budget']))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('finance/budget')
             ->where('payables.0.payment_batch.number', $batch->number)
             ->where('paymentBatches.0.item_count', 1)
             ->where('paymentBatches.0.items.0.number', 'SUP-100')
