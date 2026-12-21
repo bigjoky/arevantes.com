@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Panel } from '@/components/supply/workspace';
 import { Button } from '@/components/ui/button';
@@ -241,6 +241,12 @@ function PhysicalForm({
                         <option key={brand} value={brand} />
                     ))}
                 </datalist>
+                <p className="text-sm text-muted-foreground">
+                    Déjala vacía para quitarla de este artículo.{' '}
+                    <Link href="/catalog/brands" className="underline">
+                        Gestionar marcas
+                    </Link>
+                </p>
                 {form.errors.brand && (
                     <p className="text-sm text-destructive">
                         {form.errors.brand}

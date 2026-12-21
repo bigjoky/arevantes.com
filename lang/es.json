@@ -2253,5 +2253,14 @@
     "The account :code is reserved by the chart of accounts.": "La cuenta :code está reservada por el cuadro de cuentas.",
     "Signature link created. Copy it now: it will not be shown again.": "Enlace de firma creado. Cópialo ahora: no se volverá a mostrar.",
     "Documents sent for signature.": "Documentos enviados para firmar.",
-    "Signature link cancelled.": "Enlace de firma anulado."
+    "Signature link cancelled.": "Enlace de firma anulado.",
+    "Brand created.": "Marca creada.",
+    "Brand renamed.": "Marca renombrada.",
+    "Brands merged.": "Marcas unidas.",
+    "Brand deleted.": "Marca borrada.",
+    "Logo saved.": "Logotipo guardado.",
+    "Logo removed.": "Logotipo quitado.",
+    "That brand already exists.": "Esa marca ya existe.",
+    "Choose a different brand.": "Elige una marca distinta.",
+    "This brand still has products. Merge it into another one or remove it from them first.": "Esta marca todavía tiene artículos. Únela con otra o quítala antes de ellos."
 }

@@ -89,6 +89,13 @@ export default function StoreProductPage({
 
                     <div className="flex min-w-0 flex-col gap-5">
                         <div className="flex flex-col gap-1.5">
+                            {product.brand_logo && (
+                                <img
+                                    src={product.brand_logo}
+                                    alt={product.brand ?? ''}
+                                    className="mb-1 h-12 max-w-[160px] self-start object-contain object-left"
+                                />
+                            )}
                             <span className="text-sm text-[#62778b]">
                                 {product.brand
                                     ? `${product.brand} · Ref. ${format.sku ?? product.sku}`

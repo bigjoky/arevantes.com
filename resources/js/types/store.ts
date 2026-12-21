@@ -28,6 +28,7 @@ export type StoreProduct = {
     variant_id: number;
     name: string;
     brand?: string | null;
+    brand_logo?: string | null;
     format?: string | null;
     formats?: StoreFormat[];
     sku: string;

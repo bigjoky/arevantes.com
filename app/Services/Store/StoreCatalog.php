@@ -125,6 +125,7 @@ class StoreCatalog
             'variant_id' => $first['variant_id'] ?? $link->lunar_variant_id,
             'name' => (string) ($link->lunarProduct->translateAttribute('name') ?: $link->product->name),
             'brand' => $link->product->brand?->name,
+            'brand_logo' => $link->product->brand?->logoUrl(),
             'sku' => $first['sku'] ?? $link->variant->sku,
             'image' => $image,
             'tax_rate' => $this->taxRate($link->variant),
