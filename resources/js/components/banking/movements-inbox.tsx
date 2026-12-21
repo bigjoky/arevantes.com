@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
+import { MovementGroupsDialog } from '@/components/banking/movement-groups';
 import { MovementReview } from '@/components/banking/reconciliation-workspace';
 import type { ReconciliationDetails } from '@/components/banking/reconciliation-workspace';
 import { Panel, Empty, money, date } from '@/components/billing/workspace';
@@ -68,7 +69,7 @@ function preferredGroups(amount: number) {
     return amount < 0 ? ['6', '4', '5', '2', '1'] : ['7', '4', '5', '1', '2'];
 }
 
-function AccountPicker({
+export function AccountPicker({
     accounts,
     amount,
     exclude,
@@ -966,6 +967,11 @@ export function MovementsInbox({
                             ? `${chosen.length} seleccionados`
                             : 'Seleccionar todos los de esta página'}
                     </label>
+                    <MovementGroupsDialog
+                        accountId={accountId}
+                        accounts={ledgerAccounts}
+                        bankCode={bankCode}
+                    />
                     <BulkPostDialog
                         rows={chosen}
                         accountId={accountId}
