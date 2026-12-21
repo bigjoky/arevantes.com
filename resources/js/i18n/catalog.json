@@ -28890,5 +28890,13 @@
     "poor_concepts": {
         "en": "poor_concepts",
         "es": "poor_concepts"
+    },
+    "Condiciones de venta": {
+        "en": "Terms of sale",
+        "es": "Condiciones de venta"
+    },
+    "Desistimiento": {
+        "en": "Withdrawal",
+        "es": "Desistimiento"
     }
 }

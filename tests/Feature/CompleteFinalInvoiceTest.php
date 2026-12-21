@@ -152,6 +152,30 @@ class CompleteFinalInvoiceTest extends TestCase
         $this->assertSame(['2026-07-30', '2026-07-25'], $corrections->map(fn ($entry) => substr((string) $entry->entry_date, 0, 10))->all());
     }
 
+    public function test_an_admin_can_correct_only_the_date_of_a_credit_note(): void
+    {
+        $advance = $this->issuedAdvance(5000, '2026-07-10');
+        $credit = app(SalesDocumentIssuer::class)->creditNoteDraft($advance, $this->user->id);
+        $this->post(route('sales-documents.issue', $credit), ['issue_date' => '2026-07-30'])->assertRedirect()->assertSessionHasNoErrors();
+        $credit->refresh();
+        $this->assertTrue(IssuedInvoiceCorrection::dateEligible($credit));
+        $oldPdf = $credit->archived_pdf_path;
+        $amount = $credit->amount;
+
+        $this->put(route('sales-documents.update-issued-date', $credit), ['issue_date' => '2026-07-05', 'revision' => IssuedInvoiceCorrection::revision($credit), 'correction_reason' => 'Fecha de la operación'])
+            ->assertSessionHasErrors('correction_reason');
+        $this->put(route('sales-documents.update-issued-date', $credit), ['issue_date' => '2026-07-10', 'revision' => IssuedInvoiceCorrection::revision($credit), 'correction_reason' => 'Fecha de la operación'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $credit->refresh();
+        $this->assertSame('2026-07-10', $credit->issue_date->toDateString());
+        $this->assertSame($amount, $credit->amount);
+        $this->assertSame('issued', $credit->status);
+        $this->assertNotSame($oldPdf, $credit->archived_pdf_path);
+        $corrections = JournalEntry::whereMorphedTo('source', $credit)->where('entry_kind', 'invoice_correction')->orderBy('id')->get();
+        $this->assertSame(['2026-07-30', '2026-07-10'], $corrections->map(fn ($entry) => substr((string) $entry->entry_date, 0, 10))->all());
+    }
+
     private function issuedAdvance(float $amount, string $date): SalesDocument
     {
         $this->post(route('quotes.convert', $this->quote), ['type' => 'invoice', 'billing_amount' => $amount, 'issue_date' => $date])->assertRedirect()->assertSessionHasNoErrors();

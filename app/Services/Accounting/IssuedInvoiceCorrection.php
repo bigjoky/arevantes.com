@@ -184,11 +184,15 @@ class IssuedInvoiceCorrection
         }
     }
 
-    /** Complete final invoices keep their lines and deductions; only their dates may be corrected in place. */
+    /** Complete final invoices and credit notes keep their lines and amounts; only their dates may be corrected in place. */
     public static function dateEligible(SalesDocument $document): bool
     {
-        return $document->type === 'invoice' && $document->locked_at && in_array($document->status, ['issued', 'partial', 'paid', 'overdue'], true)
-            && $document->deductsAdvances();
+        if (! $document->locked_at || ! in_array($document->status, ['issued', 'partial', 'paid', 'overdue'], true)) {
+            return false;
+        }
+
+        return ($document->type === 'invoice' && $document->deductsAdvances())
+            || ($document->type === 'credit_note' && $document->source_document_id !== null);
     }
 
     public function correctDate(SalesDocument $invoice, string $issueDate, Request $request): void
@@ -223,12 +227,19 @@ class IssuedInvoiceCorrection
                 foreach ($dates as $date) {
                     $this->assertDateOpen($date);
                 }
-                $advances = SalesDocument::whereIn('id', $invoice->lines()->whereNotNull('deducted_document_id')->pluck('deducted_document_id'))->get();
-                if ($advances->contains(fn (SalesDocument $advance) => $advance->issue_date->toDateString() > $newDate)) {
-                    $this->fail('The complete final invoice cannot be dated before the advances it deducts.');
+                if ($invoice->type === 'credit_note') {
+                    $original = SalesDocument::findOrFail($invoice->source_document_id);
+                    if ($original->issue_date->toDateString() > $newDate) {
+                        $this->fail('The credit note cannot be dated before the invoice it rectifies.');
+                    }
+                } else {
+                    $advances = SalesDocument::whereIn('id', $invoice->lines()->whereNotNull('deducted_document_id')->pluck('deducted_document_id'))->get();
+                    if ($advances->contains(fn (SalesDocument $advance) => $advance->issue_date->toDateString() > $newDate)) {
+                        $this->fail('The complete final invoice cannot be dated before the advances it deducts.');
+                    }
                 }
                 $prefix = Str::beforeLast((string) $invoice->number, '-').'-';
-                $series = SalesDocument::where('type', 'invoice')->whereNotNull('locked_at')->whereKeyNot($invoice->id)->where('number', 'like', $prefix.'%');
+                $series = SalesDocument::where('type', $invoice->type)->whereNotNull('locked_at')->whereKeyNot($invoice->id)->where('number', 'like', $prefix.'%');
                 $previous = (clone $series)->where('number', '<', $invoice->number)->max('issue_date');
                 $next = (clone $series)->where('number', '>', $invoice->number)->min('issue_date');
                 if (($previous && substr((string) $previous, 0, 10) > $newDate) || ($next && substr((string) $next, 0, 10) < $newDate)) {
@@ -243,8 +254,10 @@ class IssuedInvoiceCorrection
                 $dueDate = $invoice->due_date ? Carbon::parse($newDate)->addDays($invoice->issue_date->diffInDays($invoice->due_date, false))->toDateString() : null;
                 $invoice->forceFill(['issue_date' => $newDate, 'due_date' => $dueDate])->save();
                 $entries = $posted ? $this->postCorrection($invoice, $oldDate, $lines, $newDate, $lines, $request->user()->id) : [];
-                $paid = round((float) $invoice->payments()->sum('amount'), 2);
-                $invoice->update(['status' => $paid >= (float) $invoice->amount ? 'paid' : ($paid > 0 ? 'partial' : ($invoice->due_date?->isPast() ? 'overdue' : 'issued'))]);
+                if ($invoice->type === 'invoice') {
+                    $paid = round((float) $invoice->payments()->sum('amount'), 2);
+                    $invoice->update(['status' => $paid >= (float) $invoice->amount ? 'paid' : ($paid > 0 ? 'partial' : ($invoice->due_date?->isPast() ? 'overdue' : 'issued'))]);
+                }
                 $currentPdf = $invoice->fresh(['lines']);
                 $currentPdf->forceFill(['archived_pdf_path' => null, 'archived_pdf_hash' => null]);
                 $bytes = app(DocumentPdf::class)->renderForArchiving($currentPdf);

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Models\SalesDocument;
 use App\Models\Store\StoreBuyer;
+use App\Models\Store\StoreOrderLink;
 use App\Services\Store\StoreCart;
 use App\Services\Store\Storefront;
 use App\Services\Store\StoreSetup;
@@ -116,9 +118,20 @@ class BuyerController extends Controller
         if (! $buyer) {
             return redirect($this->storefront->base().'/entrar');
         }
+        $invoices = $buyer->lunar_customer_id
+            ? StoreOrderLink::query()->whereIn('lunar_order_id', Order::where('customer_id', $buyer->lunar_customer_id)->select('id'))->whereNotNull('invoice_id')->with('invoice:id,number,locked_at')->get()
+                ->mapWithKeys(fn (StoreOrderLink $link) => [$link->lunar_order_id => $link->invoice])
+            : collect();
         $orders = $buyer->lunar_customer_id
             ? Order::where('customer_id', $buyer->lunar_customer_id)->whereNotNull('placed_at')->latest('placed_at')->limit(50)->get()
-                ->map(fn (Order $order) => ['reference' => $order->reference, 'status' => $order->status, 'placed_at' => $order->placed_at?->toDateString(), 'total' => $order->total ? $order->total->value / 100 : null])->values()
+                ->map(function (Order $order) use ($invoices) {
+                    $invoice = $invoices->get($order->id);
+
+                    return [
+                        'reference' => $order->reference, 'status' => $order->status, 'placed_at' => $order->placed_at?->toDateString(), 'total' => $order->total ? $order->total->value / 100 : null,
+                        ...$this->documents($order, $invoice),
+                    ];
+                })->values()
             : collect();
 
         return Inertia::render('store/account', [
@@ -126,6 +139,50 @@ class BuyerController extends Controller
             'buyer' => [...$buyer->only(['name', 'company_name', 'tax_identifier', 'email', 'phone']), 'customer_type' => $this->storefront->customerType(), 'business_pending' => $buyer->businessPending()],
             'orders' => $orders,
         ]);
+    }
+
+    /** Detalle de un pedido del comprador: líneas, entrega, totales y documentos. */
+    public function order(string $reference): Response|RedirectResponse
+    {
+        $buyer = $this->cart->buyer();
+        if (! $buyer) {
+            return redirect($this->storefront->base().'/entrar');
+        }
+        $order = $buyer->lunar_customer_id
+            ? Order::where('customer_id', $buyer->lunar_customer_id)->whereNotNull('placed_at')->where('reference', $reference)->with(['lines', 'shippingLines', 'shippingAddress'])->first()
+            : null;
+        abort_unless($order, 404);
+        $invoice = StoreOrderLink::where('lunar_order_id', $order->id)->with('invoice:id,number,locked_at')->first()?->invoice;
+        $shipping = $order->shippingLines->first();
+        $pickup = str_starts_with((string) $shipping?->identifier, 'pickup-');
+        $address = $order->shippingAddress;
+
+        return Inertia::render('store/order', [
+            'store' => $this->storefront->shared(),
+            'order' => [
+                'reference' => $order->reference, 'status' => $order->status, 'placed_at' => $order->placed_at?->toDateString(),
+                'lines' => $order->lines->where('type', '!=', 'shipping')->map(fn ($line) => [
+                    'description' => $line->description, 'option' => $line->option ?: null, 'quantity' => (int) $line->quantity, 'total' => $line->total->value / 100,
+                ])->values()->all(),
+                'delivery' => [
+                    'description' => $shipping?->description, 'pickup' => $pickup,
+                    'address' => ! $pickup && $address ? collect([$address->line_one, $address->line_two, trim($address->postcode.' '.$address->city)])->filter()->implode(', ') : null,
+                ],
+                'totals' => ['shipping' => $order->shipping_total->value / 100, 'tax' => $order->tax_total->value / 100, 'total' => $order->total->value / 100],
+                ...$this->documents($order, $invoice),
+            ],
+        ]);
+    }
+
+    /** @return array{invoice: ?array{number: string, url: string}, credit_note: ?array{number: string, url: string}} */
+    private function documents(Order $order, ?SalesDocument $invoice): array
+    {
+        $creditNote = data_get($order->meta, 'arevantes_credit_note');
+
+        return [
+            'invoice' => $invoice?->locked_at ? ['number' => $invoice->number, 'url' => OrderInvoiceController::url($order->id, 1)] : null,
+            'credit_note' => $creditNote ? ['number' => $creditNote, 'url' => OrderInvoiceController::url($order->id, 1, 'credit_note')] : null,
+        ];
     }
 
     private function attachCart(): void

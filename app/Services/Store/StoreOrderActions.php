@@ -28,6 +28,25 @@ class StoreOrderActions
         $order->update(['status' => $status]);
     }
 
+    /**
+     * Recogida preparada: el pedido pasa a «Listo para recoger» y el comprador
+     * recibe aviso (si los correos a clientes están aprobados).
+     *
+     * @return bool si se ha avisado por correo
+     */
+    public function readyForPickup(Order $order): bool
+    {
+        if (! StoreBuyerMail::isPickup($order)) {
+            throw ValidationException::withMessages(['status' => 'Este pedido no es de recogida.']);
+        }
+        if ($order->status !== 'payment-received') {
+            throw ValidationException::withMessages(['status' => 'Solo un pedido pagado y sin entregar puede estar listo para recoger.']);
+        }
+        $order->forceFill(['status' => 'ready-for-pickup', 'meta' => [...(array) ($order->meta ?? []), 'ready_for_pickup_at' => now()->toIso8601String()]])->save();
+
+        return app(StoreBuyerMail::class)->send($order, 'ready');
+    }
+
     /** @return Collection<int, Transaction> cobros con éxito del pedido */
     public function charges(Order $order): Collection
     {

@@ -44,6 +44,14 @@ return [
         'bizum' => (bool) env('STORE_REDSYS_BIZUM', false),
     ],
 
+    // Stripe Checkout (página de pago alojada en Stripe: tarjeta, Apple Pay y Google
+    // Pay). Convive con Redsys: el comprador elige. Sin clave secreta no se ofrece.
+    // El entorno lo marca la clave (sk_test_… o sk_live_…). Las claves, solo en el servidor.
+    'stripe' => [
+        'secret' => env('STORE_STRIPE_SECRET'),
+        'webhook_secret' => env('STORE_STRIPE_WEBHOOK_SECRET'),
+    ],
+
     'panel' => [
         'enabled' => (bool) env('STORE_PANEL_ENABLED', true),
         'path' => 'lunar',
