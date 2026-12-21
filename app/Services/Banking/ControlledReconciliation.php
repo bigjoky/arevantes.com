@@ -214,11 +214,12 @@ class ControlledReconciliation
                 }
             }
         }
-        if (! in_array($source, ['572', $generic], true) && $source !== $code) {
-            $this->fail('The posted treasury account differs from the selected bank account. Accounting review is required.');
-        }
-        if ($code === $source) {
+        // Posted on the former code of the same bank account.
+        if (GroupingAccounts::generalCode($source) === $code) {
             return;
+        }
+        if (! in_array($source, ['572', $generic], true)) {
+            $this->fail('The posted treasury account differs from the selected bank account. Accounting review is required.');
         }
         $lines = [['account_code' => $code, 'debit' => $incoming ? (string) $amount : '0.00', 'credit' => $incoming ? '0.00' : (string) $amount], ['account_code' => $source, 'debit' => $incoming ? '0.00' : (string) $amount, 'credit' => $incoming ? (string) $amount : '0.00']];
         $posted = $this->poster->post($bank->booked_on->toDateString(), __('Bank reconciliation :description', ['description' => $bank->description]), $lines, $user->id, 'bank_reclassification', $match, 'bank_reclassification');

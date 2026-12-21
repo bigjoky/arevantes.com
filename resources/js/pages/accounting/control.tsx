@@ -673,7 +673,12 @@ type Assignment = {
         code: string | null;
         name: string | null;
         origin: string;
-        proposal: { code: string; name: string; prefix: string };
+        proposal: {
+            code: string;
+            name: string;
+            prefix: string;
+            parent: string;
+        };
     }[];
 };
 function EntityAssignments({
@@ -860,7 +865,7 @@ function EntityAssignments({
                                     code: a.proposal.code,
                                     name: a.proposal.name,
                                     type: roles[a.role][1],
-                                    parent_code: a.proposal.prefix,
+                                    parent_code: a.proposal.parent,
                                     is_postable: 1,
                                     is_active: 1,
                                 });

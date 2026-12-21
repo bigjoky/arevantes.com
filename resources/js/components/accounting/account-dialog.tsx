@@ -52,6 +52,8 @@ export function AccountDialog({
     trigger: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
+    const [code, setCode] = useState(account?.code ?? parent?.code ?? '');
+    const canPost = code.length === 8;
     const title = account
         ? `Editar ${account.code}`
         : parent
@@ -82,10 +84,18 @@ export function AccountDialog({
                                     <Input
                                         name="code"
                                         inputMode="numeric"
-                                        pattern="[0-9]{3,20}"
-                                        defaultValue={parent?.code}
+                                        pattern="[0-9]{3,8}"
+                                        maxLength={8}
+                                        value={code}
+                                        onChange={(event) =>
+                                            setCode(event.target.value)
+                                        }
                                         required
                                     />
+                                    <p className="text-xs text-muted-foreground">
+                                        Con 8 dígitos admite apuntes; con menos,
+                                        solo agrupa.
+                                    </p>
                                 </Field>
                             )}
                             <Field label="Nombre" error={errors.name}>
@@ -165,8 +175,10 @@ export function AccountDialog({
                                     error={errors.is_postable}
                                 >
                                     <Select
+                                        key={String(canPost)}
                                         name="is_postable"
                                         defaultValue={
+                                            !canPost ||
                                             account?.is_postable === false
                                                 ? '0'
                                                 : '1'
@@ -176,7 +188,10 @@ export function AccountDialog({
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="1">
+                                            <SelectItem
+                                                value="1"
+                                                disabled={!canPost}
+                                            >
                                                 Sí
                                             </SelectItem>
                                             <SelectItem value="0">

@@ -1842,7 +1842,6 @@
     "Accounting corrections are immutable.": "Las rectificaciones contables son inmutables.",
     "Select an active postable account compatible with :role.": "Selecciona una cuenta activa y contabilizable compatible con :role.",
     "An accounting assignment is required for :role.": "Debes configurar una cuenta contable para :role.",
-    "Use an accounting code containing between 3 and 20 digits.": "Utiliza un código contable de entre 3 y 20 cifras.",
     "This accounting role is not available for this operation.": "Esta función contable no está disponible para esta operación.",
     "Choose only one supplier or creditor control account for this expense.": "Elige una sola cuenta de contrapartida para el gasto: proveedor o acreedor.",
     "Financial category selection is not available for this operation.": "Esta operación no admite una categoría financiera.",
@@ -2216,5 +2215,8 @@
     "Refund of your order :reference": "Devolución de tu pedido :reference",
     "We have refunded :amount to the payment method you used. It may take a few days to appear.": "Te hemos devuelto :amount al medio de pago que usaste. Puede tardar unos días en aparecer.",
     "Download credit note :number": "Descargar la factura rectificativa :number",
-    "An account with subaccounts only groups them and does not accept postings.": "Una cuenta con subcuentas solo las agrupa y no admite apuntes."
+    "Use an accounting code of 8 digits.": "Utiliza un código contable de 8 dígitos.",
+    "Only accounts of 8 digits accept postings.": "Solo las cuentas de 8 dígitos admiten apuntes.",
+    "The account :old has no 8-digit equivalent: :code already belongs to another one. Assign its account explicitly.": "La cuenta :old no tiene equivalente de 8 dígitos: :code ya pertenece a otra. Asigna su cuenta de forma explícita.",
+    "The account :code is reserved by the chart of accounts.": "La cuenta :code está reservada por el cuadro de cuentas."
 }

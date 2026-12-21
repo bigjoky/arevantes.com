@@ -49,14 +49,14 @@ class BankingTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
-        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
+        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Main settlement account',
             'currency' => 'EUR',
             'opening_balance' => 0,
             'is_active' => true,
         ])->assertSessionHasNoErrors();
         $account = BankAccount::where('name', 'Main settlement account')->firstOrFail();
-        $liability = LedgerAccount::where('code', '5201')->firstOrFail();
+        $liability = LedgerAccount::where('code', '52010000')->firstOrFail();
         $base = [
             'bank_account_id' => $account->id,
             'ledger_account_id' => $liability->id,
@@ -130,14 +130,14 @@ class BankingTest extends TestCase
     public function test_multiple_cards_can_draw_from_one_shared_credit_facility(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
+        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Shared cards settlement',
             'currency' => 'EUR',
             'opening_balance' => 0,
             'is_active' => true,
         ])->assertSessionHasNoErrors();
         $account = BankAccount::where('name', 'Shared cards settlement')->firstOrFail();
-        $liability = LedgerAccount::where('code', '5201')->firstOrFail();
+        $liability = LedgerAccount::where('code', '52010000')->firstOrFail();
         $common = [
             'bank_account_id' => $account->id,
             'ledger_account_id' => $liability->id,
@@ -196,14 +196,14 @@ class BankingTest extends TestCase
     {
         $this->travelTo('2026-08-06');
         $user = User::factory()->create(['role' => 'commercial']);
-        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
+        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Existing cards settlement',
             'currency' => 'EUR',
             'opening_balance' => 0,
             'is_active' => true,
         ])->assertSessionHasNoErrors();
         $account = BankAccount::where('name', 'Existing cards settlement')->firstOrFail();
-        $liability = LedgerAccount::where('code', '5201')->firstOrFail();
+        $liability = LedgerAccount::where('code', '52010000')->firstOrFail();
         $common = [
             'type' => 'credit_card',
             'bank_account_id' => $account->id,
@@ -549,16 +549,16 @@ class BankingTest extends TestCase
         $account = BankAccount::create(['name' => 'Operating account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $transaction = $account->transactions()->create(['booked_on' => now(), 'amount' => -12.5, 'currency' => 'EUR', 'description' => 'Bank fee', 'import_hash' => hash('sha256', 'bank-fee'), 'status' => 'pending']);
 
-        $this->actingAs($user)->post(route('banking.transactions.post', $transaction), ['counterpart_account' => '629'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('banking.transactions.post', $transaction), ['counterpart_account' => '62900000'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('accounted', $transaction->fresh()->status);
         $posting = BankTransactionPosting::with('journalEntry.lines.account')->firstOrFail();
-        $this->assertSame('12.50', $posting->journalEntry->lines->firstWhere('account.code', '629')->debit);
-        $this->assertSame('12.50', $posting->journalEntry->lines->firstWhere('account.code', '572')->credit);
+        $this->assertSame('12.50', $posting->journalEntry->lines->firstWhere('account.code', '62900000')->debit);
+        $this->assertSame('12.50', $posting->journalEntry->lines->firstWhere('account.code', '57200000')->credit);
 
         $this->post(route('banking.postings.reverse', $posting))->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('pending', $transaction->fresh()->status);
         $this->assertNotNull($posting->fresh()->reversal_entry_id);
-        $this->post(route('banking.transactions.post', $transaction), ['counterpart_account' => '623'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post(route('banking.transactions.post', $transaction), ['counterpart_account' => '62300000'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(2, BankTransactionPosting::count());
         $this->assertSame('accounted', $transaction->fresh()->status);
     }
@@ -571,23 +571,23 @@ class BankingTest extends TestCase
 
         $this->actingAs($user)->post(route('banking.transactions.post', $transaction), [
             'allocations' => [
-                ['account_code' => '623', 'amount' => 40],
-                ['account_code' => '6290009', 'account_name' => 'Other online services', 'amount' => 60],
+                ['account_code' => '62300000', 'amount' => 40],
+                ['account_code' => '62900009', 'account_name' => 'Other online services', 'amount' => 60],
             ],
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $custom = LedgerAccount::where('code', '6290009')->firstOrFail();
+        $custom = LedgerAccount::where('code', '62900009')->firstOrFail();
         $this->assertSame('Other online services', $custom->name);
         $this->assertSame('629', $custom->parent_code);
         $this->assertSame('expense', $custom->type);
         $this->assertSame('custom', $custom->source);
-        $this->assertSame(LedgerAccount::where('code', '629')->value('financial_category_id'), $custom->financial_category_id);
+        $this->assertSame(LedgerAccount::where('code', '62900000')->value('financial_category_id'), $custom->financial_category_id);
         $posting = BankTransactionPosting::with('journalEntry.lines.account')->firstOrFail();
         $this->assertNull($posting->counterpart_account_id);
         $this->assertCount(2, $posting->allocation_data);
-        $this->assertSame('40.00', $posting->journalEntry->lines->firstWhere('account.code', '623')->debit);
-        $this->assertSame('60.00', $posting->journalEntry->lines->firstWhere('account.code', '6290009')->debit);
-        $this->assertSame('100.00', $posting->journalEntry->lines->firstWhere('account.code', '572')->credit);
+        $this->assertSame('40.00', $posting->journalEntry->lines->firstWhere('account.code', '62300000')->debit);
+        $this->assertSame('60.00', $posting->journalEntry->lines->firstWhere('account.code', '62900009')->debit);
+        $this->assertSame('100.00', $posting->journalEntry->lines->firstWhere('account.code', '57200000')->credit);
         $this->assertSame('accounted', $transaction->fresh()->status);
 
         $this->post(route('banking.postings.reverse', $posting))->assertRedirect()->assertSessionHasNoErrors();
@@ -604,7 +604,7 @@ class BankingTest extends TestCase
 
         $this->actingAs($user)->post(route('banking.transactions.bulk-post', $account), [
             'transaction_ids' => [$first->id, $second->id],
-            'account_code' => '626001',
+            'account_code' => '62600001',
             'account_name' => 'Bank commissions',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -612,9 +612,9 @@ class BankingTest extends TestCase
         $this->assertSame('accounted', $second->fresh()->status);
         $this->assertSame('pending', $unselected->fresh()->status);
         $this->assertSame(2, BankTransactionPosting::count());
-        $this->assertDatabaseHas('ledger_accounts', ['code' => '626001', 'name' => 'Bank commissions', 'source' => 'custom']);
+        $this->assertDatabaseHas('ledger_accounts', ['code' => '62600001', 'name' => 'Bank commissions', 'source' => 'custom']);
         $this->assertSame(2, JournalEntry::where('entry_kind', 'bank_posting')->count());
-        $this->assertEqualsWithDelta(20, JournalLine::whereHas('account', fn ($query) => $query->where('code', '626001'))->sum('debit'), 0.001);
+        $this->assertEqualsWithDelta(20, JournalLine::whereHas('account', fn ($query) => $query->where('code', '62600001'))->sum('debit'), 0.001);
     }
 
     public function test_bulk_posting_rejects_a_stale_selection_without_partial_changes(): void
@@ -626,7 +626,7 @@ class BankingTest extends TestCase
 
         $this->actingAs($user)->post(route('banking.transactions.bulk-post', $account), [
             'transaction_ids' => [$pending->id, $processed->id],
-            'account_code' => '626',
+            'account_code' => '62600000',
         ])->assertSessionHasErrors('transaction_ids');
 
         $this->assertSame('pending', $pending->fresh()->status);
@@ -642,16 +642,16 @@ class BankingTest extends TestCase
         $this->actingAs($user);
 
         $this->post(route('banking.transactions.post', $transaction), ['allocations' => [
-            ['account_code' => '623', 'amount' => 40],
-            ['account_code' => '629', 'amount' => 50],
+            ['account_code' => '62300000', 'amount' => 40],
+            ['account_code' => '62900000', 'amount' => 50],
         ]])->assertSessionHasErrors('allocations');
         $this->assertSame('pending', $transaction->fresh()->status);
         $this->assertSame(0, BankTransactionPosting::count());
 
         $this->post(route('banking.transactions.post', $transaction), ['allocations' => [
-            ['account_code' => '9990001', 'amount' => 100],
+            ['account_code' => '99900001', 'amount' => 100],
         ]])->assertSessionHasErrors('allocations.0.account_name');
-        $this->assertDatabaseMissing('ledger_accounts', ['code' => '9990001']);
+        $this->assertDatabaseMissing('ledger_accounts', ['code' => '99900001']);
         $this->assertSame(0, BankTransactionPosting::count());
     }
 
@@ -659,8 +659,8 @@ class BankingTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'admin']);
         $this->actingAs($user);
-        $this->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Bank A', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
-        $this->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Bank B', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
+        $this->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Bank A', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
+        $this->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Bank B', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
         $from = BankAccount::where('name', 'Bank A')->with('ledgerAccount')->firstOrFail();
         $to = BankAccount::where('name', 'Bank B')->with('ledgerAccount')->firstOrFail();
         $this->assertNotSame($from->ledgerAccount->code, $to->ledgerAccount->code);
@@ -682,7 +682,7 @@ class BankingTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'admin']);
         $this->actingAs($user);
-        $this->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Collections bank', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
+        $this->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Collections bank', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
         $account = BankAccount::where('name', 'Collections bank')->with('ledgerAccount')->firstOrFail();
         $sale = SalesDocument::create(['type' => 'invoice', 'number' => 'FAC-BANK-1', 'status' => 'paid', 'issue_date' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 0, 'amount' => 100, 'paid_amount' => 100, 'customer_snapshot' => []]);
         $payment = $sale->payments()->create(['created_by' => $user->id, 'paid_at' => now(), 'amount' => 100, 'method' => 'bank_transfer', 'reference' => 'COLL-1']);
@@ -726,7 +726,7 @@ class BankingTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $supplier = EconomicFixture::supplier(['legal_name' => 'Solar Supply SL', 'country' => 'ES', 'payment_terms_days' => 30]);
-        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Payments', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
+        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Payments', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
         $account = BankAccount::where('name', 'Payments')->with('ledgerAccount')->firstOrFail();
         $invoice = EconomicFixture::purchase([
             'type' => 'supplier_invoice', 'supplier_id' => $supplier->id,
@@ -766,7 +766,7 @@ class BankingTest extends TestCase
     public function test_expense_reconciliation_with_a_bank_subaccount_can_be_undone_and_retried(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Expense bank', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
+        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Expense bank', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
         $account = BankAccount::where('name', 'Expense bank')->with('ledgerAccount')->firstOrFail();
         $expense = EconomicFixture::expense([
             'expense_category_id' => ExpenseCategory::firstOrFail()->id, 'created_by' => $user->id,
@@ -778,7 +778,7 @@ class BankingTest extends TestCase
             'booked_on' => now(), 'amount' => -3.80, 'currency' => 'EUR',
             'description' => 'Expense payment', 'import_hash' => hash('sha256', 'expense-retry'), 'status' => 'pending',
         ]);
-        $payment = SupplierPayment::create(['expense_id' => $expense->id, 'created_by' => $user->id, 'paid_at' => now(), 'amount' => 3.80, 'method' => 'bank_transfer', 'ledger_account_id' => LedgerAccount::where('code', '572')->value('id')]);
+        $payment = SupplierPayment::create(['expense_id' => $expense->id, 'created_by' => $user->id, 'paid_at' => now(), 'amount' => 3.80, 'method' => 'bank_transfer', 'ledger_account_id' => LedgerAccount::where('code', '57200000')->value('id')]);
         app(AccountingSynchronizer::class)->syncSupplierPayment($payment, $user->id);
         $expense->update(['paid_amount' => 3.80, 'status' => 'paid']);
         $this->post(route('banking.reconcile', $transaction), $this->confirmation($transaction, 'supplier:'.$payment->id))->assertSessionHasNoErrors();
@@ -907,14 +907,14 @@ class BankingTest extends TestCase
     public function test_reusable_rules_preview_and_apply_safe_accounting_with_audited_trace(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
+        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Rules account',
             'currency' => 'EUR',
             'opening_balance' => 0,
             'is_active' => true,
         ])->assertSessionHasNoErrors();
         $account = BankAccount::where('name', 'Rules account')->firstOrFail();
-        $fees = LedgerAccount::where('code', '626')->firstOrFail();
+        $fees = LedgerAccount::where('code', '62600000')->firstOrFail();
 
         $tooLarge = $account->transactions()->create([
             'booked_on' => '2026-08-01',
@@ -972,7 +972,7 @@ class BankingTest extends TestCase
                 ->where('rulePreview.byRule.0.matched', 1)
                 ->where('transactions.data.0.id', $matching->id)
                 ->where('transactions.data.0.rule_suggestion.rule_id', $rule->id)
-                ->where('transactions.data.0.rule_suggestion.ledger_account.code', '626'));
+                ->where('transactions.data.0.rule_suggestion.ledger_account.code', '62600000'));
 
         $this->post(route('banking.rules.apply', $account), [
             'minimum_confidence' => 95,
@@ -1061,7 +1061,7 @@ class BankingTest extends TestCase
     public function test_conflicting_rules_are_explained_and_never_posted_automatically(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 4, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
+        $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Conflict account',
             'currency' => 'EUR',
             'opening_balance' => 0,
@@ -1088,12 +1088,12 @@ class BankingTest extends TestCase
         ];
         $this->post(route('banking.rules.store', $account), [...$ruleData,
             'name' => 'Bank fees',
-            'ledger_account_id' => LedgerAccount::where('code', '626')->value('id'),
+            'ledger_account_id' => LedgerAccount::where('code', '62600000')->value('id'),
         ])->assertSessionHasNoErrors();
         $this->post(route('banking.rules.store', $account), [...$ruleData,
             'name' => 'Other services fallback',
             'priority' => 20,
-            'ledger_account_id' => LedgerAccount::where('code', '629')->value('id'),
+            'ledger_account_id' => LedgerAccount::where('code', '62900000')->value('id'),
         ])->assertSessionHasNoErrors();
 
         $this->get(route('banking.index', ['account' => $account->id, 'status' => 'pending']))
@@ -1103,8 +1103,8 @@ class BankingTest extends TestCase
                 ->where('rulePreview.conflicts', 1)
                 ->where('rulePreview.details.0.transaction_id', $transaction->id)
                 ->where('rulePreview.details.0.conflict', true)
-                ->where('rulePreview.details.0.ledger_account.code', '626')
-                ->where('rulePreview.details.0.alternatives.0.account_code', '629')
+                ->where('rulePreview.details.0.ledger_account.code', '62600000')
+                ->where('rulePreview.details.0.alternatives.0.account_code', '62900000')
                 ->where('transactions.data.0.rule_suggestion.conflict', true));
 
         $this->post(route('banking.rules.apply', $account), [

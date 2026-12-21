@@ -67,7 +67,9 @@ export function AccountingMappings({
                             </div>
                             <AccountSelect
                                 name="expense_account_code"
-                                value={category.expense_account_code || '629'}
+                                value={
+                                    category.expense_account_code || '62900000'
+                                }
                                 accounts={expenseAccounts.concat(
                                     accounts.filter(
                                         (account) =>
@@ -106,12 +108,14 @@ export function AccountingMappings({
                             <div className="grid gap-2 sm:grid-cols-2">
                                 <AccountSelect
                                     name="output_account_code"
-                                    value={tax.output_account_code || '477'}
+                                    value={
+                                        tax.output_account_code || '47700000'
+                                    }
                                     accounts={accounts}
                                 />
                                 <AccountSelect
                                     name="input_account_code"
-                                    value={tax.input_account_code || '472'}
+                                    value={tax.input_account_code || '47200000'}
                                     accounts={accounts}
                                 />
                             </div>

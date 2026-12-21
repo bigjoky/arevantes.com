@@ -33,7 +33,7 @@ class AccountingRedesignTest extends TestCase
 
     private function lines(string $amount = '100.00'): array
     {
-        return [['account_code' => '43000000', 'debit' => $amount, 'credit' => '0.00'], ['account_code' => '700', 'debit' => '0.00', 'credit' => $amount]];
+        return [['account_code' => '43000000', 'debit' => $amount, 'credit' => '0.00'], ['account_code' => '70000000', 'debit' => '0.00', 'credit' => $amount]];
     }
 
     private function draft(string $amount = '100.00'): JournalEntry
@@ -132,7 +132,7 @@ class AccountingRedesignTest extends TestCase
         $this->assertSame('0.00', $summary['equity']);
         $this->assertSame('100.00', $summary['result'], json_encode($summary));
         $this->assertSame('0.00', $summary['difference']);
-        app(JournalPoster::class)->post('2026-12-31', 'Regularización', [['account_code' => '700', 'debit' => '100', 'credit' => '0'], ['account_code' => '129', 'debit' => '0', 'credit' => '100']], $user->id, 'closing');
+        app(JournalPoster::class)->post('2026-12-31', 'Regularización', [['account_code' => '70000000', 'debit' => '100', 'credit' => '0'], ['account_code' => '12900000', 'debit' => '0', 'credit' => '100']], $user->id, 'closing');
         $summary = app(AccountingWorkspace::class)->summary('2026-01-01', '2026-12-31');
         $this->assertSame('100.00', $summary['equity'], json_encode($summary));
         $this->assertSame('100.00', $summary['result'], json_encode($summary));

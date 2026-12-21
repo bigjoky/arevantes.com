@@ -39,7 +39,7 @@ Artisan::command('accounting:third-party-accounts {--apply} {--date=}', function
 
 Artisan::command('accounting:grouping-accounts {--apply} {--date=}', function (GroupingAccounts $grouping) {
     $this->line(json_encode($grouping->sweep((bool) $this->option('apply'), $this->option('date') ?: today()->toDateString()), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
-})->purpose('Preview or move the balance left on accounts with subaccounts to their general subaccounts with one audited entry');
+})->purpose('Preview or move the balance left on accounts without 8 digits to their 8-digit equivalents with one audited entry');
 
 Artisan::command('accounting:supplier-masters {--apply}', function (SupplierMasterRecovery $recovery) {
     $this->line(json_encode($recovery->run((bool) $this->option('apply')), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

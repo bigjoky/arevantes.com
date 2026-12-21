@@ -27,7 +27,7 @@ class EconomicFixture
         $supplier->refresh();
         foreach (['payable_account_code' => ['400', 'liability'], 'service_payable_account_code' => ['410', 'liability']] as $field => [$prefix,$type]) {
             if (! $supplier->$field) {
-                $code = $prefix.str_pad((string) $supplier->id, 4, '0', STR_PAD_LEFT);
+                $code = $prefix.str_pad((string) $supplier->id, 5, '0', STR_PAD_LEFT);
                 LedgerAccount::firstOrCreate(['code' => $code], ['name' => $supplier->legal_name, 'type' => $type, 'parent_code' => $prefix, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
                 $supplier->update([$field => $code]);
             }
@@ -44,7 +44,7 @@ class EconomicFixture
         }
         $fields = $person->category === 'staff' ? ['employee_advance_account_code' => ['460', 'asset'], 'employee_payable_account_code' => ['465', 'liability']] : ['receivable_account_code' => ['430', 'asset']];
         foreach ($fields as $field => [$prefix,$type]) {
-            $code = $prefix.str_pad((string) $person->id, 4, '0', STR_PAD_LEFT);
+            $code = $prefix.str_pad((string) $person->id, 5, '0', STR_PAD_LEFT);
             LedgerAccount::firstOrCreate(['code' => $code], ['name' => 'Synthetic chosen account', 'type' => $type, 'parent_code' => $prefix, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
             $person->update([$field => $code]);
         }

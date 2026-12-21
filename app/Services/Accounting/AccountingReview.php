@@ -22,7 +22,7 @@ class AccountingReview
         } elseif ($issue === 'generic_accounts') {
             $q = $this->accountRows(DB::table('ledger_accounts')->where(fn ($s) => $s->whereRaw('length(code)<=4')->orWhereRaw("(length(code)=8 and code like '%00000')"))->whereExists(fn ($s) => $s->selectRaw('1')->from('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')->whereColumn('journal_lines.ledger_account_id', 'ledger_accounts.id')->where('journal_entries.status', 'posted')));
         } elseif ($issue === 'duplicate_accounts') {
-            $q = $this->accountRows(DB::table('ledger_accounts')->whereIn(DB::raw('lower(trim(name))'), DB::table('ledger_accounts')->selectRaw('lower(trim(name))')->groupByRaw('lower(trim(name))')->havingRaw('count(*)>1')));
+            $q = $this->accountRows(DB::table('ledger_accounts')->where('is_postable', true)->whereIn(DB::raw('lower(trim(name))'), DB::table('ledger_accounts')->where('is_postable', true)->selectRaw('lower(trim(name))')->groupByRaw('lower(trim(name))')->havingRaw('count(*)>1')));
         } elseif ($issue === 'incompatible_assignments') {
             $q = null;
             foreach (['people' => ['receivable_account_code' => 'receivable'], 'suppliers' => ['payable_account_code' => 'supplier', 'service_payable_account_code' => 'creditor'], 'products' => ['sale_account_code' => 'revenue', 'purchase_account_code' => 'purchase'], 'expense_categories' => ['expense_account_code' => 'expense'], 'tax_rates' => ['output_account_code' => 'output_vat', 'input_account_code' => 'input_vat']] as $table => $fields) {

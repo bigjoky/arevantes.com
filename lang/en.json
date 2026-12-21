@@ -692,12 +692,15 @@
     "Cuentas por categoría e IVA": "Accounts by category and VAT",
     "Ejercicio y cierres": "Fiscal year and closings",
     "The number must be between 1 and :max.": "The number must be between 1 and :max.",
-    "An account with subaccounts only groups them and does not accept postings.": "An account with subaccounts only groups them and does not accept postings.",
     "Another :kind already has this number.": "Another :kind already has this number.",
     "customer": "customer",
     "supplier": "supplier",
     "The account :code already belongs to another third party.": "The account :code already belongs to another third party.",
     "Third party": "Third party",
     "The account :code exists but does not accept postings.": "The account :code exists but does not accept postings.",
-    "This third party already has postings on its accounts; its number can no longer change.": "This third party already has postings on its accounts; its number can no longer change."
+    "This third party already has postings on its accounts; its number can no longer change.": "This third party already has postings on its accounts; its number can no longer change.",
+    "Use an accounting code of 8 digits.": "Use an accounting code of 8 digits.",
+    "Only accounts of 8 digits accept postings.": "Only accounts of 8 digits accept postings.",
+    "The account :old has no 8-digit equivalent: :code already belongs to another one. Assign its account explicitly.": "The account :old has no 8-digit equivalent: :code already belongs to another one. Assign its account explicitly.",
+    "The account :code is reserved by the chart of accounts.": "The account :code is reserved by the chart of accounts."
 }

@@ -15,16 +15,15 @@ class LedgerAccount extends Model
     {
         static::creating(function (self $account) {
             $account->parent_code ??= GroupingAccounts::parentOf((string) $account->code);
+            // Only 8-digit accounts take postings.
+            if (GroupingAccounts::groups((string) $account->code)) {
+                $account->is_postable = false;
+            }
         });
-        // The parent of a new account becomes a grouping account; it takes postings again without children.
+        // What used the parent by default goes to its general 8-digit account.
         static::created(function (self $account) {
             if ($parent = $account->parent_code ? self::where('code', $account->parent_code)->first() : null) {
                 app(GroupingAccounts::class)->close($parent);
-            }
-        });
-        static::deleted(function (self $account) {
-            if (strlen((string) $account->parent_code) >= 3 && ! GroupingAccounts::groups($account->parent_code)) {
-                self::where('code', $account->parent_code)->update(['is_postable' => true]);
             }
         });
     }

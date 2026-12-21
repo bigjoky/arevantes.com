@@ -24,6 +24,7 @@ use App\Models\SupplierPayment;
 use App\Models\TaxReturnPayment;
 use App\Services\Accounting\AccountingAccountPolicy;
 use App\Services\Accounting\AccountingSynchronizer;
+use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\JournalPoster;
 use App\Services\Accounting\LedgerAccountResolver;
 use App\Services\Banking\BankFinancialProductManager;
@@ -886,7 +887,7 @@ class BankingController extends Controller
             $transaction->load('account.ledgerAccount');
             $reconciliation = BankReconciliation::create(['bank_transaction_id' => $transaction->id, 'sales_document_payment_id' => $type === 'customer' ? $paymentId : null, 'supplier_payment_id' => $type === 'supplier' ? $paymentId : null, 'tax_return_payment_id' => $type === 'tax' ? $paymentId : null, 'reconciled_by' => $userId, 'method' => $method, 'reconciled_at' => now()]);
             $code = $transaction->account->ledgerAccount?->code;
-            if ($code && $code !== '572') {
+            if ($code && ! in_array($code, ['572', '57200000'], true)) {
                 $amount = abs((float) $transaction->amount);
                 $inbound = (float) $transaction->amount > 0;
                 $lines = $inbound ? [['account_code' => $code, 'debit' => $amount, 'credit' => 0], ['account_code' => '572', 'debit' => 0, 'credit' => $amount]] : [['account_code' => '572', 'debit' => $amount, 'credit' => 0], ['account_code' => $code, 'debit' => 0, 'credit' => $amount]];
@@ -903,7 +904,7 @@ class BankingController extends Controller
         $from = $latest?->period_from;
         $statementMovements = $from ? (float) $account->transactions()->whereBetween('booked_on', [$from, $to])->sum('amount') : (float) $account->transactions()->whereDate('booked_on', '<=', $to)->sum('amount');
         $calculatedStatement = $latest ? (float) $latest->opening_balance + $statementMovements : (float) $account->opening_balance + $statementMovements;
-        $ledger = $account->ledger_account_id ? JournalLine::where('ledger_account_id', $account->ledger_account_id)->whereHas('entry', fn ($query) => $query->whereDate('entry_date', '<=', $to))->selectRaw('coalesce(sum(debit),0) - coalesce(sum(credit),0) balance')->value('balance') : 0;
+        $ledger = $account->ledger_account_id ? JournalLine::whereIn('ledger_account_id', GroupingAccounts::history($account->ledgerAccount))->whereHas('entry', fn ($query) => $query->whereDate('entry_date', '<=', $to))->selectRaw('coalesce(sum(debit),0) - coalesce(sum(credit),0) balance')->value('balance') : 0;
         $expected = $latest ? (float) $latest->closing_balance : $calculatedStatement;
 
         return ['periodTo' => $to->toDateString(), 'statementBalance' => round($expected, 2), 'calculatedBankBalance' => round($calculatedStatement, 2), 'ledgerBalance' => round((float) $ledger, 2), 'statementDifference' => round($calculatedStatement - $expected, 2), 'accountingDifference' => round($expected - (float) $ledger, 2), 'matchesStatement' => abs($calculatedStatement - $expected) < 0.01, 'matchesAccounting' => abs($expected - (float) $ledger) < 0.01];

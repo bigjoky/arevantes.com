@@ -32,7 +32,7 @@ class ThirdPartyBalances
             $rows = [$this->row($supplier->id, $name, $supplier->payable_account_code, (float) ($balances[$supplier->payable_account_code] ?? 0), $documents->concat($goods), 'supplier')];
             if ($supplier->service_payable_account_code) {
                 $rows[] = $this->row($supplier->id, $name, $supplier->service_payable_account_code, (float) ($balances[$supplier->service_payable_account_code] ?? 0),
-                    $supplierExpenses->where('creditor_account_code', $supplier->service_payable_account_code), 'supplier-services');
+                    $supplierExpenses->filter(fn ($expense) => $expense->creditor_account_code && $code($expense) === $supplier->service_payable_account_code), 'supplier-services');
             }
 
             return $rows;

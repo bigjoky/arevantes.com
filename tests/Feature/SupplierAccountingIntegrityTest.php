@@ -94,7 +94,7 @@ class SupplierAccountingIntegrityTest extends TestCase
     {
         $expense = Expense::create([...$this->data(), 'number' => 'EXP-SYNC', 'amount' => 121, 'status' => 'pending']);
         $synchronizer = app(AccountingSynchronizer::class);
-        $account = LedgerAccount::where('code', '629')->firstOrFail();
+        $account = LedgerAccount::where('code', '62900000')->firstOrFail();
         $account->update(['is_active' => false]);
         try {
             $synchronizer->syncExpense($expense);
@@ -134,7 +134,7 @@ class SupplierAccountingIntegrityTest extends TestCase
         $account = LedgerAccount::where('code', $supplier->payable_account_code)->firstOrFail();
         $this->actingAs($user)->delete(route('accounting.accounts.destroy', $account))->assertSessionHasErrors('account');
         app(JournalPoster::class)->post('2026-09-15', 'Test', [
-            ['account_code' => $account->code, 'debit' => 0, 'credit' => 100], ['account_code' => '629', 'debit' => 100, 'credit' => 0]], $user->id);
+            ['account_code' => $account->code, 'debit' => 0, 'credit' => 100], ['account_code' => '62900000', 'debit' => 100, 'credit' => 0]], $user->id);
         $this->patch(route('accounting.accounts.update', $account), ['name' => $account->name, 'type' => 'income',
             'parent_code' => $account->parent_code, 'is_active' => true, 'is_postable' => true])->assertSessionHasErrors('account');
         $this->assertSame('liability', $account->fresh()->type);
@@ -154,6 +154,6 @@ class SupplierAccountingIntegrityTest extends TestCase
     {
         $this->expectException(ValidationException::class);
         app(JournalPoster::class)->post('2026-09-15', 'Invalid', [
-            ['account_code' => '629', 'debit' => -10, 'credit' => 0], ['account_code' => '410', 'debit' => 0, 'credit' => -10]], null);
+            ['account_code' => '62900000', 'debit' => -10, 'credit' => 0], ['account_code' => '41000000', 'debit' => 0, 'credit' => -10]], null);
     }
 }
