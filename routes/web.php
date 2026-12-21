@@ -518,6 +518,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('finance', [FinanceController::class, 'index'])->middleware('can:view-finance')->name('finance.index');
     Route::post('finance/forecast-items', [FinanceController::class, 'storeForecast'])->middleware('can:manage-treasury')->name('finance.forecast-items.store');
     Route::post('finance/categories', [FinanceController::class, 'storeFinancialCategory'])->middleware('can:manage-accounting')->name('finance.categories.store');
+    Route::patch('finance/categories/accounts/{account}', [FinanceController::class, 'assignFinancialCategoryAccount'])->middleware('can:manage-accounting')->name('finance.categories.accounts.update');
     Route::patch('finance/categories/{financialCategory}', [FinanceController::class, 'updateFinancialCategory'])->middleware('can:manage-accounting')->name('finance.categories.update');
     Route::patch('finance/forecast-items/{forecastItem}', [FinanceController::class, 'updateForecast'])->middleware('can:manage-treasury')->name('finance.forecast-items.update');
     Route::delete('finance/forecast-items/{forecastItem}', [FinanceController::class, 'destroyForecast'])->middleware('can:manage-treasury')->name('finance.forecast-items.destroy');
@@ -610,6 +611,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('tax/returns/{taxReturn}/payments', [TaxController::class, 'pay'])->middleware('can:manage-tax')->name('tax.returns.payments.store');
     Route::get('banking', [BankingController::class, 'index'])->middleware('can:view-finance')->name('banking.index');
     Route::patch('banking/accounts/{account}', [BankingController::class, 'updateAccount'])->middleware('can:manage-treasury')->name('banking.accounts.update');
+    Route::post('banking/accounts/{account}/opening-balance', [BankingController::class, 'alignOpeningBalance'])->middleware('can:manage-treasury')->name('banking.accounts.opening-balance');
     Route::post('banking/accounts', [BankingController::class, 'storeAccount'])->middleware('can:manage-treasury')->name('banking.accounts.store');
     Route::post('banking/products', [BankingController::class, 'storeProduct'])->middleware('can:manage-treasury')->name('banking.products.store');
     Route::patch('banking/products/{product}', [BankingController::class, 'updateProduct'])->middleware('can:manage-treasury')->name('banking.products.update');
@@ -628,6 +630,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('banking/transactions/{transaction}/reconcile', [BankingController::class, 'reconcile'])->middleware('can:manage-treasury')->name('banking.reconcile');
     Route::delete('banking/reconciliations/{reconciliation}', [BankingController::class, 'undo'])->middleware('can:manage-treasury')->whereNumber('reconciliation')->middleware('can:correct-bank-reconciliations')->name('banking.reconciliations.undo');
     Route::post('banking/transactions/{transaction}/post', [BankingController::class, 'postTransaction'])->middleware('can:manage-accounting')->name('banking.transactions.post');
+    Route::get('banking/accounts/{account}/movement-groups', \App\Http\Controllers\BankMovementGroupController::class)->middleware(['can:view-finance', 'can:manage-accounting'])->name('banking.movement-groups');
     Route::post('banking/accounts/{account}/transactions/bulk-post', [BankingController::class, 'bulkPostTransactions'])->middleware('can:manage-accounting')->name('banking.transactions.bulk-post');
     Route::post('banking/postings/{posting}/reverse', [BankingController::class, 'reversePosting'])->middleware('can:manage-accounting')->name('banking.postings.reverse');
     Route::post('banking/transfers/{transfer}/reverse', [BankingController::class, 'reverseTransfer'])->middleware('can:manage-treasury')->name('banking.transfers.reverse');

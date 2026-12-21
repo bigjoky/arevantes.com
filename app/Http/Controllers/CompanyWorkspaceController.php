@@ -46,7 +46,7 @@ class CompanyWorkspaceController extends Controller
         $leave = null;
         $certificates = null;
         if ($area === 'staff') {
-            $q = $workspace->staff()->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('first_name', 'like', "%$s%")->orWhere('last_name', 'like', "%$s%")->orWhereHas('employmentProfile', fn ($q) => $q->where('job_title', 'like', "%$s%"))))
+            $q = $workspace->staff()->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->whereSearch('first_name', $s)->orWhereSearch('last_name', $s)->orWhereHas('employmentProfile', fn ($q) => $q->whereSearch('job_title', $s))))
                 ->when($f['department'] ?? null, fn ($q, $d) => $q->whereHas('employmentProfile', fn ($q) => $q->where('department_id', $d)))
                 ->when($f['state'] ?? null, fn ($q, $s) => $s === 'missing' ? $q->whereDoesntHave('employmentProfile') : $q->whereHas('employmentProfile', fn ($q) => $q->where('status', $s)));
             if (($f['sort'] ?? 'name') === 'recent') {
@@ -63,7 +63,7 @@ class CompanyWorkspaceController extends Controller
             }
         }
         if ($area === 'documents') {
-            $q = $workspace->documents()->with('latestVersion')->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('title', 'like', "%$s%")->orWhere('description', 'like', "%$s%")))
+            $q = $workspace->documents()->with('latestVersion')->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->whereSearch('title', $s)->orWhereSearch('description', $s)))
                 ->when($f['category'] ?? null, fn ($q, $c) => $q->where('category', $c))->where('status', ($f['state'] ?? 'active') === 'archived' ? 'archived' : 'active');
             match ($f['sort'] ?? 'recent') {
                 'name' => $q->orderBy('title'), 'oldest' => $q->oldest('created_at'), 'expiry' => $q->orderBy('expires_at'), default => $q->latest('updated_at')

@@ -156,7 +156,12 @@ export default function BillingDashboard({
                     </div>
                 }
             />
-            {balanceReviewRequired > 0 && <p role="status">Hay saldos históricos pendientes de revisión; los totales afectados no están disponibles.</p>}
+            {balanceReviewRequired > 0 && (
+                <p role="status">
+                    Hay saldos históricos pendientes de revisión; los totales
+                    afectados no están disponibles.
+                </p>
+            )}
             {!context.fiscalAvailable && (
                 <p role="status" className="billing-notice">
                     No hay un ejercicio fiscal configurado para este año. La
@@ -386,7 +391,9 @@ export default function BillingDashboard({
                                 <CircleCheck aria-hidden="true" />
                                 {counts[key] === null
                                     ? 'Sin acceso'
-                                    : `${counts[key]} facturas ${key === 'receivable' ? 'pendientes de cobro' : key === 'payable' ? 'pendientes de pago' : 'vencidas'}`}
+                                    : key === 'payable'
+                                      ? `${counts[key]} facturas y gastos pendientes de pago`
+                                      : `${counts[key]} facturas ${key === 'receivable' ? 'pendientes de cobro' : 'vencidas'}`}
                             </li>
                         ))}
                     </ul>

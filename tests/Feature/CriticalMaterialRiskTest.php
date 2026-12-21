@@ -155,9 +155,9 @@ class CriticalMaterialRiskTest extends TestCase
 
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)
-            ->get(route('finance.index', ['year' => 2026]))
+            ->get(route('supply-control.index'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('supplyScenario.scenario.recommended_net', 1100)
-                ->where('supplyScenario.rows.0.recommended.supplier_id', $alternative->id));
+                ->where('materialRisk.scenario.recommended_net', 1100)
+                ->where('materialRisk.rows.0.recommended.supplier_id', $alternative->id));
     }
 }

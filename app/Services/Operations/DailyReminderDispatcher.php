@@ -98,7 +98,7 @@ class DailyReminderDispatcher
             ],
             'financial_alerts' => [
                 $budgetAlerts->count(),
-                route('finance.index', ['year' => now()->year]).'#financial-alerts',
+                route('finance.index', ['area' => 'budget', 'year' => now()->year]).'#financial-alerts',
             ],
         ];
 

@@ -38,17 +38,21 @@ class PurchaseCommitmentAnalysis
             });
     }
 
-    /** @return array{summary: array<string, float|int>, rows: Collection<int, array<string, mixed>>, bySupplier: Collection<int, array<string, mixed>>} */
-    public function build(int $year): array
+    /**
+     * With a year, only orders expected to be paid in it; without one, every open commitment.
+     *
+     * @return array{summary: array<string, float|int>, rows: Collection<int, array<string, mixed>>, bySupplier: Collection<int, array<string, mixed>>}
+     */
+    public function build(?int $year = null): array
     {
-        $periodStart = CarbonImmutable::create($year, 1, 1)->startOfDay();
-        $periodEnd = $periodStart->endOfYear();
+        $periodStart = $year ? CarbonImmutable::create($year, 1, 1)->startOfDay() : null;
+        $periodEnd = $periodStart?->endOfYear();
         $today = CarbonImmutable::today();
 
         $rows = PurchaseDocument::query()
             ->where('type', 'purchase_order')
             ->whereIn('status', ['ordered', 'partially_received', 'received'])
-            ->whereDate('issue_date', '<=', $periodEnd)
+            ->when($periodEnd, fn ($query) => $query->whereDate('issue_date', '<=', $periodEnd))
             ->with([
                 'supplier:id,legal_name,trade_name,payment_terms_days',
                 'installation:id,project_reference,site_name',
@@ -94,10 +98,10 @@ class PurchaseCommitmentAnalysis
                         ?? $order->issue_date,
                 );
                 $expectedPaymentOn = $deliveryOn->addDays((int) ($order->supplier?->payment_terms_days ?? 30));
-                if ($year === $today->year && $expectedPaymentOn->isBefore($today)) {
+                if (($year === null || $year === $today->year) && $expectedPaymentOn->isBefore($today)) {
                     $expectedPaymentOn = $today;
                 }
-                if ($expectedPaymentOn->isBefore($periodStart) || $expectedPaymentOn->isAfter($periodEnd)) {
+                if ($periodStart && ($expectedPaymentOn->isBefore($periodStart) || $expectedPaymentOn->isAfter($periodEnd))) {
                     return null;
                 }
 

@@ -60,8 +60,8 @@ class BankReconciliationRuleEngine
     public function preview(BankAccount $account, ?Collection $rules = null): array
     {
         $rules ??= $this->rules($account);
-        $pendingCount = $account->transactions()->where('status', 'pending')->count();
         $scanned = $account->transactions()->where('status', 'pending')->oldest('booked_on')->limit(1000)->get();
+        $pendingCount = $scanned->count() < 1000 ? $scanned->count() : $account->transactions()->where('status', 'pending')->count();
         $suggestions = $scanned->map(fn (BankTransaction $transaction) => ['transaction' => $transaction, 'suggestion' => $this->suggest($transaction, $rules)])
             ->filter(fn (array $item) => $item['suggestion']);
         $safe = $suggestions->reject(fn (array $item) => $item['suggestion']['conflict']);
@@ -195,6 +195,14 @@ class BankReconciliationRuleEngine
             ? __(' and amount is within the configured range')
             : '';
 
-        return __('Rule ":rule" matched :direction :field with :operator ":pattern": post to :account:range.', ['rule' => $rule->name, 'direction' => $direction, 'field' => $rule->match_field, 'operator' => $rule->match_operator, 'pattern' => $rule->pattern, 'account' => $rule->ledgerAccount->code, 'range' => $range]);
+        return __('Rule ":rule" matched :direction :field with :operator ":pattern": post to :account:range.', ['rule' => $rule->name, 'direction' => $direction, 'field' => match ($rule->match_field) {
+            'description' => __('rule_field_description'),
+            'reference' => __('rule_field_reference'),
+            default => __('rule_field_either'),
+        }, 'operator' => match ($rule->match_operator) {
+            'starts_with' => __('rule_operator_starts_with'),
+            'exact' => __('rule_operator_exact'),
+            default => __('rule_operator_contains'),
+        }, 'pattern' => $rule->pattern, 'account' => $rule->ledgerAccount->code, 'range' => $range]);
     }
 }

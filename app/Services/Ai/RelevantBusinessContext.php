@@ -184,7 +184,7 @@ class RelevantBusinessContext
         $builder->where(function ($query) use ($tokens, $columns) {
             foreach ($tokens as $token) {
                 foreach ($columns as $column) {
-                    $query->orWhereLike($column, '%'.$token.'%');
+                    $query->orWhereSearch($column, $token);
                 }
             }
         });
