@@ -142,6 +142,7 @@ use App\Http\Controllers\WorkOrderMaterialsController;
 use App\Http\Controllers\WorkspaceModuleController;
 use App\Http\Controllers\WorkspaceShortcutController;
 use App\Http\Middleware\AccountingCompanyContext;
+use App\Http\Controllers\Storefront\StoreMediaController;
 use App\Http\Middleware\CompanyWorkspaceContext;
 use App\Http\Middleware\ProtectCustomerPortalLinks;
 use Illuminate\Http\Request;
@@ -152,6 +153,7 @@ Route::patch('locale', [LocaleController::class, 'update'])->name('locale.update
 Route::get('proyectos', [PublicProjectController::class, 'index'])->name('projects.index');
 Route::get('proyectos/{project}', [PublicProjectController::class, 'show'])->name('projects.show');
 Route::get('proyectos/imagenes/{portfolioProjectImage}', PortfolioProjectImageController::class)->name('project-images.show');
+Route::get('imagenes-tienda/{media}/{file}', StoreMediaController::class)->whereNumber('media')->where('file', '[A-Za-z0-9._-]+')->name('store-media.show');
 // Public corporate pages; keep authenticated workspace routes unchanged.
 foreach (['servicios', 'empresa', 'proceso', 'contacto'] as $section) {
     Route::get($section, PublicPageController::class)
