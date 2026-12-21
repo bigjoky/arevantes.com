@@ -1,7 +1,8 @@
 import '../../../css/supply-mobile.css';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { ThirdPartyNumberField } from '@/components/accounting/third-party-number-field';
 import {
     FormActions,
     FormErrorSummary,
@@ -74,6 +75,7 @@ type ProductComponent = {
 };
 type Supplier = {
     id: number;
+    account_number?: number | null;
     legal_name: string;
     trade_name: string | null;
     tax_id: string | null;
@@ -979,6 +981,7 @@ export function ProductDialog({
 
 export function SupplierDialog({ supplier }: { supplier?: Supplier }) {
     const [open, setOpen] = useState(false);
+    const nextNumber = usePage().props.nextSupplierNumber as number | undefined;
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -1031,6 +1034,15 @@ export function SupplierDialog({ supplier }: { supplier?: Supplier }) {
                                         label="Trade name"
                                         name="trade_name"
                                         value={supplier?.trade_name}
+                                    />
+                                    <ThirdPartyNumberField
+                                        kind="supplier"
+                                        defaultValue={
+                                            supplier
+                                                ? supplier.account_number
+                                                : nextNumber
+                                        }
+                                        error={errors.account_number}
                                     />
                                     <Field
                                         label="Tax ID"

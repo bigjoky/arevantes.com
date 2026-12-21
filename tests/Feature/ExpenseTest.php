@@ -47,7 +47,7 @@ class ExpenseTest extends TestCase
             'permission_profile_id' => PermissionProfile::where('slug', 'finance')->firstOrFail()->id,
         ]);
         $bank = $this->bankAccount();
-        $cardLedger = LedgerAccount::create(['code' => '520000001', 'name' => 'Corporate card', 'type' => 'liability', 'parent_code' => '520', 'level' => 9, 'is_postable' => true, 'is_active' => true]);
+        $cardLedger = LedgerAccount::create(['code' => '52000001', 'name' => 'Corporate card', 'type' => 'liability', 'parent_code' => '520', 'level' => 9, 'is_postable' => true, 'is_active' => true]);
         $card = BankFinancialProduct::create(['bank_account_id' => $bank->id, 'ledger_account_id' => $cardLedger->id, 'type' => 'credit_card', 'name' => 'Visa operations', 'currency' => 'EUR', 'identifier_last_four' => '4242', 'credit_limit' => 5000, 'used_amount' => 0, 'is_active' => true]);
         $this->actingAs($finance)->get(route('expenses.show', $expense))->assertOk();
         $this->post(route('expenses.payments.store', $expense), ['paid_at' => '2026-07-13', 'amount' => 50, 'method' => 'card', 'funding_source_type' => 'card', 'funding_source_id' => $card->id])->assertRedirect();
@@ -122,8 +122,8 @@ class ExpenseTest extends TestCase
         $this->assertSame('0.00', $expense->taxLines->last()->deductible_amount);
 
         $journalLines = $expense->accountingEntry->lines->groupBy(fn ($line) => $line->account->code);
-        $this->assertSame(23.5, (float) $journalLines['472']->sum('debit'));
-        $this->assertSame('22.50', $journalLines['4751']->first()->credit);
+        $this->assertSame(23.5, (float) $journalLines['47200000']->sum('debit'));
+        $this->assertSame('22.50', $journalLines['47510000']->first()->credit);
         $creditorCode = $expense->creditor_account_code;
         $this->assertSame('158.70', $journalLines[$creditorCode]->first()->credit);
     }
@@ -166,7 +166,7 @@ class ExpenseTest extends TestCase
 
     private function bankAccount(): BankAccount
     {
-        $ledger = LedgerAccount::create(['code' => '572009999', 'name' => 'Operations bank', 'type' => 'asset', 'parent_code' => '572', 'level' => 9, 'is_postable' => true, 'is_active' => true]);
+        $ledger = LedgerAccount::create(['code' => '57209999', 'name' => 'Operations bank', 'type' => 'asset', 'parent_code' => '572', 'level' => 9, 'is_postable' => true, 'is_active' => true]);
 
         return BankAccount::create(['name' => 'Operations account', 'bank_name' => 'Test bank', 'currency' => 'EUR', 'ledger_account_id' => $ledger->id, 'opening_balance' => 0, 'is_active' => true]);
     }

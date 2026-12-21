@@ -65,7 +65,7 @@ export function FinancialHome({ overview }: { overview: FinancialOverview }) {
             ? [
                   {
                       label: 'Nuevo asiento',
-                      href: `${account('journal')}&create=1`,
+                      href: `/accounting/entries/create?year=${overview.year}`,
                       icon: FilePlus2,
                   },
               ]

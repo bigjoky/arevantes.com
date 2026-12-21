@@ -158,7 +158,7 @@ class BillingRedesignTest extends TestCase
         $user = User::factory()->create(['role' => 'admin']);
         $supplier = EconomicFixture::supplier(['legal_name' => 'Proveedor de prueba', 'country' => 'ES']);
         $invoice = EconomicFixture::purchase(['type' => 'supplier_invoice', 'number' => 'SUP-PAY', 'supplier_id' => $supplier->id, 'status' => 'pending', 'matching_status' => 'matched', 'issue_date' => today()->toDateString(), 'subtotal' => '100', 'tax_amount' => '21', 'amount' => '121', 'paid_amount' => '0']);
-        $data = ['idempotency_key' => (string) Str::uuid(), 'paid_at' => today()->toDateString(), 'amount' => '21.00', 'method' => 'cash', 'funding_source_type' => 'ledger_account', 'funding_source_id' => LedgerAccount::where('code', '570')->firstOrFail()->id];
+        $data = ['idempotency_key' => (string) Str::uuid(), 'paid_at' => today()->toDateString(), 'amount' => '21.00', 'method' => 'cash', 'funding_source_type' => 'ledger_account', 'funding_source_id' => LedgerAccount::where('code', '57000000')->firstOrFail()->id];
         $this->actingAs($user)->post('/supplier-invoices/'.$invoice->id.'/payments', $data)->assertRedirect()->assertSessionHasNoErrors();
         $this->post('/supplier-invoices/'.$invoice->id.'/payments', $data)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(1, $invoice->payments()->count());

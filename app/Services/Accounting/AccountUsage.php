@@ -19,13 +19,13 @@ class AccountUsage
                 }
             })->count();
             if ($count) {
-                $usage[] = ['type' => $table, 'count' => $count, 'href' => '/accounting/accounts/'.$a->id.'/usage?type='.$table];
+                $usage[] = ['type' => $table, 'count' => $count, 'href' => '/accounting/accounts?selected='.$a->id.'&usage_type='.$table];
             }
         }
         foreach (['bank_accounts', 'supplier_payments', 'bank_financial_products', 'bank_reconciliation_rules', 'journal_lines', 'accounting_account_assignments'] as $table) {
             $count = DB::table($table)->where('ledger_account_id', $a->id)->count();
             if ($count) {
-                $usage[] = ['type' => $table, 'count' => $count, 'href' => '/accounting/accounts/'.$a->id.'/usage?type='.$table];
+                $usage[] = ['type' => $table, 'count' => $count, 'href' => '/accounting/accounts?selected='.$a->id.'&usage_type='.$table];
             }
         }
         $config = AccountingConfiguration::find(1);

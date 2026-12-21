@@ -1,13 +1,6 @@
 import '@/../css/accounting-mobile07.css';
-import { Form, Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    CalendarClock,
-    Play,
-    Plus,
-    RefreshCw,
-    Trash2,
-} from 'lucide-react';
+import { Form, Head, usePage } from '@inertiajs/react';
+import { CalendarClock, Play, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +21,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { entryNumber } from '@/lib/accounting/entry-number';
 type Account = { code: string; name: string };
 type Line = {
     account_code: string;
@@ -48,6 +42,56 @@ type Template = {
     last_run_on: string | null;
     lines: (Line & { account: Account })[];
 };
+// System templates are seeded in English; show them in Spanish without touching stored data.
+const systemTemplates: Record<string, [string, string]> = {
+    'Bank fees': [
+        'Comisiones bancarias',
+        'Registra las comisiones cobradas por el banco.',
+    ],
+    'Capital contribution': [
+        'Aportación de capital',
+        'Aportación dineraria de los socios.',
+    ],
+    'Customer advance': [
+        'Anticipo de cliente',
+        'Anticipo cobrado antes de facturar.',
+    ],
+    'Supplier advance': [
+        'Anticipo a proveedor',
+        'Anticipo pagado antes de recibir la factura.',
+    ],
+    'Short-term loan received': [
+        'Préstamo a corto plazo recibido',
+        'Cobro de financiación a corto plazo.',
+    ],
+};
+const recurrences: Record<string, string> = {
+    monthly: 'Mensual',
+    quarterly: 'Trimestral',
+    yearly: 'Anual',
+};
+const runStatuses: Record<string, string> = {
+    pending: 'Pendiente',
+    posted: 'Contabilizado',
+    reversed: 'Revertido',
+    failed: 'Error',
+    reversal_failed: 'Error al revertir',
+};
+const side = (value: 'debit' | 'credit') =>
+    value === 'debit' ? 'Debe' : 'Haber';
+
+function templateName(template: Pick<Template, 'name' | 'is_system'>) {
+    return template.is_system
+        ? (systemTemplates[template.name]?.[0] ?? template.name)
+        : template.name;
+}
+
+function templateDescription(template: Template) {
+    return template.is_system
+        ? (systemTemplates[template.name]?.[1] ?? template.description)
+        : template.description;
+}
+
 type RecurringRun = {
     id: number;
     scheduled_on: string;
@@ -55,7 +99,7 @@ type RecurringRun = {
     reversal_due_on: string | null;
     status: string;
     failure_message: string | null;
-    template: { name: string };
+    template: { name: string; is_system: boolean };
     journal_entry: { number: string } | null;
     reversal_entry: { number: string } | null;
 };
@@ -78,20 +122,17 @@ export default function Templates({
 
     return (
         <>
-            <Head title={recurring ? 'Periódicos' : 'Accounting templates'} />
+            <Head title={recurring ? 'Asientos periódicos' : 'Plantillas'} />
             <PageShell mode="full" className="accounting-mobile07">
                 <PageHeader
-                    title={<>{recurring ? 'Periódicos' : 'Entry templates'}</>}
+                    title={recurring ? 'Asientos periódicos' : 'Plantillas'}
                     description={
-                        <>Post frequent balanced movements with fewer steps.</>
+                        recurring
+                            ? 'Asientos que se contabilizan solos cada mes, trimestre o año.'
+                            : 'Asientos frecuentes listos para contabilizar con un importe.'
                     }
                     actions={
                         <>
-                            <Button variant="outline" asChild>
-                                <Link href="/accounting">
-                                    <ArrowLeft /> Accounting
-                                </Link>
-                            </Button>
                             <Form
                                 action="/accounting/recurring/run"
                                 method="post"
@@ -101,7 +142,7 @@ export default function Templates({
                                         variant="outline"
                                         disabled={processing}
                                     >
-                                        <RefreshCw /> Process due entries
+                                        <RefreshCw /> Contabilizar vencidos
                                     </Button>
                                 )}
                             </Form>
@@ -117,36 +158,38 @@ export default function Templates({
                         >
                             <div>
                                 <div className="flex items-center gap-2">
-                                    <h2 className="font-medium">{t.name}</h2>
+                                    <h2 className="font-medium">
+                                        {templateName(t)}
+                                    </h2>
                                     {t.is_system && (
-                                        <Badge variant="outline">System</Badge>
+                                        <Badge variant="outline">Sistema</Badge>
                                     )}
                                     {t.recurrence && (
                                         <Badge>
-                                            {t.recurrence} ·{' '}
+                                            {recurrences[t.recurrence]} ·{' '}
                                             {money(Number(t.recurring_amount))}
                                         </Badge>
                                     )}
                                 </div>
                                 <p className="text-sm text-muted-foreground">
-                                    {t.description}
+                                    {templateDescription(t)}
                                 </p>
                                 <p className="mt-1 text-xs">
                                     {t.lines
                                         .map(
                                             (l) =>
-                                                `${l.account_code} ${l.side} ${Number(l.percentage)}%`,
+                                                `${l.account_code} ${side(l.side)} ${Number(l.percentage)} %`,
                                         )
                                         .join(' · ')}
                                 </p>
                                 {t.recurrence && (
                                     <p className="mt-1 text-xs text-muted-foreground">
-                                        Next: {shortDate(t.next_run_on!)}
+                                        Próximo: {shortDate(t.next_run_on!)}
                                         {t.reversal_days
-                                            ? ` · reverses after ${t.reversal_days} day${t.reversal_days === 1 ? '' : 's'}`
+                                            ? ` · se revierte a los ${t.reversal_days} día${t.reversal_days === 1 ? '' : 's'}`
                                             : ''}
                                         {t.end_on
-                                            ? ` · ends ${shortDate(t.end_on)}`
+                                            ? ` · termina el ${shortDate(t.end_on)}`
                                             : ''}
                                     </p>
                                 )}
@@ -162,7 +205,7 @@ export default function Templates({
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            aria-label="Delete template"
+                                            aria-label="Eliminar plantilla"
                                         >
                                             <Trash2 />
                                         </Button>
@@ -187,13 +230,15 @@ function ScheduleDialog({ template }: { template: Template }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" title="Recurring schedule">
-                    <CalendarClock /> Schedule
+                <Button variant="outline" title="Programar periódico">
+                    <CalendarClock /> Programar
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Schedule {template.name}</DialogTitle>
+                    <DialogTitle>
+                        Programar {templateName(template)}
+                    </DialogTitle>
                 </DialogHeader>
                 <Form
                     action={`/accounting/templates/${template.id}/schedule`}
@@ -203,7 +248,7 @@ function ScheduleDialog({ template }: { template: Template }) {
                 >
                     {({ errors, processing }) => (
                         <>
-                            <Field label="Frequency">
+                            <Field label="Frecuencia">
                                 <Select
                                     name="recurrence"
                                     value={recurrence}
@@ -214,16 +259,16 @@ function ScheduleDialog({ template }: { template: Template }) {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="monthly">
-                                            Monthly
+                                            Mensual
                                         </SelectItem>
                                         <SelectItem value="quarterly">
-                                            Quarterly
+                                            Trimestral
                                         </SelectItem>
                                         <SelectItem value="yearly">
-                                            Yearly
+                                            Anual
                                         </SelectItem>
                                         <SelectItem value="disabled">
-                                            Disable schedule
+                                            Sin programar
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -231,7 +276,7 @@ function ScheduleDialog({ template }: { template: Template }) {
                             {recurrence !== 'disabled' && (
                                 <>
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        <Field label="Amount">
+                                        <Field label="Importe">
                                             <Input
                                                 name="recurring_amount"
                                                 type="number"
@@ -244,7 +289,7 @@ function ScheduleDialog({ template }: { template: Template }) {
                                                 required
                                             />
                                         </Field>
-                                        <Field label="Next posting date">
+                                        <Field label="Próxima fecha">
                                             <Input
                                                 name="next_run_on"
                                                 type="date"
@@ -254,7 +299,7 @@ function ScheduleDialog({ template }: { template: Template }) {
                                                 required
                                             />
                                         </Field>
-                                        <Field label="End date (optional)">
+                                        <Field label="Fecha final (opcional)">
                                             <Input
                                                 name="end_on"
                                                 type="date"
@@ -263,7 +308,7 @@ function ScheduleDialog({ template }: { template: Template }) {
                                                 )}
                                             />
                                         </Field>
-                                        <Field label="Reverse after days">
+                                        <Field label="Revertir a los días">
                                             <Input
                                                 name="reversal_days"
                                                 type="number"
@@ -272,15 +317,13 @@ function ScheduleDialog({ template }: { template: Template }) {
                                                 defaultValue={
                                                     template.reversal_days ?? ''
                                                 }
-                                                placeholder="Leave empty if permanent"
+                                                placeholder="Vacío si es permanente"
                                             />
                                         </Field>
                                     </div>
                                     <p className="text-xs text-muted-foreground">
-                                        A reversal turns this schedule into an
-                                        accrual: the original entry is cancelled
-                                        automatically after the chosen number of
-                                        days.
+                                        Con reversión, el asiento se anula solo
+                                        pasados esos días (periodificación).
                                     </p>
                                 </>
                             )}
@@ -289,7 +332,7 @@ function ScheduleDialog({ template }: { template: Template }) {
                                     {Object.values(errors)[0]}
                                 </p>
                             )}
-                            <Button disabled={processing}>Save schedule</Button>
+                            <Button disabled={processing}>Guardar</Button>
                         </>
                     )}
                 </Form>
@@ -302,21 +345,20 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
     return (
         <section className="overflow-x-auto">
             <div className="mb-3">
-                <h2 className="font-semibold">Recurring execution history</h2>
+                <h2 className="font-semibold">Historial de periódicos</h2>
                 <p className="text-sm text-muted-foreground">
-                    Every scheduled posting and accrual reversal remains linked
-                    to its journal entries.
+                    Cada ejecución queda enlazada a su asiento y a su reversión.
                 </p>
             </div>
             <table className="hidden w-full min-w-[48rem] text-sm lg:table">
                 <thead>
                     <tr className="border-b text-left text-muted-foreground">
-                        <th className="py-2">Scheduled</th>
-                        <th>Template</th>
-                        <th className="text-right">Amount</th>
-                        <th>Journal entry</th>
-                        <th>Reversal</th>
-                        <th>Status</th>
+                        <th className="py-2">Fecha prevista</th>
+                        <th>Plantilla</th>
+                        <th className="text-right">Importe</th>
+                        <th>Asiento</th>
+                        <th>Reversión</th>
+                        <th>Estado</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -325,17 +367,18 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
                             <td className="py-2">
                                 {shortDate(run.scheduled_on)}
                             </td>
-                            <td>{run.template.name}</td>
+                            <td>{templateName(run.template)}</td>
                             <td className="text-right">
                                 {money(Number(run.amount))}
                             </td>
                             <td className="font-mono text-xs">
-                                {run.journal_entry?.number ?? '—'}
+                                {entryNumber(run.journal_entry?.number)}
                             </td>
                             <td className="font-mono text-xs">
-                                {run.reversal_entry?.number ??
+                                {(run.reversal_entry &&
+                                    entryNumber(run.reversal_entry.number)) ??
                                     (run.reversal_due_on
-                                        ? `Due ${shortDate(run.reversal_due_on)}`
+                                        ? `Prevista ${shortDate(run.reversal_due_on)}`
                                         : '—')}
                             </td>
                             <td>
@@ -347,7 +390,7 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
                                     }
                                     title={run.failure_message ?? undefined}
                                 >
-                                    {run.status.replace('_', ' ')}
+                                    {runStatuses[run.status] ?? run.status}
                                 </Badge>
                             </td>
                         </tr>
@@ -361,17 +404,19 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
                         className="grid gap-2 rounded-lg border p-4 text-sm"
                     >
                         <strong>
-                            {run.template.name} · {shortDate(run.scheduled_on)}
+                            {templateName(run.template)} ·{' '}
+                            {shortDate(run.scheduled_on)}
                         </strong>
-                        <span>Amount: {money(Number(run.amount))}</span>
+                        <span>Importe: {money(Number(run.amount))}</span>
                         <span>
-                            Journal entry: {run.journal_entry?.number ?? '—'}
+                            Asiento: {entryNumber(run.journal_entry?.number)}
                         </span>
                         <span>
-                            Reversal:{' '}
-                            {run.reversal_entry?.number ??
+                            Reversión:{' '}
+                            {(run.reversal_entry &&
+                                entryNumber(run.reversal_entry.number)) ??
                                 (run.reversal_due_on
-                                    ? `Due ${shortDate(run.reversal_due_on)}`
+                                    ? `Prevista ${shortDate(run.reversal_due_on)}`
                                     : '—')}
                         </span>
                         <Badge
@@ -382,7 +427,7 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
                             }
                             title={run.failure_message ?? undefined}
                         >
-                            {run.status.replace('_', ' ')}
+                            {runStatuses[run.status] ?? run.status}
                         </Badge>
                         {run.failure_message && (
                             <span role="alert">{run.failure_message}</span>
@@ -392,7 +437,7 @@ function RecurringHistory({ runs }: { runs: RecurringRun[] }) {
             </div>
             {runs.length === 0 && (
                 <p className="border-b py-8 text-center text-sm text-muted-foreground">
-                    No recurring entries have been processed yet.
+                    Todavía no se ha ejecutado ningún periódico.
                 </p>
             )}
         </section>
@@ -405,12 +450,12 @@ function Execute({ template }: { template: Template }) {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button>
-                    <Play /> Execute
+                    <Play /> Usar
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{template.name}</DialogTitle>
+                    <DialogTitle>{templateName(template)}</DialogTitle>
                 </DialogHeader>
                 <Form
                     action={`/accounting/templates/${template.id}/execute`}
@@ -418,7 +463,7 @@ function Execute({ template }: { template: Template }) {
                     className="grid gap-4"
                     onSuccess={() => setOpen(false)}
                 >
-                    <Field label="Date">
+                    <Field label="Fecha">
                         <Input
                             name="entry_date"
                             type="date"
@@ -426,7 +471,7 @@ function Execute({ template }: { template: Template }) {
                             required
                         />
                     </Field>
-                    <Field label="Base amount">
+                    <Field label="Importe">
                         <Input
                             name="amount"
                             type="number"
@@ -435,14 +480,14 @@ function Execute({ template }: { template: Template }) {
                             required
                         />
                     </Field>
-                    <Field label="Description">
+                    <Field label="Descripción">
                         <Input
                             name="description"
-                            defaultValue={template.name}
+                            defaultValue={templateName(template)}
                             required
                         />
                     </Field>
-                    <Button>Post journal entry</Button>
+                    <Button>Contabilizar asiento</Button>
                 </Form>
             </DialogContent>
         </Dialog>
@@ -459,12 +504,12 @@ function TemplateDialog({ accounts }: { accounts: Account[] }) {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button>
-                    <Plus /> New template
+                    <Plus /> Nueva plantilla
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-w-3xl">
                 <DialogHeader>
-                    <DialogTitle>New accounting template</DialogTitle>
+                    <DialogTitle>Nueva plantilla</DialogTitle>
                 </DialogHeader>
                 <Form
                     action="/accounting/templates"
@@ -473,10 +518,10 @@ function TemplateDialog({ accounts }: { accounts: Account[] }) {
                     onSuccess={() => setOpen(false)}
                 >
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Name">
+                        <Field label="Nombre">
                             <Input name="name" required />
                         </Field>
-                        <Field label="Description">
+                        <Field label="Descripción">
                             <Input name="description" />
                         </Field>
                     </div>
@@ -500,7 +545,7 @@ function TemplateDialog({ accounts }: { accounts: Account[] }) {
                                     }
                                 >
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Account" />
+                                        <SelectValue placeholder="Cuenta" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {accounts.map((a) => (
@@ -529,10 +574,10 @@ function TemplateDialog({ accounts }: { accounts: Account[] }) {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="debit">
-                                            Debit
+                                            Debe
                                         </SelectItem>
                                         <SelectItem value="credit">
-                                            Credit
+                                            Haber
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -584,9 +629,9 @@ function TemplateDialog({ accounts }: { accounts: Account[] }) {
                             ])
                         }
                     >
-                        <Plus /> Add line
+                        <Plus /> Añadir línea
                     </Button>
-                    <Button>Create template</Button>
+                    <Button>Crear plantilla</Button>
                 </Form>
             </DialogContent>
         </Dialog>
@@ -620,10 +665,3 @@ function money(value: number) {
         currency: 'EUR',
     }).format(value);
 }
-Templates.layout = {
-    breadcrumbs: [
-        { title: 'Finance', href: '/finance' },
-        { title: 'Accounting', href: '/accounting' },
-        { title: 'Entry templates', href: '/accounting/templates' },
-    ],
-};

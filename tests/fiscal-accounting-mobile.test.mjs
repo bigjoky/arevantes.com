@@ -31,11 +31,14 @@ test('mobile fiscal records retain source base, tax, retention and receipt statu
 });
 
 test('account management keeps desktop rows and mobile actions', () => {
-    const source = read('../resources/js/pages/accounting/accounts.tsx');
-    assert.match(source, /TableViewport className="hidden lg:block"/);
-    assert.match(source, /grid gap-3 lg:hidden/);
-    assert.match(source, /ProjectDialog/);
-    assert.match(source, /ConfirmSubmit/);
+    const panel = read(
+        '../resources/js/components/accounting/account-panel.tsx',
+    );
+    assert.match(accounting, /<AccountDialog/);
+    assert.match(accounting, /<table>/);
+    assert.match(accounting, /accounting-mobile-list/);
+    assert.match(panel, /<AccountDialog/);
+    assert.match(panel, /ConfirmSubmit/);
 });
 
 test('303 source evidence retains all amounts and source actions on mobile', () => {

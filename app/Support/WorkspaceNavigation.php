@@ -110,10 +110,11 @@ class WorkspaceNavigation
                 ['payments', 'Cobros y pagos', ['/billing/payments' => 'Cobros y pagos'], 'view-finance', []],
             ], '/billing'],
             ['accounting', 'Contabilidad', 'scale', [
-                ['entries', 'Asientos', ['/accounting?view=journal&area=entries' => 'Todos', '/accounting?view=journal&area=entries&entry_status=draft' => 'Borradores', '/accounting/templates?tab=recurring' => 'Periódicos', '/accounting/templates' => 'Plantillas'], 'view-finance', ['Importación de asientos']],
-                ['accounts', 'Plan contable', ['/accounting/accounts' => 'Plan contable'], null, []],
-                ['reports', 'Informes contables', ['/accounting?view=balance&area=reports' => 'Balance de situación', '/accounting?view=profit&area=reports' => 'Pérdidas y ganancias', '/accounting?view=journal&area=reports' => 'Libro Diario', '/accounting?view=ledger&area=reports' => 'Libro Mayor', '/accounting?view=trial&area=reports' => 'Balance de sumas y saldos', '/accounting?view=parties&area=reports' => 'Saldos de terceros'], 'view-finance', ['Estado de cambios en el patrimonio neto', 'Estado de flujos de efectivo']],
-                ['books', 'Libros oficiales', [], 'view-finance', ['Generación, consulta y exportación de libros contables oficiales']],
+                // «Contabilidad» opens the summary; four destinations below it. Capabilities without backend stay in the roadmap.
+                ['entries', 'Asientos', ['/accounting?view=journal&area=entries' => 'Todos', '/accounting?view=journal&area=entries&entry_status=draft' => 'Borradores', '/accounting/review' => 'Revisión pendiente', '/accounting/templates?tab=recurring' => 'Periódicos', '/accounting/templates' => 'Plantillas', '/accounting/reclassification' => 'Reclasificación'], 'view-finance', []],
+                ['accounts', 'Cuentas', ['/accounting/accounts' => 'Plan contable'], null, []],
+                ['reports', 'Informes', ['/accounting?view=balance&area=reports' => 'Balance de situación', '/accounting?view=profit&area=reports' => 'Pérdidas y ganancias', '/accounting?view=trial&area=reports' => 'Sumas y saldos', '/accounting?view=ledger&area=reports' => 'Libro Mayor', '/accounting?view=journal&area=reports' => 'Libro Diario', '/accounting?view=parties&area=reports' => 'Saldos de terceros'], 'view-finance', []],
+                ['settings', 'Ajustes', ['/accounting/control' => 'Reglas de cuentas', '/accounting/control?tab=mappings' => 'Cuentas por categoría e IVA'], 'view-finance', []],
             ], '/accounting?area=overview'],
             ['finance', 'Finanzas', 'wallet-cards', [
                 ['treasury', 'Tesorería', ['/finance?area=treasury' => 'Tesorería'], 'view-finance', []],
@@ -228,6 +229,9 @@ class WorkspaceNavigation
                 $this->when($user, 'view-finance', fn () => $this->item('Journal & reports', route('accounting.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Chart of accounts', route('accounting.accounts.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Entry templates', route('accounting.templates.index', absolute: false))),
+                $this->when($user, 'view-finance', fn () => $this->item('Accounting review', route('accounting.review', absolute: false))),
+                $this->when($user, 'view-finance', fn () => $this->item('Accounting settings', route('accounting.control', absolute: false))),
+                $this->when($user, 'correct-journal-entries', fn () => $this->item('Accounting reclassification', route('accounting.reclassification', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Fiscal', '/fiscal')),
                 $this->when($user, 'view-finance', fn () => $this->item('Impuestos', '/fiscal/impuestos')),
                 $this->when($user, 'view-finance', fn () => $this->item('Modelos', '/fiscal/modelos')),

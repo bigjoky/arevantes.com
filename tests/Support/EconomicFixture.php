@@ -7,6 +7,7 @@ use App\Models\LedgerAccount;
 use App\Models\Person;
 use App\Models\PurchaseDocument;
 use App\Models\Supplier;
+use App\Services\Accounting\ThirdPartyAccounts;
 use Illuminate\Support\Facades\DB;
 
 /** Complete synthetic identities for tests whose subject is not missing fiscal data. */
@@ -22,10 +23,11 @@ class EconomicFixture
 
     public static function supplierAccounts(Supplier $supplier): void
     {
-        // Explicit master-data choices in synthetic fixtures; production no longer provisions accounts.
+        app(ThirdPartyAccounts::class)->provision($supplier);
+        $supplier->refresh();
         foreach (['payable_account_code' => ['400', 'liability'], 'service_payable_account_code' => ['410', 'liability']] as $field => [$prefix,$type]) {
             if (! $supplier->$field) {
-                $code = $prefix.str_pad((string) $supplier->id, 4, '0', STR_PAD_LEFT);
+                $code = $prefix.str_pad((string) $supplier->id, 5, '0', STR_PAD_LEFT);
                 LedgerAccount::firstOrCreate(['code' => $code], ['name' => $supplier->legal_name, 'type' => $type, 'parent_code' => $prefix, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
                 $supplier->update([$field => $code]);
             }
@@ -34,9 +36,15 @@ class EconomicFixture
 
     public static function personAccounts(Person $person): void
     {
+        if ($person->category === 'customer') {
+            app(ThirdPartyAccounts::class)->provision($person);
+            $person->refresh();
+
+            return;
+        }
         $fields = $person->category === 'staff' ? ['employee_advance_account_code' => ['460', 'asset'], 'employee_payable_account_code' => ['465', 'liability']] : ['receivable_account_code' => ['430', 'asset']];
         foreach ($fields as $field => [$prefix,$type]) {
-            $code = $prefix.str_pad((string) $person->id, 4, '0', STR_PAD_LEFT);
+            $code = $prefix.str_pad((string) $person->id, 5, '0', STR_PAD_LEFT);
             LedgerAccount::firstOrCreate(['code' => $code], ['name' => 'Synthetic chosen account', 'type' => $type, 'parent_code' => $prefix, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
             $person->update([$field => $code]);
         }

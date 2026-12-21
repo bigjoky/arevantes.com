@@ -90,19 +90,21 @@ class AccountingTest extends TestCase
     public function test_admin_can_manage_custom_accounts_without_deleting_history(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin)->post(route('accounting.accounts.store'), ['code' => '629001', 'name' => 'Custom services', 'type' => 'expense', 'parent_code' => '629', 'is_postable' => true, 'is_active' => true])->assertSessionHasNoErrors();
-        $account = LedgerAccount::where('code', '629001')->firstOrFail();
+        $this->actingAs($admin)->post(route('accounting.accounts.store'), ['code' => '62900001', 'name' => 'Custom services', 'type' => 'expense', 'parent_code' => '629', 'is_postable' => true, 'is_active' => true])->assertSessionHasNoErrors();
+        $account = LedgerAccount::where('code', '62900001')->firstOrFail();
         $this->patch(route('accounting.accounts.update', $account), ['name' => 'Custom external services', 'type' => 'expense', 'parent_code' => '629', 'is_postable' => true, 'is_active' => true])->assertSessionHasNoErrors();
         $this->assertSame('Custom external services', $account->fresh()->name);
+        $this->get('/accounting/accounts?selected='.$account->id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('selectedAccount.canDelete', true)->where('selectedAccount.usage', [])->where('selectedAccount.account.parent_code', '629'));
         $this->delete(route('accounting.accounts.destroy', $account))->assertSessionHasNoErrors();
         $this->assertModelMissing($account);
-        $this->delete(route('accounting.accounts.destroy', LedgerAccount::where('code', '629')->firstOrFail()))->assertSessionHasErrors('account');
+        $this->delete(route('accounting.accounts.destroy', LedgerAccount::where('code', '62900000')->firstOrFail()))->assertSessionHasErrors('account');
     }
 
     public function test_custom_template_executes_a_balanced_journal_entry(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $this->actingAs($user)->post(route('accounting.templates.store'), ['name' => 'Split expense', 'lines' => [['account_code' => '626', 'side' => 'debit', 'percentage' => 70], ['account_code' => '629', 'side' => 'debit', 'percentage' => 30], ['account_code' => '572', 'side' => 'credit', 'percentage' => 100]]])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('accounting.templates.store'), ['name' => 'Split expense', 'lines' => [['account_code' => '62600000', 'side' => 'debit', 'percentage' => 70], ['account_code' => '62900000', 'side' => 'debit', 'percentage' => 30], ['account_code' => '57200000', 'side' => 'credit', 'percentage' => 100]]])->assertSessionHasNoErrors();
         $template = AccountingTemplate::where('name', 'Split expense')->firstOrFail();
         $this->post(route('accounting.templates.execute', $template), ['entry_date' => now()->toDateString(), 'amount' => 10.01, 'description' => 'Mixed fee'])->assertSessionHasNoErrors();
         $entry = JournalEntry::where('entry_kind', 'template')->with('lines')->firstOrFail();
@@ -120,8 +122,8 @@ class AccountingTest extends TestCase
             'created_by' => $admin->id,
         ]);
         $template->lines()->createMany([
-            ['account_code' => '625', 'side' => 'debit', 'percentage' => 100, 'position' => 0],
-            ['account_code' => '410', 'side' => 'credit', 'percentage' => 100, 'position' => 1],
+            ['account_code' => '62500000', 'side' => 'debit', 'percentage' => 100, 'position' => 0],
+            ['account_code' => '41000000', 'side' => 'credit', 'percentage' => 100, 'position' => 1],
         ]);
 
         $this->actingAs($admin)->patch(route('accounting.templates.schedule', $template), [
@@ -131,9 +133,9 @@ class AccountingTest extends TestCase
             'reversal_days' => 1,
         ])->assertSessionHasNoErrors();
 
-        $this->get(route('accounting.index', ['area' => 'management', 'year' => 2026, 'month' => 7]))
+        $this->get(route('accounting.index', ['area' => 'overview', 'year' => 2026, 'month' => 7]))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('periodSummary.unpostedItems', 1));
+            ->assertInertia(fn (Assert $page) => $page->where('closing.summary.unpostedItems', 1));
 
         $this->post(route('accounting.recurring.run'))->assertSessionHasNoErrors();
         $run = AccountingRecurringRun::with(['journalEntry.lines', 'reversalEntry.lines'])->firstOrFail();
@@ -187,8 +189,8 @@ class AccountingTest extends TestCase
             'created_by' => $admin->id,
         ]);
         $template->lines()->createMany([
-            ['account_code' => '621', 'side' => 'debit', 'percentage' => 100, 'position' => 0],
-            ['account_code' => '410', 'side' => 'credit', 'percentage' => 100, 'position' => 1],
+            ['account_code' => '62100000', 'side' => 'debit', 'percentage' => 100, 'position' => 0],
+            ['account_code' => '41000000', 'side' => 'credit', 'percentage' => 100, 'position' => 1],
         ]);
 
         $result = app(RecurringEntryProcessor::class)->process(userId: $admin->id);
@@ -207,7 +209,7 @@ class AccountingTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $year = FiscalYear::where('year', now()->year)->firstOrFail();
-        app(JournalPoster::class)->post(now()->toDateString(), 'Trading result', [['account_code' => '572', 'debit' => 100000, 'credit' => 0], ['account_code' => '705', 'debit' => 0, 'credit' => 100000]], $admin->id);
+        app(JournalPoster::class)->post(now()->toDateString(), 'Trading result', [['account_code' => '57200000', 'debit' => 100000, 'credit' => 0], ['account_code' => '70500000', 'debit' => 0, 'credit' => 100000]], $admin->id);
         $payload = ['fiscal_year_id' => $year->id, 'regime' => 'micro', 'prior_year_revenue' => 500000, 'permanent_positive' => 0, 'permanent_negative' => 0, 'temporary_positive' => 0, 'temporary_negative' => 0, 'loss_carryforward' => 0, 'deductions' => 0, 'withholdings' => 1000, 'instalment_payments' => 2000];
         $this->actingAs($admin)->post(route('corporate-tax.prepare'), $payload)->assertSessionHasNoErrors();
         $return = CorporateTaxReturn::firstOrFail();
@@ -268,8 +270,8 @@ class AccountingTest extends TestCase
         $this->assertSame(898, LedgerAccount::where('source', 'pgc')->count());
         $this->assertDatabaseHas('ledger_accounts', ['code' => '10', 'is_postable' => false, 'source_version' => '2024-12-21']);
         $this->assertDatabaseHas('ledger_accounts', ['code' => '100', 'parent_code' => '10', 'name' => 'Capital social']);
-        $this->assertDatabaseHas('ledger_accounts', ['code' => '705', 'type' => 'income']);
-        $this->assertDatabaseHas('ledger_accounts', ['code' => '629', 'type' => 'expense']);
+        $this->assertDatabaseHas('ledger_accounts', ['code' => '70500000', 'type' => 'income']);
+        $this->assertDatabaseHas('ledger_accounts', ['code' => '62900000', 'type' => 'expense']);
     }
 
     public function test_explicit_customer_and_supplier_subaccounts_are_used_by_documents_and_payments(): void
@@ -296,14 +298,19 @@ class AccountingTest extends TestCase
     public function test_expense_mapping_is_configurable_and_used_by_automatic_posting(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $category = ExpenseCategory::create(['code' => 'ADVISORY', 'name' => 'Advisory', 'expense_account_code' => '629', 'is_active' => true]);
+        $category = ExpenseCategory::create(['code' => 'ADVISORY', 'name' => 'Advisory', 'expense_account_code' => '62900000', 'is_active' => true]);
         $this->actingAs($user)->patch(route('accounting.mappings.expense-categories.update', $category), ['expense_account_code' => '60'])->assertSessionHasErrors('expense_account_code');
-        $this->patch(route('accounting.mappings.expense-categories.update', $category), ['expense_account_code' => '623'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->patch(route('accounting.mappings.expense-categories.update', $category), ['expense_account_code' => '62300000'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get('/accounting?view=mappings')->assertRedirect('/accounting/control?tab=mappings');
+        $this->get('/accounting/control?tab=mappings')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('accounting/control')->where('tab', 'mappings')
+            ->where('mappings.expenseCategories', fn ($rows) => collect($rows)->firstWhere('id', $category->id)['expense_account_code'] === '62300000')
+            ->has('mappings.taxRates'));
         $expense = EconomicFixture::expense(['expense_category_id' => $category->id, 'created_by' => $user->id, 'number' => 'EXP-MAP-1', 'type' => 'invoice', 'expense_date' => now(), 'subtotal' => 100, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'status' => 'pending']);
         app(AccountingSynchronizer::class)->sync($user->id);
         $entry = JournalEntry::whereMorphedTo('source', $expense)->with('lines.account')->firstOrFail();
-        $this->assertSame('100.00', $entry->lines->firstWhere('account.code', '623')->debit);
-        $this->assertSame('21.00', $entry->lines->firstWhere('account.code', '472')->debit);
+        $this->assertSame('100.00', $entry->lines->firstWhere('account.code', '62300000')->debit);
+        $this->assertSame('21.00', $entry->lines->firstWhere('account.code', '47200000')->debit);
     }
 
     public function test_third_party_aging_matches_customer_subaccount_balance(): void
@@ -314,8 +321,11 @@ class AccountingTest extends TestCase
         $invoice = SalesDocument::create(['type' => 'invoice', 'person_id' => $customer->id, 'number' => 'FAC-AGING-1', 'status' => 'partial', 'issue_date' => now()->subMonths(2), 'due_date' => now()->subDays(45), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 21, 'customer_snapshot' => []]);
         $invoice->payments()->create(['created_by' => $user->id, 'paid_at' => now()->subDays(40), 'amount' => 21, 'method' => 'bank_transfer']);
         app(AccountingSynchronizer::class)->sync($user->id);
+        $this->actingAs($user)->get('/accounting/accounts?search=Aging+Solar')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->has('accounts.data', 1)->where('accounts.data.0.code', $customer->fresh()->receivable_account_code));
 
-        $this->actingAs($user)->get(route('accounting.index', ['area' => 'management', 'year' => now()->year]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($user)->get(route('accounting.index', ['view' => 'parties', 'year' => now()->year]))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('accounting/workspace')->where('area', 'reports')
             ->has('thirdParties.customers', 1)
             ->where('thirdParties.customers.0.accountCode', $customer->fresh()->receivable_account_code)
             ->where('thirdParties.customers.0.ledgerBalance', 100)
@@ -338,14 +348,15 @@ class AccountingTest extends TestCase
         }
         $this->actingAs($user)->post(route('accounting.sync'))->assertRedirect();
         $this->assertSame(3, JournalEntry::count());
-        $this->actingAs($user)->get(route('accounting.index', ['area' => 'management', 'year' => 2026, 'account' => '430']))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('accounting/index')
-            ->where('summary.entries', 3)
-            ->where('reports.profitAndLoss.income', 100)
-            ->where('reports.profitAndLoss.expenses', 50)
-            ->where('reports.profitAndLoss.result', 50)
-            ->where('selectedAccount.code', '430')
-            ->has('ledger', 2));
+        $this->get(route('accounting.index', ['area' => 'management', 'year' => 2026]))->assertRedirect('/accounting?area=overview&year=2026#cierre-mensual');
+        $this->actingAs($user)->get(route('accounting.index', ['area' => 'reports', 'view' => 'ledger', 'year' => 2026, 'account' => '43000000']))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('accounting/workspace')
+            ->where('summary.postedEntries', 3)
+            ->where('summary.income', '100.00')
+            ->where('summary.expenses', '50.00')
+            ->where('summary.result', '50.00')
+            ->where('ledger.account.code', '43000000')
+            ->has('ledger.lines.data', 2));
     }
 
     public function test_manual_entries_are_balanced_and_reversed_with_a_new_entry(): void
@@ -354,8 +365,8 @@ class AccountingTest extends TestCase
         $this->actingAs($user)->post(route('accounting.entries.store'), [
             'entry_date' => now()->toDateString(), 'description' => 'Capital contribution',
             'lines' => [
-                ['account_code' => '572', 'debit' => 1000, 'credit' => 0],
-                ['account_code' => '129', 'debit' => 0, 'credit' => 1000],
+                ['account_code' => '57200000', 'debit' => 1000, 'credit' => 0],
+                ['account_code' => '12900000', 'debit' => 0, 'credit' => 1000],
             ],
         ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -415,8 +426,8 @@ class AccountingTest extends TestCase
             'entry_date' => '2026-07-31',
             'description' => 'Late July adjustment',
             'lines' => [
-                ['account_code' => '572', 'debit' => 10, 'credit' => 0],
-                ['account_code' => '129', 'debit' => 0, 'credit' => 10],
+                ['account_code' => '57200000', 'debit' => 10, 'credit' => 0],
+                ['account_code' => '12900000', 'debit' => 0, 'credit' => 10],
             ],
         ];
         $this->post(route('accounting.entries.store'), $entry)
@@ -457,14 +468,14 @@ class AccountingTest extends TestCase
                 ->count(),
         );
 
-        $this->get(route('accounting.index', ['area' => 'management', 'year' => 2026, 'month' => 7]))
+        $this->get(route('accounting.index', ['area' => 'overview', 'year' => 2026, 'month' => 7]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('selectedMonth', 7)
-                ->where('periodSummary.unpostedItems', 0)
-                ->where('periodSummary.unbalancedEntries', 0)
-                ->where('accountingPeriods.0.status', 'open')
-                ->where('canClosePeriods', true));
+                ->where('closing.month', 7)
+                ->where('closing.summary.unpostedItems', 0)
+                ->where('closing.summary.unbalancedEntries', 0)
+                ->where('closing.periods.0.status', 'open')
+                ->where('closing.canClose', true));
     }
 
     public function test_closing_regularizes_income_and_generates_next_year_opening(): void
@@ -487,12 +498,12 @@ class AccountingTest extends TestCase
         $this->actingAs($admin)->post(route('accounting.years.close', $year), ['confirmation' => (string) $year->year])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('closed', $year->fresh()->status);
         $this->assertDatabaseHas('journal_entries', ['entry_kind' => 'closing', 'source_id' => $year->id]);
-        $this->get(route('accounting.index', ['area' => 'management', 'year' => $year->year]))
+        $this->get(route('accounting.index', ['area' => 'overview', 'year' => $year->year]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('reports.profitAndLoss.income', 100)
-                ->where('reports.profitAndLoss.expenses', 0)
-                ->where('reports.profitAndLoss.result', 100));
+                ->where('summary.income', '100.00')
+                ->where('summary.expenses', '0.00')
+                ->where('summary.result', '100.00'));
         $this->assertEqualsWithDelta(100, app(CorporateTaxCalculator::class)->accountingResult($year->fresh()), 0.001);
         $this->post(route('accounting.years.opening', $year))->assertRedirect()->assertSessionHasNoErrors();
         $opening = JournalEntry::where('entry_kind', 'opening')->with('lines')->firstOrFail();
@@ -503,8 +514,8 @@ class AccountingTest extends TestCase
             $opening->entry_date->copy()->addDay()->toDateString(),
             'Entry after opening',
             [
-                ['account_code' => '572', 'debit' => 50, 'credit' => 0],
-                ['account_code' => '129', 'debit' => 0, 'credit' => 50],
+                ['account_code' => '57200000', 'debit' => 50, 'credit' => 0],
+                ['account_code' => '12900000', 'debit' => 0, 'credit' => 50],
             ],
             $admin->id,
         );
@@ -526,8 +537,8 @@ class AccountingTest extends TestCase
             $nextYearEntry->entry_date->copy()->addDay()->toDateString(),
             'Entry after deleted opening',
             [
-                ['account_code' => '572', 'debit' => 25, 'credit' => 0],
-                ['account_code' => '129', 'debit' => 0, 'credit' => 25],
+                ['account_code' => '57200000', 'debit' => 25, 'credit' => 0],
+                ['account_code' => '12900000', 'debit' => 0, 'credit' => 25],
             ],
             $admin->id,
         );
