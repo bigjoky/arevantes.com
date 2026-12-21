@@ -67,7 +67,9 @@ class BankingController extends Controller
         if ($request->input('view') === 'manage') {
             return redirect()->route('banking.index', $request->except('view'));
         }
-        $request->validate(['account' => 'nullable|integer|exists:bank_accounts,id', 'from' => 'nullable|date', 'to' => ['nullable', 'date', Rule::when($request->filled('from'), 'after_or_equal:from')], 'amount_min' => 'nullable|numeric', 'amount_max' => ['nullable', 'numeric', Rule::when($request->filled('amount_min'), 'gte:amount_min')], 'erp_search' => 'nullable|string|max:100']);
+        $bankAccounts = BankAccount::withSum('transactions as transaction_total', 'amount')->orderByDesc('is_active')->orderBy('name')->get();
+        $knownAccount = fn (string $attribute, mixed $value, \Closure $fail) => $bankAccounts->contains('id', (int) $value) || $fail('validation.exists')->translate();
+        $request->validate(['account' => ['bail', 'nullable', 'integer', $knownAccount], 'from' => 'nullable|date', 'to' => ['nullable', 'date', Rule::when($request->filled('from'), 'after_or_equal:from')], 'amount_min' => 'nullable|numeric', 'amount_max' => ['nullable', 'numeric', Rule::when($request->filled('amount_min'), 'gte:amount_min')], 'erp_search' => 'nullable|string|max:100']);
         $from = $request->string('from')->toString();
         $to = $request->string('to')->toString();
         $filters = [
@@ -80,14 +82,21 @@ class BankingController extends Controller
             'from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) ? $from : '',
             'to' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) ? $to : '',
         ];
-        $accounts = BankAccount::withSum('transactions as transaction_total', 'amount')->orderByDesc('is_active')->orderBy('name')->get()->map(fn ($account) => [...$account->toArray(), 'iban' => $account->iban ? '•••• '.substr($account->iban, -4) : null, 'balance' => round((float) $account->opening_balance + (float) ($account->transaction_total ?? 0), 2)]);
-        $account = BankAccount::with('ledgerAccount')->find($request->integer('account')) ?: BankAccount::with('ledgerAccount')->where('is_active', true)->first();
+        $accounts = $bankAccounts->map(fn ($account) => [...$account->toArray(), 'iban' => $account->iban ? '•••• '.substr($account->iban, -4) : null, 'balance' => round((float) $account->opening_balance + (float) ($account->transaction_total ?? 0), 2)]);
+        $account = $bankAccounts->find($request->integer('account'));
+        if ($account) {
+            $account = clone $account;
+            unset($account->transaction_total);
+            $account->syncOriginal()->load('ledgerAccount');
+        } else {
+            $account = BankAccount::with('ledgerAccount')->where('is_active', true)->first();
+        }
         $historicalAmounts = $account
             ? $account->transactions()->whereDate('booked_on', '>=', today()->subDays(180))->pluck('amount')
             : collect();
         $medianAmount = $this->transactionAnalyzer->medianAbsoluteAmount($historicalAmounts);
         $transactions = ($account
-            ? $account->transactions()->with(['reconciliation', 'posting.counterpart:id,code,name', 'outgoingTransfer', 'incomingTransfer'])
+            ? $account->transactions()->with('posting.counterpart:id,code,name')
             : BankTransaction::query()->whereRaw('1 = 0'))
             ->when($filters['search'], fn ($query, $search) => $query->where(fn ($query) => $query->where('description', 'like', "%{$search}%")->orWhere('reference', 'like', "%{$search}%")))
             ->when($filters['status'], fn ($query, $status) => $status === 'open' ? $query->whereIn('status', ['pending', 'partial']) : $query->where('status', $status))
@@ -99,13 +108,16 @@ class BankingController extends Controller
             ->latest('id')
             ->paginate(25)
             ->withQueryString();
-        $candidatePool = $this->candidatePool($transactions->getCollection());
-        $activeRules = $account ? $this->ruleEngine->rules($account) : collect();
+        $rules = $account ? BankReconciliationRule::with(['ledgerAccount:id,code,name', 'versions.changer:id,name'])->whereBelongsTo($account, 'account')->orderBy('priority')->orderBy('name')->get() : collect();
+        $activeRules = $rules->where('is_active', true)->sortBy([['priority', 'asc'], ['id', 'asc']])->values();
+        $this->loadTransfers($transactions->getCollection());
+        $transactions->getCollection()->each->setRelation('account', $account?->withoutRelations());
         $reconciliationWorkspace = app(ReconciliationWorkspace::class);
         $reconciliationWorkspace->prepare($transactions->getCollection());
         $concepts = app(BankConcept::class);
+        $candidatePool = $this->candidatePool($transactions->getCollection(), $reconciliationWorkspace, $bankAccounts);
         $transactions->through(function ($transaction) use ($medianAmount, $candidatePool, $activeRules, $reconciliationWorkspace, $concepts) {
-            $candidates = $transaction->status === 'pending' ? collect($this->candidates($transaction, false, $candidatePool))->where('creates_payment', false)->values()->all() : [];
+            $candidates = $transaction->status === 'pending' ? $this->candidates($transaction, $candidatePool) : [];
 
             return [
                 ...$transaction->makeHidden('raw_data')->toArray(),
@@ -120,15 +132,7 @@ class BankingController extends Controller
             ];
         });
 
-        $summary = $account ? [
-            'pending' => $account->transactions()->whereIn('status', ['pending', 'partial'])->count(),
-            'reconciled' => $account->transactions()->whereIn('status', ['reconciled', 'accounted'])->count(),
-            'pendingAmount' => (float) DB::table('bank_transactions as t')->where('t.bank_account_id', $account->id)->whereIn('t.status', ['pending', 'partial'])->selectRaw('coalesce(sum((case when t.amount>=0 then 1 else -1 end)*(abs(t.amount)-coalesce((select sum(coalesce(r.allocated_amount,abs(t.amount))) from bank_reconciliations r where r.bank_transaction_id=t.id and r.reversed_at is null),0))),0) as remaining')->value('remaining'),
-            'stale' => $account->transactions()->whereIn('status', ['pending', 'partial'])->whereDate('booked_on', '<', today()->subDays(7))->count(),
-            'missingReference' => $account->transactions()->whereIn('status', ['pending', 'partial'])->where(fn ($query) => $query->whereNull('reference')->orWhere('reference', ''))->count(),
-            'unusualAmount' => $medianAmount > 0 ? $account->transactions()->whereIn('status', ['pending', 'partial'])->whereRaw('abs(amount) >= ?', [max(1000, $medianAmount * 3)])->count() : 0,
-            'medianAmount' => $medianAmount,
-        ] : ['pending' => 0, 'reconciled' => 0, 'pendingAmount' => 0, 'stale' => 0, 'missingReference' => 0, 'unusualAmount' => 0, 'medianAmount' => 0];
+        $summary = $this->summary($account, $medianAmount);
 
         $products = BankFinancialProduct::with(['bankAccount:id,name', 'ledgerAccount:id,code,name', 'sharedCreditFacility:id,type,name,credit_limit,used_amount,currency,bank_account_id,billing_day,payment_day', 'sharedCreditFacility.bankAccount:id,name', 'linkedCards:id,name,shared_credit_facility_id,used_amount'])
             ->orderByDesc('is_active')
@@ -185,7 +189,6 @@ class BankingController extends Controller
                     && $import->processed_transactions_count === 0,
             ]) : [];
 
-        $rules = $account ? BankReconciliationRule::with(['ledgerAccount:id,code,name', 'versions.changer:id,name'])->whereBelongsTo($account, 'account')->orderBy('priority')->orderBy('name')->get() : [];
         $ruleRuns = $account ? BankReconciliationRun::with(['triggeredBy:id,name', 'reversedBy:id,name', 'items.posting.transaction:id,status'])->whereBelongsTo($account, 'account')->latest()->limit(5)->get()->map(function (BankReconciliationRun $run) {
             $applied = $run->items->where('outcome', 'applied');
             $stateIsReversible = $applied->isNotEmpty() && $applied->every(fn ($item) => $item->posting && ($item->posting->reversed_at ? $item->posting->transaction?->status === 'pending' : $item->posting->transaction?->status === 'accounted'));
@@ -193,11 +196,52 @@ class BankingController extends Controller
             return [...$run->toArray(), 'posting_count' => $applied->count(), 'can_reverse' => ! $run->reversed_at && $stateIsReversible];
         }) : [];
 
-        return Inertia::render('banking/index', ['unmatchedOperations' => $reconciliationWorkspace->unmatched($request, $account?->id), 'accounts' => $accounts, 'selectedAccount' => $account ? [...$account->toArray(), 'iban' => $account->iban ? '•••• '.substr($account->iban, -4) : null] : null, 'transactions' => $transactions, 'imports' => $imports, 'control' => $account ? $this->bankControl($account) : null, 'ledgerAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->whereNotIn('code', ['430', '400', '410', '43000000', '40000000', '41000000', '472', '477'])->orderBy('code')->get(['id', 'code', 'name', 'type']), 'liabilityAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->where('type', 'liability')->orderBy('code')->get(['id', 'code', 'name']), 'products' => $products, 'productSummary' => $productSummary, 'summary' => $summary, 'financeAccounts' => app(FinanceWorkspace::class)->accounts(), 'capabilities' => ['manage' => $request->user()->can('manage-treasury'), 'accounting' => $request->user()->can('manage-accounting'), 'reconcile' => ControlledReconciliation::authorized($request->user()), 'correctReconciliation' => $request->user()->can('correct-bank-reconciliations'), 'automaticReconciliation' => false], 'bankTab' => match ($request->input('tab')) {
+        $ledgerAccounts = LedgerAccount::where('is_active', true)->where('is_postable', true)->orderBy('code')->get(['id', 'code', 'name', 'type']);
+
+        return Inertia::render('banking/index', ['unmatchedOperations' => $reconciliationWorkspace->unmatched($request, $account?->id), 'accounts' => $accounts, 'selectedAccount' => $account ? [...$account->toArray(), 'iban' => $account->iban ? '•••• '.substr($account->iban, -4) : null] : null, 'transactions' => $transactions, 'imports' => $imports, 'control' => $account ? $this->bankControl($account) : null, 'ledgerAccounts' => $ledgerAccounts->whereNotIn('code', ['430', '400', '410', '43000000', '40000000', '41000000', '472', '477'])->values(), 'liabilityAccounts' => $ledgerAccounts->where('type', 'liability')->map->only(['id', 'code', 'name'])->values(), 'products' => $products, 'productSummary' => $productSummary, 'summary' => $summary, 'financeAccounts' => app(FinanceWorkspace::class)->accounts(), 'capabilities' => ['manage' => $request->user()->can('manage-treasury'), 'accounting' => $request->user()->can('manage-accounting'), 'reconcile' => ControlledReconciliation::authorized($request->user()), 'correctReconciliation' => $request->user()->can('correct-bank-reconciliations'), 'automaticReconciliation' => false], 'bankTab' => match ($request->input('tab')) {
             'movements', 'reconciliation' => 'movements',
             'import', 'rules' => $request->input('tab'),
             default => 'accounts',
         }, 'filters' => $filters, 'reconciliationRules' => $rules, 'rulePreview' => $account ? $this->ruleEngine->preview($account, $activeRules) : null, 'ruleRuns' => $ruleRuns]);
+    }
+
+    /** Latest transfer of each movement, on either side. */
+    private function loadTransfers(Collection $transactions): void
+    {
+        $ids = $transactions->pluck('id');
+        $transfers = $ids->isEmpty() ? collect() : BankTransfer::whereIn('outgoing_transaction_id', $ids)->orWhereIn('incoming_transaction_id', $ids)->orderBy('id')->get();
+        $outgoing = $transfers->keyBy('outgoing_transaction_id');
+        $incoming = $transfers->keyBy('incoming_transaction_id');
+        foreach ($transactions as $transaction) {
+            $transaction->setRelation('outgoingTransfer', $outgoing->get($transaction->id));
+            $transaction->setRelation('incomingTransfer', $incoming->get($transaction->id));
+        }
+    }
+
+    private function summary(?BankAccount $account, float $medianAmount): array
+    {
+        if (! $account) {
+            return ['pending' => 0, 'reconciled' => 0, 'pendingAmount' => 0, 'stale' => 0, 'missingReference' => 0, 'unusualAmount' => 0, 'medianAmount' => 0];
+        }
+        $open = "t.status in ('pending', 'partial')";
+        $totals = DB::table('bank_transactions as t')->where('t.bank_account_id', $account->id)
+            ->selectRaw("sum(case when {$open} then 1 else 0 end) as pending")
+            ->selectRaw("sum(case when t.status in ('reconciled', 'accounted') then 1 else 0 end) as reconciled")
+            ->selectRaw("sum(case when {$open} and date(t.booked_on) < ? then 1 else 0 end) as stale", [today()->subDays(7)->toDateString()])
+            ->selectRaw("sum(case when {$open} and (t.reference is null or t.reference = '') then 1 else 0 end) as missing_reference")
+            ->selectRaw("sum(case when {$open} and abs(t.amount) >= cast(? as numeric) then 1 else 0 end) as unusual_amount", [(string) max(1000, $medianAmount * 3)])
+            ->selectRaw("coalesce(sum(case when {$open} then (case when t.amount>=0 then 1 else -1 end)*(abs(t.amount)-coalesce((select sum(coalesce(r.allocated_amount,abs(t.amount))) from bank_reconciliations r where r.bank_transaction_id=t.id and r.reversed_at is null),0)) else 0 end),0) as remaining")
+            ->first();
+
+        return [
+            'pending' => (int) $totals->pending,
+            'reconciled' => (int) $totals->reconciled,
+            'pendingAmount' => (float) $totals->remaining,
+            'stale' => (int) $totals->stale,
+            'missingReference' => (int) $totals->missing_reference,
+            'unusualAmount' => $medianAmount > 0 ? (int) $totals->unusual_amount : 0,
+            'medianAmount' => $medianAmount,
+        ];
     }
 
     public function storeRule(Request $request, BankAccount $account): RedirectResponse
@@ -643,126 +687,36 @@ class BankingController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Bank transfer match reversed.')]);
     }
 
-    private function candidates(BankTransaction $transaction, bool $automatic = false, ?array $pool = null): array
+    /** Operations already recorded in the ERP; an open invoice never creates a payment from here. */
+    private function candidates(BankTransaction $transaction, array $pool): array
     {
         $from = $transaction->booked_on->copy()->subDays(5);
         $to = $transaction->booked_on->copy()->addDays(5);
         $amount = abs((float) $transaction->amount);
         $inbound = (float) $transaction->amount > 0;
-        $paymentSource = $pool
-            ? ($inbound ? $pool['customerPayments'] : $pool['supplierPayments'])->filter(fn ($payment) => round((float) $payment->amount, 2) === round($amount, 2) && $payment->paid_at->betweenIncluded($from, $to))
-            : ($inbound
-                ? SalesDocumentPayment::with('document:id,number')->whereDoesntHave('reconciliation')->where('amount', $amount)->whereBetween('paid_at', [$from, $to])->get()
-                : SupplierPayment::with(['expense:id,number', 'purchaseDocument:id,number'])->whereDoesntHave('reconciliation')->where('amount', $amount)->whereBetween('paid_at', [$from, $to])->get());
-        $payments = $paymentSource->map(fn ($payment) => ['type' => $inbound ? 'customer' : 'supplier', 'payment' => $payment, 'number' => $inbound ? $payment->document?->number : ($payment->expense?->number ?? $payment->purchaseDocument?->number), 'date' => $payment->paid_at]);
-        $taxSource = $pool
-            ? $pool['taxPayments']->filter(fn ($payment) => round((float) $payment->amount, 2) === round($amount, 2) && $payment->paid_on->betweenIncluded($from, $to) && ($inbound ? (float) $payment->taxReturn->result < 0 : (float) $payment->taxReturn->result > 0))
-            : TaxReturnPayment::with('taxReturn:id,year,quarter,result')->whereDoesntHave('reconciliation')->where('amount', $amount)->whereBetween('paid_on', [$from, $to])->whereHas('taxReturn', fn ($query) => $query->where('result', $inbound ? '<' : '>', 0))->get();
-        $tax = $taxSource->map(fn ($payment) => ['type' => 'tax', 'payment' => $payment, 'number' => 'VAT '.$payment->taxReturn->year.' Q'.$payment->taxReturn->quarter, 'date' => $payment->paid_on]);
-        $transferSource = $pool
-            ? $pool['transfers']->filter(fn ($other) => $other->bank_account_id !== $transaction->bank_account_id && round((float) $other->amount, 2) === round(-(float) $transaction->amount, 2) && $other->booked_on->betweenIncluded($from, $to))
-            : BankTransaction::with('account:id,name')->where('status', 'pending')->where('bank_account_id', '!=', $transaction->bank_account_id)->where('amount', -(float) $transaction->amount)->whereBetween('booked_on', [$from, $to])->get();
-        $transfers = $transferSource->map(function ($other) use ($transaction) {
-            $referenceMatch = filled($transaction->reference) && filled($other->reference) && Str::lower($transaction->reference) === Str::lower($other->reference);
+        $payments = ($inbound ? $pool['customerPayments'] : $pool['supplierPayments'])
+            ->filter(fn ($payment) => round((float) $payment->amount, 2) === round($amount, 2) && $payment->paid_at->betweenIncluded($from, $to))
+            ->map(fn ($payment) => ['type' => $inbound ? 'customer' : 'supplier', 'payment' => $payment, 'number' => $inbound ? $payment->document?->number : ($payment->expense?->number ?? $payment->purchaseDocument?->number), 'date' => $payment->paid_at]);
+        $tax = $pool['taxPayments']
+            ->filter(fn ($payment) => round((float) $payment->amount, 2) === round($amount, 2) && $payment->paid_on->betweenIncluded($from, $to) && ($inbound ? (float) $payment->taxReturn->result < 0 : (float) $payment->taxReturn->result > 0))
+            ->map(fn ($payment) => ['type' => 'tax', 'payment' => $payment, 'number' => 'VAT '.$payment->taxReturn->year.' Q'.$payment->taxReturn->quarter, 'date' => $payment->paid_on]);
+        $transfers = $pool['transfers']
+            ->filter(fn ($other) => $other->bank_account_id !== $transaction->bank_account_id && round((float) $other->amount, 2) === round(-(float) $transaction->amount, 2) && $other->booked_on->betweenIncluded($from, $to))
+            ->map(function ($other) use ($transaction) {
+                $referenceMatch = filled($transaction->reference) && filled($other->reference) && Str::lower($transaction->reference) === Str::lower($other->reference);
 
-            return ['value' => 'transfer:'.$other->id, 'label' => __('Own transfer').' · '.$other->account->name.' · '.$other->booked_on->format('d/m/Y').' · '.number_format(abs((float) $other->amount), 2, ',', '.').' EUR', 'reference_match' => $referenceMatch, 'confidence' => $referenceMatch ? 100 : 80];
-        });
+                return ['value' => 'transfer:'.$other->id, 'label' => __('Own transfer').' · '.$other->account->name.' · '.$other->booked_on->format('d/m/Y').' · '.number_format(abs((float) $other->amount), 2, ',', '.').' EUR', 'reference_match' => $referenceMatch, 'confidence' => $referenceMatch ? 100 : 80, 'creates_payment' => false];
+            });
 
-        $recorded = $payments->concat($tax)->map(function ($item) use ($transaction) {
+        return $payments->concat($tax)->map(function ($item) use ($transaction) {
             $payment = $item['payment'];
-
             $referenceMatch = filled($transaction->reference) && filled($payment->reference) && str_contains(Str::lower($payment->reference), Str::lower($transaction->reference));
 
             return ['value' => $item['type'].':'.$payment->id, 'label' => $item['number'].' · '.$item['date']->format('d/m/Y').' · '.number_format((float) $payment->amount, 2, ',', '.').' EUR', 'reference_match' => $referenceMatch, 'creates_payment' => false, 'confidence' => $referenceMatch ? 98 : 82];
-        })->concat($transfers->map(fn ($transfer) => [...$transfer, 'creates_payment' => false]));
-        $direct = $this->openDocumentCandidates($transaction, $pool);
-
-        return $recorded
-            ->concat($automatic ? $direct->where('reference_match', true) : $direct)
-            ->sortByDesc('confidence')
-            ->values()
-            ->all();
+        })->concat($transfers)->sortByDesc('confidence')->values()->all();
     }
 
-    private function openDocumentCandidates(BankTransaction $transaction, ?array $pool = null): Collection
-    {
-        $amount = abs((float) $transaction->amount);
-        $inbound = (float) $transaction->amount > 0;
-
-        if ($inbound) {
-            return ($pool ? $pool['salesDocuments'] : SalesDocument::with('customer:id,first_name,last_name,company_name')
-                ->where('type', 'invoice')->where(fn ($query) => $query->whereIn('status', ['issued', 'partial', 'overdue'])->orWhere(fn ($draft) => $draft->where('status', 'draft')->where('collect_before_invoice', true)->whereColumn('paid_amount', '<', 'amount')))->latest('issue_date')->limit(100)->get())
-                ->filter(function (SalesDocument $document) use ($transaction, $amount): bool {
-                    $outstanding = $this->balances->receivable($document);
-
-                    return $outstanding >= $amount && ($outstanding === round($amount, 2) || $this->documentReferenceMatches($transaction, $document->number));
-                })
-                ->map(function (SalesDocument $document) use ($transaction, $amount): array {
-                    $party = $document->customer?->company_name ?: trim(($document->customer?->first_name ?? '').' '.($document->customer?->last_name ?? ''));
-                    $referenceMatch = $this->documentReferenceMatches($transaction, $document->number);
-                    $exactAmount = $this->balances->receivable($document) === round($amount, 2);
-
-                    return [
-                        'value' => 'customer_invoice:'.$document->id,
-                        'label' => __('Create receipt').' · '.$document->number.' · '.($party ?: __('Customer')).' · '.number_format($this->balances->receivable($document), 2, ',', '.').' EUR',
-                        'reference_match' => $referenceMatch,
-                        'creates_payment' => true,
-                        'confidence' => $referenceMatch ? ($exactAmount ? 99 : 92) : 70,
-                    ];
-                });
-        }
-
-        $invoices = ($pool ? $pool['purchaseDocuments'] : PurchaseDocument::with('supplier:id,legal_name,trade_name')
-            ->withSum('creditNotes as credited_total', 'amount')
-            ->where('type', 'supplier_invoice')
-            ->whereIn('status', ['registered', 'pending', 'partial', 'overdue'])
-            ->where(fn ($query) => $query->whereNull('matching_status')->orWhereNot('matching_status', 'review_required'))
-            ->latest('issue_date')
-            ->limit(100)
-            ->get())
-            ->filter(function (PurchaseDocument $document) use ($transaction, $amount): bool {
-                $outstanding = $this->balances->purchase($document);
-
-                return $outstanding >= $amount && ($outstanding === round($amount, 2) || $this->documentReferenceMatches($transaction, $document->supplier_number, $document->number));
-            })
-            ->map(function (PurchaseDocument $document) use ($transaction, $amount): array {
-                $party = $document->supplier?->trade_name ?: $document->supplier?->legal_name;
-                $outstanding = $this->balances->purchase($document);
-                $referenceMatch = $this->documentReferenceMatches($transaction, $document->supplier_number, $document->number);
-
-                return [
-                    'value' => 'supplier_invoice:'.$document->id,
-                    'label' => __('Create payment').' · '.($document->supplier_number ?: $document->number).' · '.($party ?: __('Supplier')).' · '.number_format($outstanding, 2, ',', '.').' EUR',
-                    'reference_match' => $referenceMatch,
-                    'creates_payment' => true,
-                    'confidence' => $referenceMatch ? ($outstanding === round($amount, 2) ? 99 : 92) : 70,
-                ];
-            });
-        $expenses = ($pool ? $pool['expenses'] : Expense::with('supplier:id,legal_name,trade_name')
-            ->whereIn('status', ['pending', 'partial', 'overdue'])->latest('expense_date')->limit(100)->get())
-            ->filter(function (Expense $expense) use ($transaction, $amount): bool {
-                $outstanding = $this->balances->expense($expense);
-
-                return $outstanding >= $amount && ($outstanding === round($amount, 2) || $this->documentReferenceMatches($transaction, $expense->document_number, $expense->number));
-            })
-            ->map(function (Expense $expense) use ($transaction, $amount): array {
-                $party = $expense->supplier?->trade_name ?: ($expense->supplier?->legal_name ?: $expense->merchant_name);
-                $outstanding = $this->balances->expense($expense);
-                $referenceMatch = $this->documentReferenceMatches($transaction, $expense->document_number, $expense->number);
-
-                return [
-                    'value' => 'expense:'.$expense->id,
-                    'label' => __('Create payment').' · '.($expense->document_number ?: $expense->number).' · '.($party ?: __('Expense')).' · '.number_format($outstanding, 2, ',', '.').' EUR',
-                    'reference_match' => $referenceMatch,
-                    'creates_payment' => true,
-                    'confidence' => $referenceMatch ? ($outstanding === round($amount, 2) ? 99 : 92) : 70,
-                ];
-            });
-
-        return $invoices->concat($expenses);
-    }
-
-    private function candidatePool(Collection $transactions): array
+    private function candidatePool(Collection $transactions, ReconciliationWorkspace $workspace, Collection $accounts): array
     {
         $pending = $transactions->where('status', 'pending');
         if ($pending->isEmpty()) {
@@ -772,29 +726,11 @@ class BankingController extends Controller
         $to = $pending->max('booked_on')->copy()->addDays(5);
 
         return [
-            'customerPayments' => SalesDocumentPayment::with('document:id,number')->whereDoesntHave('reconciliation')->whereBetween('paid_at', [$from, $to])->get(),
-            'supplierPayments' => SupplierPayment::with(['expense:id,number', 'purchaseDocument:id,number'])->whereDoesntHave('reconciliation')->whereBetween('paid_at', [$from, $to])->get(),
+            'customerPayments' => $workspace->unallocated('customer') ?? SalesDocumentPayment::with('document:id,number')->whereDoesntHave('reconciliation')->whereBetween('paid_at', [$from, $to])->get(),
+            'supplierPayments' => $workspace->unallocated('supplier') ?? SupplierPayment::with(['expense:id,number', 'purchaseDocument:id,number'])->whereDoesntHave('reconciliation')->whereBetween('paid_at', [$from, $to])->get(),
             'taxPayments' => TaxReturnPayment::with('taxReturn:id,year,quarter,result')->whereDoesntHave('reconciliation')->whereBetween('paid_on', [$from, $to])->get(),
-            'transfers' => BankTransaction::with('account:id,name')->where('status', 'pending')->whereBetween('booked_on', [$from, $to])->get(),
-            'salesDocuments' => SalesDocument::with('customer:id,first_name,last_name,company_name')->where('type', 'invoice')->where(fn ($query) => $query->whereIn('status', ['issued', 'partial', 'overdue'])->orWhere(fn ($draft) => $draft->where('status', 'draft')->where('collect_before_invoice', true)->whereColumn('paid_amount', '<', 'amount')))->latest('issue_date')->limit(100)->get(),
-            'purchaseDocuments' => PurchaseDocument::with('supplier:id,legal_name,trade_name')->withSum('creditNotes as credited_total', 'amount')->where('type', 'supplier_invoice')->whereIn('status', ['registered', 'pending', 'partial', 'overdue'])->where(fn ($query) => $query->whereNull('matching_status')->orWhereNot('matching_status', 'review_required'))->latest('issue_date')->limit(100)->get(),
-            'expenses' => Expense::with('supplier:id,legal_name,trade_name')->whereIn('status', ['pending', 'partial', 'overdue'])->latest('expense_date')->limit(100)->get(),
+            'transfers' => BankTransaction::where('status', 'pending')->whereBetween('booked_on', [$from, $to])->get()->each(fn (BankTransaction $other) => $other->setRelation('account', $accounts->find($other->bank_account_id))),
         ];
-    }
-
-    private function documentReferenceMatches(BankTransaction $transaction, ?string ...$references): bool
-    {
-        $haystack = Str::lower((string) $transaction->reference.' '.(string) $transaction->description);
-        $normalizedHaystack = preg_replace('/[^a-z0-9]/i', '', $haystack);
-
-        foreach (array_filter($references) as $reference) {
-            $normalizedReference = preg_replace('/[^a-z0-9]/i', '', Str::lower($reference));
-            if (strlen($normalizedReference) >= 4 && str_contains($normalizedHaystack, $normalizedReference)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private function matchSelection(BankTransaction $transaction, string $selection, int $userId, string $method, JournalPoster $poster, AccountingSynchronizer $accounting): bool
