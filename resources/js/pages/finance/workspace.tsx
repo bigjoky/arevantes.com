@@ -157,6 +157,14 @@ type Props = {
         undated?: { count: number; in: string; out: string };
     };
     manualForecasts: Page<Manual>;
+    forecastAccuracy: {
+        settledCount: number;
+        plannedTotal: number;
+        actualTotal: number;
+        amountVariance: number;
+        meanAbsolutePercentageError: number | null;
+        averageDaysVariance: number | null;
+    } | null;
     categories: { id: number; name: string; reporting_group: string }[];
     capabilities: {
         manage: boolean;
@@ -166,6 +174,75 @@ type Props = {
         manualMovement: boolean;
     };
 };
+function daysOff(value: number | null) {
+    if (value === null) {
+        return '—';
+    }
+
+    const days = Math.abs(value).toLocaleString(document.documentElement.lang);
+
+    return value === 0
+        ? 'En la fecha prevista'
+        : value > 0
+          ? `${days} días más tarde`
+          : `${days} días antes`;
+}
+function ForecastAccuracy({
+    data,
+}: {
+    data: NonNullable<Props['forecastAccuracy']>;
+}) {
+    return (
+        <Panel title="Acierto de las previsiones del ejercicio">
+            {data.settledCount === 0 ? (
+                <p>
+                    Aún no hay previsiones liquidadas en este ejercicio. Al
+                    liquidarlas con el importe y la fecha reales verás aquí
+                    cuánto se acercaron.
+                </p>
+            ) : (
+                <div className="finance-table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Liquidadas</th>
+                                <th>Previsto</th>
+                                <th>Real</th>
+                                <th>Diferencia</th>
+                                <th>Error medio</th>
+                                <th>Desfase medio</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td data-label={financeLabel('Liquidadas')}>
+                                    {data.settledCount}
+                                </td>
+                                <td data-label={financeLabel('Previsto')}>
+                                    {money(data.plannedTotal)}
+                                </td>
+                                <td data-label={financeLabel('Real')}>
+                                    {money(data.actualTotal)}
+                                </td>
+                                <td data-label={financeLabel('Diferencia')}>
+                                    {money(data.amountVariance)}
+                                </td>
+                                <td data-label={financeLabel('Error medio')}>
+                                    {data.meanAbsolutePercentageError === null
+                                        ? '—'
+                                        : `${data.meanAbsolutePercentageError} %`}
+                                </td>
+                                <td data-label={financeLabel('Desfase medio')}>
+                                    {daysOff(data.averageDaysVariance)}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </Panel>
+    );
+}
 function SettleForecastDialog({ item }: { item: Manual }) {
     const [open, setOpen] = useState(false);
 
@@ -1125,6 +1202,9 @@ export default function FinanceWorkspace(p: Props) {
                                     noun="previsiones"
                                 />
                             </Panel>
+                            {p.forecastAccuracy && (
+                                <ForecastAccuracy data={p.forecastAccuracy} />
+                            )}
                         </>
                     ) : (
                         <>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\CompanyProfile;
 use App\Models\Expense;
 use App\Models\FiscalYear;
 use App\Models\PurchaseDocument;
@@ -11,9 +12,11 @@ use App\Models\User;
 use App\Services\Accounting\CustomerPaymentCancellation;
 use App\Services\Accounting\IssuedInvoiceCorrection;
 use App\Services\Accounting\SupplierPaymentSourceResolver;
+use App\Services\Billing\BalanceAging;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentPdf;
 use App\Services\Finance\CollectionFollowUp;
+use App\Services\Finance\ReceivableRiskAnalysis;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -160,8 +163,11 @@ class BillingWorkspaceController extends Controller
     public function payments(Request $request, BillingWorkspace $workspace): Response
     {
         abort_unless(Gate::allows('view-finance'), 403);
-        $filters = $request->validate(['search' => 'nullable|string|max:100', 'kind' => 'nullable|in:receipt,payment', 'tab' => 'nullable|in:movements,pending,due', 'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from', 'page' => 'nullable|integer|min:1']);
+        $filters = $request->validate(['search' => 'nullable|string|max:100', 'kind' => 'nullable|in:receipt,payment', 'tab' => 'nullable|in:movements,pending,due,analysis', 'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from', 'page' => 'nullable|integer|min:1']);
         $caps = $this->capabilities();
+        if ($request->input('tab') === 'analysis') {
+            return Inertia::render('billing/payments', ['movements' => null, 'pending' => null, 'analysis' => $this->balanceAnalysis($request, $caps['customers']), 'filters' => $filters, 'capabilities' => $caps]);
+        }
         $q = $workspace->payments($caps['customers'], true);
         $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
         $fiscalYear = FiscalYear::where('year', $year)->first();
@@ -210,6 +216,23 @@ class BillingWorkspaceController extends Controller
         }
 
         return Inertia::render('billing/payments', ['movements' => $movements, 'pending' => $pending, 'filters' => $filters, 'capabilities' => $caps]);
+    }
+
+    /** Aging and credit risk; customer figures follow the same gate as the customer invoices. */
+    private function balanceAnalysis(Request $request, bool $customers): array
+    {
+        $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
+        $end = FiscalYear::where('year', $year)->first()?->ends_on?->toDateString() ?? $year.'-12-31';
+        $asOf = $end < today()->toDateString() ? $end : null;
+        $aging = app(BalanceAging::class);
+
+        return [
+            'asOf' => $asOf,
+            'receivable' => $customers ? $aging->build('customers', $asOf) : null,
+            'payable' => $aging->build('suppliers', $asOf),
+            // Promises and overdue days are only known as of today.
+            'risk' => $customers && ! $asOf ? app(ReceivableRiskAnalysis::class)->build(null, (float) CompanyProfile::firstOrFail()->customer_concentration_alert_percent) : null,
+        ];
     }
 
     public function customerShow(Request $request, SalesDocument $salesDocument, BillingWorkspace $workspace): Response

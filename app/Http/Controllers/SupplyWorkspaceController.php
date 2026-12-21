@@ -19,6 +19,7 @@ use App\Services\Accounting\SupplierPaymentSourceResolver;
 use App\Services\Accounting\ThirdPartyAccounts;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\PurchaseInvoiceMatcher;
+use App\Services\Finance\PurchaseCommitmentAnalysis;
 use App\Services\Inventory\StockPositionService;
 use App\Services\Store\StoreProductPresenter;
 use App\Services\Supply\SupplyToday;
@@ -148,6 +149,11 @@ class SupplyWorkspaceController extends Controller
 
     public function purchases(Request $request): Response
     {
+        if ($request->input('view') === 'commitments') {
+            Gate::authorize('view-finance');
+
+            return Inertia::render('supply/commitments', app(PurchaseCommitmentAnalysis::class)->build());
+        }
         if ($request->filled('attention') || $request->filled('planning_request') || $request->input('view') === 'manage' || ($request->filled('type') && $request->input('type') !== 'purchase_order')) {
             Gate::authorize('view-finance');
 

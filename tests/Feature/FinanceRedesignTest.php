@@ -9,7 +9,9 @@ use App\Models\BankTransfer;
 use App\Models\ExpenseCategory;
 use App\Models\FinancialForecastItem;
 use App\Models\LedgerAccount;
+use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Services\Finance\TreasuryForecast;
 use App\Support\WorkspaceNavigation;
@@ -277,5 +279,63 @@ class FinanceRedesignTest extends TestCase
         $year = now()->year - 1;
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/finance?area=budget&year='.$year)->assertRedirect('/finance?year='.$year);
         $this->get('/finance?year='.$year)->assertOk()->assertInertia(fn (Assert $p) => $p->component('finance/workspace'));
+    }
+
+    public function test_balance_aging_matches_the_pending_list_and_risk_flags_overdue_customers(): void
+    {
+        $old = $this->invoice(['due_date' => today()->subDays(100)->toDateString(), 'status' => 'overdue']);
+        $this->invoice(['due_date' => today()->subDays(30)->toDateString(), 'status' => 'partial', 'paid_amount' => '21.00']);
+        $this->invoice(['due_date' => null]);
+        $this->invoice();
+        $this->invoice(['type' => 'credit_note', 'source_document_id' => $old->id, 'amount' => '-21.00']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $this->get('/billing/payments?tab=analysis')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->component('billing/payments')
+            ->where('analysis.receivable.buckets.current', '121.00')
+            ->where('analysis.receivable.buckets.days_1_30', '100.00')
+            ->where('analysis.receivable.buckets.days_31_60', '0.00')
+            ->where('analysis.receivable.buckets.over_90', '100.00')
+            ->where('analysis.receivable.buckets.undated', '121.00')
+            ->where('analysis.receivable.total', '442.00')
+            ->where('analysis.payable.total', '0.00')
+            ->where('analysis.risk.summary.totalExposure', 442)
+            ->where('analysis.risk.rows.0.riskLevel', 'critical')
+            ->where('analysis.risk.rows.0.over90', 100));
+        // A closed year keeps its aging at year end but offers no risk as of today.
+        $this->get('/billing/payments?tab=analysis&year='.(now()->year - 1))->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('analysis.asOf', (now()->year - 1).'-12-31')
+            ->where('analysis.risk', null));
+    }
+
+    public function test_open_purchase_commitments_include_payments_expected_next_year(): void
+    {
+        $this->travelTo('2026-12-20 10:00:00');
+        $supplier = Supplier::create(['legal_name' => 'Proveedor real', 'payment_terms_days' => 60, 'is_active' => true]);
+        PurchaseDocument::create(['supplier_id' => $supplier->id, 'type' => 'purchase_order', 'number' => 'PC-ENERO', 'status' => 'ordered', 'issue_date' => '2026-12-10', 'expected_delivery_date' => '2026-12-18', 'subtotal' => '100.00', 'tax_amount' => '21.00', 'amount' => '121.00']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $this->get('/purchases?view=commitments')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->component('supply/commitments')
+            ->where('summary.orders', 1)
+            ->where('summary.remainingCash', 121)
+            ->where('summary.dueWithin30Days', 0)
+            ->where('rows.0.number', 'PC-ENERO')
+            ->where('rows.0.expectedPaymentOn', '2027-02-16'));
+        $this->actingAs(User::factory()->create(['role' => 'technician']))->get('/purchases?view=commitments')->assertForbidden();
+    }
+
+    public function test_forecasts_show_how_close_settled_items_came(): void
+    {
+        $item = FinancialForecastItem::create(['description' => 'Alquiler', 'category' => 'operating', 'direction' => 'out', 'amount' => '1000.00', 'due_on' => today()->subDays(5)->toDateString(), 'probability' => 100, 'status' => 'planned']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->get('/finance?area=forecasts&tab=detail')->assertInertia(fn (Assert $p) => $p->where('forecastAccuracy.settledCount', 0));
+        $this->patch('/finance/forecast-items/'.$item->id, ['status' => 'settled', 'actual_amount' => '1100.00', 'settled_on' => today()->toDateString()])->assertSessionHasNoErrors();
+
+        $this->get('/finance?area=forecasts&tab=detail')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('forecastAccuracy.settledCount', 1)
+            ->where('forecastAccuracy.amountVariance', 100)
+            ->where('forecastAccuracy.meanAbsolutePercentageError', 10)
+            ->where('forecastAccuracy.averageDaysVariance', 5));
     }
 }

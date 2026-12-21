@@ -232,10 +232,11 @@ móvil). Ninguna fase se considera publicada por estar probada en local.
 - **Fuera de Finanzas.** IVA, margen, vencidos y escenario de suministro se
   consultan en Fiscal, Proyectos, Facturación y la torre de control de
   suministro.
-- **Sin pantalla por ahora (FIN-SIMPLE-05c).** Antigüedad por tramos, riesgo de
-  cobro por cliente, resumen de compromisos de compra y acierto agregado de las
-  previsiones. El diagnóstico daba por hecho que ya vivían en otro módulo y no
-  es así.
+- **Análisis recuperados (FIN-SIMPLE-05c, 21/12/2026).** El diagnóstico daba por
+  hecho que ya vivían en otro módulo y no era así. Ahora están en:
+  - Facturación › Cobros y pagos: antigüedad de saldos y riesgo por cliente.
+  - Compras: compromisos de compra.
+  - Previsiones › Detalle: acierto de las previsiones.
 - **Deuda registrada (FIN-SIMPLE-05b).** El servidor del Presupuesto sigue
   calculando esos datos hasta que sus pruebas se trasladen.
 

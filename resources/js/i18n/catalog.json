@@ -1,4 +1,160 @@
 {
+    "Antigüedad de los saldos": {
+        "en": "Balance aging",
+        "es": "Antigüedad de los saldos"
+    },
+    "Hay facturas con el saldo pendiente de revisión que no se incluyen en estos importes.": {
+        "en": "Some invoices have a balance under review and are not included in these amounts.",
+        "es": "Hay facturas con el saldo pendiente de revisión que no se incluyen en estos importes."
+    },
+    "Riesgo de cobro por cliente": {
+        "en": "Collection risk by customer",
+        "es": "Riesgo de cobro por cliente"
+    },
+    "Ningún cliente tiene facturas pendientes.": {
+        "en": "No customer has open invoices.",
+        "es": "Ningún cliente tiene facturas pendientes."
+    },
+    "Riesgo": {
+        "en": "Risk",
+        "es": "Riesgo"
+    },
+    "Más de 90 días": {
+        "en": "Over 90 days",
+        "es": "Más de 90 días"
+    },
+    "% del total": {
+        "en": "% of total",
+        "es": "% del total"
+    },
+    "Ver facturas": {
+        "en": "View invoices",
+        "es": "Ver facturas"
+    },
+    "Riesgo alto: promesa incumplida o deuda de más de 90 días. Riesgo medio: facturas vencidas o un cliente que supera el límite de concentración fijado en Presupuesto": {
+        "en": "High risk: broken promise or debt over 90 days. Medium risk: overdue invoices or a customer above the concentration limit set in Budget",
+        "es": "Riesgo alto: promesa incumplida o deuda de más de 90 días. Riesgo medio: facturas vencidas o un cliente que supera el límite de concentración fijado en Presupuesto"
+    },
+    "El riesgo de cobro solo se calcula para el ejercicio abierto.": {
+        "en": "Collection risk is only calculated for the open fiscal year.",
+        "es": "El riesgo de cobro solo se calcula para el ejercicio abierto."
+    },
+    "Antigüedad y riesgo": {
+        "en": "Aging and risk",
+        "es": "Antigüedad y riesgo"
+    },
+    "Acierto de las previsiones del ejercicio": {
+        "en": "Forecast accuracy for the year",
+        "es": "Acierto de las previsiones del ejercicio"
+    },
+    "Aún no hay previsiones liquidadas en este ejercicio. Al liquidarlas con el importe y la fecha reales verás aquí cuánto se acercaron.": {
+        "en": "No forecasts settled this year yet. Once you settle them with the actual amount and date, you will see here how close they came.",
+        "es": "Aún no hay previsiones liquidadas en este ejercicio. Al liquidarlas con el importe y la fecha reales verás aquí cuánto se acercaron."
+    },
+    "Liquidadas": {
+        "en": "Settled",
+        "es": "Liquidadas"
+    },
+    "Error medio": {
+        "en": "Average error",
+        "es": "Error medio"
+    },
+    "Desfase medio": {
+        "en": "Average delay",
+        "es": "Desfase medio"
+    },
+    "Compromisos de compra": {
+        "en": "Purchase commitments",
+        "es": "Compromisos de compra"
+    },
+    "Lo que has pedido a proveedores y aún no te han facturado.": {
+        "en": "What you have ordered from suppliers and has not been invoiced yet.",
+        "es": "Lo que has pedido a proveedores y aún no te han facturado."
+    },
+    "Pedidos pendientes de facturar": {
+        "en": "Orders not yet invoiced",
+        "es": "Pedidos pendientes de facturar"
+    },
+    "Pago previsto": {
+        "en": "Expected payment",
+        "es": "Pago previsto"
+    },
+    "Pedido sin IVA": {
+        "en": "Ordered excl. VAT",
+        "es": "Pedido sin IVA"
+    },
+    "Facturado sin IVA": {
+        "en": "Invoiced excl. VAT",
+        "es": "Facturado sin IVA"
+    },
+    "Pendiente de pagar": {
+        "en": "Left to pay",
+        "es": "Pendiente de pagar"
+    },
+    "Estimada": {
+        "en": "Estimated",
+        "es": "Estimada"
+    },
+    "No hay pedidos pendientes de facturar.": {
+        "en": "No orders pending invoicing.",
+        "es": "No hay pedidos pendientes de facturar."
+    },
+    "Las entregas estimadas no están confirmadas por el proveedor, así que su fecha de pago puede cambiar.": {
+        "en": "Estimated deliveries are not confirmed by the supplier, so their payment date may change.",
+        "es": "Las entregas estimadas no están confirmadas por el proveedor, así que su fecha de pago puede cambiar."
+    },
+    "Pendiente por proveedor": {
+        "en": "Outstanding by supplier",
+        "es": "Pendiente por proveedor"
+    },
+    "Sin vencer": {
+        "en": "Not due",
+        "es": "Sin vencer"
+    },
+    "1–30 días": {
+        "en": "1–30 days",
+        "es": "1–30 días"
+    },
+    "31–60 días": {
+        "en": "31–60 days",
+        "es": "31–60 días"
+    },
+    "61–90 días": {
+        "en": "61–90 days",
+        "es": "61–90 días"
+    },
+    "Sin vencimiento": {
+        "en": "No due date",
+        "es": "Sin vencimiento"
+    },
+    "Promesa de pago incumplida": {
+        "en": "Broken payment promise",
+        "es": "Promesa de pago incumplida"
+    },
+    "Deuda de más de 90 días": {
+        "en": "Debt over 90 days",
+        "es": "Deuda de más de 90 días"
+    },
+    "Concentra mucha deuda": {
+        "en": "High concentration of debt",
+        "es": "Concentra mucha deuda"
+    },
+    "Pedidos sin facturar del todo": {
+        "en": "Orders not fully invoiced",
+        "es": "Pedidos sin facturar del todo"
+    },
+    "Pendiente sin IVA": {
+        "en": "Outstanding excl. VAT",
+        "es": "Pendiente sin IVA"
+    },
+    "A pagar en 30 días": {
+        "en": "Payable within 30 days",
+        "es": "A pagar en 30 días"
+    },
+    "En la fecha prevista": {
+        "en": "On the expected date",
+        "es": "En la fecha prevista"
+    },
     "Deshacer traspaso": {
         "en": "Undo transfer",
         "es": "Deshacer traspaso"

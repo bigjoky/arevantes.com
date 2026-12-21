@@ -28,6 +28,7 @@ use App\Services\Finance\CollectionFollowUp;
 use App\Services\Finance\FinanceWorkspace;
 use App\Services\Finance\FinancialAlertService;
 use App\Services\Finance\FinancialTaxonomyComparison;
+use App\Services\Finance\ForecastAccuracy;
 use App\Services\Finance\OutstandingBalanceCalculator;
 use App\Services\Finance\ProjectProfitability;
 use App\Services\Finance\PurchaseCommitmentAnalysis;
@@ -232,7 +233,7 @@ class FinanceController extends Controller
             'treasuryForecast' => $treasuryForecast,
             'forecastItems' => $forecastItems,
             'planningRequestId' => $planningRequestId,
-            'forecastAccuracy' => $this->forecastAccuracy($forecastItems
+            'forecastAccuracy' => app(ForecastAccuracy::class)->build($forecastItems
                 ->where('status', 'settled')
                 ->filter(fn (FinancialForecastItem $item) => $item->settled_on?->year === $year)
                 ->values()),
@@ -915,38 +916,6 @@ class FinanceController extends Controller
     }
 
     /** @param Collection<int, FinancialForecastItem> $items */
-    private function forecastAccuracy(Collection $items): array
-    {
-        if ($items->isEmpty()) {
-            return [
-                'settledCount' => 0,
-                'plannedTotal' => 0,
-                'actualTotal' => 0,
-                'amountVariance' => 0,
-                'meanAbsolutePercentageError' => null,
-                'averageDaysVariance' => null,
-            ];
-        }
-
-        $plannedTotal = (float) $items->sum(fn (FinancialForecastItem $item) => (float) ($item->baseline_amount ?? $item->amount));
-        $actualTotal = (float) $items->sum(fn (FinancialForecastItem $item) => (float) $item->actual_amount);
-        $percentageErrors = $items->map(function (FinancialForecastItem $item) {
-            $baseline = (float) ($item->baseline_amount ?? $item->amount);
-
-            return $baseline > 0 ? abs((float) $item->actual_amount - $baseline) / $baseline * 100 : null;
-        })->filter(fn (?float $value) => $value !== null);
-        $dayVariances = $items->map(fn (FinancialForecastItem $item) => ($item->baseline_due_on ?? $item->due_on)->diffInDays($item->settled_on, false));
-
-        return [
-            'settledCount' => $items->count(),
-            'plannedTotal' => round($plannedTotal, 2),
-            'actualTotal' => round($actualTotal, 2),
-            'amountVariance' => round($actualTotal - $plannedTotal, 2),
-            'meanAbsolutePercentageError' => $percentageErrors->isEmpty() ? null : round((float) $percentageErrors->average(), 1),
-            'averageDaysVariance' => round((float) $dayVariances->average(), 1),
-        ];
-    }
-
     private function assertBudgetEditable(int $year): void
     {
         if (FinancialBudgetPeriod::where('year', $year)->where('status', 'approved')->exists()) {
