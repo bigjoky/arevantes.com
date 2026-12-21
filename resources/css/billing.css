@@ -697,5 +697,5 @@
 .billing-panel .billing-note {
     padding: 12px 14px;
     font-size: 12px;
-    color: var(--text-secondary);
+    color: var(--muted-foreground);
 }

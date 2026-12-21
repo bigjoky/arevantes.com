@@ -380,6 +380,6 @@ class FinanceRedesignTest extends TestCase
         DB::table('financial_categories')->where('code', 'debt_service')->update(['name' => 'Préstamo ICO']);
         $migration->up();
         $this->assertSame('Préstamo ICO', FinancialCategory::where('code', 'debt_service')->value('name'));
-        $this->assertSame('Pago de nóminas', FinancialCategory::where('code', 'payroll_payments')->value('name'));
+        $this->assertSame('Cobros de clientes', FinancialCategory::where('code', 'customer_collections')->value('name'));
     }
 }

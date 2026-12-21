@@ -1,6 +1,6 @@
 import '@/../css/finance-mobile.css';
 import '@/../css/finance.css';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Download, Plus, Target, WalletCards } from 'lucide-react';
 import { useState } from 'react';
 import { Panel } from '@/components/billing/workspace';
@@ -175,6 +175,13 @@ type FinancialTaxonomyItem = FinancialCategory & {
     isActive: boolean;
     usageCount: number;
 };
+type CategoryAccount = {
+    id: number;
+    code: string;
+    name: string;
+    type: 'income' | 'expense';
+    financial_category_id: number | null;
+};
 type TaxonomyComparison = {
     rows: {
         id: number;
@@ -247,6 +254,7 @@ export default function FinanceBudget({
     financeUsers,
     financialCategories,
     financialTaxonomy,
+    categoryAccounts,
     taxonomyComparison,
     planningRequestId,
     can,
@@ -284,6 +292,7 @@ export default function FinanceBudget({
     financeUsers: FinanceUser[];
     financialCategories: FinancialCategory[];
     financialTaxonomy: FinancialTaxonomyItem[];
+    categoryAccounts?: CategoryAccount[];
     taxonomyComparison: TaxonomyComparison;
     planningRequestId: number | null;
     can: {
@@ -842,6 +851,11 @@ export default function FinanceBudget({
                     items={financialTaxonomy}
                     canManage={can.manageAccounting}
                 />
+                <CategoryAccountsPanel
+                    accounts={categoryAccounts}
+                    categories={financialCategories}
+                    canManage={can.manageAccounting}
+                />
                 <TaxonomyComparisonPanel
                     comparison={taxonomyComparison}
                     year={year}
@@ -1079,6 +1093,158 @@ function FinancialTaxonomyPanel({
         </details>
     );
 }
+function CategoryAccountsPanel({
+    accounts,
+    categories,
+    canManage,
+}: {
+    accounts?: CategoryAccount[];
+    categories: FinancialCategory[];
+    canManage: boolean;
+}) {
+    const [search, setSearch] = useState('');
+    const [categoryId, setCategoryId] = useState('');
+    const [saving, setSaving] = useState<number | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const text = search.trim().toLowerCase();
+    const visible = (accounts ?? []).filter(
+        (account) =>
+            (!categoryId ||
+                String(account.financial_category_id) === categoryId) &&
+            (!text ||
+                `${account.code} ${account.name}`.toLowerCase().includes(text)),
+    );
+    const options = (type: CategoryAccount['type']) =>
+        categories.filter(
+            (category) =>
+                category.reportingGroup ===
+                (type === 'income' ? 'revenue' : 'costs'),
+        );
+    const move = (account: CategoryAccount, value: string) =>
+        router.patch(
+            `/finance/categories/accounts/${account.id}`,
+            { financial_category_id: value },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => {
+                    setSaving(account.id);
+                    setError(null);
+                },
+                onError: (errors) => setError(Object.values(errors)[0] ?? null),
+                onSuccess: () => router.reload({ only: ['categoryAccounts'] }),
+                onFinish: () => setSaving(null),
+            },
+        );
+
+    return (
+        <details
+            className="rounded-lg border"
+            id="reparto-cuentas"
+            onToggle={(event) => {
+                if (event.currentTarget.open && !accounts) {
+                    router.reload({ only: ['categoryAccounts'] });
+                }
+            }}
+        >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+                <div>
+                    <div className="font-semibold">Reparto de cuentas</div>
+                    <div className="text-sm text-muted-foreground">
+                        Qué cuentas contables suma cada categoría de ingresos y
+                        gastos.
+                    </div>
+                </div>
+                <Badge variant="outline">
+                    {canManage ? 'Editable' : 'Solo lectura'}
+                </Badge>
+            </summary>
+            <div className="space-y-4 border-t p-4">
+                <p className="text-sm text-muted-foreground">
+                    Cambiar una cuenta mueve también sus subcuentas y afecta a
+                    todos los años. Los asientos no se modifican.
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Buscar cuenta">
+                        <Input
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            placeholder="Código o nombre"
+                        />
+                    </Field>
+                    <Field label="Categoría">
+                        <select
+                            className={nativeSelectClass}
+                            value={categoryId}
+                            onChange={(event) =>
+                                setCategoryId(event.target.value)
+                            }
+                        >
+                            <option value="">Todas</option>
+                            {[...options('income'), ...options('expense')].map(
+                                (category) => (
+                                    <option
+                                        key={category.id}
+                                        value={category.id}
+                                    >
+                                        {category.name}
+                                    </option>
+                                ),
+                            )}
+                        </select>
+                    </Field>
+                </div>
+                {error && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {error}
+                    </p>
+                )}
+                {!accounts ? (
+                    <p className="text-sm text-muted-foreground">
+                        Cargando cuentas…
+                    </p>
+                ) : visible.length === 0 ? (
+                    <Empty text="Ninguna cuenta coincide con la búsqueda." />
+                ) : (
+                    <ul className="max-h-[32rem] divide-y overflow-y-auto rounded-md border">
+                        {visible.map((account) => (
+                            <li
+                                key={account.id}
+                                className="grid items-center gap-2 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_16rem]"
+                            >
+                                <span>
+                                    <strong>{account.code}</strong>{' '}
+                                    <span>{account.name}</span>
+                                </span>
+                                <select
+                                    aria-label={`Categoría de la cuenta ${account.code}`}
+                                    className={nativeSelectClass}
+                                    value={account.financial_category_id ?? ''}
+                                    disabled={!canManage || saving !== null}
+                                    onChange={(event) =>
+                                        move(account, event.target.value)
+                                    }
+                                >
+                                    {account.financial_category_id === null && (
+                                        <option value="">Sin categoría</option>
+                                    )}
+                                    {options(account.type).map((category) => (
+                                        <option
+                                            key={category.id}
+                                            value={category.id}
+                                        >
+                                            {category.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        </details>
+    );
+}
 function TaxonomyComparisonPanel({
     year,
     comparison,
@@ -1093,8 +1259,10 @@ function TaxonomyComparisonPanel({
                     Real, presupuesto y previsión por categoría
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                    Lo contabilizado y los movimientos de caja usan las mismas
-                    categorías que el presupuesto.
+                    Los ingresos y gastos salen de la contabilidad. La caja suma
+                    los cobros y pagos registrados y los movimientos del banco
+                    ya contabilizados; lo pagado con tarjeta cuenta cuando se
+                    paga su recibo.
                 </p>
             </div>
             <div className="overflow-x-auto rounded-lg border">
@@ -1252,7 +1420,7 @@ function TaxonomyComparisonPanel({
                             </tbody>
                         </table>
                         {comparison.evidence.length === 0 && (
-                            <Empty text="Esta categoría no tiene movimientos de caja directos. Abre su detalle en contabilidad para ver los asientos." />
+                            <Empty text="Esta categoría no tiene movimientos de caja este año." />
                         )}
                     </div>
                 </div>
