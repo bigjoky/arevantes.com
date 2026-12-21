@@ -1,22 +1,13 @@
 import '@/../css/accounting-mobile07.css';
 import { Form, Head, Link } from '@inertiajs/react';
+import { reviewLabels as labels } from '@/components/accounting/review-inbox';
 import { Panel } from '@/components/billing/workspace';
 import { PageHeader, PageShell, PaginationBar } from '@/components/page-shell';
 import type { PaginationLink } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-const labels: Record<string, string> = {
-    missing_party: 'Terceros sin cuenta específica',
-    generic_accounts: 'Cuentas generales utilizadas',
-    duplicate_accounts: 'Posibles subcuentas duplicadas',
-    incompatible_assignments: 'Asignaciones incompatibles',
-    poor_concepts: 'Conceptos poco informativos',
-    missing_references: 'Referencias documentales pendientes',
-    pending_classification: 'Movimientos pendientes de clasificación',
-    inactive_rules: 'Reglas con cuentas inactivas',
-};
+import { entryNumber } from '@/lib/accounting/entry-number';
 export default function Review({
-    canReclassify,
     issue,
     counts,
     rows,
@@ -34,18 +25,11 @@ export default function Review({
 }) {
     return (
         <>
-            <Head title="Revisión contable" />
+            <Head title="Revisión pendiente" />
             <PageShell mode="full" className="accounting-mobile07">
                 <PageHeader
-                    title="Bandeja de revisión contable"
-                    description="Diagnóstico informativo. Ninguna incidencia reclasifica ni modifica el histórico automáticamente."
-                    actions={
-                        <Button variant="outline" asChild>
-                            <Link href="/accounting/control">
-                                Configuración contable
-                            </Link>
-                        </Button>
-                    }
+                    title="Revisión pendiente"
+                    description="Avisos para revisar. Nada se corrige automáticamente."
                 />
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {Object.entries(counts).map(([key, count]) => (
@@ -59,11 +43,6 @@ export default function Review({
                         </Link>
                     ))}
                 </div>
-                {canReclassify && (
-                    <Link href="/accounting/reclassification">
-                        Reclasificación contable
-                    </Link>
-                )}
                 <Panel title={labels[issue]}>
                     <p className="mb-3 text-sm">
                         Una cuenta general o una coincidencia de denominación no
@@ -89,7 +68,11 @@ export default function Review({
                                     className="flex items-center justify-between gap-3 py-3"
                                     key={`${r.id}:${i}`}
                                 >
-                                    <span>{r.title}</span>
+                                    <span>
+                                        {issue === 'poor_concepts'
+                                            ? `Asiento ${entryNumber(r.title)}`
+                                            : r.title}
+                                    </span>
                                     <Link href={r.href}>Revisar origen</Link>
                                 </li>
                             ))}

@@ -6,6 +6,7 @@ use App\Models\AccountingPeriod;
 use App\Models\FiscalYear;
 use App\Models\LedgerAccount;
 use App\Models\TaxReturn;
+use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\JournalPoster;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +17,9 @@ class VatSettlement
 
     public function preview(array $data): array
     {
+        // Postings made before the 8-digit rule are settled on the equivalent account.
+        $accounting = app(GroupingAccounts::class);
+        $net = [];
         $lines = [];
         foreach (['output', 'input'] as $direction) {
             foreach ($data['accountingCheck']['accounts'][$direction]['accounts'] as $account) {
@@ -24,14 +28,18 @@ class VatSettlement
                     continue;
                 }
                 $debit = $direction === 'output' ? $balance : -$balance;
-                $lines[] = ['account_code' => $account['account_code'], 'debit' => max($debit, 0), 'credit' => max(-$debit, 0)];
+                $code = $accounting->detail((string) $account['account_code']);
+                $net[$code] = round(($net[$code] ?? 0) + $debit, 2);
             }
+        }
+        foreach (array_filter($net) as $code => $debit) {
+            $lines[] = ['account_code' => (string) $code, 'debit' => max($debit, 0), 'credit' => max(-$debit, 0)];
         }
         $result = (float) $data['summary']['result'];
         if ($result > 0) {
-            $lines[] = ['account_code' => '4750', 'debit' => 0, 'credit' => $result];
+            $lines[] = ['account_code' => $accounting->detail('4750'), 'debit' => 0, 'credit' => $result];
         } elseif ($result < 0) {
-            $lines[] = ['account_code' => '4700', 'debit' => abs($result), 'credit' => 0];
+            $lines[] = ['account_code' => $accounting->detail('4700'), 'debit' => abs($result), 'credit' => 0];
         }
         $debit = round(array_sum(array_column($lines, 'debit')), 2);
         $credit = round(array_sum(array_column($lines, 'credit')), 2);
@@ -80,6 +88,7 @@ class VatSettlement
         if (TaxReturn::where(['tax_type' => 'vat', 'year' => $year, 'quarter' => $quarter])->exists()) {
             throw ValidationException::withMessages(['quarter' => __('This VAT period has already been prepared.')]);
         }
+
         return DB::transaction(function () use ($year, $quarter, $userId) {
             // Serialize creation with other settlements and accounting posting in the year.
             FiscalYear::where('year', $year)->lockForUpdate()->firstOrFail();

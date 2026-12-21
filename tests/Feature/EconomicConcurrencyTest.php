@@ -202,7 +202,7 @@ class EconomicConcurrencyTest extends TestCase
     {
         $one = $this->supplierInvoice();
         $two = $this->supplierInvoice();
-        $account = BankAccount::create(['name' => 'Synthetic bank', 'currency' => 'EUR', 'is_active' => true, 'ledger_account_id' => LedgerAccount::where('code', '572')->firstOrFail()->id]);
+        $account = BankAccount::create(['name' => 'Synthetic bank', 'currency' => 'EUR', 'is_active' => true, 'ledger_account_id' => LedgerAccount::where('code', '57200000')->firstOrFail()->id]);
         $payload = ['idempotency_key' => (string) Str::uuid(), 'paid_at' => today()->toDateString(), 'amount' => '0.03', 'method' => 'bank_transfer', 'funding_source_type' => 'bank_account', 'funding_source_id' => $account->id];
         $outcomes = $this->race([['operation' => 'supplier_key_race', 'document_id' => $one->id, 'payload' => $payload], ['operation' => 'supplier_key_race', 'document_id' => $two->id, 'payload' => $payload]]);
         $this->assertSame(1, SupplierPayment::count());

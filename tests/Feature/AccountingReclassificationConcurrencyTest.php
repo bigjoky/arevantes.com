@@ -36,12 +36,12 @@ class AccountingReclassificationConcurrencyTest extends TestCase
                 $entry = $payment->accountingEntry;
                 $prefix = '430';
             } else {
-                $entry = app(JournalPoster::class)->post('2026-09-21', 'Synthetic batch race', [['account_code' => '629', 'debit' => 100, 'credit' => 0], ['account_code' => '572', 'debit' => 0, 'credit' => 100]], $u->id);
+                $entry = app(JournalPoster::class)->post('2026-09-21', 'Synthetic batch race', [['account_code' => '62900000', 'debit' => 100, 'credit' => 0], ['account_code' => '57200000', 'debit' => 0, 'credit' => 100]], $u->id);
                 $prefix = '629';
             }
-            $code = $prefix.random_int(900000, 999999);
+            $code = $prefix.random_int(90000, 99999);
             LedgerAccount::create(['code' => $code, 'name' => 'Synthetic batch race account', 'type' => $prefix === '430' ? 'asset' : 'expense', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
-            $line = $entry->lines()->whereHas('account', fn ($q) => $q->where('code', $prefix))->firstOrFail();
+            $line = $entry->lines()->whereHas('account', fn ($q) => $q->where('code', 'like', $prefix.'%'))->firstOrFail();
             $dir = sys_get_temp_dir().'/arevantes-acc01-race-'.Str::uuid();
             File::makeDirectory($dir);
             $workers = [];

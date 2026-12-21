@@ -2,20 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AccountingPeriod;
-use App\Models\Expense;
 use App\Models\ExpenseCategory;
-use App\Models\FinancialCategory;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
-use App\Models\JournalLine;
-use App\Models\LedgerAccount;
-use App\Models\Person;
-use App\Models\PurchaseDocument;
-use App\Models\SalesDocument;
-use App\Models\SalesDocumentPayment;
-use App\Models\Supplier;
-use App\Models\SupplierPayment;
 use App\Models\TaxRate;
 use App\Services\Accounting\AccountingAccountPolicy;
 use App\Services\Accounting\AccountingPeriodManager;
@@ -25,103 +14,31 @@ use App\Services\Accounting\FiscalYearClosing;
 use App\Services\Accounting\JournalPoster;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class AccountingController extends Controller
 {
-    public function index(Request $request, AccountingPeriodManager $periods): Response
+    /** One accounting screen: legacy URLs land on the destination that now owns each task. */
+    public function index(Request $request): Response|RedirectResponse
     {
-        if ($request->filled('entry') && $request->input('area') !== 'management') {
+        if ($request->filled('entry')) {
             $request->validate(['entry' => 'required|integer|min:1']);
 
             return app(AccountingWorkspaceController::class)->show($request, JournalEntry::findOrFail($request->integer('entry')), app(AccountingWorkspace::class));
         }
-        if (! $request->filled('financial_category') && ! in_array($request->input('view'), ['parties', 'mappings'], true) && $request->input('area') !== 'management') {
-            return app(AccountingWorkspaceController::class)->index($request, app(AccountingWorkspace::class));
+        if ($request->input('view') === 'mappings') {
+            return redirect('/accounting/control?tab=mappings');
         }
-        $year = $request->integer('year', now()->year);
-        $month = min(12, max(1, $request->integer('month', $year === now()->year ? now()->month : 12)));
-        $selectedFinancialCategory = $request->filled('financial_category')
-            ? FinancialCategory::findOrFail($request->integer('financial_category'))
-            : null;
-        $request->validate(['search' => 'nullable|string|max:150', 'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d', 'account_filter' => 'nullable|string|max:20', 'kind' => 'nullable|string|max:64', 'entry_status' => 'nullable|in:draft,posted']);
-        $entryPage = JournalEntry::with(['lines.account:id,code,name', 'reversal:id,reverses_entry_id', 'source'])
-            ->whereYear('entry_date', $year)
-            ->when($selectedFinancialCategory, fn ($query) => $query->whereHas('lines.account', fn ($account) => $account->where('financial_category_id', $selectedFinancialCategory->id)))
-            ->when($request->input('search'), fn ($q, $v) => $q->where(fn ($q) => $q->where('number', 'like', "%$v%")->orWhere('description', 'like', "%$v%")->orWhereHas('lines', fn ($l) => $l->where('description', 'like', "%$v%")->orWhereHas('account', fn ($a) => $a->where('code', 'like', "%$v%")->orWhere('name', 'like', "%$v%")))))
-            ->when($request->input('from'), fn ($q, $v) => $q->whereDate('entry_date', '>=', $v))->when($request->input('to'), fn ($q, $v) => $q->whereDate('entry_date', '<=', $v))
-            ->when($request->input('kind'), fn ($q, $v) => $q->where('entry_kind', $v))->when($request->input('entry_status'), fn ($q, $v) => $q->where('status', $v))
-            ->when($request->input('account_filter'), fn ($q, $v) => $q->whereHas('lines.account', fn ($a) => $a->where('code', $v)))
-            ->latest('entry_date')->latest('id')->paginate(25, ['*'], 'journal_page')->withQueryString()
-            ->through(function (JournalEntry $entry) {
-                $entry->setAttribute('source_href', $this->journalSourceHref($entry));
-                $entry->unsetRelation('source');
-
-                return $entry;
-            });
-        $accounts = LedgerAccount::where('is_postable', true)->withSum(['lines as debit' => fn ($query) => $query->whereHas('entry', fn ($entry) => $entry->where('status', 'posted')->whereYear('entry_date', $year))], 'debit')->withSum(['lines as credit' => fn ($query) => $query->whereHas('entry', fn ($entry) => $entry->where('status', 'posted')->whereYear('entry_date', $year))], 'credit')->orderBy('code')->get()->map(function ($account) {
-            $debit = round((float) $account->debit, 2);
-            $credit = round((float) $account->credit, 2);
-            $naturalBalance = in_array(AccountingAccountPolicy::nature($account), ['liability', 'equity', 'income'], true) ? $credit - $debit : $debit - $credit;
-
-            return [...$account->toArray(), 'debit' => $debit, 'credit' => $credit, 'effective_type' => AccountingAccountPolicy::nature($account), 'balance' => round($naturalBalance, 2)];
-        });
-        $totals = JournalLine::whereHas('entry', fn ($entry) => $entry->where('status', 'posted')->whereYear('entry_date', $year))->selectRaw('coalesce(sum(debit), 0) as debit, coalesce(sum(credit), 0) as credit')->first();
-        $selectedAccount = $request->filled('account') ? LedgerAccount::where('code', $request->string('account'))->first() : null;
-        $ledger = collect();
-
-        if ($selectedAccount) {
-            $running = 0.0;
-            $creditNature = in_array($selectedAccount->type, ['liability', 'equity', 'income'], true);
-            $ledger = $selectedAccount->lines()->with('entry:id,entry_date,number,description')->whereHas('entry', fn ($entry) => $entry->where('status', 'posted')->whereYear('entry_date', $year))->get()->sortBy(fn ($line) => $line->entry->entry_date->format('Y-m-d').'-'.str_pad((string) $line->journal_entry_id, 12, '0', STR_PAD_LEFT))->values()->map(function ($line) use (&$running, $creditNature) {
-                $running += $creditNature ? (float) $line->credit - (float) $line->debit : (float) $line->debit - (float) $line->credit;
-
-                return [...$line->toArray(), 'running_balance' => round($running, 2)];
-            });
+        if ($request->input('area') === 'management') {
+            return redirect('/accounting?'.http_build_query(array_filter(['area' => 'overview', 'year' => $request->integer('year') ?: null, 'month' => $request->integer('month') ?: null])).'#cierre-mensual');
+        }
+        if ($request->input('view') === 'parties') {
+            $request->merge(['area' => 'reports']);
         }
 
-        $profitAndLoss = JournalLine::query()
-            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
-            ->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')
-            ->where('journal_entries.status', 'posted')->whereYear('journal_entries.entry_date', $year)
-            ->where('journal_entries.entry_kind', '!=', 'closing')
-            ->whereIn('ledger_accounts.type', ['income', 'expense'])
-            ->selectRaw('ledger_accounts.type, coalesce(sum(journal_lines.debit), 0) debit, coalesce(sum(journal_lines.credit), 0) credit')
-            ->groupBy('ledger_accounts.type')
-            ->get()
-            ->keyBy('type');
-        $income = round((float) (($profitAndLoss['income']->credit ?? 0) - ($profitAndLoss['income']->debit ?? 0)), 2);
-        $expenses = round((float) (($profitAndLoss['expense']->debit ?? 0) - ($profitAndLoss['expense']->credit ?? 0)), 2);
-
-        return Inertia::render('accounting/index', [
-            'year' => $year,
-            'fiscalYear' => FiscalYear::where('year', $year)->first(),
-            'selectedMonth' => $month,
-            'accountingPeriods' => AccountingPeriod::with(['closer:id,name', 'reopener:id,name'])
-                ->where('year', $year)
-                ->orderBy('month')
-                ->get()
-                ->values(),
-            'periodSummary' => $periods->summary($year, $month),
-            'entries' => $entryPage->items(), 'entryPagination' => ['links' => $entryPage->linkCollection(), 'total' => $entryPage->total()],
-            'selectedFinancialCategory' => $selectedFinancialCategory?->only(['id', 'code', 'name', 'reporting_group']),
-            'accounts' => $accounts,
-            'selectedAccount' => $selectedAccount,
-            'ledger' => $ledger,
-            'reports' => [
-                'profitAndLoss' => ['income' => $income, 'expenses' => $expenses, 'result' => round($income - $expenses, 2)],
-                'balanceSheet' => ['assets' => round((float) $accounts->where('effective_type', 'asset')->sum('balance'), 2), 'liabilities' => round((float) $accounts->where('effective_type', 'liability')->sum('balance'), 2), 'equity' => round((float) $accounts->where('type', 'equity')->sum('balance'), 2), 'result' => round($income - $expenses, 2)],
-            ],
-            'summary' => ['entries' => JournalEntry::whereYear('entry_date', $year)->count(), 'debit' => round((float) $totals->debit, 2), 'credit' => round((float) $totals->credit, 2)],
-            'expenseCategories' => ExpenseCategory::orderBy('name')->get(['id', 'code', 'name', 'expense_account_code', 'is_active']),
-            'taxRates' => TaxRate::orderByDesc('rate')->get(['id', 'name', 'rate', 'kind', 'output_account_code', 'input_account_code', 'is_active']),
-            'thirdParties' => $this->thirdParties($accounts),
-            'canClosePeriods' => Gate::allows('manage-staff'),
-        ]);
+        return app(AccountingWorkspaceController::class)->index($request, app(AccountingWorkspace::class));
     }
 
     public function sync(Request $request, AccountingSynchronizer $synchronizer): RedirectResponse
@@ -221,60 +138,5 @@ class AccountingController extends Controller
         $taxRate->update($data);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('VAT accounting mapping updated.')]);
-    }
-
-    private function thirdParties($accounts): array
-    {
-        $balances = $accounts->keyBy('code')->map->balance;
-        $sales = SalesDocument::where('type', 'invoice')->whereNotNull('person_id')->whereIn('status', ['issued', 'partial', 'overdue'])->get()->groupBy('person_id');
-        $purchases = PurchaseDocument::whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereIn('status', ['registered', 'pending', 'partial', 'overdue'])->get()->groupBy('supplier_id');
-        $expenses = Expense::whereNotNull('supplier_id')->whereIn('status', ['pending', 'partial', 'overdue'])->get()->groupBy('supplier_id');
-        $customers = Person::where('category', 'customer')->whereNotNull('receivable_account_code')->get()->map(function ($person) use ($sales, $balances) {
-            $items = $sales->get($person->id, collect());
-
-            return $this->partyRow($person->id, $person->company_name ?: trim($person->first_name.' '.$person->last_name), $person->receivable_account_code, (float) ($balances[$person->receivable_account_code] ?? 0), $items, 'customer');
-        })->filter(fn ($row) => $row['outstanding'] != 0 || $row['ledgerBalance'] != 0)->values();
-        $suppliers = Supplier::whereNotNull('payable_account_code')->get()->flatMap(function ($supplier) use ($purchases, $expenses, $balances) {
-            $documents = $purchases->get($supplier->id, collect());
-            $supplierExpenses = $expenses->get($supplier->id, collect());
-            $goods = $supplierExpenses->filter(fn ($expense) => ! $expense->creditor_account_code || $expense->creditor_account_code === $supplier->payable_account_code);
-            $rows = [$this->partyRow($supplier->id, $supplier->trade_name ?: $supplier->legal_name, $supplier->payable_account_code,
-                (float) ($balances[$supplier->payable_account_code] ?? 0), $documents->concat($goods), 'supplier')];
-            if ($supplier->service_payable_account_code) {
-                $rows[] = $this->partyRow($supplier->id, $supplier->trade_name ?: $supplier->legal_name, $supplier->service_payable_account_code,
-                    (float) ($balances[$supplier->service_payable_account_code] ?? 0),
-                    $supplierExpenses->where('creditor_account_code', $supplier->service_payable_account_code), 'supplier-services');
-            }
-
-            return $rows;
-        })->filter(fn ($row) => $row['outstanding'] != 0 || $row['ledgerBalance'] != 0)->values();
-
-        return compact('customers', 'suppliers');
-    }
-
-    private function journalSourceHref(JournalEntry $entry): ?string
-    {
-        return match (true) {
-            $entry->source instanceof SalesDocument => '/sales/'.$entry->source->id,
-            $entry->source instanceof PurchaseDocument => '/purchases/'.$entry->source->id,
-            $entry->source instanceof Expense => '/expenses/'.$entry->source->id,
-            $entry->source instanceof SalesDocumentPayment && $entry->source->sales_document_id => '/sales/'.$entry->source->sales_document_id,
-            $entry->source instanceof SupplierPayment && $entry->source->expense_id => '/expenses/'.$entry->source->expense_id,
-            $entry->source instanceof SupplierPayment && $entry->source->purchase_document_id => '/purchases/'.$entry->source->purchase_document_id,
-            default => null,
-        };
-    }
-
-    private function partyRow(int $id, string $name, string $code, float $ledgerBalance, $items, string $kind): array
-    {
-        $buckets = ['current' => 0.0, 'days30' => 0.0, 'days60' => 0.0, 'days90' => 0.0, 'older' => 0.0];
-        foreach ($items as $item) {
-            $amount = round((float) $item->amount - (float) $item->paid_amount, 2);
-            $days = $item->due_date ? $item->due_date->diffInDays(today(), false) : 0;
-            $bucket = ! $item->due_date || $days <= 0 ? 'current' : ($days <= 30 ? 'days30' : ($days <= 60 ? 'days60' : ($days <= 90 ? 'days90' : 'older')));
-            $buckets[$bucket] += $amount;
-        }
-
-        return ['id' => $id, 'kind' => $kind, 'name' => $name, 'accountCode' => $code, 'ledgerBalance' => round($ledgerBalance, 2), 'outstanding' => round(array_sum($buckets), 2), ...array_map(fn ($value) => round($value, 2), $buckets)];
     }
 }

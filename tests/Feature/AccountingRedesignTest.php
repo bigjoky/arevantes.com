@@ -33,7 +33,7 @@ class AccountingRedesignTest extends TestCase
 
     private function lines(string $amount = '100.00'): array
     {
-        return [['account_code' => '430', 'debit' => $amount, 'credit' => '0.00'], ['account_code' => '700', 'debit' => '0.00', 'credit' => $amount]];
+        return [['account_code' => '43000000', 'debit' => $amount, 'credit' => '0.00'], ['account_code' => '70000000', 'debit' => '0.00', 'credit' => $amount]];
     }
 
     private function draft(string $amount = '100.00'): JournalEntry
@@ -83,7 +83,7 @@ class AccountingRedesignTest extends TestCase
         $user = $this->admin();
         $entry = app(JournalPoster::class)->post('2026-03-10', 'Decimal', $this->lines('0.105'), $user->id);
         $this->assertSame('0.11', $entry->lines()->first()->debit);
-        foreach ([['account_code' => '430', 'debit' => '-1', 'credit' => '0'], ['account_code' => '430', 'debit' => '1', 'credit' => '1']] as $bad) {
+        foreach ([['account_code' => '43000000', 'debit' => '-1', 'credit' => '0'], ['account_code' => '43000000', 'debit' => '1', 'credit' => '1']] as $bad) {
             try {
                 app(JournalPoster::class)->post('2026-03-10', 'Inválido', [$bad, $this->lines()[1]], $user->id);
                 $this->fail('Expected rejection');
@@ -132,7 +132,7 @@ class AccountingRedesignTest extends TestCase
         $this->assertSame('0.00', $summary['equity']);
         $this->assertSame('100.00', $summary['result'], json_encode($summary));
         $this->assertSame('0.00', $summary['difference']);
-        app(JournalPoster::class)->post('2026-12-31', 'Regularización', [['account_code' => '700', 'debit' => '100', 'credit' => '0'], ['account_code' => '129', 'debit' => '0', 'credit' => '100']], $user->id, 'closing');
+        app(JournalPoster::class)->post('2026-12-31', 'Regularización', [['account_code' => '70000000', 'debit' => '100', 'credit' => '0'], ['account_code' => '12900000', 'debit' => '0', 'credit' => '100']], $user->id, 'closing');
         $summary = app(AccountingWorkspace::class)->summary('2026-01-01', '2026-12-31');
         $this->assertSame('100.00', $summary['equity'], json_encode($summary));
         $this->assertSame('100.00', $summary['result'], json_encode($summary));
@@ -161,7 +161,7 @@ class AccountingRedesignTest extends TestCase
             app(JournalPoster::class)->post('2026-03-10', 'Venta '.$i, $this->lines('1'), $user->id);
         }
         $this->get('/accounting?area=reports&view=ledger&year=2026&account=430&from=2026-03-01&to=2026-03-31&page=2')->assertOk()->assertInertia(fn (Assert $p) => $p->where('ledger.opening', '50.00')->where('ledger.lines.data.0.running', '61.00')->where('ledger.lines.data.1.running', '62.00'));
-        $a = app(AccountingWorkspace::class)->accounts('2026-03-01', '2026-03-31', '2026-01-01')->where('code', '430')->first();
+        $a = app(AccountingWorkspace::class)->accounts('2026-03-01', '2026-03-31', '2026-01-01')->where('code', '43000000')->first();
         $row = app(AccountingWorkspace::class)->accountRow($a);
         $this->assertSame('50.00', $row['opening']);
         $this->assertSame('12.00', $row['debit']);
@@ -204,7 +204,7 @@ class AccountingRedesignTest extends TestCase
         $draft = $this->draft('50');
         $year = FiscalYear::where('year', 2026)->firstOrFail();
         $this->assertSame(100.0, app(CorporateTaxCalculator::class)->accountingResult($year));
-        $this->get('/accounting?area=management&year=2026')->assertOk()->assertInertia(fn (Assert $p) => $p->where('reports.profitAndLoss.income', 100));
+        $this->get('/accounting?area=overview&year=2026&month=3')->assertOk()->assertInertia(fn (Assert $p) => $p->where('summary.income', '100.00')->where('closing.summary.unpostedItems', fn ($n) => $n >= 1));
         $this->assertGreaterThanOrEqual(1, app(AccountingPeriodManager::class)->summary(2026, 3)['unpostedItems']);
         $this->get('/accounting/entries/'.$draft->id)->assertOk()->assertInertia(fn (Assert $p) => $p->component('accounting/entry')->where('entry.status', 'draft')->has('entry.lines', 2));
         $this->get('/accounting?year=2026&from=2025-12-01&to=2026-03-31')->assertStatus(422);

@@ -7,9 +7,11 @@ use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
+use App\Models\Person;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
 use App\Models\SalesDocumentPayment;
+use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\TaxRate;
 use App\Services\Finance\ReceivedInvoiceIdentity;
@@ -379,13 +381,24 @@ class AccountingSynchronizer
         if ($operation && in_array($operation->type ?? null, ['credit_note', 'supplier_credit_note'], true) && $operation->source_document_id && empty($operation->accounting_overrides[$role])) {
             $parent = $operation->newQuery()->find($operation->source_document_id);
             if ($parent) {
-                $historical = app(PostedAccountSnapshot::class)->historicalChoice($parent, $role, $specific, $operation->issue_date->toDateString());
+                $historical = app(ThirdPartyAccounts::class)->settlement(app(PostedAccountSnapshot::class)->historicalChoice($parent, $role, $specific, $operation->issue_date->toDateString()), $specific);
                 if ($historical) {
                     $this->decisions[] = ['role' => $role, 'code' => $historical, 'origin' => 'posted_document', 'source_type' => $parent->getMorphClass(), 'source_id' => $parent->id];
 
-                    return app(AccountingAccountPolicy::class)->valid($historical, $role)->code;
+                    return GroupingAccounts::groups($historical) ? $historical : app(AccountingAccountPolicy::class)->valid($historical, $role)->code;
                 }
             }
+        }
+        // A customer or supplier without its subaccount gets it now, so the invoice is posted on
+        // the third party's own account instead of the generic 430/400/410.
+        $field = ThirdPartyAccounts::FIELDS[$role] ?? null;
+        if ($field && ThirdPartyAccounts::missing($legacy) && ($specific instanceof Person || $specific instanceof Supplier) && ThirdPartyAccounts::kind($specific)
+            && array_key_exists($field, ThirdPartyAccounts::ACCOUNTS[ThirdPartyAccounts::kind($specific)]) && ThirdPartyAccounts::missing($specific->$field)) {
+            app(ThirdPartyAccounts::class)->provision($specific);
+            $legacy = $specific->refresh()->$field;
+        }
+        if (in_array($role, ['customer_advance', 'supplier_advance'], true) && blank($legacy) && ($specific instanceof Person || $specific instanceof Supplier)) {
+            $legacy = app(ThirdPartyAccounts::class)->advance($specific);
         }
         if (! $category && ($operation instanceof SalesDocument || $operation instanceof PurchaseDocument)) {
             $category = $operation->accountingCategory;
@@ -398,7 +411,8 @@ class AccountingSynchronizer
 
     private function frozen(Model $source, array $prefixes, string $role, ?string $event = null, ?string $asOf = null): ?string
     {
-        $code = app(PostedAccountSnapshot::class)->control($source, $prefixes, $event, $asOf);
+        $party = $source instanceof SalesDocument ? $source->customer : ($source instanceof Expense || $source instanceof PurchaseDocument ? $source->supplier : null);
+        $code = app(ThirdPartyAccounts::class)->settlement(app(PostedAccountSnapshot::class)->control($source, $prefixes, $event, $asOf), $party);
         if ($code) {
             $this->decisions[] = ['role' => $role, 'code' => $code, 'origin' => 'posted_document', 'source_type' => $source->getMorphClass(), 'source_id' => $source->id];
         }

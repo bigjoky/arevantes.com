@@ -10,8 +10,10 @@ use App\Models\WebsiteContactReceipt;
 use App\Models\WebVitalSample;
 use App\Services\Accounting\AccountingHealthReport;
 use App\Services\Accounting\AccountingSynchronizer;
+use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\RecurringEntryProcessor;
 use App\Services\Accounting\SupplierMasterRecovery;
+use App\Services\Accounting\ThirdPartyAccountNormalizer;
 use App\Services\AfterSales\ServiceWorkGenerator;
 use App\Services\AfterSales\SlaManager;
 use App\Services\Inventory\StockCounts;
@@ -30,6 +32,14 @@ Artisan::command('accounting:sync', function (AccountingSynchronizer $synchroniz
 Artisan::command('accounting:health', function (AccountingHealthReport $report) {
     $this->line(json_encode($report->make(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 })->purpose('Read-only accounting integrity diagnostics, not a compliance certificate');
+
+Artisan::command('accounting:third-party-accounts {--apply} {--date=}', function (ThirdPartyAccountNormalizer $normalizer) {
+    $this->line(json_encode($normalizer->run((bool) $this->option('apply'), $this->option('date') ?: today()->toDateString()), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+})->purpose('Preview or give customers and suppliers their number and 8-digit subaccounts, moving their balances with audited entries');
+
+Artisan::command('accounting:grouping-accounts {--apply} {--date=}', function (GroupingAccounts $grouping) {
+    $this->line(json_encode($grouping->sweep((bool) $this->option('apply'), $this->option('date') ?: today()->toDateString()), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+})->purpose('Preview or move the balance left on accounts without 8 digits to their 8-digit equivalents with one audited entry');
 
 Artisan::command('accounting:supplier-masters {--apply}', function (SupplierMasterRecovery $recovery) {
     $this->line(json_encode($recovery->run((bool) $this->option('apply')), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

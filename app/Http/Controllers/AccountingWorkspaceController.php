@@ -8,20 +8,28 @@ use App\Models\AccountingReclassificationBatch;
 use App\Models\AuditLog;
 use App\Models\CompanyProfile;
 use App\Models\Expense;
+use App\Models\FinancialCategory;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\LedgerAccount;
+use App\Models\Person;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
 use App\Models\SalesDocumentPayment;
+use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Services\Accounting\AccountingAccountPolicy;
+use App\Services\Accounting\AccountingPeriodManager;
+use App\Services\Accounting\AccountingReview;
 use App\Services\Accounting\AccountingWorkspace;
 use App\Services\Accounting\AccountUsage;
 use App\Services\Accounting\JournalCorrection;
+use App\Services\Accounting\ThirdPartyBalances;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -43,6 +51,8 @@ class AccountingWorkspaceController extends Controller
             'accounts_page' => 'nullable|integer|min:1',
             'tab' => ['nullable', Rule::in(['all', 'groups', 'operating', 'financial', 'commercial', 'tax', 'settings', 'import'])],
             'page' => 'nullable|integer|min:1', 'per_page' => ['nullable', Rule::in([10, 25, 50])],
+            'financial_category' => 'nullable|integer|exists:financial_categories,id', 'month' => 'nullable|integer|between:1,12',
+            'selected' => 'nullable|integer|exists:ledger_accounts,id', 'usage_type' => ['nullable', Rule::in(AccountUsage::TYPES)], 'usage' => ['nullable', Rule::in(['used', 'unused'])],
         ]);
         $f['year'] = (int) ($f['year'] ?? now()->year);
         $fy = FiscalYear::where('year', $f['year'])->first();
@@ -62,7 +72,8 @@ class AccountingWorkspaceController extends Controller
             ->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('number', 'like', "%$s%")->orWhere('description', 'like', "%$s%")->orWhereHas('lines', fn ($l) => $l->where('description', 'like', "%$s%"))->orWhereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class], fn ($d) => $d->where('number', 'like', "%$s%"))))
             ->when($f['entry_status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($f['kind'] ?? null, fn ($q, $s) => $q->where('entry_kind', $s))
-            ->when($f['account'] ?? null, fn ($q, $a) => $q->whereHas('lines.account', fn ($q) => $q->where('code', $a)));
+            ->when($f['account'] ?? null, fn ($q, $a) => $q->whereHas('lines.account', fn ($q) => $q->where('code', 'like', $a.'%')))
+            ->when($f['financial_category'] ?? null, fn ($q, $c) => $q->whereHas('lines.account', fn ($q) => $q->where('financial_category_id', $c)));
         $entries->when($f['concept'] ?? null, fn ($q, $v) => $q->where(fn ($q) => $q->where('description', 'like', "%$v%")->orWhereHas('lines', fn ($l) => $l->where('description', 'like', "%$v%"))))
             ->when($f['reference'] ?? null, fn ($q, $v) => $q->whereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class, SalesDocumentPayment::class, SupplierPayment::class], function ($s, $type) use ($v) {
                 $s->where($type === Expense::class ? 'document_number' : (in_array($type, [SalesDocumentPayment::class, SupplierPayment::class]) ? 'reference' : 'number'), 'like', "%$v%");
@@ -77,10 +88,10 @@ class AccountingWorkspaceController extends Controller
     public function index(Request $request, AccountingWorkspace $workspace): Response
     {
         $f = $this->filters($request);
-        $area = $request->is('accounting/accounts*') ? 'accounts' : ($request->is('workspace/modules/accounting/books') ? 'books' : $request->input('area', ($request->filled('account') || in_array($request->input('view'), ['balance', 'profit', 'ledger', 'trial', 'equity', 'cashflow'], true)) ? 'reports' : 'entries'));
+        $area = $request->is('accounting/accounts*') ? 'accounts' : ($request->is('workspace/modules/accounting/books') ? 'books' : $request->input('area', ($request->filled('account') || in_array($request->input('view'), ['balance', 'profit', 'ledger', 'trial', 'equity', 'cashflow', 'parties'], true)) ? 'reports' : 'entries'));
         abort_unless(in_array($area, ['overview', 'entries', 'accounts', 'reports', 'books'], true), 404);
         $view = $request->input('view', $request->filled('account') ? 'ledger' : ($area === 'reports' ? 'balance' : 'journal'));
-        abort_unless(in_array($view, ['balance', 'profit', 'journal', 'ledger', 'trial', 'equity', 'cashflow'], true), 404);
+        abort_unless(in_array($view, ['balance', 'profit', 'journal', 'ledger', 'trial', 'equity', 'cashflow', 'parties'], true), 404);
         $entries = $this->filteredEntries($f)->withSum('lines as debit', 'debit')->withSum('lines as credit', 'credit');
         if (in_array($area, ['reports', 'overview'], true)) {
             $entries->where('status', 'posted');
@@ -96,24 +107,32 @@ class AccountingWorkspaceController extends Controller
         $balanceFrom = FiscalYear::where('year', $f['year'])->first()?->starts_on->toDateString() ?? $f['year'].'-01-01';
         $allAccounts = $workspace->accounts($f['from'], $f['to'], $balanceFrom);
         $accounts = (clone $allAccounts)
-            ->when($area === 'accounts' && ($f['search'] ?? null), fn ($q) => $q->where(fn ($q) => $q->where('code', 'like', '%'.$f['search'].'%')->orWhere('name', 'like', '%'.$f['search'].'%')))
+            ->when($area === 'accounts' && ($f['search'] ?? null), fn ($q) => $q->where(fn ($q) => $q->where('code', 'like', '%'.$f['search'].'%')->orWhere('name', 'like', '%'.$f['search'].'%')
+                ->orWhereIn('code', Person::where(fn ($p) => $p->where('company_name', 'like', '%'.$f['search'].'%')->orWhere('first_name', 'like', '%'.$f['search'].'%')->orWhere('last_name', 'like', '%'.$f['search'].'%'))->whereNotNull('receivable_account_code')->select('receivable_account_code'))
+                ->orWhereIn('code', Supplier::where(fn ($s) => $s->where('legal_name', 'like', '%'.$f['search'].'%')->orWhere('trade_name', 'like', '%'.$f['search'].'%'))->whereNotNull('payable_account_code')->select('payable_account_code'))))
+            ->when(($f['usage'] ?? null) === 'used', fn ($q) => $q->has('lines'))
+            ->when(($f['usage'] ?? null) === 'unused', fn ($q) => $q->doesntHave('lines'))
             ->when($f['group'] ?? null, fn ($q, $g) => $q->where('code', 'like', $g.'%'))
             ->when($f['active'] ?? null, fn ($q, $s) => $q->where('is_active', $s === 'yes'))
             ->when(($f['tab'] ?? '') === 'groups', fn ($q) => $q->whereRaw('length(code) = 1'))
             ->when(($f['tab'] ?? '') === 'operating', fn ($q) => $q->whereIn('type', ['income', 'expense']))
             ->when(($f['tab'] ?? '') === 'financial', fn ($q) => $q->where('code', 'like', '5%'))
-            ->orderBy('code')->paginate($f['per_page'] ?? 10, ['*'], 'accounts_page')->withQueryString()->through(fn ($a) => $workspace->accountRow($a));
+            ->orderBy('code')->paginate($f['per_page'] ?? 10, ['*'], 'accounts_page')->withQueryString();
+        $workspace->includeSubaccounts($accounts->getCollection(), $allAccounts);
+        $accounts->through(fn ($a) => $workspace->accountRow($a));
         $groupRows = $workspace->lines($f['from'], $f['to'])->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')
             ->selectRaw('substr(code,1,1) code, sum(debit) debit, sum(credit) credit')->groupByRaw('substr(code,1,1)')->orderBy('code')->get()
             ->map(fn ($r) => ['code' => $r->code, 'balance' => AccountingWorkspace::subtract($r->debit, $r->credit)]);
         $ledger = null;
         if (($f['account'] ?? null) && $area === 'reports' && $view === 'ledger') {
             $account = LedgerAccount::where('code', $f['account'])->firstOrFail();
-            $before = $account->lines()->whereHas('entry', fn ($q) => $q->where('status', 'posted')->whereDate('entry_date', '>=', $balanceFrom)->whereDate('entry_date', '<', $f['from']))->selectRaw('coalesce(sum(debit),0) debit, coalesce(sum(credit),0) credit')->first();
+            // A grouping account shows the movements of its subaccounts.
+            $ledgerAccounts = LedgerAccount::where('code', 'like', $account->code.'%')->select('id');
+            $before = JournalLine::whereIn('ledger_account_id', $ledgerAccounts)->whereHas('entry', fn ($q) => $q->where('status', 'posted')->whereDate('entry_date', '>=', $balanceFrom)->whereDate('entry_date', '<', $f['from']))->selectRaw('coalesce(sum(debit),0) debit, coalesce(sum(credit),0) credit')->first();
             $creditNature = in_array(AccountingAccountPolicy::nature($account), ['liability', 'equity', 'income'], true);
             $opening = $creditNature ? AccountingWorkspace::subtract($before->credit, $before->debit) : AccountingWorkspace::subtract($before->debit, $before->credit);
             // SQL window includes every filtered movement before pagination; stable date / entry / line ordering.
-            $lines = $workspace->lines($f['from'], $f['to'])->where('ledger_account_id', $account->id)->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            $lines = $workspace->lines($f['from'], $f['to'])->whereIn('ledger_account_id', $ledgerAccounts)->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
                 ->select('journal_lines.id', 'journal_lines.description', 'journal_lines.debit', 'journal_lines.credit', 'journal_entries.number', 'journal_entries.entry_date', 'journal_entries.id as entry_id')
                 ->selectRaw('sum('.($creditNature ? 'credit-debit' : 'debit-credit').') over (order by entry_date, journal_entries.id, journal_lines.id) as running')
                 ->orderBy('entry_date')->orderBy('journal_entries.id')->orderBy('journal_lines.id')->paginate($f['per_page'] ?? 10)->withQueryString()
@@ -128,8 +147,54 @@ class AccountingWorkspaceController extends Controller
             'entries' => $pagedEntries, 'accounts' => $accounts, 'groups' => $groupRows, 'ledger' => $ledger,
             'reportAccounts' => $area === 'reports' && in_array($view, ['balance', 'profit', 'trial'], true) ? (clone $allAccounts)->whereHas('lines', fn ($q) => $q->whereHas('entry', fn ($e) => $e->where('status', 'posted')->whereDate('entry_date', '>=', $balanceFrom)->whereDate('entry_date', '<=', $f['to'])))->orderBy('code')->get()->map(fn ($a) => $workspace->accountRow($a)) : [],
             'capabilities' => ['reclassify' => Gate::allows('correct-journal-entries'), 'manage' => Gate::allows('manage-accounting'), 'accounts' => Gate::allows('manage-ledger-accounts'), 'books' => false, 'multiCompany' => false, 'statutoryMapping' => false, 'import' => false],
+            'thirdParties' => $area === 'reports' && $view === 'parties' ? app(ThirdPartyBalances::class)->for($f['year']) : null,
+            'closing' => $area === 'overview' ? $this->closing($f) : null,
+            'review' => $area === 'overview' && Gate::allows('view-finance') ? $this->reviewCounts() : null,
+            'financialCategory' => ($f['financial_category'] ?? null) ? FinancialCategory::find($f['financial_category'])?->only(['id', 'code', 'name']) : null,
+            'selectedAccount' => $area === 'accounts' && ($f['selected'] ?? null) ? $this->selectedAccount($f, $workspace, $allAccounts) : null,
+            'parents' => $area === 'accounts' && Gate::allows('manage-ledger-accounts') ? LedgerAccount::where('is_active', true)->orderBy('code')->get(['code', 'name', 'type']) : [],
             'kinds' => JournalEntry::whereDate('entry_date', '>=', $f['from'])->whereDate('entry_date', '<=', $f['to'])->distinct()->orderBy('entry_kind')->pluck('entry_kind'),
         ]);
+    }
+
+    /** Pending review warnings by criterion, for the summary; only criteria with something to look at. */
+    private function reviewCounts(): array
+    {
+        $report = app(AccountingReview::class);
+
+        return collect($report::ISSUES)->mapWithKeys(fn ($issue) => [$issue => $report->query($issue)->count()])->filter()->all();
+    }
+
+    /** The account opened in the side panel of the chart: balances, where it is used and what can be done with it. */
+    private function selectedAccount(array $f, AccountingWorkspace $workspace, $accounts): array
+    {
+        $row = (clone $accounts)->findOrFail($f['selected']);
+        $usage = app(AccountUsage::class)->forAccount($row);
+        $children = LedgerAccount::where('parent_code', $row->code)->count();
+        $type = $f['usage_type'] ?? null;
+
+        return [
+            'account' => $workspace->accountRow($row),
+            'usage' => $usage,
+            'children' => $children,
+            'canDelete' => in_array($row->source, ['custom', 'customized'], true) && $usage === [] && $children === 0,
+            'usageType' => $type,
+            'usageRows' => $type && $type !== 'configuration' ? app(AccountUsage::class)->rows($row, $type) : null,
+        ];
+    }
+
+    /** Months of the fiscal year with their close state, and the checks of the selected month. */
+    private function closing(array $f): array
+    {
+        $month = (int) ($f['month'] ?? ($f['year'] === now()->year ? now()->month : 12));
+
+        return [
+            'month' => $month,
+            'periods' => AccountingPeriod::with(['closer:id,name', 'reopener:id,name'])->where('year', $f['year'])->orderBy('month')->get()->values(),
+            'summary' => app(AccountingPeriodManager::class)->summary($f['year'], $month),
+            'canClose' => Gate::allows('manage-staff'),
+            'canCloseYear' => Gate::allows('manage-tax'),
+        ];
     }
 
     public function create(Request $request): Response
@@ -139,12 +204,12 @@ class AccountingWorkspaceController extends Controller
         return Inertia::render('accounting/entry', ['entry' => null, 'initialAccount' => $request->validate(['account_code' => ['nullable', Rule::exists('ledger_accounts', 'code')->where('is_active', true)->where('is_postable', true)]])['account_code'] ?? '', 'canManage' => true, 'postingAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->orderBy('code')->get(['code', 'name'])]);
     }
 
-    public function account(Request $request, LedgerAccount $account, AccountingWorkspace $workspace): Response
+    /** The account card now lives in the side panel of the chart of accounts. */
+    public function account(Request $request, LedgerAccount $account): RedirectResponse
     {
         $f = $this->filters($request);
-        $row = $workspace->accounts($f['from'], $f['to'])->findOrFail($account->id);
 
-        return Inertia::render('accounting/account', ['canReclassify' => Gate::allows('correct-journal-entries'), 'account' => $workspace->accountRow($row), 'year' => $f['year'], 'canManage' => Gate::allows('manage-ledger-accounts'), 'usage' => app(AccountUsage::class)->forAccount($account)]);
+        return redirect('/accounting/accounts?'.http_build_query(['selected' => $account->id, 'year' => $f['year']]));
     }
 
     public function show(Request $request, JournalEntry $entry, AccountingWorkspace $workspace): Response
@@ -181,7 +246,7 @@ class AccountingWorkspaceController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['Ejercicio', 'Desde', 'Hasta', 'Fecha', 'Asiento', 'Concepto', 'Cuenta', 'Descripción', 'Debe', 'Haber'], ';', '"', '');
             $workspace->lines($f['from'], $f['to'])->whereIn('journal_entry_id', $this->filteredEntries($f)->select('journal_entries.id'))
-                ->whereHas('account', fn ($q) => $q->when($f['account'] ?? null, fn ($q, $a) => $q->where('code', $a)))
+                ->whereHas('account', fn ($q) => $q->when($f['account'] ?? null, fn ($q, $a) => $q->where('code', 'like', $a.'%')))
                 ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')->select('journal_lines.*')->with(['account:id,code,name', 'entry:id,entry_date,number,description'])
                 ->orderBy('journal_entries.entry_date')->orderBy('journal_entries.id')->orderBy('journal_lines.id')->chunk(500, function ($lines) use ($out, $f) {
                     foreach ($lines as $l) {

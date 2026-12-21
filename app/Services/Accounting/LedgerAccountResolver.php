@@ -10,8 +10,11 @@ class LedgerAccountResolver
     public function resolveOrCreate(string $code, ?string $name, string $field): LedgerAccount
     {
         $code = trim($code);
-        if (! preg_match('/^[0-9]{3,20}$/', $code)) {
-            throw ValidationException::withMessages([$field => __('Use an accounting code containing between 3 and 20 digits.')]);
+        if (preg_match('/^[0-9]{3,20}$/', $code) && GroupingAccounts::shorthand($code)) {
+            $code = app(GroupingAccounts::class)->detail($code);
+        }
+        if (! preg_match('/^[0-9]{3,20}$/', $code) || (GroupingAccounts::groups($code) && ! LedgerAccount::where('code', $code)->exists())) {
+            throw ValidationException::withMessages([$field => __('Use an accounting code of 8 digits.')]);
         }
 
         $existing = LedgerAccount::where('code', $code)->first();

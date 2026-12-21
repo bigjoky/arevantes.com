@@ -10,6 +10,7 @@ import {
     Search,
 } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import {
     Area,
     AreaChart,
@@ -22,6 +23,18 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { AccountDialog } from '@/components/accounting/account-dialog';
+import type { ParentAccount } from '@/components/accounting/account-dialog';
+import { AccountPanel } from '@/components/accounting/account-panel';
+import type { SelectedAccount } from '@/components/accounting/account-panel';
+import { MonthlyClose } from '@/components/accounting/monthly-close';
+import type {
+    AccountingPeriod,
+    PeriodSummary,
+} from '@/components/accounting/monthly-close';
+import { ReviewInbox } from '@/components/accounting/review-inbox';
+import { ThirdPartyBalances } from '@/components/accounting/third-party-balances';
+import type { PartyBalance } from '@/components/accounting/third-party-balances';
 import {
     Empty,
     Panel,
@@ -33,6 +46,7 @@ import type { Page } from '@/components/billing/workspace';
 import { PageHeader, PageShell, PageTabs } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { entryNumber } from '@/lib/accounting/entry-number';
 import { accountingDetail } from '@/lib/accounting/mobile-navigation';
 import '@/../css/accounting.css';
 
@@ -134,6 +148,21 @@ type Props = {
         statutoryMapping: boolean;
         import: boolean;
     };
+    thirdParties: null | {
+        customers: PartyBalance[];
+        suppliers: PartyBalance[];
+    };
+    review?: null | Record<string, number>;
+    closing: null | {
+        month: number;
+        periods: AccountingPeriod[];
+        summary: PeriodSummary;
+        canClose: boolean;
+        canCloseYear: boolean;
+    };
+    financialCategory: null | { id: number; code: string; name: string };
+    selectedAccount: null | SelectedAccount;
+    parents: ParentAccount[];
 };
 export const entryStatus = (status: string) =>
     status === 'posted'
@@ -168,10 +197,10 @@ export const accountTypes: Record<string, string> = {
     expense: 'Gasto',
 };
 const titles: Record<string, string> = {
-    overview: 'Contabilidad',
+    overview: 'Resumen contable',
     entries: 'Asientos',
     accounts: 'Plan contable',
-    reports: 'Informes contables',
+    reports: 'Informes',
     books: 'Libros oficiales',
 };
 const descriptions: Record<string, string> = {
@@ -220,7 +249,9 @@ export function EntryTable({
                             <tr key={e.id}>
                                 <td>{date(e.entry_date)}</td>
                                 <td>
-                                    <Link href={e.href}>{e.number}</Link>
+                                    <Link href={e.href}>
+                                        {entryNumber(e.number)}
+                                    </Link>
                                 </td>
                                 <td>
                                     {kindLabels[e.entry_kind] ?? e.entry_kind}
@@ -295,7 +326,7 @@ export function EntryTable({
                 {entries.data.map((e) => (
                     <article key={e.id} className="accounting-mobile-row">
                         <span>
-                            {date(e.entry_date)} · {e.number}
+                            {date(e.entry_date)} · {entryNumber(e.number)}
                         </span>
                         <Link href={accountingDetail(e.href, origin)}>
                             <strong>{e.description}</strong>
@@ -363,7 +394,13 @@ export default function AccountingWorkspace(p: Props) {
                 .filter(([, v]) => v !== null && v !== undefined && v !== '')
                 .map(([k, v]) => [k, String(v)]),
         )}`;
-    const tabs = (items: [string, string][], key = 'tab') => (
+    const select = (id: number) =>
+        href({ selected: id, usage_type: '', page: '' });
+    const tabs = (
+        items: [string, string][],
+        key = 'tab',
+        extra?: ReactNode,
+    ) => (
         <PageTabs>
             {items.map(([id, label]) => (
                 <Link
@@ -381,6 +418,7 @@ export default function AccountingWorkspace(p: Props) {
                     {label}
                 </Link>
             ))}
+            {extra}
         </PageTabs>
     );
     const [chartYear, chartMonth] = f.to.split('-').map(Number);
@@ -407,7 +445,6 @@ export default function AccountingWorkspace(p: Props) {
             to: f.to,
             ...(f.account ? { account: String(f.account) } : {}),
         });
-    const manageHref = `/accounting?area=management&year=${f.year}`;
 
     return (
         <>
@@ -456,30 +493,16 @@ export default function AccountingWorkspace(p: Props) {
                                     </Link>
                                 </Button>
                             )}
-                            <Button variant="outline" asChild>
-                                <Link href="/accounting/control">
-                                    Configuración contable
-                                </Link>
-                            </Button>
-                            <Button variant="outline" asChild>
-                                <Link href="/accounting/review">
-                                    Revisión contable
-                                </Link>
-                            </Button>
-                            {p.capabilities.reclassify && (
-                                <Button variant="outline" asChild>
-                                    <Link href="/accounting/reclassification">
-                                        Reclasificación contable
-                                    </Link>
-                                </Button>
-                            )}
                             {area === 'accounts' && p.capabilities.accounts && (
-                                <Button asChild>
-                                    <Link href="/accounting/accounts?mode=manage">
-                                        <Plus />
-                                        Nueva cuenta
-                                    </Link>
-                                </Button>
+                                <AccountDialog
+                                    parents={p.parents}
+                                    trigger={
+                                        <Button>
+                                            <Plus />
+                                            Nueva cuenta
+                                        </Button>
+                                    }
+                                />
                             )}
                         </>
                     }
@@ -646,11 +669,20 @@ export default function AccountingWorkspace(p: Props) {
                             {s.draftEntries} borradores excluidos · Resultado
                             pendiente de regularizar: {money(s.unclosedResult)}
                         </p>
-                        <Button variant="outline" asChild>
-                            <Link href={manageHref}>
-                                Ejercicio, cierres y mapeos
-                            </Link>
-                        </Button>
+                        {p.review && <ReviewInbox counts={p.review} />}
+                        {p.closing && (
+                            <MonthlyClose
+                                year={f.year}
+                                month={p.closing.month}
+                                periods={p.closing.periods}
+                                summary={p.closing.summary}
+                                canManage={p.closing.canClose}
+                                canCloseYear={p.closing.canCloseYear}
+                                fiscalYearOpen={
+                                    p.fiscalYear?.status !== 'closed'
+                                }
+                            />
+                        )}
                     </>
                 )}
                 {area === 'entries' && (
@@ -677,17 +709,33 @@ export default function AccountingWorkspace(p: Props) {
                             >
                                 Borradores
                             </Link>
+                            <Link href="/accounting/review">
+                                Revisión pendiente
+                            </Link>
                             <Link href="/accounting/templates?tab=recurring">
                                 Periódicos
                             </Link>
                             <Link href="/accounting/templates">Plantillas</Link>
-                            <Link
-                                href={href({ tab: 'import' })}
-                                className={f.tab === 'import' ? 'active' : ''}
-                            >
-                                Importación
-                            </Link>
+                            {p.capabilities.reclassify && (
+                                <Link href="/accounting/reclassification">
+                                    Reclasificación
+                                </Link>
+                            )}
                         </PageTabs>
+                        {p.financialCategory && (
+                            <p className="accounting-muted">
+                                <span>Categoría financiera:</span>{' '}
+                                <strong>{p.financialCategory.name}</strong>{' '}
+                                <Link
+                                    href={href({
+                                        financial_category: '',
+                                        page: 1,
+                                    })}
+                                >
+                                    Quitar filtro
+                                </Link>
+                            </p>
+                        )}
                         {f.tab === 'import' ? (
                             <Panel title="Importación de asientos">
                                 <Empty unavailable>
@@ -727,103 +775,133 @@ export default function AccountingWorkspace(p: Props) {
                             view={p.view}
                             kinds={p.kinds}
                         />
-                        <Panel title="Plan contable">
-                            <div className="accounting-table accounting-convertible">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>Código</th>
-                                            <th>Descripción</th>
-                                            <th>Nivel</th>
-                                            <th>Naturaleza</th>
-                                            <th>Saldo</th>
-                                            <th>Estado</th>
-                                            <th>Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {p.accounts.data.map((a) => (
-                                            <tr key={a.id}>
-                                                <td>
-                                                    <Link
-                                                        href={`/accounting/accounts/${a.id}?year=${f.year}`}
-                                                    >
-                                                        {a.code}
-                                                    </Link>
-                                                </td>
-                                                <td>
-                                                    <Link
-                                                        href={`/accounting/accounts/${a.id}?year=${f.year}`}
-                                                    >
-                                                        {a.name}
-                                                    </Link>
-                                                </td>
-                                                <td>{a.level}</td>
-                                                <td>
-                                                    {accountTypes[a.type] ??
-                                                        a.type}
-                                                </td>
-                                                <td>{money(a.balance)}</td>
-                                                <td>
-                                                    <span className="accounting-state">
-                                                        {a.is_active
-                                                            ? 'Activa'
-                                                            : 'Inactiva'}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <Link
-                                                        href={`/accounting?area=reports&view=ledger&account=${a.code}&year=${f.year}`}
-                                                    >
-                                                        Ver Mayor
-                                                    </Link>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div className="accounting-mobile-list">
-                                {p.accounts.data.map((a) => (
-                                    <article
-                                        className="accounting-mobile-row"
-                                        key={a.id}
-                                    >
-                                        <Link
-                                            href={accountingDetail(
-                                                `/accounting/accounts/${a.id}?year=${f.year}`,
-                                                origin,
-                                            )}
-                                        >
-                                            <strong>
-                                                {a.code} · {a.name}
-                                            </strong>
-                                        </Link>
-                                        <span>
-                                            Nivel {a.level} ·{' '}
-                                            {accountTypes[a.type] ?? a.type}
-                                        </span>
-                                        <span>
-                                            Saldo: {money(a.balance)} ·{' '}
-                                            {a.is_active
-                                                ? 'Activa'
-                                                : 'Inactiva'}
-                                        </span>
-                                        <Link
-                                            href={`/accounting?area=reports&view=ledger&account=${a.code}&year=${f.year}`}
-                                        >
-                                            Ver Mayor
-                                        </Link>
-                                    </article>
-                                ))}
-                            </div>
-                            {!p.accounts.total && (
-                                <Empty>
-                                    No hay cuentas para estos filtros.
-                                </Empty>
+                        <div
+                            className={
+                                p.selectedAccount
+                                    ? 'accounting-accounts-split'
+                                    : undefined
+                            }
+                        >
+                            {p.selectedAccount && (
+                                <AccountPanel
+                                    selected={p.selectedAccount}
+                                    year={f.year}
+                                    closeHref={href({
+                                        selected: '',
+                                        usage_type: '',
+                                    })}
+                                    usageHref={(type) =>
+                                        href({ usage_type: type, page: 1 })
+                                    }
+                                    parents={p.parents}
+                                    canManage={p.capabilities.accounts}
+                                    canReclassify={!!p.capabilities.reclassify}
+                                />
                             )}
-                            <Pagination noun="cuentas" page={p.accounts} />
-                        </Panel>
+                            <Panel title="Plan contable">
+                                <div className="accounting-table accounting-convertible">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>Código</th>
+                                                <th>Descripción</th>
+                                                <th>Nivel</th>
+                                                <th>Naturaleza</th>
+                                                <th>Saldo</th>
+                                                <th>Estado</th>
+                                                <th>Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {p.accounts.data.map((a) => (
+                                                <tr
+                                                    key={a.id}
+                                                    className={
+                                                        p.selectedAccount
+                                                            ?.account.id ===
+                                                        a.id
+                                                            ? 'selected'
+                                                            : ''
+                                                    }
+                                                >
+                                                    <td>
+                                                        <Link
+                                                            href={select(a.id)}
+                                                            preserveScroll
+                                                        >
+                                                            {a.code}
+                                                        </Link>
+                                                    </td>
+                                                    <td>
+                                                        <Link
+                                                            href={select(a.id)}
+                                                            preserveScroll
+                                                        >
+                                                            {a.name}
+                                                        </Link>
+                                                    </td>
+                                                    <td>{a.level}</td>
+                                                    <td>
+                                                        {accountTypes[a.type] ??
+                                                            a.type}
+                                                    </td>
+                                                    <td>{money(a.balance)}</td>
+                                                    <td>
+                                                        <span className="accounting-state">
+                                                            {a.is_active
+                                                                ? 'Activa'
+                                                                : 'Inactiva'}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <Link
+                                                            href={`/accounting?area=reports&view=ledger&account=${a.code}&year=${f.year}`}
+                                                        >
+                                                            Ver Mayor
+                                                        </Link>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="accounting-mobile-list">
+                                    {p.accounts.data.map((a) => (
+                                        <article
+                                            className="accounting-mobile-row"
+                                            key={a.id}
+                                        >
+                                            <Link href={select(a.id)}>
+                                                <strong>
+                                                    {a.code} · {a.name}
+                                                </strong>
+                                            </Link>
+                                            <span>
+                                                Nivel {a.level} ·{' '}
+                                                {accountTypes[a.type] ?? a.type}
+                                            </span>
+                                            <span>
+                                                Saldo: {money(a.balance)} ·{' '}
+                                                {a.is_active
+                                                    ? 'Activa'
+                                                    : 'Inactiva'}
+                                            </span>
+                                            <Link
+                                                href={`/accounting?area=reports&view=ledger&account=${a.code}&year=${f.year}`}
+                                            >
+                                                Ver Mayor
+                                            </Link>
+                                        </article>
+                                    ))}
+                                </div>
+                                {!p.accounts.total && (
+                                    <Empty>
+                                        No hay cuentas para estos filtros.
+                                    </Empty>
+                                )}
+                                <Pagination noun="cuentas" page={p.accounts} />
+                            </Panel>
+                        </div>
                     </>
                 )}
                 {area === 'reports' && (
@@ -832,22 +910,36 @@ export default function AccountingWorkspace(p: Props) {
                             [
                                 ['balance', 'Balance de situación'],
                                 ['profit', 'Pérdidas y ganancias'],
-                                ['journal', 'Libro Diario'],
-                                ['ledger', 'Libro Mayor'],
                                 ['trial', 'Sumas y saldos'],
-                                ['equity', 'Patrimonio'],
-                                ['cashflow', 'Flujos de efectivo'],
+                                ['ledger', 'Libro Mayor'],
+                                ['journal', 'Libro Diario'],
+                                ['parties', 'Saldos de terceros'],
                             ],
                             'view',
                         )}
-                        <FiltersForm
-                            base={base}
-                            f={f}
-                            area={area}
-                            view={p.view}
-                            kinds={p.kinds}
-                        />
-                        {['equity', 'cashflow'].includes(p.view) ? (
+                        {p.view !== 'parties' && (
+                            <FiltersForm
+                                base={base}
+                                f={f}
+                                area={area}
+                                view={p.view}
+                                kinds={p.kinds}
+                            />
+                        )}
+                        {p.view === 'parties' ? (
+                            <Panel title="Saldos de terceros">
+                                <p className="accounting-muted">
+                                    Saldo contable de cada cuenta de cliente y
+                                    proveedor frente a lo pendiente de cobro o
+                                    pago, por antigüedad.
+                                </p>
+                                <ThirdPartyBalances
+                                    year={f.year}
+                                    customers={p.thirdParties?.customers ?? []}
+                                    suppliers={p.thirdParties?.suppliers ?? []}
+                                />
+                            </Panel>
+                        ) : ['equity', 'cashflow'].includes(p.view) ? (
                             <Panel
                                 title={
                                     p.view === 'equity'
@@ -923,9 +1015,9 @@ export default function AccountingWorkspace(p: Props) {
                                                                             <Link
                                                                                 href={`/accounting/entries/${l.entry_id}`}
                                                                             >
-                                                                                {
-                                                                                    l.number
-                                                                                }
+                                                                                {entryNumber(
+                                                                                    l.number,
+                                                                                )}
                                                                             </Link>
                                                                         </td>
                                                                         <td>
@@ -968,9 +1060,9 @@ export default function AccountingWorkspace(p: Props) {
                                                                     )}
                                                                 >
                                                                     <strong>
-                                                                        {
-                                                                            l.number
-                                                                        }{' '}
+                                                                        {entryNumber(
+                                                                            l.number,
+                                                                        )}{' '}
                                                                         ·{' '}
                                                                         {date(
                                                                             l.entry_date,
@@ -1312,6 +1404,16 @@ function FiltersForm({
             <input type="hidden" name="view" value={view} />
             <input type="hidden" name="year" value={f.year} />
             {f.tab && <input type="hidden" name="tab" value={f.tab} />}
+            {f.selected && (
+                <input type="hidden" name="selected" value={f.selected} />
+            )}
+            {f.financial_category && (
+                <input
+                    type="hidden"
+                    name="financial_category"
+                    value={f.financial_category}
+                />
+            )}
             {(area !== 'reports' || view === 'journal') && (
                 <label>
                     <span className="sr-only">Buscar</span>
@@ -1385,6 +1487,14 @@ function FiltersForm({
                             <option value="">Todos</option>
                             <option value="yes">Activas</option>
                             <option value="no">Inactivas</option>
+                        </select>
+                    </label>
+                    <label>
+                        Movimientos
+                        <select name="usage" defaultValue={f.usage ?? ''}>
+                            <option value="">Todas</option>
+                            <option value="used">Con apuntes</option>
+                            <option value="unused">Sin apuntes</option>
                         </select>
                     </label>
                 </>

@@ -3079,7 +3079,7 @@ function ProductDialog({
     );
     const defaultLiability =
         product?.ledger_account_id ??
-        liabilityAccounts.find((account) => account.code === '5201')?.id ??
+        liabilityAccounts.find((account) => account.code === '52010000')?.id ??
         liabilityAccounts[0]?.id;
 
     return (

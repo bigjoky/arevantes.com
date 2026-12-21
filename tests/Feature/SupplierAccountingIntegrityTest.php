@@ -14,6 +14,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\ExpenseCreditorRegistry;
 use App\Services\Accounting\JournalPoster;
 use App\Services\Accounting\SupplierMasterRecovery;
+use App\Services\Accounting\ThirdPartyAccounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\Support\EconomicFixture;
@@ -35,7 +36,7 @@ class SupplierAccountingIntegrityTest extends TestCase
         $a = Supplier::create(['legal_name' => 'One', 'tax_id' => 'A12345678', 'country' => 'ES']);
         $b = Supplier::create(['legal_name' => 'Two', 'tax_id' => 'B54321678', 'country' => 'ES']);
         foreach ([$a, $b] as $supplier) {
-            $this->assertNull($supplier->payable_account_code);
+            $this->assertSame(ThirdPartyAccounts::code('400', $supplier->account_number), $supplier->payable_account_code);
             EconomicFixture::supplierAccounts($supplier);
             $this->assertStringStartsWith('410', $supplier->service_payable_account_code);
             $this->assertStringStartsWith('4000', $supplier->payable_account_code);
@@ -54,8 +55,8 @@ class SupplierAccountingIntegrityTest extends TestCase
         $this->actingAs($user)->post(route('expenses.store'), $this->data())->assertRedirect()->assertSessionHasNoErrors();
         $expense = Expense::sole();
         $this->assertNotNull($expense->supplier_id);
-        $this->assertSame('410', $expense->creditor_account_code);
-        $this->assertNull($expense->supplier->service_payable_account_code);
+        $this->assertSame('41000001', $expense->creditor_account_code);
+        $this->assertSame($expense->creditor_account_code, $expense->supplier->service_payable_account_code);
         $this->assertTrue($expense->accountingEntry->lines()->whereHas('account', fn ($query) => $query->where('code', $expense->creditor_account_code))->exists());
         $payment = SupplierPayment::create(['expense_id' => $expense->id, 'created_by' => $user->id, 'amount' => 121, 'method' => 'cash', 'paid_at' => '2026-09-15']);
         app(AccountingSynchronizer::class)->syncSupplierPayment($payment);
@@ -93,7 +94,7 @@ class SupplierAccountingIntegrityTest extends TestCase
     {
         $expense = Expense::create([...$this->data(), 'number' => 'EXP-SYNC', 'amount' => 121, 'status' => 'pending']);
         $synchronizer = app(AccountingSynchronizer::class);
-        $account = LedgerAccount::where('code', '629')->firstOrFail();
+        $account = LedgerAccount::where('code', '62900000')->firstOrFail();
         $account->update(['is_active' => false]);
         try {
             $synchronizer->syncExpense($expense);
@@ -133,7 +134,7 @@ class SupplierAccountingIntegrityTest extends TestCase
         $account = LedgerAccount::where('code', $supplier->payable_account_code)->firstOrFail();
         $this->actingAs($user)->delete(route('accounting.accounts.destroy', $account))->assertSessionHasErrors('account');
         app(JournalPoster::class)->post('2026-09-15', 'Test', [
-            ['account_code' => $account->code, 'debit' => 0, 'credit' => 100], ['account_code' => '629', 'debit' => 100, 'credit' => 0]], $user->id);
+            ['account_code' => $account->code, 'debit' => 0, 'credit' => 100], ['account_code' => '62900000', 'debit' => 100, 'credit' => 0]], $user->id);
         $this->patch(route('accounting.accounts.update', $account), ['name' => $account->name, 'type' => 'income',
             'parent_code' => $account->parent_code, 'is_active' => true, 'is_postable' => true])->assertSessionHasErrors('account');
         $this->assertSame('liability', $account->fresh()->type);
@@ -153,6 +154,6 @@ class SupplierAccountingIntegrityTest extends TestCase
     {
         $this->expectException(ValidationException::class);
         app(JournalPoster::class)->post('2026-09-15', 'Invalid', [
-            ['account_code' => '629', 'debit' => -10, 'credit' => 0], ['account_code' => '410', 'debit' => 0, 'credit' => -10]], null);
+            ['account_code' => '62900000', 'debit' => -10, 'credit' => 0], ['account_code' => '41000000', 'debit' => 0, 'credit' => -10]], null);
     }
 }
