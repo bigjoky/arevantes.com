@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\SalesDocument;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class GlobalSearchTest extends TestCase
@@ -25,9 +26,26 @@ class GlobalSearchTest extends TestCase
         $foreign = Person::create(['category' => 'customer', 'company_name' => 'Buscador Ajeno SL', 'first_name' => 'Eva']);
         Opportunity::create(['person_id' => $foreign->id, 'owner_user_id' => User::factory()->create(['role' => 'commercial'])->id, 'code' => 'OPP-BUSCADOR-88', 'title' => 'Buscador ajena', 'stage' => 'new', 'probability' => 10, 'estimated_value' => 5000]);
 
-        $response = $this->actingAs($user)->getJson(route('global-search', ['q' => 'BUSCADOR']));
-        $response->assertOk()->assertJsonCount(3, 'results')->assertJsonMissing(['title' => 'Buscador Ajeno SL'])->assertJsonMissing(['title' => 'OPP-BUSCADOR-88 · Buscador ajena']);
-        $this->assertEqualsCanonicalizing(['Customers', 'Opportunities', 'Installations'], collect($response->json('results'))->pluck('group')->all());
+        foreach (['BUSCADOR', 'buscador', 'Buscador', 'Buscadór'] as $term) {
+            $response = $this->actingAs($user)->getJson(route('global-search', ['q' => $term]));
+            $response->assertOk()->assertJsonCount(3, 'results')->assertJsonMissing(['title' => 'Buscador Ajeno SL'])->assertJsonMissing(['title' => 'OPP-BUSCADOR-88 · Buscador ajena']);
+            $this->assertEqualsCanonicalizing(['Customers', 'Opportunities', 'Installations'], collect($response->json('results'))->pluck('group')->all());
+        }
+        // «_» y «%» se buscan tal cual, no como comodines.
+        $this->getJson(route('global-search', ['q' => 'BUSCADOR_77']))->assertOk()->assertJsonCount(0, 'results');
+    }
+
+    public function test_accents_are_ignored_in_both_directions(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        Person::create(['category' => 'customer', 'company_name' => 'Instalaciones Núñez Córdoba SL', 'first_name' => 'Ángel']);
+
+        foreach (['cordoba', 'CÓRDOBA', 'nunez', 'NÚÑEZ', 'angel', 'Ángel'] as $term) {
+            $this->actingAs($user)->getJson(route('global-search', ['q' => $term]))->assertOk()->assertJsonCount(1, 'results');
+        }
+        foreach (['cordoba', 'CÓRDOBA', 'angel'] as $term) {
+            $this->get('/people?'.http_build_query(['search' => $term]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('people.total', 1));
+        }
     }
 
     public function test_technician_search_does_not_expose_customer_or_financial_results(): void

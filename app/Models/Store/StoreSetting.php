@@ -25,7 +25,8 @@ class StoreSetting extends Model
 
     public static function current(): self
     {
-        return static::query()->firstOrCreate(['id' => 1]);
+        // «id» no es asignable: sin unguarded, la fila nueva tomaría el siguiente número de la secuencia.
+        return static::unguarded(fn () => static::query()->firstOrCreate(['id' => 1]));
     }
 
     /** Fila guardada o vacía, sin crearla (lectura desde el escaparate). */

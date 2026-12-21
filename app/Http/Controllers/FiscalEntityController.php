@@ -26,7 +26,7 @@ class FiscalEntityController extends Controller
             'entities' => FiscalEntity::query()
                 ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
                     ->where('tax_id_key', FiscalEntity::taxKey($search))
-                    ->orWhereLike('legal_name', '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%')))
+                    ->orWhereSearch('legal_name', $search)))
                 ->orderBy('legal_name')->paginate(25, ['id', 'country', 'tax_id', 'legal_name', 'is_active'])->withQueryString(),
             'filters' => ['q' => $search],
             'countries' => Country::orderBy('name')->get(['code', 'name']),

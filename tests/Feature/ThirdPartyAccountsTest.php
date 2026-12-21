@@ -72,6 +72,9 @@ class ThirdPartyAccountsTest extends TestCase
         DB::table('suppliers')->where('id', $supplier->id)->update(['account_number' => null, 'payable_account_code' => '400000000711', 'service_payable_account_code' => null]);
         // Its codes disagree: the former accounting number (539) wins over the generated one.
         $mixed = Supplier::create(['legal_name' => 'Mixed Supplier', 'country' => 'ES']);
+        foreach (['40000001' => '4000', '410000000539' => '4100'] as $code => $parent) {
+            LedgerAccount::firstOrCreate(['code' => (string) $code], ['name' => 'Mixed Supplier', 'type' => 'liability', 'parent_code' => $parent, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
+        }
         DB::table('suppliers')->where('id', $mixed->id)->update(['account_number' => null, 'payable_account_code' => '40000001', 'service_payable_account_code' => '410000000539']);
         app(JournalPoster::class)->post('2026-09-11', 'Legacy purchase', [['account_code' => '60000000', 'debit' => 50, 'credit' => 0], ['account_code' => '400000000711', 'debit' => 0, 'credit' => 50]], $user->id, 'adjustment');
 

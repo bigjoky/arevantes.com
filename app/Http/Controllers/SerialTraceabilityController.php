@@ -34,10 +34,10 @@ class SerialTraceabilityController extends Controller
             ])
             ->when($filters['search'] ?? null, function ($query, string $search) {
                 $query->where(function ($query) use ($search) {
-                    $query->where('serial_number', 'like', "%{$search}%")
+                    $query->whereSearch('serial_number', $search)
                         ->orWhereHas('product', fn ($product) => $product
-                            ->where('name', 'like', "%{$search}%")
-                            ->orWhere('sku', 'like', "%{$search}%"));
+                            ->whereSearch('name', $search)
+                            ->orWhereSearch('sku', $search));
                 });
             })
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))

@@ -232,8 +232,8 @@ class StockWriteOffController extends Controller
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('occurred_on', '>=', $from))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('occurred_on', '<=', $to))
             ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q
-                ->where('number', 'like', "%{$search}%")
-                ->orWhereHas('product', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))))
+                ->whereSearch('number', $search)
+                ->orWhereHas('product', fn ($q) => $q->whereSearch('name', $search)->orWhereSearch('sku', $search))))
             ->latest('occurred_on')
             ->latest('id');
     }

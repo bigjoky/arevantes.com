@@ -37,7 +37,7 @@ class FiscalWorkspaceController extends Controller
         $totals = $workspace->totals($documents);
         $rates = TaxRate::query()->select(['id', 'name', 'rate', 'kind', 'is_active', 'is_default']);
         if ($request->filled('search')) {
-            $rates->where('name', 'like', '%'.$filters['search'].'%');
+            $rates->whereSearch('name', $filters['search']);
         }
         if (in_array($filters['state'] ?? '', ['active', 'inactive'], true)) {
             $rates->where('is_active', $filters['state'] === 'active');
@@ -57,7 +57,7 @@ class FiscalWorkspaceController extends Controller
             $returns->where('status', $filters['state']);
         }
         if ($request->filled('search')) {
-            $returns->where(fn ($q) => $q->where('model', 'like', '%'.$filters['search'].'%')->orWhere('filing_reference', 'like', '%'.$filters['search'].'%'));
+            $returns->where(fn ($q) => $q->whereSearch('model', $filters['search'])->orWhereSearch('filing_reference', $filters['search']));
         }
         if ($quarter) {
             $returns->where('quarter', $quarter);
@@ -72,7 +72,7 @@ class FiscalWorkspaceController extends Controller
         $declarations->setCollection(collect($workspace->declarationRows($declarations->items())));
         $sourceRows = clone $documents;
         if ($request->filled('search')) {
-            $sourceRows->where('number', 'like', '%'.$filters['search'].'%');
+            $sourceRows->whereSearch('number', $filters['search']);
         }
         $sources = $sourceRows->orderByDesc('date')->orderBy('source')->orderByDesc('id')->paginate(10, ['*'], 'documents_page')->withQueryString()->through(fn ($r) => ['id' => $r->id, 'source' => $r->source, 'date' => $r->date, 'number' => $r->number, 'direction' => $r->direction, 'base' => FiscalWorkspace::decimal($r->base), 'vat' => FiscalWorkspace::decimal($r->vat), 'withholding' => FiscalWorkspace::decimal($r->withholding), 'href' => '/'.$r->source.'/'.$r->id]);
         $periods = [];

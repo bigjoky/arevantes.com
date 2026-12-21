@@ -38,8 +38,7 @@ class StockAvailability
             ->where('p.track_stock', true)->where('p.is_active', true)
             ->when($warehouseId, fn ($query) => $query->where('l.warehouse_id', $warehouseId))
             ->when($search, function ($query) use ($search): void {
-                $like = '%'.mb_strtolower($search).'%';
-                $query->where(fn ($inner) => $inner->whereRaw('lower(p.sku) like ?', [$like])->orWhereRaw('lower(p.name) like ?', [$like]));
+                $query->where(fn ($inner) => $inner->whereSearch('p.sku', $search)->orWhereSearch('p.name', $search));
             })
             ->groupBy('l.warehouse_id', 'l.product_id', 'r.reserved')
             ->havingRaw('sum(l.quantity) - coalesce(r.reserved, 0) > 0')

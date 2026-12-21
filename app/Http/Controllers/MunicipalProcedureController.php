@@ -49,11 +49,11 @@ class MunicipalProcedureController extends Controller
             ->when(in_array($status, MunicipalProcedure::STATUSES, true), fn ($query) => $query->where('status', $status))
             ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                ->whereLike('registry_number', '%'.$search.'%')
+                ->whereSearch('registry_number', $search)
                 ->orWhereHas('installation', fn ($query) => $query->where(fn ($query) => $query
-                    ->whereLike('project_reference', '%'.$search.'%')
-                    ->orWhereLike('site_name', '%'.$search.'%')
-                    ->orWhereLike('site_address_line_1', '%'.$search.'%')))))
+                    ->whereSearch('project_reference', $search)
+                    ->orWhereSearch('site_name', $search)
+                    ->orWhereSearch('site_address_line_1', $search)))))
             ->latest('updated_at')
             ->get()
             ->map(fn (MunicipalProcedure $procedure) => ['procedure' => $procedure, 'deadline' => $deadlines->for($procedure, $today)])

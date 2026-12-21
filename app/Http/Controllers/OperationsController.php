@@ -105,7 +105,7 @@ class OperationsController extends Controller
         app(AssignedRecordAccess::class)->workOrders($workOrdersQuery, $request->user());
         $planningOrdersQuery = (clone $workOrdersQuery)
             ->when($filters['owner'] ?? null, fn (Builder $query, int $owner) => $query->where('assigned_user_id', $owner))
-            ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->where('title', 'like', "%{$search}%")->orWhere('number', 'like', "%{$search}%")));
+            ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->whereSearch('title', $search)->orWhereSearch('number', $search)));
         $isPlanningView = in_array($filters['view'], ['week', 'month'], true);
         $scheduledOrdersQuery = (clone $planningOrdersQuery)
             ->whereNotNull('scheduled_start')
@@ -492,7 +492,7 @@ class OperationsController extends Controller
     private function applyFilters(Builder $query, array $filters): void
     {
         $query
-            ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->where('title', 'like', "%{$search}%")->orWhere('notes', 'like', "%{$search}%")))
+            ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->whereSearch('title', $search)->orWhereSearch('notes', $search)))
             ->when(($filters['status'] ?? 'active') === 'active', fn (Builder $query) => $query->whereIn('status', ['pending', 'in_progress', 'blocked']))
             ->when(! in_array($filters['status'] ?? 'active', ['active', 'all'], true), fn (Builder $query) => $query->where('status', $filters['status']))
             ->when($filters['priority'] ?? null, fn (Builder $query, string $priority) => $query->where('priority', $priority))

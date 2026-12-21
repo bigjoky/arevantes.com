@@ -25,7 +25,7 @@ class CommercialPeopleController extends Controller
         }
         $search = trim((string) $request->query('q', ''));
         if ($search !== '') {
-            $query->where('name', 'like', '%'.addcslashes($search, '%_\\').'%');
+            $query->whereSearch('name', $search);
         }
 
         return Inertia::render('commercial-people/index', [

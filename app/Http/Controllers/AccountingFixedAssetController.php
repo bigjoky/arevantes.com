@@ -16,9 +16,9 @@ class AccountingFixedAssetController extends Controller
         $assets = AccountingFixedAsset::query()
             ->with(['expense:id,number,creditor_account_code', 'supplier:id,legal_name', 'account:id,code,name', 'entry:id,number,entry_date', 'creator:id,name'])
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                ->whereLike('name', "%{$search}%")
-                ->orWhereHas('expense', fn ($query) => $query->whereLike('number', "%{$search}%"))
-                ->orWhereHas('supplier', fn ($query) => $query->whereLike('legal_name', "%{$search}%"))))
+                ->whereSearch('name', $search)
+                ->orWhereHas('expense', fn ($query) => $query->whereSearch('number', $search))
+                ->orWhereHas('supplier', fn ($query) => $query->whereSearch('legal_name', $search))))
             ->orderByDesc('id')->cursorPaginate(25)->withQueryString();
 
         return Inertia::render('accounting/fixed-assets', ['assets' => $assets, 'search' => $search]);

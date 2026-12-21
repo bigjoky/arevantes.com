@@ -92,7 +92,7 @@ class StoreWebCatalog
             ->when($filter === 'published', fn ($query) => $query->whereNotNull('published_at')->whereNull('withdrawn_at'))
             ->when($filter === 'withdrawn', fn ($query) => $query->whereNotNull('withdrawn_at'))
             ->when($search !== '', fn ($query) => $query->whereHas('product', fn ($inner) => $inner
-                ->whereRaw('lower(name) like ?', ['%'.mb_strtolower($search).'%'])->orWhereRaw('lower(sku) like ?', ['%'.mb_strtolower($search).'%'])))
+                ->whereSearch('name', $search)->orWhereSearch('sku', $search)))
             ->get()
             ->map(function (StoreProductLink $link) {
                 $prices = $this->pricing->for($link);
