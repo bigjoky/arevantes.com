@@ -207,7 +207,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
             'commercial' => ['crm', 'customers', 'quotes'], 'projects' => ['projects', 'installations', 'after-sales'],
             'operations' => ['planning', 'work-orders', 'agenda'], 'supply' => ['products', 'inventory', 'suppliers', 'purchases', 'store'],
             'billing' => ['customers', 'suppliers', 'payments'], 'accounting' => ['entries', 'accounts', 'reports', 'settings'],
-            'finance' => ['treasury', 'banking', 'forecasts'], 'tax' => ['taxes', 'models', 'periods'], 'company' => ['staff', 'documents', 'settings', 'usage'],
+            'finance' => ['treasury', 'banking', 'forecasts', 'budget'], 'tax' => ['taxes', 'models', 'periods'], 'company' => ['staff', 'documents', 'settings', 'usage'],
         ];
         foreach ($navigation as $module) {
             if (! isset($module['children'])) {

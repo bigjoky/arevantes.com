@@ -1,4 +1,192 @@
 {
+    "Deshacer traspaso": {
+        "en": "Undo transfer",
+        "es": "Deshacer traspaso"
+    },
+    "Deshacer el traspaso entre cuentas": {
+        "en": "Undo the transfer between accounts",
+        "es": "Deshacer el traspaso entre cuentas"
+    },
+    "Se anula el asiento del traspaso con un asiento inverso y los dos movimientos vuelven a «Por revisar».": {
+        "en": "The transfer entry is cancelled with a reversing entry and both movements go back to “To review”.",
+        "es": "Se anula el asiento del traspaso con un asiento inverso y los dos movimientos vuelven a «Por revisar»."
+    },
+    "Deshacer": {
+        "en": "Undo",
+        "es": "Deshacer"
+    },
+    "Deshacer la contabilización": {
+        "en": "Undo the posting",
+        "es": "Deshacer la contabilización"
+    },
+    "Se anula el asiento con un asiento inverso y el movimiento vuelve a «Por revisar». El asiento original se conserva.": {
+        "en": "The entry is cancelled with a reversing entry and the movement goes back to “To review”. The original entry is kept.",
+        "es": "Se anula el asiento con un asiento inverso y el movimiento vuelve a «Por revisar». El asiento original se conserva."
+    },
+    "Sin seguimiento registrado": {
+        "en": "No follow-up recorded",
+        "es": "Sin seguimiento registrado"
+    },
+    "La fecha prometida ya ha pasado.": {
+        "en": "The promised date has passed.",
+        "es": "La fecha prometida ya ha pasado."
+    },
+    "Próxima gestión": {
+        "en": "Next action",
+        "es": "Próxima gestión"
+    },
+    "Fecha prometida": {
+        "en": "Promised date",
+        "es": "Fecha prometida"
+    },
+    "Importe prometido": {
+        "en": "Promised amount",
+        "es": "Importe prometido"
+    },
+    "Guardar seguimiento": {
+        "en": "Save follow-up",
+        "es": "Guardar seguimiento"
+    },
+    "Historial del seguimiento": {
+        "en": "Follow-up history",
+        "es": "Historial del seguimiento"
+    },
+    "Seguimiento del cobro": {
+        "en": "Collection follow-up",
+        "es": "Seguimiento del cobro"
+    },
+    "Ver en Previsiones": {
+        "en": "View in Forecasts",
+        "es": "Ver en Previsiones"
+    },
+    "Esta solicitud no generó partidas en": {
+        "en": "This request created no items in",
+        "es": "Esta solicitud no generó partidas en"
+    },
+    "No hay avisos: el presupuesto, la caja y la concentración de clientes están dentro de los límites configurados.": {
+        "en": "No alerts: budget, cash and customer concentration are within the configured limits.",
+        "es": "No hay avisos: el presupuesto, la caja y la concentración de clientes están dentro de los límites configurados."
+    },
+    "· frente al colchón de liquidez": {
+        "en": "· against the liquidity buffer",
+        "es": "· frente al colchón de liquidez"
+    },
+    "Ver el mes": {
+        "en": "View month",
+        "es": "Ver el mes"
+    },
+    "En revisión": {
+        "en": "In review",
+        "es": "En revisión"
+    },
+    "Resuelto": {
+        "en": "Resolved",
+        "es": "Resuelto"
+    },
+    "Nota de seguimiento": {
+        "en": "Follow-up note",
+        "es": "Nota de seguimiento"
+    },
+    "Causa y siguiente paso": {
+        "en": "Cause and next step",
+        "es": "Causa y siguiente paso"
+    },
+    "Presupuesto anual": {
+        "en": "Annual budget",
+        "es": "Presupuesto anual"
+    },
+    "Pagos pendientes para remesar": {
+        "en": "Payments pending a payment run",
+        "es": "Pagos pendientes para remesar"
+    },
+    "No hay facturas ni gastos pendientes sin remesa.": {
+        "en": "No pending invoices or expenses outside a payment run.",
+        "es": "No hay facturas ni gastos pendientes sin remesa."
+    },
+    "Vencido hace": {
+        "en": "Overdue by",
+        "es": "Vencido hace"
+    },
+    "Remesas de pago": {
+        "en": "Payment runs",
+        "es": "Remesas de pago"
+    },
+    "Aún no hay remesas preparadas.": {
+        "en": "No payment runs prepared yet.",
+        "es": "Aún no hay remesas preparadas."
+    },
+    "Remesa": {
+        "en": "Payment run",
+        "es": "Remesa"
+    },
+    "· conciliado": {
+        "en": "· reconciled",
+        "es": "· conciliado"
+    },
+    "· pagado": {
+        "en": "· paid",
+        "es": "· pagado"
+    },
+    "Fichero de": {
+        "en": "File by",
+        "es": "Fichero de"
+    },
+    "Generar fichero SEPA": {
+        "en": "Generate SEPA file",
+        "es": "Generar fichero SEPA"
+    },
+    "Descargar SEPA": {
+        "en": "Download SEPA",
+        "es": "Descargar SEPA"
+    },
+    "Confirmar pago": {
+        "en": "Confirm payment",
+        "es": "Confirmar pago"
+    },
+    "Anular": {
+        "en": "Cancel",
+        "es": "Anular"
+    },
+    "Liquidar": {
+        "en": "Settle",
+        "es": "Liquidar"
+    },
+    "Liquidar previsión": {
+        "en": "Settle forecast",
+        "es": "Liquidar previsión"
+    },
+    "Indica lo que ocurrió realmente para medir el acierto de las previsiones.": {
+        "en": "Enter what actually happened to measure forecast accuracy.",
+        "es": "Indica lo que ocurrió realmente para medir el acierto de las previsiones."
+    },
+    "Importe real": {
+        "en": "Actual amount",
+        "es": "Importe real"
+    },
+    "Fecha real": {
+        "en": "Actual date",
+        "es": "Fecha real"
+    },
+    "Nota": {
+        "en": "Note",
+        "es": "Nota"
+    },
+    "Referencia o explicación": {
+        "en": "Reference or explanation",
+        "es": "Referencia o explicación"
+    },
+    "Presupuesto y remesas": {
+        "en": "Budget and payment runs",
+        "es": "Presupuesto y remesas"
+    },
+    "La clasificación financiera de extractos no está disponible para todos los movimientos. Consulta las categorías reales en Presupuesto.": {
+        "en": "Financial classification of statements is not available for every movement. See the actual categories in Budget.",
+        "es": "La clasificación financiera de extractos no está disponible para todos los movimientos. Consulta las categorías reales en Presupuesto."
+    },
+    "Ver las categorías financieras": {
+        "en": "View financial categories",
+        "es": "Ver las categorías financieras"
+    },
     "Nueva subcuenta": {
         "en": "New subaccount",
         "es": "Nueva subcuenta"

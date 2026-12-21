@@ -24,6 +24,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Finance\BudgetCsvImporter;
+use App\Services\Finance\CollectionFollowUp;
 use App\Services\Finance\FinanceWorkspace;
 use App\Services\Finance\FinancialAlertService;
 use App\Services\Finance\FinancialTaxonomyComparison;
@@ -33,6 +34,7 @@ use App\Services\Finance\PurchaseCommitmentAnalysis;
 use App\Services\Finance\ReceivableRiskAnalysis;
 use App\Services\Finance\TreasuryForecast;
 use App\Services\Supply\SupplyScenarioPlanner;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,17 +55,25 @@ class FinanceController extends Controller
         private FinancialAlertService $financialAlerts,
     ) {}
 
-    public function index(Request $request, TreasuryForecast $forecast, ProjectProfitability $profitability, FinancialTaxonomyComparison $taxonomyComparison, PurchaseCommitmentAnalysis $commitmentAnalysis, ReceivableRiskAnalysis $receivableRiskAnalysis, SupplyScenarioPlanner $supplyScenarioPlanner): Response
+    public function index(Request $request, TreasuryForecast $forecast, ProjectProfitability $profitability, FinancialTaxonomyComparison $taxonomyComparison, PurchaseCommitmentAnalysis $commitmentAnalysis, ReceivableRiskAnalysis $receivableRiskAnalysis, SupplyScenarioPlanner $supplyScenarioPlanner): Response|RedirectResponse
     {
         $selectedYear = (int) $request->attributes->get('selected_fiscal_year', now()->year);
         $end = FiscalYear::where('year', $selectedYear)->value('ends_on');
-        $historical = $end ? \Carbon\Carbon::parse($end)->endOfDay()->lt(now()) : $selectedYear < now()->year;
-        if ($request->input('view') !== 'manage' && (! $request->has('year') || $request->has('area') || $historical) && ! $request->has('planning_request')) {
+        $historical = $end ? Carbon::parse($end)->endOfDay()->lt(now()) : $selectedYear < now()->year;
+        // The former management screen was retired (FIN-SIMPLE-05): budget, payment runs, alerts and
+        // categories now live in Finanzas › Presupuesto; everything else is in the other destinations.
+        if ($request->input('view') === 'manage') {
+            return redirect()->to('/finance?'.http_build_query([...$request->except('view'), 'area' => 'budget']));
+        }
+        $budgetArea = $request->input('area') === 'budget'
+            || $request->has('planning_request')
+            || ($request->has('year') && ! $request->has('area') && ! $historical);
+        if (! $budgetArea) {
             return app(FinanceWorkspaceController::class)->index($request, app(FinanceWorkspace::class), $forecast);
         }
 
         if ($historical) {
-            abort(422, 'Esta vista de gestión no ofrece saldos históricos verificados. Consulta los pendientes en Facturación.');
+            return redirect()->to('/finance?year='.$selectedYear)->with('toast', ['type' => 'info', 'message' => 'El presupuesto solo está disponible para el ejercicio abierto. Cambia de ejercicio para verlo.']);
         }
 
         $year = $this->year($request);
@@ -159,30 +169,7 @@ class FinanceController extends Controller
                 'status' => $item->status,
                 'outstanding' => $this->balances->receivable($item),
                 'promise_breached' => $promiseBreached,
-                'collection_action' => $item->collectionAction ? [
-                    'status' => $item->collectionAction->status,
-                    'resolution_reason' => $item->collectionAction->resolution_reason,
-                    'assigned_to' => $item->collectionAction->assigned_to,
-                    'assignee' => $item->collectionAction->assignee?->name,
-                    'contacted_on' => $item->collectionAction->contacted_on?->toDateString(),
-                    'promised_on' => $item->collectionAction->promised_on?->toDateString(),
-                    'promised_amount' => $item->collectionAction->promised_amount ? (float) $item->collectionAction->promised_amount : null,
-                    'next_action_on' => $item->collectionAction->next_action_on?->toDateString(),
-                    'resolved_at' => $item->collectionAction->resolved_at?->toIso8601String(),
-                    'notes' => $item->collectionAction->notes,
-                    'events' => $item->collectionAction->events->take(8)->map(fn ($event) => [
-                        'id' => $event->id,
-                        'event_type' => $event->event_type,
-                        'status_from' => $event->status_from,
-                        'status_to' => $event->status_to,
-                        'promised_on' => $event->promised_on?->toDateString(),
-                        'promised_amount' => $event->promised_amount ? (float) $event->promised_amount : null,
-                        'next_action_on' => $event->next_action_on?->toDateString(),
-                        'notes' => $event->notes,
-                        'occurred_at' => $event->occurred_at->toIso8601String(),
-                        'creator' => $event->creator?->name,
-                    ])->values(),
-                ] : null,
+                'collection_action' => app(CollectionFollowUp::class)->present($item->collectionAction),
             ];
         })->sortByDesc('days_overdue')->values();
         $receivableTotal = (float) $receivableRows->sum('outstanding');
@@ -214,7 +201,7 @@ class FinanceController extends Controller
                 ];
             });
 
-        return Inertia::render('finance/index', [
+        return Inertia::render('finance/budget', [
             'year' => $year,
             'summary' => [
                 'cashIn' => round((float) $customerPayments->sum('amount'), 2),

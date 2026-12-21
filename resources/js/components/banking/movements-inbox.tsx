@@ -43,7 +43,7 @@ export type InboxMovement = {
         reversed_at: string | null;
         counterpart?: { code: string; name: string } | null;
     } | null;
-    transfer?: unknown;
+    transfer?: { id: number; reversed_at: string | null } | null;
     reconciliation?: unknown;
 };
 type Capabilities = {
@@ -795,6 +795,55 @@ function BulkPostDialog({
     );
 }
 
+const ACCOUNTED = 'accounted';
+
+function UndoDialog({
+    label,
+    title,
+    description,
+    action,
+}: {
+    label: string;
+    title: string;
+    description: string;
+    action: string;
+}) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+                {label}
+            </Button>
+            <DialogContent className="finance-mobile-dialog sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription>{description}</DialogDescription>
+                </DialogHeader>
+                <ProjectForm
+                    action={action}
+                    method="post"
+                    className="finance-form"
+                    onSuccess={() => setOpen(false)}
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            {Object.entries(errors).map(([key, error]) => (
+                                <p role="alert" key={key}>
+                                    {error}
+                                </p>
+                            ))}
+                            <Button variant="destructive" disabled={processing}>
+                                Confirmar
+                            </Button>
+                        </>
+                    )}
+                </ProjectForm>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 function statusLabel(row: InboxMovement) {
     if (row.status === 'pending') {
         return 'Por revisar';
@@ -1031,6 +1080,25 @@ export function MovementsInbox({
                                             accounts={ledgerAccounts}
                                             bankCode={bankCode}
                                             capabilities={capabilities}
+                                        />
+                                    ) : row.transfer &&
+                                      !row.transfer.reversed_at &&
+                                      capabilities.manage ? (
+                                        <UndoDialog
+                                            label="Deshacer traspaso"
+                                            title="Deshacer el traspaso entre cuentas"
+                                            description="Se anula el asiento del traspaso con un asiento inverso y los dos movimientos vuelven a «Por revisar»."
+                                            action={`/banking/transfers/${row.transfer.id}/reverse`}
+                                        />
+                                    ) : row.status === ACCOUNTED &&
+                                      row.posting &&
+                                      !row.posting.reversed_at &&
+                                      capabilities.accounting ? (
+                                        <UndoDialog
+                                            label="Deshacer"
+                                            title="Deshacer la contabilización"
+                                            description="Se anula el asiento con un asiento inverso y el movimiento vuelve a «Por revisar». El asiento original se conserva."
+                                            action={`/banking/postings/${row.posting.id}/reverse`}
                                         />
                                     ) : accountId &&
                                       row.status === 'reconciled' &&

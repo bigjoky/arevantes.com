@@ -61,8 +61,12 @@ class BankingController extends Controller
         private BankReconciliationRuleEngine $ruleEngine,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
+        // The former «advanced banking tools» screen was retired (FIN-SIMPLE-05); its tasks live in the tabs.
+        if ($request->input('view') === 'manage') {
+            return redirect()->route('banking.index', $request->except('view'));
+        }
         $request->validate(['account' => 'nullable|integer|exists:bank_accounts,id', 'from' => 'nullable|date', 'to' => ['nullable', 'date', Rule::when($request->filled('from'), 'after_or_equal:from')], 'amount_min' => 'nullable|numeric', 'amount_max' => ['nullable', 'numeric', Rule::when($request->filled('amount_min'), 'gte:amount_min')], 'erp_search' => 'nullable|string|max:100']);
         $from = $request->string('from')->toString();
         $to = $request->string('to')->toString();
@@ -76,7 +80,7 @@ class BankingController extends Controller
             'from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) ? $from : '',
             'to' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) ? $to : '',
         ];
-        $accounts = BankAccount::withSum('transactions as transaction_total', 'amount')->orderByDesc('is_active')->orderBy('name')->get()->map(fn ($account) => [...$account->toArray(), 'iban' => ($request->input('view') === 'manage' && $request->user()->can('manage-treasury')) ? $account->iban : ($account->iban ? '•••• '.substr($account->iban, -4) : null), 'balance' => round((float) $account->opening_balance + (float) ($account->transaction_total ?? 0), 2)]);
+        $accounts = BankAccount::withSum('transactions as transaction_total', 'amount')->orderByDesc('is_active')->orderBy('name')->get()->map(fn ($account) => [...$account->toArray(), 'iban' => $account->iban ? '•••• '.substr($account->iban, -4) : null, 'balance' => round((float) $account->opening_balance + (float) ($account->transaction_total ?? 0), 2)]);
         $account = BankAccount::with('ledgerAccount')->find($request->integer('account')) ?: BankAccount::with('ledgerAccount')->where('is_active', true)->first();
         $historicalAmounts = $account
             ? $account->transactions()->whereDate('booked_on', '>=', today()->subDays(180))->pluck('amount')
@@ -189,7 +193,7 @@ class BankingController extends Controller
             return [...$run->toArray(), 'posting_count' => $applied->count(), 'can_reverse' => ! $run->reversed_at && $stateIsReversible];
         }) : [];
 
-        return Inertia::render('banking/index', ['unmatchedOperations' => $reconciliationWorkspace->unmatched($request, $account?->id), 'accounts' => $accounts, 'selectedAccount' => $account ? [...$account->toArray(), 'iban' => ($request->input('view') === 'manage' && $request->user()->can('manage-treasury')) ? $account->iban : ($account->iban ? '•••• '.substr($account->iban, -4) : null)] : null, 'transactions' => $transactions, 'imports' => $imports, 'control' => $account ? $this->bankControl($account) : null, 'ledgerAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->whereNotIn('code', ['430', '400', '410', '43000000', '40000000', '41000000', '472', '477'])->orderBy('code')->get(['id', 'code', 'name', 'type']), 'liabilityAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->where('type', 'liability')->orderBy('code')->get(['id', 'code', 'name']), 'products' => $products, 'productSummary' => $productSummary, 'summary' => $summary, 'financeAccounts' => $request->input('view') === 'manage' ? null : app(FinanceWorkspace::class)->accounts(), 'capabilities' => ['manage' => $request->user()->can('manage-treasury'), 'accounting' => $request->user()->can('manage-accounting'), 'reconcile' => ControlledReconciliation::authorized($request->user()), 'correctReconciliation' => $request->user()->can('correct-bank-reconciliations'), 'automaticReconciliation' => false], 'bankTab' => match ($request->input('tab')) {
+        return Inertia::render('banking/index', ['unmatchedOperations' => $reconciliationWorkspace->unmatched($request, $account?->id), 'accounts' => $accounts, 'selectedAccount' => $account ? [...$account->toArray(), 'iban' => $account->iban ? '•••• '.substr($account->iban, -4) : null] : null, 'transactions' => $transactions, 'imports' => $imports, 'control' => $account ? $this->bankControl($account) : null, 'ledgerAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->whereNotIn('code', ['430', '400', '410', '43000000', '40000000', '41000000', '472', '477'])->orderBy('code')->get(['id', 'code', 'name', 'type']), 'liabilityAccounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->where('type', 'liability')->orderBy('code')->get(['id', 'code', 'name']), 'products' => $products, 'productSummary' => $productSummary, 'summary' => $summary, 'financeAccounts' => app(FinanceWorkspace::class)->accounts(), 'capabilities' => ['manage' => $request->user()->can('manage-treasury'), 'accounting' => $request->user()->can('manage-accounting'), 'reconcile' => ControlledReconciliation::authorized($request->user()), 'correctReconciliation' => $request->user()->can('correct-bank-reconciliations'), 'automaticReconciliation' => false], 'bankTab' => match ($request->input('tab')) {
             'movements', 'reconciliation' => 'movements',
             'import', 'rules' => $request->input('tab'),
             default => 'accounts',

@@ -1,7 +1,14 @@
 import '@/../css/finance-mobile.css';
 import '@/../css/finance.css';
 import { Head, Link } from '@inertiajs/react';
-import type { ComponentProps } from 'react';
+import {
+    AccountDialog,
+    FinancialProducts,
+    ImportRollbackDialog,
+    StatementImportPanel,
+    ReconciliationRules,
+} from '@/components/banking/bank-tools';
+import type { BankingPageProps } from '@/components/banking/bank-tools';
 import { MovementsInbox } from '@/components/banking/movements-inbox';
 import type { InboxMovement } from '@/components/banking/movements-inbox';
 import { UnmatchedOperationsPanel } from '@/components/banking/reconciliation-workspace';
@@ -19,12 +26,6 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import type LegacyBanking from '../banking/legacy-index';
-import {
-    AccountDialog,
-    StatementImportPanel,
-    ReconciliationRules,
-} from '../banking/legacy-index';
 import { FinanceAccounts } from './workspace';
 import type { Account } from './workspace';
 function OpeningBalanceNotice({ account }: { account: Account }) {
@@ -90,7 +91,7 @@ function OpeningBalanceNotice({ account }: { account: Account }) {
         </Panel>
     );
 }
-type Props = ComponentProps<typeof LegacyBanking> &
+type Props = BankingPageProps &
     ReconciliationExtras & {
         financeAccounts: Account[] | null;
         capabilities: {
@@ -154,6 +155,12 @@ export default function BanksWorkspace(p: Props) {
                                 <OpeningBalanceNotice key={a.id} account={a} />
                             ))}
                     <FinanceAccounts accounts={p.financeAccounts ?? []} />
+                    <FinancialProducts
+                        products={p.products}
+                        summaries={p.productSummary}
+                        accounts={p.accounts}
+                        liabilityAccounts={p.liabilityAccounts}
+                    />
                     {p.selectedAccount && p.capabilities.manage && (
                         <Dialog>
                             <DialogTrigger asChild>
@@ -306,6 +313,9 @@ export default function BanksWorkspace(p: Props) {
                                         ? 'Importación revertida'
                                         : 'Registro conservado'}
                                 </small>
+                                {i.can_rollback && (
+                                    <ImportRollbackDialog statementImport={i} />
+                                )}
                             </div>
                         ))}
                     </Panel>
@@ -377,13 +387,6 @@ export default function BanksWorkspace(p: Props) {
                     />
                 </>
             )}
-            <Button variant="outline" asChild>
-                <Link
-                    href={`/banking?view=manage&account=${p.selectedAccount?.id ?? ''}`}
-                >
-                    Herramientas bancarias avanzadas
-                </Link>
-            </Button>
         </PageShell>
     );
 }

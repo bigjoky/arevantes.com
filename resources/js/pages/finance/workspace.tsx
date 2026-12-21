@@ -103,6 +103,8 @@ type Manual = {
     probability: number;
     recurrence: string | null;
     status: string;
+    actual_amount?: string | null;
+    settled_on?: string | null;
     financial_category: { name: string } | null;
 };
 type Props = {
@@ -164,6 +166,84 @@ type Props = {
         manualMovement: boolean;
     };
 };
+function SettleForecastDialog({ item }: { item: Manual }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button size="sm">Liquidar</Button>
+            </DialogTrigger>
+            <DialogContent className="finance-mobile-dialog sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Liquidar previsión</DialogTitle>
+                </DialogHeader>
+                <p>
+                    <strong>{item.description}</strong>
+                    <br />
+                    {`${money(item.amount)} · ${date(item.due_on)}`}
+                </p>
+                <p>
+                    Indica lo que ocurrió realmente para medir el acierto de las
+                    previsiones.
+                </p>
+                <Form
+                    action={`/finance/forecast-items/${item.id}`}
+                    method="patch"
+                    className="finance-form"
+                    onSuccess={() => setOpen(false)}
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <input
+                                type="hidden"
+                                name="status"
+                                value="settled"
+                            />
+                            <label>
+                                Importe real
+                                <Input
+                                    name="actual_amount"
+                                    type="number"
+                                    min="0.01"
+                                    step="0.01"
+                                    defaultValue={item.amount}
+                                    required
+                                />
+                            </label>
+                            <label>
+                                Fecha real
+                                <Input
+                                    name="settled_on"
+                                    type="date"
+                                    max={new Date().toISOString().slice(0, 10)}
+                                    defaultValue={new Date()
+                                        .toISOString()
+                                        .slice(0, 10)}
+                                    required
+                                />
+                            </label>
+                            <label>
+                                Nota
+                                <Input
+                                    name="settlement_notes"
+                                    maxLength={1000}
+                                    placeholder="Referencia o explicación"
+                                />
+                            </label>
+                            {Object.entries(errors).map(([key, error]) => (
+                                <p role="alert" key={key}>
+                                    {error}
+                                </p>
+                            ))}
+                            <Button disabled={processing}>Liquidar</Button>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
 export function FinanceAccounts({ accounts }: { accounts: Account[] }) {
     return (
         <div className="finance-accounts">
@@ -553,8 +633,8 @@ export default function FinanceWorkspace(p: Props) {
                         />
                     ) : (
                         <Button asChild variant="outline">
-                            <Link href="/finance?view=manage">
-                                Más herramientas
+                            <Link href="/finance?area=budget">
+                                Presupuesto y remesas
                             </Link>
                         </Button>
                     )
@@ -763,12 +843,11 @@ export default function FinanceWorkspace(p: Props) {
                             <p>
                                 La clasificación financiera de extractos no está
                                 disponible para todos los movimientos. Consulta
-                                las categorías reales y sus reglas en las
-                                herramientas existentes.
+                                las categorías reales en Presupuesto.
                             </p>
                             <Button variant="outline" asChild>
-                                <Link href="/finance?view=manage">
-                                    Ver categorías y análisis existente
+                                <Link href="/finance?area=budget#categorias">
+                                    Ver las categorías financieras
                                 </Link>
                             </Button>
                         </Panel>
@@ -999,27 +1078,41 @@ export default function FinanceWorkspace(p: Props) {
                                                             .manage &&
                                                         f.status ===
                                                             'planned' ? (
-                                                            <Form
-                                                                action={`/finance/forecast-items/${f.id}`}
-                                                                method="patch"
-                                                            >
-                                                                <input
-                                                                    type="hidden"
-                                                                    name="status"
-                                                                    value="cancelled"
+                                                            <div className="flex flex-wrap gap-2">
+                                                                <SettleForecastDialog
+                                                                    item={f}
                                                                 />
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
+                                                                <Form
+                                                                    action={`/finance/forecast-items/${f.id}`}
+                                                                    method="patch"
                                                                 >
-                                                                    Anular
-                                                                    previsión
-                                                                </Button>
-                                                            </Form>
+                                                                    <input
+                                                                        type="hidden"
+                                                                        name="status"
+                                                                        value="cancelled"
+                                                                    />
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                    >
+                                                                        Anular
+                                                                    </Button>
+                                                                </Form>
+                                                            </div>
+                                                        ) : f.status ===
+                                                              'settled' &&
+                                                          f.actual_amount ? (
+                                                            <small>
+                                                                Real{' '}
+                                                                {money(
+                                                                    f.actual_amount,
+                                                                )}
+                                                                {f.settled_on
+                                                                    ? ` · ${date(f.settled_on)}`
+                                                                    : ''}
+                                                            </small>
                                                         ) : (
-                                                            <Link href="/finance?view=manage#forecast-items">
-                                                                Ver detalle
-                                                            </Link>
+                                                            '—'
                                                         )}
                                                     </td>
                                                 </tr>
