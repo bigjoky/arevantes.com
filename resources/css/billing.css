@@ -690,8 +690,8 @@
 .billing-table-wrap .billing-table.billing-analysis-table {
     table-layout: auto;
 }
-.billing-analysis-table td:first-child,
-.billing-analysis-table td:first-child a {
+.billing-risk-table td:first-child,
+.billing-risk-table td:first-child a {
     white-space: normal;
 }
 .billing-panel .billing-note {
