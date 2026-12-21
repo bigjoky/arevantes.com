@@ -34,6 +34,8 @@ class CommercialNumberReservationTest extends TestCase
 
     public function test_opportunity_reuses_only_the_reserved_gap_then_continues_after_existing_numbers(): void
     {
+        // PostgreSQL no reinicia la secuencia de id entre pruebas; el número inicial sale del id.
+        DB::table('opportunity_number_sequences')->insert(['year' => 2026, 'next_number' => 15]);
         $existing = Opportunity::create(['code' => 'OPP-2026-00014', 'title' => 'Existing', 'stage' => 'new']);
         $this->reserve('opportunity', 10);
 

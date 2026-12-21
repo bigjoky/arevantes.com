@@ -693,13 +693,13 @@ class OpportunityController extends Controller
 
         $query
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                ->whereLike('code', "%{$search}%")
-                ->orWhereLike('title', "%{$search}%")
-                ->orWhereHas('installation', fn ($installation) => $installation->whereLike('project_reference', "%{$search}%")->orWhereLike('site_name', "%{$search}%"))
+                ->whereSearch('code', $search)
+                ->orWhereSearch('title', $search)
+                ->orWhereHas('installation', fn ($installation) => $installation->whereSearch('project_reference', $search)->orWhereSearch('site_name', $search))
                 ->orWhereHas('customer', fn ($customer) => $customer
-                    ->whereLike('company_name', "%{$search}%")
-                    ->orWhereLike('first_name', "%{$search}%")
-                    ->orWhereLike('last_name', "%{$search}%")->orWhereLike('email', "%{$search}%")->orWhereLike('phone', "%{$search}%"))))
+                    ->whereSearch('company_name', $search)
+                    ->orWhereSearch('first_name', $search)
+                    ->orWhereSearch('last_name', $search)->orWhereSearch('email', $search)->orWhereSearch('phone', $search))))
             ->when($request->input('status') === 'active', fn ($query) => $query->whereNotIn('stage', ['won', 'lost']))
             ->when(in_array($request->input('status'), ['won', 'lost']), fn ($query) => $query->where('stage', $request->input('status')))
             ->when($request->filled('from'), fn ($query) => $query->whereDate('created_at', '>=', $request->input('from')))

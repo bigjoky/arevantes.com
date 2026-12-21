@@ -236,7 +236,7 @@ class EngineeringDossierTest extends TestCase
         ]))->assertRedirect()->assertSessionHasNoErrors();
 
         $dossier = EngineeringDossier::firstOrFail();
-        $this->assertSame('ENG-2026-000001', $dossier->code);
+        $this->assertSame('ENG-2026-'.str_pad((string) $dossier->id, 6, '0', STR_PAD_LEFT), $dossier->code);
         $this->assertSame(1, $dossier->current_version);
         $this->assertSame('draft', $dossier->status);
         $this->assertCount(1, $dossier->versions);
@@ -282,7 +282,7 @@ class EngineeringDossierTest extends TestCase
 
         $this->get(route('engineering.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('engineering/index')
-            ->where('dossiers.0.code', 'ENG-2026-000001')
+            ->where('dossiers.0.code', $dossier->code)
             ->where('dossiers.0.status', 'handed_over')
             ->where('dossiers.0.current_fingerprint', $fingerprint)
             ->has('dossiers.0.versions', 2)

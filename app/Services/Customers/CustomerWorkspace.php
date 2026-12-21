@@ -53,9 +53,9 @@ class CustomerWorkspace
         }
         $search = trim((string) $request->input('search'));
         $query->when($search !== '', fn ($q) => $q->where(function ($q) use ($search) {
-            $q->orWhereRaw("LOWER(first_name || ' ' || COALESCE(last_name, '')) LIKE ?", ['%'.mb_strtolower($search).'%']);
+            $q->orWhereSearch(DB::raw("first_name || ' ' || COALESCE(last_name, '')"), $search);
             foreach (['first_name', 'last_name', 'company_name', 'tax_id', 'document_number', 'email', 'phone'] as $field) {
-                $q->orWhereRaw('LOWER('.$field.') LIKE ?', ['%'.mb_strtolower($search).'%']);
+                $q->orWhereSearch($field, $search);
             }
         }));
         foreach (['customer_type', 'lifecycle_status', 'lead_source', 'province_state'] as $field) {

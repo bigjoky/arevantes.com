@@ -568,7 +568,7 @@ class BankingTest extends TestCase
     public function test_movement_search_ignores_letter_case(): void
     {
         $account = BankAccount::create(['name' => 'Search account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
-        $account->transactions()->create(['booked_on' => now(), 'amount' => -12.5, 'currency' => 'EUR', 'description' => 'Recibo Buscador', 'reference' => 'REF-Uno', 'import_hash' => hash('sha256', 'search-one'), 'status' => 'pending']);
+        $account->transactions()->create(['booked_on' => now(), 'amount' => -12.5, 'currency' => 'EUR', 'description' => 'Recibo Buscadór', 'reference' => 'REF-Uno', 'import_hash' => hash('sha256', 'search-one'), 'status' => 'pending']);
         $account->transactions()->create(['booked_on' => now(), 'amount' => -20, 'currency' => 'EUR', 'description' => 'Otro cargo', 'reference' => 'REF-Dos', 'import_hash' => hash('sha256', 'search-two'), 'status' => 'pending']);
         $this->actingAs(User::factory()->create(['role' => 'admin']));
 

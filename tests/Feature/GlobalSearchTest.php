@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\SalesDocument;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class GlobalSearchTest extends TestCase
@@ -22,10 +23,26 @@ class GlobalSearchTest extends TestCase
         SalesDocument::create(['type' => 'invoice', 'person_id' => $customer->id, 'number' => 'FAC-BUSCADOR-77', 'status' => 'issued', 'issue_date' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'customer_snapshot' => []]);
         Opportunity::create(['person_id' => $customer->id, 'code' => 'OPP-BUSCADOR-77', 'title' => 'Buscador opportunity', 'stage' => 'new', 'probability' => 10, 'estimated_value' => 5000]);
 
-        foreach (['BUSCADOR', 'buscador', 'Buscador'] as $term) {
+        foreach (['BUSCADOR', 'buscador', 'Buscador', 'Buscadór'] as $term) {
             $response = $this->actingAs($user)->getJson(route('global-search', ['q' => $term]));
             $response->assertOk()->assertJsonCount(4, 'results');
             $this->assertEqualsCanonicalizing(['Customers', 'Opportunities', 'Installations', 'Sales'], collect($response->json('results'))->pluck('group')->all());
+        }
+
+        // «_» y «%» se buscan tal cual, no como comodines.
+        $this->getJson(route('global-search', ['q' => 'BUSCADOR_77']))->assertOk()->assertJsonCount(0, 'results');
+    }
+
+    public function test_accents_are_ignored_in_both_directions(): void
+    {
+        $user = User::factory()->create(['role' => 'commercial']);
+        Person::create(['category' => 'customer', 'company_name' => 'Instalaciones Núñez Córdoba SL', 'first_name' => 'Ángel']);
+
+        foreach (['cordoba', 'CÓRDOBA', 'nunez', 'NÚÑEZ', 'angel', 'Ángel'] as $term) {
+            $this->actingAs($user)->getJson(route('global-search', ['q' => $term]))->assertOk()->assertJsonCount(1, 'results');
+        }
+        foreach (['cordoba', 'CÓRDOBA', 'angel'] as $term) {
+            $this->get('/people?'.http_build_query(['search' => $term]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('people.total', 1));
         }
     }
 

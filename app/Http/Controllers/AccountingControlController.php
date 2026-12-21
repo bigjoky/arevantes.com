@@ -114,7 +114,7 @@ class AccountingControlController extends Controller
                     if ($c === 'id') {
                         $q->orWhere('id', ctype_digit($term) ? (int) $term : 0);
                     } else {
-                        $q->orWhereLike($c, '%'.$term.'%');
+                        $q->orWhereSearch($c, $term);
                     }
                 }
             });
@@ -292,7 +292,7 @@ class AccountingControlController extends Controller
         foreach ($report::ISSUES as $key) {
             $counts[$key] = $report->query($key)->count();
         }
-        $rows = $report->query($issue)->when($d['search'] ?? null, fn ($q, $term) => $q->whereLike('title', '%'.$term.'%'))->orderBy('id')->paginate(25)->withQueryString();
+        $rows = $report->query($issue)->when($d['search'] ?? null, fn ($q, $term) => $q->whereSearch('title', $term))->orderBy('id')->paginate(25)->withQueryString();
 
         return Inertia::render('accounting/review', ['canReclassify' => $r->user()->can('correct-journal-entries'), 'issue' => $issue, 'counts' => $counts, 'rows' => $rows, 'search' => $d['search'] ?? '']);
     }

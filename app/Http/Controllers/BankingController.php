@@ -89,7 +89,7 @@ class BankingController extends Controller
         $transactions = ($account
             ? $account->transactions()->with(['reconciliation', 'posting.counterpart:id,code,name', 'outgoingTransfer', 'incomingTransfer'])
             : BankTransaction::query()->whereRaw('1 = 0'))
-            ->when($filters['search'], fn ($query, $search) => $query->where(fn ($query) => $query->whereLike('description', "%{$search}%")->orWhereLike('reference', "%{$search}%")))
+            ->when($filters['search'], fn ($query, $search) => $query->where(fn ($query) => $query->whereSearch('description', $search)->orWhereSearch('reference', $search)))
             ->when($filters['status'], fn ($query, $status) => $status === 'open' ? $query->whereIn('status', ['pending', 'partial']) : $query->where('status', $status))
             ->when($filters['from'], fn ($query, $from) => $query->whereDate('booked_on', '>=', $from))
             ->when($filters['to'], fn ($query, $to) => $query->whereDate('booked_on', '<=', $to))

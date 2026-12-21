@@ -17,8 +17,7 @@ class StockCatalog
     {
         $products = Product::with('unit:id,symbol')->where('track_stock', true)->where('is_active', true)
             ->when($search, function ($query) use ($search): void {
-                $like = '%'.mb_strtolower($search).'%';
-                $query->where(fn ($inner) => $inner->whereRaw('lower(sku) like ?', [$like])->orWhereRaw('lower(name) like ?', [$like]));
+                $query->where(fn ($inner) => $inner->whereSearch('sku', $search)->orWhereSearch('name', $search));
             })
             ->orderBy('name')->orderBy('id')->limit($limit)->get(['id', 'sku', 'name', 'unit_id', 'track_serials']);
 

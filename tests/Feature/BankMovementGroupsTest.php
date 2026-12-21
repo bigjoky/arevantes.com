@@ -7,6 +7,8 @@ use App\Models\BankFinancialProduct;
 use App\Models\BankReconciliationRule;
 use App\Models\BankTransaction;
 use App\Models\BankTransactionPosting;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\LedgerAccount;
 use App\Models\SupplierPayment;
 use App\Models\User;
@@ -71,7 +73,7 @@ class BankMovementGroupsTest extends TestCase
     {
         $this->movement('Concept 17/313 LIQUIDACION DE INTERESES-COMISIONES-GASTOS', -20.54);
         $this->movement('Concept 17/313 LIQUIDACION DE INTERESES-COMISIONES-GASTOS', -71.23);
-        SupplierPayment::create(['paid_at' => '2026-08-12', 'amount' => 20.54, 'method' => 'bank_transfer', 'created_by' => $this->user->id]);
+        SupplierPayment::create(['expense_id' => Expense::create(['number' => 'G-1', 'type' => 'other', 'status' => 'pending', 'expense_date' => '2026-08-12', 'subtotal' => 20.54, 'tax_amount' => 0, 'amount' => 20.54, 'expense_category_id' => ExpenseCategory::firstOrFail()->id])->id, 'paid_at' => '2026-08-12', 'amount' => 20.54, 'method' => 'bank_transfer', 'created_by' => $this->user->id]);
         $this->assertSame([true, false], array_column($this->pendingGroups()[0]['movements'], 'registered'));
 
         BankReconciliationRule::create(['bank_account_id' => $this->account->id, 'name' => 'Comisiones', 'priority' => 1, 'field' => 'description', 'operator' => 'contains', 'pattern' => 'LIQUIDACION DE INTERESES', 'direction' => 'any', 'ledger_account_id' => LedgerAccount::where('code', '62600000')->value('id'), 'confidence' => 100, 'is_active' => true, 'current_version' => 1, 'created_by' => $this->user->id]);

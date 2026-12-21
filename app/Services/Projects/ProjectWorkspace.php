@@ -82,9 +82,8 @@ class ProjectWorkspace
     private function apply(Builder $query, array $filters): Builder
     {
         if ($search = $filters['search'] ?? null) {
-            $like = '%'.mb_strtolower($search).'%';
-            $query->where(fn ($q) => $q->whereRaw('LOWER(project_reference) LIKE ?', [$like])->orWhereRaw('LOWER(site_name) LIKE ?', [$like])->orWhereRaw('LOWER(site_address_line_1) LIKE ?', [$like])
-                ->orWhereHas('customer', fn ($c) => $c->whereRaw('LOWER(company_name) LIKE ?', [$like])->orWhereRaw("LOWER(first_name || ' ' || COALESCE(last_name, '')) LIKE ?", [$like])));
+            $query->where(fn ($q) => $q->whereSearch('project_reference', $search)->orWhereSearch('site_name', $search)->orWhereSearch('site_address_line_1', $search)
+                ->orWhereHas('customer', fn ($c) => $c->whereSearch('company_name', $search)->orWhereSearch(DB::raw("first_name || ' ' || COALESCE(last_name, '')"), $search)));
         }
         foreach (['status' => 'status', 'service_type' => 'service_type', 'customer' => 'person_id', 'technician' => 'technician_user_id', 'project' => 'id'] as $key => $column) {
             if (filled($filters[$key] ?? null)) {

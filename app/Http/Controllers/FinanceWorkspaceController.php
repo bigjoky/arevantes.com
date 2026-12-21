@@ -63,8 +63,8 @@ class FinanceWorkspaceController extends Controller
             $movementsQuery->whereRaw('1=0');
         }
         if ($request->filled('search')) {
-            $term = '%'.$filters['search'].'%';
-            $movementsQuery->where(fn ($q) => $q->whereLike('description', $term)->orWhereLike('reference', $term)->orWhereLike('account', $term));
+            $term = $filters['search'];
+            $movementsQuery->where(fn ($q) => $q->whereSearch('description', $term)->orWhereSearch('reference', $term)->orWhereSearch('account', $term));
         }
         if ($request->filled('from')) {
             $movementsQuery->whereDate('date', '>=', $filters['from']);
