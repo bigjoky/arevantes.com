@@ -298,7 +298,7 @@ class FinanceTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('performance.0.budgetResult', 150)
                 ->where('budgetPeriod.configuredValues', 1)
-                ->has('financialCategories', 12));
+                ->has('financialCategories', 18));
         $this->assertSame('sales_revenue', LedgerAccount::where('code', '700')->firstOrFail()->financialCategory?->code);
         $this->assertSame('payroll_costs', LedgerAccount::where('code', '640')->firstOrFail()->financialCategory?->code);
     }

@@ -248,3 +248,14 @@ móvil). Ninguna fase se considera publicada por estar probada en local.
   cambia los nombres originales en inglés; al crear una categoría basta el nombre.
 - **Tiques pendientes**: cuentan igual en Resumen, Cobros y pagos, antigüedad,
   panel de Facturación y previsión. No aparecen en el listado de facturas recibidas.
+
+## Categorías financieras (FIN-CAT-01, 21/12/2026, en rama)
+
+- **18 categorías**: 2 de ingresos, 8 de gastos, 3 de entradas y 5 de salidas de caja.
+- **Caja real para todas**, con una sola fuente (`CashFlowActuals`). Lo pagado con
+  tarjeta cuenta cuando se paga su recibo; lo adelantado por un empleado, al
+  reembolsarlo. Los movimientos del banco por revisar no cuentan.
+- **Reparto de cuentas** editable en Presupuesto. Mover una cuenta mueve las
+  subcuentas que compartían su categoría y no cambia ningún asiento.
+- **Límites**: los gastos ya contabilizados en la 629 siguen en «Servicios y otros
+  gastos». Las cuentas por tipo de gasto debe confirmarlas la asesoría.

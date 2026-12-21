@@ -1,4 +1,6 @@
 {
+    "Only income and expense accounts belong to a financial category.": "Only income and expense accounts belong to a financial category.",
+    "Account moved to :category.": "Account moved to :category.",
     "rule_operator_exact": "exactly",
     "rule_operator_starts_with": "starting with",
     "rule_operator_contains": "containing",

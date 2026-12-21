@@ -6,15 +6,15 @@ use App\Models\FinancialBudget;
 use App\Models\FinancialCategory;
 use App\Models\FinancialForecastItem;
 use App\Models\JournalLine;
-use App\Models\SalesDocumentPayment;
-use App\Models\SupplierPayment;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 class FinancialTaxonomyComparison
 {
+    public function __construct(private CashFlowActuals $cash) {}
+
     /** @return array{rows: Collection<int, array<string, mixed>>, selectedCategory: ?array<string, mixed>, evidence: Collection<int, array<string, mixed>>} */
-    public function build(int $year, ?int $selectedCategoryId = null): array
+    public function build(int $year, ?int $selectedCategoryId = null, ?Collection $cashRows = null): array
     {
         $start = CarbonImmutable::create($year, 1, 1)->startOfDay();
         $end = $start->endOfYear();
@@ -36,6 +36,7 @@ class FinancialTaxonomyComparison
             ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
             ->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')
             ->whereBetween('journal_entries.entry_date', [$start->toDateString(), $end->toDateString()])
+            ->where('journal_entries.status', 'posted')
             ->where('journal_entries.entry_kind', '!=', 'closing')
             ->whereNotNull('ledger_accounts.financial_category_id')
             ->whereIn('ledger_accounts.type', ['income', 'expense'])
@@ -43,8 +44,11 @@ class FinancialTaxonomyComparison
             ->groupBy('ledger_accounts.financial_category_id')
             ->pluck('total', 'ledger_accounts.financial_category_id');
 
-        $this->addCashActual($actuals, $categories, 'customer_collections', SalesDocumentPayment::whereBetween('paid_at', [$start->toDateString(), $end->toDateString()])->sum('amount'));
-        $this->addCashActual($actuals, $categories, 'supplier_payments', SupplierPayment::whereBetween('paid_at', [$start->toDateString(), $end->toDateString()])->sum('amount'));
+        $cashRows ??= $this->cash->forYear($year);
+        $cashTotals = $this->cash->totals($cashRows, $categories);
+        $categories->whereIn('reporting_group', ['cash_in', 'cash_out'])->each(function (FinancialCategory $category) use ($actuals, $cashTotals) {
+            $actuals[$category->id] = $cashTotals[$category->code] ?? 0;
+        });
 
         $rows = $categories->map(function (FinancialCategory $category) use ($year, $budgets, $forecasts, $actuals) {
             $budget = round((float) ($budgets[$category->id] ?? 0), 2);
@@ -72,52 +76,22 @@ class FinancialTaxonomyComparison
         return [
             'rows' => $rows,
             'selectedCategory' => $selected ? ['id' => $selected->id, 'code' => $selected->code, 'name' => $selected->name, 'reportingGroup' => $selected->reporting_group] : null,
-            'evidence' => $selected ? $this->evidence($selected, $start, $end) : collect(),
+            'evidence' => $selected ? $this->evidence($selected, $cashRows) : collect(),
         ];
     }
 
-    private function addCashActual(Collection $actuals, Collection $categories, string $code, mixed $amount): void
-    {
-        $category = $categories->firstWhere('code', $code);
-        if ($category) {
-            $actuals[$category->id] = round((float) $amount, 2);
-        }
-    }
-
     /** @return Collection<int, array<string, mixed>> */
-    private function evidence(FinancialCategory $category, CarbonImmutable $start, CarbonImmutable $end): Collection
+    private function evidence(FinancialCategory $category, Collection $cashRows): Collection
     {
-        if ($category->code === 'customer_collections') {
-            return SalesDocumentPayment::with('document:id,number')
-                ->whereBetween('paid_at', [$start->toDateString(), $end->toDateString()])
-                ->latest('paid_at')
-                ->limit(200)
-                ->get()
-                ->map(fn (SalesDocumentPayment $payment) => [
-                    'id' => 'customer-payment-'.$payment->id,
-                    'date' => $payment->paid_at->toDateString(),
-                    'reference' => $payment->document?->number ?: (string) $payment->id,
-                    'description' => __('Customer collection'),
-                    'amount' => round((float) $payment->amount, 2),
-                    'href' => $payment->sales_document_id ? '/sales/'.$payment->sales_document_id : null,
-                ]);
-        }
-        if ($category->code === 'supplier_payments') {
-            return SupplierPayment::with(['expense:id,number', 'purchaseDocument:id,number'])
-                ->whereBetween('paid_at', [$start->toDateString(), $end->toDateString()])
-                ->latest('paid_at')
-                ->limit(200)
-                ->get()
-                ->map(fn (SupplierPayment $payment) => [
-                    'id' => 'supplier-payment-'.$payment->id,
-                    'date' => $payment->paid_at->toDateString(),
-                    'reference' => $payment->expense?->number ?? $payment->purchaseDocument?->number ?? (string) $payment->id,
-                    'description' => __('Supplier payment'),
-                    'amount' => round((float) $payment->amount, 2),
-                    'href' => $payment->expense_id ? '/expenses/'.$payment->expense_id : ($payment->purchase_document_id ? '/purchases/'.$payment->purchase_document_id : null),
-                ]);
-        }
+        $sign = $category->reporting_group === 'cash_out' ? -1 : 1;
 
-        return collect();
+        return $cashRows->where('category', $category->code)->sortByDesc('date')->take(200)->values()->map(fn (array $row) => [
+            'id' => $row['id'],
+            'date' => $row['date'],
+            'reference' => $row['reference'],
+            'description' => $row['description'],
+            'amount' => round($sign * $row['net'], 2) + 0.0,
+            'href' => $row['href'],
+        ]);
     }
 }

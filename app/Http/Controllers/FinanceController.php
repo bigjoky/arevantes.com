@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\BankAccount;
 use App\Models\CollectionAction;
 use App\Models\CompanyProfile;
@@ -13,6 +14,7 @@ use App\Models\FinancialBudgetVersion;
 use App\Models\FinancialCategory;
 use App\Models\FinancialForecastItem;
 use App\Models\FiscalYear;
+use App\Models\LedgerAccount;
 use App\Models\PaymentBatch;
 use App\Models\PaymentBatchItem;
 use App\Models\PurchaseDocument;
@@ -24,6 +26,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentNumber;
 use App\Services\Finance\BudgetCsvImporter;
+use App\Services\Finance\CashFlowActuals;
 use App\Services\Finance\FinanceWorkspace;
 use App\Services\Finance\FinancialAlertService;
 use App\Services\Finance\FinancialTaxonomyComparison;
@@ -52,7 +55,7 @@ class FinanceController extends Controller
         private FinancialAlertService $financialAlerts,
     ) {}
 
-    public function index(Request $request, TreasuryForecast $forecast, FinancialTaxonomyComparison $taxonomyComparison, ReceivableRiskAnalysis $receivableRisk): Response|RedirectResponse
+    public function index(Request $request, TreasuryForecast $forecast, FinancialTaxonomyComparison $taxonomyComparison, CashFlowActuals $cash, ReceivableRiskAnalysis $receivableRisk): Response|RedirectResponse
     {
         $selectedYear = (int) $request->attributes->get('selected_fiscal_year', now()->year);
         $end = FiscalYear::where('year', $selectedYear)->value('ends_on');
@@ -79,8 +82,7 @@ class FinanceController extends Controller
             'planning_request' => ['nullable', 'integer', Rule::exists('planning_scenario_requests', 'id')->where('area', 'finance')],
         ])['planning_request'] ?? null;
         $planningRequestId = $planningRequestId !== null ? (int) $planningRequestId : null;
-        $customerPayments = SalesDocumentPayment::whereYear('paid_at', $year)->get(['id', 'paid_at', 'amount']);
-        $supplierPayments = SupplierPayment::whereYear('paid_at', $year)->get(['id', 'paid_at', 'amount']);
+        $cashRows = $cash->forYear($year);
         $sales = SalesDocument::whereIn('type', ['invoice', 'credit_note'])->whereNotNull('locked_at')->whereYear('issue_date', $year)->get();
         $purchases = PurchaseDocument::whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNot('status', 'review_required')->whereYear('issue_date', $year)->get();
         $expenses = Expense::whereYear('expense_date', $year)->get();
@@ -100,15 +102,13 @@ class FinanceController extends Controller
         $revenue = (float) $sales->sum(fn ($document) => (float) $document->subtotal - (float) $document->discount_amount);
         $costs = (float) $purchases->sum(fn ($document) => (float) $document->subtotal + (float) $document->shipping_cost)
             + (float) $expenses->sum('subtotal');
-        $cashFlow = collect(range(1, 12))->map(function ($month) use ($customerPayments, $supplierPayments, $budgets) {
-            $in = (float) $customerPayments->filter(fn ($payment) => $payment->paid_at->month === $month)->sum('amount');
-            $out = (float) $supplierPayments->filter(fn ($payment) => $payment->paid_at->month === $month)->sum('amount');
+        $cashFlow = collect(range(1, 12))->map(function ($month) use ($cashRows, $budgets) {
             $budgetIn = (float) $budgets->where('month', $month)->where('category', 'cash_in')->sum('amount');
             $budgetOut = (float) $budgets->where('month', $month)->where('category', 'cash_out')->sum('amount');
 
             return [
                 'month' => now()->month($month)->translatedFormat('M'),
-                'net' => round($in - $out, 2),
+                'net' => round($cashRows->where('month', $month)->sum('net'), 2),
                 'budgetNet' => round($budgetIn - $budgetOut, 2),
             ];
         });
@@ -167,7 +167,9 @@ class FinanceController extends Controller
                     'isActive' => $category->is_active,
                     'usageCount' => $category->budgets_count + $category->forecast_items_count + $category->ledger_accounts_count,
                 ]),
-            'taxonomyComparison' => $taxonomyComparison->build($year, $taxonomyId ? (int) $taxonomyId : null),
+            // Loaded when the screen opens the account assignment.
+            'categoryAccounts' => Inertia::optional(fn () => $this->categoryAccounts()),
+            'taxonomyComparison' => $taxonomyComparison->build($year, $taxonomyId ? (int) $taxonomyId : null, $cashRows),
             'budgetPeriod' => [
                 'status' => $budgetPeriod?->status ?? 'draft',
                 'currentRevision' => $budgetPeriod?->current_revision ?? 0,
@@ -194,7 +196,7 @@ class FinanceController extends Controller
                     ];
                 })->values() ?? [],
             ],
-            'budgetSummary' => $this->budgetSummary($year, $revenue, $costs, (float) $customerPayments->sum('amount'), (float) $supplierPayments->sum('amount')),
+            'budgetSummary' => $this->budgetSummary($year, $revenue, $costs, (float) $cashRows->sum('net')),
             'budgetAlerts' => $budgetAlerts,
             'alertSettings' => [
                 'operatingVariancePercent' => (float) $company->operating_variance_alert_percent,
@@ -306,6 +308,30 @@ class FinanceController extends Controller
         $financialCategory->update($data);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Financial category updated.')]);
+    }
+
+    /** Moves an account, with the subaccounts that shared its category, to another one of the same group. */
+    public function assignFinancialCategoryAccount(Request $request, LedgerAccount $account): RedirectResponse
+    {
+        $data = $request->validate(['financial_category_id' => ['required', 'integer', 'exists:financial_categories,id']]);
+        if (! in_array($account->type, ['income', 'expense'], true)) {
+            throw ValidationException::withMessages(['financial_category_id' => __('Only income and expense accounts belong to a financial category.')]);
+        }
+        $category = $this->activeFinancialCategory((int) $data['financial_category_id'], $account->type === 'income' ? 'revenue' : 'costs');
+
+        DB::transaction(function () use ($request, $account, $category) {
+            $account = LedgerAccount::lockForUpdate()->findOrFail($account->id);
+            $before = $account->financial_category_id;
+            if ($before === $category->id) {
+                return;
+            }
+            LedgerAccount::where('type', $account->type)->where('code', 'like', $account->code.'%')
+                ->where(fn ($query) => $before === null ? $query->whereNull('financial_category_id') : $query->where('financial_category_id', $before))
+                ->update(['financial_category_id' => $category->id]);
+            AuditLog::create(['user_id' => $request->user()->id, 'event' => 'ledger_account_category_changed', 'auditable_type' => $account->getMorphClass(), 'auditable_id' => $account->id, 'old_values' => ['financial_category_id' => $before], 'new_values' => ['financial_category_id' => $category->id, 'code' => $account->code]]);
+        });
+
+        return back()->with('toast', ['type' => 'success', 'message' => __('Account moved to :category.', ['category' => $category->name])]);
     }
 
     public function updateForecast(Request $request, FinancialForecastItem $forecastItem): RedirectResponse
@@ -868,6 +894,18 @@ class FinanceController extends Controller
         ]))->sortByDesc('days_overdue')->values();
     }
 
+    /** Income and expense accounts at chart level, plus the 8-digit ones assigned apart from their parent. */
+    private function categoryAccounts(): Collection
+    {
+        $accounts = LedgerAccount::whereIn('type', ['income', 'expense'])->where('is_active', true)->whereRaw('length(code) >= 3')->orderBy('code')
+            ->get(['id', 'code', 'name', 'type', 'parent_code', 'financial_category_id']);
+        $byCode = $accounts->keyBy('code');
+
+        return $accounts->filter(fn (LedgerAccount $account) => strlen($account->code) === 3
+            || ! $byCode->has($account->parent_code) || $byCode[$account->parent_code]->financial_category_id !== $account->financial_category_id)
+            ->map(fn (LedgerAccount $account) => $account->only(['id', 'code', 'name', 'type', 'financial_category_id']))->values();
+    }
+
     /** @return Collection<string, PaymentBatchItem> */
     private function activePaymentBatchItems(): Collection
     {
@@ -935,7 +973,7 @@ class FinanceController extends Controller
         return $dueDate?->isBefore(today()) ? (int) $dueDate->diffInDays(today()) : 0;
     }
 
-    private function budgetSummary(int $year, float $revenue, float $costs, float $cashIn, float $cashOut): array
+    private function budgetSummary(int $year, float $revenue, float $costs, float $cashNet): array
     {
         $budget = FinancialBudget::where('year', $year)->selectRaw('category, sum(amount) total')->groupBy('category')->pluck('total', 'category');
         $budgetRevenue = (float) ($budget['revenue'] ?? 0);
@@ -948,8 +986,8 @@ class FinanceController extends Controller
             'actualResult' => round($revenue - $costs, 2),
             'variance' => round(($revenue - $costs) - ($budgetRevenue - $budgetCosts), 2),
             'cashNet' => round($budgetCashIn - $budgetCashOut, 2),
-            'actualCashNet' => round($cashIn - $cashOut, 2),
-            'cashVariance' => round(($cashIn - $cashOut) - ($budgetCashIn - $budgetCashOut), 2),
+            'actualCashNet' => round($cashNet, 2),
+            'cashVariance' => round($cashNet - ($budgetCashIn - $budgetCashOut), 2),
         ];
     }
 

@@ -1,4 +1,100 @@
 {
+    "Materiales y mercancía": {
+        "en": "Materials and goods",
+        "es": "Materiales y mercancía"
+    },
+    "Subcontratas": {
+        "en": "Subcontractors",
+        "es": "Subcontratas"
+    },
+    "Vehículos y desplazamientos": {
+        "en": "Vehicles and travel",
+        "es": "Vehículos y desplazamientos"
+    },
+    "Local y suministros": {
+        "en": "Premises and utilities",
+        "es": "Local y suministros"
+    },
+    "Gastos financieros": {
+        "en": "Financial costs",
+        "es": "Gastos financieros"
+    },
+    "Servicios y otros gastos": {
+        "en": "Services and other costs",
+        "es": "Servicios y otros gastos"
+    },
+    "Impuestos y amortizaciones": {
+        "en": "Taxes and depreciation",
+        "es": "Impuestos y amortizaciones"
+    },
+    "Otras entradas": {
+        "en": "Other inflows",
+        "es": "Otras entradas"
+    },
+    "Nóminas y Seguridad Social": {
+        "en": "Payroll and Social Security",
+        "es": "Nóminas y Seguridad Social"
+    },
+    "Préstamos y tarjetas": {
+        "en": "Loans and cards",
+        "es": "Préstamos y tarjetas"
+    },
+    "Combustible y energía de vehículos": {
+        "en": "Vehicle fuel and energy",
+        "es": "Combustible y energía de vehículos"
+    },
+    "Viajes y dietas": {
+        "en": "Travel and allowances",
+        "es": "Viajes y dietas"
+    },
+    "Reparto de cuentas": {
+        "en": "Account assignment",
+        "es": "Reparto de cuentas"
+    },
+    "Qué cuentas contables suma cada categoría de ingresos y gastos.": {
+        "en": "Which accounts each income and cost category adds up.",
+        "es": "Qué cuentas contables suma cada categoría de ingresos y gastos."
+    },
+    "Editable": {
+        "en": "Editable",
+        "es": "Editable"
+    },
+    "Solo lectura": {
+        "en": "Read only",
+        "es": "Solo lectura"
+    },
+    "Cambiar una cuenta mueve también sus subcuentas y afecta a todos los años. Los asientos no se modifican.": {
+        "en": "Changing an account also moves its subaccounts and applies to every year. Journal entries are not modified.",
+        "es": "Cambiar una cuenta mueve también sus subcuentas y afecta a todos los años. Los asientos no se modifican."
+    },
+    "Buscar cuenta": {
+        "en": "Search account",
+        "es": "Buscar cuenta"
+    },
+    "Código o nombre": {
+        "en": "Code or name",
+        "es": "Código o nombre"
+    },
+    "Cargando cuentas…": {
+        "en": "Loading accounts…",
+        "es": "Cargando cuentas…"
+    },
+    "Ninguna cuenta coincide con la búsqueda.": {
+        "en": "No account matches the search.",
+        "es": "Ninguna cuenta coincide con la búsqueda."
+    },
+    "Sin categoría": {
+        "en": "No category",
+        "es": "Sin categoría"
+    },
+    "Esta categoría no tiene movimientos de caja este año.": {
+        "en": "This category has no cash movements this year.",
+        "es": "Esta categoría no tiene movimientos de caja este año."
+    },
+    "Los ingresos y gastos salen de la contabilidad. La caja suma los cobros y pagos registrados y los movimientos del banco ya contabilizados; lo pagado con tarjeta cuenta cuando se paga su recibo.": {
+        "en": "Income and costs come from accounting. Cash adds registered collections and payments and the bank movements already posted; card purchases count when the card receipt is paid.",
+        "es": "Los ingresos y gastos salen de la contabilidad. La caja suma los cobros y pagos registrados y los movimientos del banco ya contabilizados; lo pagado con tarjeta cuenta cuando se paga su recibo."
+    },
     "Presupuesto frente a real": {
         "en": "Budget and comparison",
         "es": "Presupuesto frente a real"
