@@ -68,11 +68,18 @@ export default function Purchases({
                     }
                     secondaryActions={
                         capabilities.finance && (
-                            <Button variant="outline" asChild>
-                                <Link href="/purchases?view=manage">
-                                    Solicitudes y herramientas
-                                </Link>
-                            </Button>
+                            <>
+                                <Button variant="outline" asChild>
+                                    <Link href="/purchases?view=commitments">
+                                        Compromisos de compra
+                                    </Link>
+                                </Button>
+                                <Button variant="outline" asChild>
+                                    <Link href="/purchases?view=manage">
+                                        Solicitudes y herramientas
+                                    </Link>
+                                </Button>
+                            </>
                         )
                     }
                 />
