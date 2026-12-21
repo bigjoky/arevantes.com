@@ -14,8 +14,10 @@ use App\Models\TaxRate;
 use App\Services\Accounting\AccountingAccountPolicy;
 use App\Services\Accounting\AccountingReview;
 use App\Services\Accounting\AccountUsage;
+use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\JournalConcepts;
 use App\Services\Accounting\JournalCorrection;
+use App\Services\Accounting\ThirdPartyAccounts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -40,7 +42,7 @@ class AccountingControlController extends Controller
         $this->singleCompany();
         $config = AccountingConfiguration::find(1);
 
-        return Inertia::render('accounting/control', ['configuration' => ['revision' => $config?->revision ?? 0, 'defaults' => array_replace(AccountingAccountPolicy::DEFAULTS, $config?->defaults ?? []), 'rules' => $config?->rules ?? [], 'templates' => array_replace_recursive(JournalConcepts::DEFAULTS, $config?->templates ?? [])],
+        return Inertia::render('accounting/control', ['configuration' => ['revision' => $config?->revision ?? 0, 'defaults' => array_replace(array_map(GroupingAccounts::generalCode(...), AccountingAccountPolicy::DEFAULTS), $config?->defaults ?? []), 'rules' => $config?->rules ?? [], 'templates' => array_replace_recursive(JournalConcepts::DEFAULTS, $config?->templates ?? [])],
             'categories' => FinancialCategory::where('is_active', true)->orderBy('name')->get(['id', 'name']), 'expenseCategories' => ExpenseCategory::where('is_active', true)->orderBy('name')->get(['id', 'name']), 'roles' => AccountingAccountPolicy::ROLES, 'entities' => array_keys(AccountingAccountPolicy::ENTITIES), 'entityTypes' => AccountingAccountPolicy::ENTITIES, 'accounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->orderBy('code')->get(['id', 'code', 'name', 'type']),
             'tab' => $r->input('tab') === 'mappings' ? 'mappings' : 'rules', 'canMap' => $r->user()->can('manage-accounting'),
             'mappings' => $r->input('tab') === 'mappings' ? ['expenseCategories' => ExpenseCategory::orderBy('name')->get(['id', 'code', 'name', 'expense_account_code', 'is_active']), 'taxRates' => TaxRate::orderByDesc('rate')->get(['id', 'name', 'rate', 'kind', 'output_account_code', 'input_account_code', 'is_active'])] : null,
@@ -151,12 +153,13 @@ class AccountingControlController extends Controller
                 $code = $m->ledgerAccount?->code;
             }
             $prefix = AccountingAccountPolicy::ROLES[$role][0];
-            $candidate = $prefix.str_pad((string) $m->id, 4, '0', STR_PAD_LEFT);
+            $parent = AccountingAccountPolicy::DEFAULTS[$role] ?? ['inventory' => '300', 'fixed_asset' => '219', 'treasury_other' => '570'][$role] ?? $prefix;
+            $candidate = ThirdPartyAccounts::code($parent, $m->id);
             $i = 0;
             while (LedgerAccount::where('code', $candidate)->exists() && $i < 1000) {
-                $candidate = $prefix.str_pad((string) ($m->id + (++$i)), 4, '0', STR_PAD_LEFT);
+                $candidate = ThirdPartyAccounts::code($parent, $m->id + (++$i));
             }
-            $rows[] = ['role' => $role, 'code' => $code, 'name' => $code ? LedgerAccount::where('code', $code)->value('name') : null, 'proposal' => ['code' => $candidate, 'name' => $this->label($m), 'prefix' => $prefix], 'origin' => $code ? 'specific' : 'system'];
+            $rows[] = ['role' => $role, 'code' => $code, 'name' => $code ? LedgerAccount::where('code', $code)->value('name') : null, 'proposal' => ['code' => $candidate, 'name' => $this->label($m), 'prefix' => $prefix, 'parent' => $parent], 'origin' => $code ? 'specific' : 'system'];
         }
 
         return response()->json(['kind' => $kind, 'id' => $id, 'label' => $this->label($m), 'assignments' => $rows, 'revision' => $this->assignmentRevision($m), 'future_only' => true, 'posted_entry_id' => JournalEntry::whereMorphedTo('source', $m)->value('id'), 'category_id' => $m->getAttribute('accounting_category_id')]);

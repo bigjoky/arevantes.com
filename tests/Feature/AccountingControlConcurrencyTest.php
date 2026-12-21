@@ -31,16 +31,16 @@ class AccountingControlConcurrencyTest extends TestCase
         foreach (['account', 'assign', 'same_request', 'different_requests', 'cancel_race'] as $scenario) {
             $user = User::factory()->create(['role' => 'admin']);
             $this->actingAs($user);
-            $code = '629'.random_int(900000, 999999);
+            $code = '629'.random_int(90000, 99999);
             $replacement = LedgerAccount::create(['code' => $code, 'name' => 'Synthetic race replacement', 'type' => 'expense', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
-            $entry = app(JournalPoster::class)->post('2026-09-21', 'Synthetic race original', [['account_code' => '629', 'debit' => 100, 'credit' => 0], ['account_code' => '572', 'debit' => 0, 'credit' => 100]], $user->id);
+            $entry = app(JournalPoster::class)->post('2026-09-21', 'Synthetic race original', [['account_code' => '62900000', 'debit' => 100, 'credit' => 0], ['account_code' => '57200000', 'debit' => 0, 'credit' => 100]], $user->id);
             $document = null;
             $payment = null;
             $person = null;
             $revision = null;
             if ($scenario === 'assign') {
                 $person = Person::create(['category' => 'customer', 'first_name' => 'Synthetic concurrent customer']);
-                $replacement = LedgerAccount::create(['code' => '430'.random_int(900000, 999999), 'name' => 'Synthetic concurrent customer account', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
+                $replacement = LedgerAccount::create(['code' => '430'.random_int(90000, 99999), 'name' => 'Synthetic concurrent customer account', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
                 $revision = app(AccountingControlController::class)->assignments(Request::create('/'), 'customer', $person->id, app(AccountingAccountPolicy::class))->getData(true)['revision'];
             }
             if ($scenario === 'cancel_race') {
@@ -48,9 +48,9 @@ class AccountingControlConcurrencyTest extends TestCase
                 $payment = $document->payments()->create(['paid_at' => '2026-09-21', 'amount' => 100, 'method' => 'bank_transfer']);
                 app(AccountingSynchronizer::class)->syncCustomerPayment($payment, $user->id);
                 $entry = $payment->accountingEntry;
-                $replacement = LedgerAccount::create(['code' => '572'.random_int(900000, 999999), 'name' => 'Synthetic concurrent treasury account', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
+                $replacement = LedgerAccount::create(['code' => '572'.random_int(90000, 99999), 'name' => 'Synthetic concurrent treasury account', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
             }
-            $line = $entry->lines()->with('account')->whereHas('account', fn ($q) => $q->where('code', $scenario === 'cancel_race' ? '572' : '629'))->firstOrFail();
+            $line = $entry->lines()->with('account')->whereHas('account', fn ($q) => $q->where('code', $scenario === 'cancel_race' ? '57200000' : '62900000'))->firstOrFail();
             $dir = sys_get_temp_dir().'/arevantes-acc01-race-'.Str::uuid();
             File::makeDirectory($dir);
             $workers = [];
@@ -62,7 +62,7 @@ class AccountingControlConcurrencyTest extends TestCase
                     if ($mode === 'assign') {
                         $data = ['role' => 'receivable', 'account_code' => $replacement->code, 'reason' => 'Synthetic explicit concurrent assignment', 'revision' => $revision, 'confirmed' => true];
                     }
-                    $x = ['directory' => $dir, 'mode' => $mode, 'user_id' => $user->id, 'entry_id' => $entry->id, 'code' => '626991001', 'person_id' => $person?->id, 'document_id' => $document?->id, 'payment_id' => $payment?->id, 'payment_revision' => $payment?->cancellationRevision(), 'key' => (string) Str::uuid(), 'data' => $data];
+                    $x = ['directory' => $dir, 'mode' => $mode, 'user_id' => $user->id, 'entry_id' => $entry->id, 'code' => '62699101', 'person_id' => $person?->id, 'document_id' => $document?->id, 'payment_id' => $payment?->id, 'payment_revision' => $payment?->cancellationRevision(), 'key' => (string) Str::uuid(), 'data' => $data];
                     $worker = new Process([PHP_BINARY, base_path('tests/Support/accounting-control-worker.php'), json_encode($x, JSON_THROW_ON_ERROR)], base_path(), timeout: 30);
                     $worker->start();
                     $workers[] = $worker;
@@ -80,7 +80,7 @@ class AccountingControlConcurrencyTest extends TestCase
                 $this->assertCount(2, $results);
                 if ($scenario === 'account') {
                     $this->assertSame(['ok', 'ok'], $results);
-                    $this->assertSame(1, LedgerAccount::where('code', '626991001')->count());
+                    $this->assertSame(1, LedgerAccount::where('code', '62699101')->count());
                 } elseif ($scenario === 'assign') {
                     $this->assertSame(1, DB::table('accounting_account_assignments')->where('entity_id', $person->id)->count());
                     $this->assertSame($replacement->code, $person->fresh()->receivable_account_code);

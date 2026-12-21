@@ -64,7 +64,7 @@ class ExpensePaymentCancellationTest extends TestCase
         $this->assertSame(2, JournalEntry::count());
         $this->post(route('expenses.payments.store', $expense), [
             'paid_at' => '2026-09-22', 'amount' => 121, 'method' => 'cash',
-            'funding_source_type' => 'ledger_account', 'funding_source_id' => LedgerAccount::where('code', '570')->firstOrFail()->id,
+            'funding_source_type' => 'ledger_account', 'funding_source_id' => LedgerAccount::where('code', '57000000')->firstOrFail()->id,
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('paid', $expense->fresh()->status);
         $this->assertSame('121.00', $expense->fresh()->paid_amount);

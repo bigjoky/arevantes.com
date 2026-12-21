@@ -8,6 +8,7 @@ use App\Models\LedgerAccount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /** Read-only projections of posted journals, not a statutory financial-statement mapping. */
 class AccountingWorkspace
@@ -36,6 +37,22 @@ class AccountingWorkspace
             ->withSum(['lines as opening_credit' => fn ($q) => $q->whereHas('entry', fn ($e) => $e->where('status', 'posted')->whereDate('entry_date', '>=', $openingFrom)->whereDate('entry_date', '<', $from))], 'credit')
             ->withSum(['lines as debit' => fn ($q) => $q->whereHas('entry', fn ($e) => $e->where('status', 'posted')->whereDate('entry_date', '>=', $from)->whereDate('entry_date', '<=', $to))], 'debit')
             ->withSum(['lines as credit' => fn ($q) => $q->whereHas('entry', fn ($e) => $e->where('status', 'posted')->whereDate('entry_date', '>=', $from)->whereDate('entry_date', '<=', $to))], 'credit');
+    }
+
+    /** A grouping account shows the sum of its subaccounts. */
+    public function includeSubaccounts(Collection $rows, Builder $accounts): void
+    {
+        $groups = $rows->filter(fn ($row) => GroupingAccounts::groups($row->code));
+        if ($groups->isEmpty()) {
+            return;
+        }
+        $used = (clone $accounts)->has('lines')->get();
+        foreach ($groups as $group) {
+            $below = $used->filter(fn ($account) => str_starts_with($account->code, $group->code));
+            foreach (['opening_debit', 'opening_credit', 'debit', 'credit'] as $column) {
+                $group->setAttribute($column, (string) $below->reduce(fn ($sum, $account) => $sum->plus(self::decimal($account->$column)), BigDecimal::zero()->toScale(2)));
+            }
+        }
     }
 
     public function accountRow(LedgerAccount $account): array

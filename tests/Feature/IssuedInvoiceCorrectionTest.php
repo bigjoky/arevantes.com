@@ -139,10 +139,10 @@ class IssuedInvoiceCorrectionTest extends TestCase
         $invoice->refresh();
         $this->assertSame('paid', $invoice->status);
         $payment = $invoice->payments()->firstOrFail();
-        $oldAccount = $invoice->customer->receivable_account_code ?: '430';
+        $oldAccount = $invoice->customer->receivable_account_code ?: '43000000';
         $originalPayment = $payment->accountingEntry->load('lines')->toArray();
-        LedgerAccount::create(['code' => '430001', 'name' => 'Cliente revisado', 'type' => 'asset', 'level' => 6, 'is_postable' => true, 'is_active' => true]);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Nuevo', 'receivable_account_code' => '430001']);
+        LedgerAccount::create(['code' => '43000901', 'name' => 'Cliente revisado', 'type' => 'asset', 'level' => 6, 'is_postable' => true, 'is_active' => true]);
+        $customer = Person::create(['category' => 'customer', 'first_name' => 'Nuevo', 'receivable_account_code' => '43000901']);
         $payload = [...$this->payload($invoice), 'person_id' => $customer->id];
         $payload['lines'][0]['unit_price'] = 200;
         $this->put(route('sales-documents.update-issued', $invoice), $payload)->assertSessionHasNoErrors();
@@ -157,8 +157,8 @@ class IssuedInvoiceCorrectionTest extends TestCase
             }
         }
         $this->assertSame(0, $net[$oldAccount]);
-        $this->assertSame(12100, $net['430001']);
-        $this->assertSame(12100, $net['572']);
+        $this->assertSame(12100, $net['43000901']);
+        $this->assertSame(12100, $net['57200000']);
     }
 
     public function test_registered_payments_and_stale_revisions_prevent_lost_updates(): void

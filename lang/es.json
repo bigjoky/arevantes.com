@@ -1861,7 +1861,6 @@
     "Accounting corrections are immutable.": "Las rectificaciones contables son inmutables.",
     "Select an active postable account compatible with :role.": "Selecciona una cuenta activa y contabilizable compatible con :role.",
     "An accounting assignment is required for :role.": "Debes configurar una cuenta contable para :role.",
-    "Use an accounting code containing between 3 and 20 digits.": "Utiliza un código contable de entre 3 y 20 cifras.",
     "This accounting role is not available for this operation.": "Esta función contable no está disponible para esta operación.",
     "Choose only one supplier or creditor control account for this expense.": "Elige una sola cuenta de contrapartida para el gasto: proveedor o acreedor.",
     "Financial category selection is not available for this operation.": "Esta operación no admite una categoría financiera.",
@@ -2238,12 +2237,15 @@
     "We have refunded :amount to the payment method you used. It may take a few days to appear.": "Te hemos devuelto :amount al medio de pago que usaste. Puede tardar unos días en aparecer.",
     "Download credit note :number": "Descargar la factura rectificativa :number",
     "The number must be between 1 and :max.": "El número debe estar entre 1 y :max.",
-    "An account with subaccounts only groups them and does not accept postings.": "Una cuenta con subcuentas solo las agrupa y no admite apuntes.",
     "Another :kind already has this number.": "Otro :kind ya tiene este número.",
     "customer": "cliente",
     "supplier": "proveedor",
     "The account :code already belongs to another third party.": "La cuenta :code ya pertenece a otro tercero.",
     "Third party": "Tercero",
     "The account :code exists but does not accept postings.": "La cuenta :code existe pero no admite apuntes.",
-    "This third party already has postings on its accounts; its number can no longer change.": "Este tercero ya tiene apuntes en sus cuentas; su número ya no se puede cambiar."
+    "This third party already has postings on its accounts; its number can no longer change.": "Este tercero ya tiene apuntes en sus cuentas; su número ya no se puede cambiar.",
+    "Use an accounting code of 8 digits.": "Utiliza un código contable de 8 dígitos.",
+    "Only accounts of 8 digits accept postings.": "Solo las cuentas de 8 dígitos admiten apuntes.",
+    "The account :old has no 8-digit equivalent: :code already belongs to another one. Assign its account explicitly.": "La cuenta :old no tiene equivalente de 8 dígitos: :code ya pertenece a otra. Asigna su cuenta de forma explícita.",
+    "The account :code is reserved by the chart of accounts.": "La cuenta :code está reservada por el cuadro de cuentas."
 }

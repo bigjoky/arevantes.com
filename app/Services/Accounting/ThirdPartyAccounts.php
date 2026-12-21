@@ -79,6 +79,10 @@ class ThirdPartyAccounts
             return __('Another :kind already has this number.', ['kind' => $kind === 'customer' ? __('customer') : __('supplier')]);
         }
         foreach (self::codes($kind, $number) as $field => $code) {
+            // 43090000 or 40040000 are the 8-digit accounts of 4309 and 4004.
+            if (str_ends_with($code, '0000') && LedgerAccount::where('code', substr($code, 0, 4))->exists()) {
+                return __('The account :code is reserved by the chart of accounts.', ['code' => $code]);
+            }
             $owner = $this->query($kind)->where($field, $code)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists();
             if ($owner) {
                 return __('The account :code already belongs to another third party.', ['code' => $code]);

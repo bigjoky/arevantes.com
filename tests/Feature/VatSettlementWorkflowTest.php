@@ -97,19 +97,19 @@ class VatSettlementWorkflowTest extends TestCase
         $user = User::factory()->create(['role' => 'admin']);
         $return = $this->draft($user);
         $entries = JournalEntry::count();
-        LedgerAccount::where('code', '4700')->update(['is_active' => false]);
+        LedgerAccount::where('code', '47000000')->update(['is_active' => false]);
         $data = app(VatReport::class)->make(2026, 3);
         $readiness = app(VatSettlement::class)->readiness($return, $data);
         $check = collect($readiness['checks'])->firstWhere('code', 'accounts');
         $this->assertFalse($readiness['ready']);
         $this->assertFalse($check['passed']);
-        $this->assertSame(['4700'], $check['details']);
+        $this->assertSame(['47000000'], $check['details']);
         $this->actingAs($user)->get('/tax?year=2026&quarter=3')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('settlementReadiness.ready', false));
         $this->actingAs($user)->post(route('tax.returns.review', $return), ['reason' => 'Checked'])->assertSessionHasErrors('review');
         $this->assertSame('draft', $return->fresh()->status);
         $this->assertSame($entries, JournalEntry::count());
-        LedgerAccount::where('code', '4700')->update(['is_active' => true]);
+        LedgerAccount::where('code', '47000000')->update(['is_active' => true]);
         $this->assertTrue(app(VatSettlement::class)->readiness($return->fresh(), $data)['ready']);
         $this->post(route('tax.returns.review', $return), ['reason' => 'Account restored'])->assertSessionHasNoErrors();
     }

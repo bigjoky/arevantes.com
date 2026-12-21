@@ -135,7 +135,7 @@ class ControlledBankReconciliationTest extends TestCase
     public function test_soft_correction_retains_original_and_reverses_only_reclassification(): void
     {
         [$user,$account,$bank,$document,$payment] = $this->fixture();
-        $ledger = LedgerAccount::create(['code' => '572998', 'name' => 'SYN bank ledger', 'type' => 'asset', 'is_active' => true, 'is_postable' => true]);
+        $ledger = LedgerAccount::create(['code' => '57200998', 'name' => 'SYN bank ledger', 'type' => 'asset', 'is_active' => true, 'is_postable' => true]);
         $account->update(['ledger_account_id' => $ledger->id]);
         $this->post(route('banking.reconcile', $bank), $this->matchData($bank, 'customer:'.$payment->id, '100.00'))->assertSessionHasNoErrors();
         $match = BankReconciliation::firstOrFail();
@@ -157,7 +157,7 @@ class ControlledBankReconciliationTest extends TestCase
     public function test_transactional_failure_does_not_leave_a_partial_match(): void
     {
         [$user,$account,$bank,$document,$payment] = $this->fixture();
-        $ledger = LedgerAccount::create(['code' => '572997', 'name' => 'SYN bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true]);
+        $ledger = LedgerAccount::create(['code' => '57200997', 'name' => 'SYN bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true]);
         $account->update(['ledger_account_id' => $ledger->id]);
         $this->mock(JournalPoster::class)->shouldReceive('post')->once()->andThrow(new \RuntimeException('Synthetic failure'));
         $this->post(route('banking.reconcile', $bank), $this->matchData($bank, 'customer:'.$payment->id, '100.00'))->assertStatus(500);

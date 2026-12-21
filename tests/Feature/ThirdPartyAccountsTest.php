@@ -65,7 +65,7 @@ class ThirdPartyAccountsTest extends TestCase
         DB::table('people')->where('id', $customer->id)->update(['account_number' => null, 'receivable_account_code' => null]);
         $customer->refresh();
         $invoice = SalesDocument::create(['type' => 'invoice', 'person_id' => $customer->id, 'number' => 'FAC-LEG-1', 'status' => 'issued', 'issue_date' => '2026-09-10', 'due_date' => '2026-10-10', 'issued_at' => now(), 'locked_at' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'customer_snapshot' => []]);
-        app(JournalPoster::class)->post('2026-09-10', 'Legacy invoice', [['account_code' => '430', 'debit' => 121, 'credit' => 0], ['account_code' => '700', 'debit' => 0, 'credit' => 100], ['account_code' => '477', 'debit' => 0, 'credit' => 21]], $user->id, 'automatic', $invoice, 'document');
+        app(JournalPoster::class)->post('2026-09-10', 'Legacy invoice', [['account_code' => '430', 'debit' => 121, 'credit' => 0], ['account_code' => '70000000', 'debit' => 0, 'credit' => 100], ['account_code' => '47700000', 'debit' => 0, 'credit' => 21]], $user->id, 'automatic', $invoice, 'document');
         // A supplier with a 12-digit legacy subaccount.
         $supplier = Supplier::create(['legal_name' => 'Old Supplier', 'country' => 'ES']);
         LedgerAccount::create(['code' => '400000000711', 'name' => 'Old Supplier', 'type' => 'liability', 'parent_code' => '4000', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
@@ -73,7 +73,7 @@ class ThirdPartyAccountsTest extends TestCase
         // Its codes disagree: the former accounting number (539) wins over the generated one.
         $mixed = Supplier::create(['legal_name' => 'Mixed Supplier', 'country' => 'ES']);
         DB::table('suppliers')->where('id', $mixed->id)->update(['account_number' => null, 'payable_account_code' => '40000001', 'service_payable_account_code' => '410000000539']);
-        app(JournalPoster::class)->post('2026-09-11', 'Legacy purchase', [['account_code' => '600', 'debit' => 50, 'credit' => 0], ['account_code' => '400000000711', 'debit' => 0, 'credit' => 50]], $user->id);
+        app(JournalPoster::class)->post('2026-09-11', 'Legacy purchase', [['account_code' => '60000000', 'debit' => 50, 'credit' => 0], ['account_code' => '400000000711', 'debit' => 0, 'credit' => 50]], $user->id, 'adjustment');
 
         $preview = app(ThirdPartyAccountNormalizer::class)->run(false, '2026-12-01', $user->id);
         $this->assertNull($customer->fresh()->account_number);
@@ -111,7 +111,7 @@ class ThirdPartyAccountsTest extends TestCase
         $this->assertEquals(0, $balance('430'));
 
         // A balance that later appears on the former subaccount is moved by a second entry.
-        app(JournalPoster::class)->post('2026-12-03', 'Late legacy purchase', [['account_code' => '600', 'debit' => 10, 'credit' => 0], ['account_code' => '400', 'debit' => 0, 'credit' => 10]], $user->id, 'automatic', $supplier->fresh(), 'late');
+        app(JournalPoster::class)->post('2026-12-03', 'Late legacy purchase', [['account_code' => '60000000', 'debit' => 10, 'credit' => 0], ['account_code' => '400', 'debit' => 0, 'credit' => 10]], $user->id, 'automatic', $supplier->fresh(), 'late');
         app(ThirdPartyAccountNormalizer::class)->run(true, '2026-12-04', $user->id);
         $this->assertEquals(-60, $balance('40000711'));
         $this->assertEquals(0, $balance('400'));

@@ -19,6 +19,7 @@ class ExpenseCapitalization
     {
         $expense = Expense::with(['category', 'taxLines'])->findOrFail($expenseId);
         $supplier = Supplier::findOrFail($supplierId);
+        $assetCode = app(GroupingAccounts::class)->detail($assetCode);
         $assetAccount = LedgerAccount::where('code', $assetCode)->first();
         if (AccountingFixedAsset::where('expense_id', $expenseId)->exists()) {
             return ['expense_id' => $expenseId, 'supplier_id' => $supplierId, 'asset_account' => $assetCode,
@@ -57,6 +58,7 @@ class ExpenseCapitalization
 
         return DB::transaction(function () use ($expenseId, $supplierId, $assetCode, $revision, $name, $reason, $actor) {
             $expense = Expense::lockForUpdate()->findOrFail($expenseId);
+            $assetCode = app(GroupingAccounts::class)->detail($assetCode);
             $assetAccount = LedgerAccount::where('code', $assetCode)->lockForUpdate()->firstOrFail();
             $plan = $this->preview($expenseId, $supplierId, $assetCode);
             if (! $plan['eligible'] || ! hash_equals($plan['revision'], $revision)) {
@@ -69,7 +71,8 @@ class ExpenseCapitalization
                 ['account_code' => $assetCode, 'debit' => $cost, 'credit' => 0],
                 ['account_code' => $plan['original_cost_account'], 'debit' => 0, 'credit' => $cost],
             ], $actor->id, 'asset_capitalization', $expense, 'asset_capitalization');
-            $category = ExpenseCategory::firstOrCreate(['code' => 'asset_'.$assetCode], ['name' => $assetAccount->name, 'expense_account_code' => $assetCode, 'is_active' => true]);
+            $category = ExpenseCategory::where('expense_account_code', $assetCode)->where('code', 'like', 'asset_%')->first()
+                ?? ExpenseCategory::firstOrCreate(['code' => 'asset_'.$assetCode], ['name' => $assetAccount->name, 'expense_account_code' => $assetCode, 'is_active' => true]);
             if ($category->expense_account_code !== $assetCode) {
                 throw ValidationException::withMessages(['capitalization' => __('The capitalization is blocked or its evidence has changed. Generate a new preview.')]);
             }

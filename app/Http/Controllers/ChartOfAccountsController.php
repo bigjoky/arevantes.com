@@ -60,7 +60,7 @@ class ChartOfAccountsController extends Controller
             }
             $groups = GroupingAccounts::groups($account->code);
             if ($groups && $data['is_postable']) {
-                throw ValidationException::withMessages(['is_postable' => __('An account with subaccounts only groups them and does not accept postings.')]);
+                throw ValidationException::withMessages(['is_postable' => __('Only accounts of 8 digits accept postings.')]);
             }
             if (! $groups && ! $data['is_postable'] && $account->lines()->exists()) {
                 throw ValidationException::withMessages(['is_postable' => __('An account with journal movements must remain postable.')]);
@@ -94,10 +94,13 @@ class ChartOfAccountsController extends Controller
         }
 
         $data = $request->validate([
-            'code' => [$creating ? 'required' : 'prohibited', 'string', 'regex:/^[0-9]{3,20}$/', Rule::unique('ledger_accounts', 'code')],
+            'code' => [$creating ? 'required' : 'prohibited', 'string', 'regex:/^[0-9]{3,8}$/', Rule::unique('ledger_accounts', 'code')],
             'name' => ['required', 'string', 'max:255'], 'type' => ['required', Rule::in(['asset', 'liability', 'equity', 'income', 'expense'])],
             'parent_code' => ['nullable', 'string', Rule::exists('ledger_accounts', 'code')], 'is_postable' => ['required', 'boolean'], 'is_active' => ['required', 'boolean'],
         ]);
+        if ($creating && $data['is_postable'] && GroupingAccounts::groups($data['code'])) {
+            throw ValidationException::withMessages(['code' => __('Only accounts of 8 digits accept postings.')]);
+        }
         if ($data['parent_code']) {
             $parent = LedgerAccount::where('code', $data['parent_code'])->firstOrFail();
             $code = $creating ? $data['code'] : $request->route('account')->code;

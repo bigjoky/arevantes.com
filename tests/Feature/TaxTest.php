@@ -132,8 +132,8 @@ class TaxTest extends TestCase
         $this->assertEqualsWithDelta(121, $entry->lines->sum('debit'), 0.001);
         $this->assertEqualsWithDelta(121, $entry->lines->sum('credit'), 0.001);
         $this->assertTrue($entry->lines->every(fn ($line) => (float) $line->debit >= 0 && (float) $line->credit >= 0));
-        $this->assertEqualsWithDelta(100, $entry->lines->firstWhere('account.code', '700')->debit, 0.001);
-        $this->assertEqualsWithDelta(21, $entry->lines->firstWhere('account.code', '477')->debit, 0.001);
+        $this->assertEqualsWithDelta(100, $entry->lines->firstWhere('account.code', '70000000')->debit, 0.001);
+        $this->assertEqualsWithDelta(21, $entry->lines->firstWhere('account.code', '47700000')->debit, 0.001);
         $this->assertEqualsWithDelta(-100, $report['summary']['taxableBaseIssued'], 0.001);
         $this->assertEqualsWithDelta(-21, $report['summary']['outputVat'], 0.001);
         $this->assertEqualsWithDelta(-21, $report['summary']['result'], 0.001);

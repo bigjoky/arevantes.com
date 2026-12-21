@@ -38,7 +38,7 @@ class ThirdPartyBalances
                 $rows[] = $this->row($supplier->id, $name, $supplier->service_payable_account_code, (float) ($balances[$supplier->service_payable_account_code] ?? 0),
                     $supplierExpenses->filter(fn ($expense) => $expense->creditor_account_code && $code($expense) === $supplier->service_payable_account_code), 'supplier-services');
             }
-            $assetExpenses = $supplierExpenses->where('creditor_account_code', $supplier->fixed_asset_payable_account_code);
+            $assetExpenses = $supplierExpenses->filter(fn ($expense) => $expense->creditor_account_code && GroupingAccounts::generalCode($expense->creditor_account_code) === $supplier->fixed_asset_payable_account_code);
             if ($supplier->fixed_asset_payable_account_code && ($assetExpenses->isNotEmpty() || (float) ($balances[$supplier->fixed_asset_payable_account_code] ?? 0) != 0)) {
                 $rows[] = $this->row($supplier->id, $name, $supplier->fixed_asset_payable_account_code, (float) ($balances[$supplier->fixed_asset_payable_account_code] ?? 0), $assetExpenses, 'supplier-assets');
             }

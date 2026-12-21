@@ -76,8 +76,8 @@ class HistoricalCreditorCorrectionTest extends TestCase
         }
         $supplier = Supplier::create(['legal_name' => 'Supplier SA', 'tax_id' => 'A-12345678', 'country' => 'ES', 'is_active' => true]);
 
-        LedgerAccount::create(['code' => '410000000678', 'name' => 'Reviewed creditor', 'type' => 'liability', 'parent_code' => '410', 'level' => 12, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
-        $supplier->update(['service_payable_account_code' => '410000000678']);
+        LedgerAccount::create(['code' => '41000678', 'name' => 'Reviewed creditor', 'type' => 'liability', 'parent_code' => '410', 'level' => 12, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
+        $supplier->update(['service_payable_account_code' => '41000678']);
 
         return [$expense, $supplier, app(HistoricalCreditorCorrection::class)];
     }
@@ -86,7 +86,7 @@ class HistoricalCreditorCorrectionTest extends TestCase
     {
         [$expense, $supplier, $service] = $this->fixture();
         $supplier->update(['service_payable_account_code' => null]);
-        $plan = $service->preview($expense->id, $supplier->id, '410');
+        $plan = $service->preview($expense->id, $supplier->id, '41000000');
         $this->assertContains('invalid_supplier_account', $plan['blockers']);
         $this->assertFalse($plan['eligible_for_reviewed_correction']);
         $this->assertNull($expense->fresh()->creditor_account_code);
@@ -114,7 +114,7 @@ class HistoricalCreditorCorrectionTest extends TestCase
         $this->assertFalse($service->preview($expense->id, $supplier->id, $supplier->service_payable_account_code)['eligible_for_reviewed_correction']);
         // Existing correction calculations remain compatible with original + adjustment.
         $ledger = JournalEntry::whereMorphedTo('source', $expense)->with('lines.account')->get()->flatMap->lines;
-        $this->assertEquals(0, $ledger->where('account.code', '410')->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
+        $this->assertEquals(0, $ledger->where('account.code', '41000000')->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
         $this->assertEquals(121, $ledger->where('account.code', $supplier->service_payable_account_code)->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
     }
 
@@ -170,15 +170,15 @@ class HistoricalCreditorCorrectionTest extends TestCase
         $this->assertSame($originalJournal, $payment->accountingEntry()->first()->load('lines')->toArray());
         $this->assertSame('paid', $expense->fresh()->status);
         $lines = JournalEntry::with('lines.account')->get()->flatMap->lines;
-        $this->assertEquals(121, $lines->where('account.code', '570')->sum('credit'));
-        foreach (['410', $supplier->service_payable_account_code] as $code) {
+        $this->assertEquals(121, $lines->where('account.code', '57000000')->sum('credit'));
+        foreach (['41000000', $supplier->service_payable_account_code] as $code) {
             $this->assertEquals(0, $lines->where('account.code', $code)->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
         }
         // A later cancellation must restore the debt on the individual account.
         app(ExpensePaymentCancellation::class)->cancel($expense, $payment, $actor, 'Wrong payment cancelled after review');
         $lines = JournalEntry::with('lines.account')->get()->flatMap->lines;
-        $this->assertEquals(0, $lines->where('account.code', '570')->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
-        $this->assertEquals(0, $lines->where('account.code', '410')->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
+        $this->assertEquals(0, $lines->where('account.code', '57000000')->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
+        $this->assertEquals(0, $lines->where('account.code', '41000000')->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
         $this->assertEquals(121, $lines->where('account.code', $supplier->service_payable_account_code)->sum(fn ($line) => (float) $line->credit - (float) $line->debit));
     }
 
@@ -207,7 +207,7 @@ class HistoricalCreditorCorrectionTest extends TestCase
     public function test_multiple_partial_payments_preserve_the_specific_funding_accounts(): void
     {
         [$expense, $supplier, $service] = $this->fixture();
-        $bank = LedgerAccount::create(['code' => '572999', 'name' => 'Specific bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true]);
+        $bank = LedgerAccount::create(['code' => '57200999', 'name' => 'Specific bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true]);
         foreach ([[30, 'cash', null], [40, 'bank_transfer', $bank->id]] as [$amount, $method, $account]) {
             $payment = SupplierPayment::create(['expense_id' => $expense->id, 'amount' => $amount, 'method' => $method, 'ledger_account_id' => $account, 'paid_at' => '2026-09-16']);
             app(AccountingSynchronizer::class)->syncSupplierPayment($payment);
@@ -270,7 +270,7 @@ class HistoricalCreditorCorrectionTest extends TestCase
         [$expense, $supplier, $service] = $this->fixture();
         AccountingPeriod::create(['year' => 2026, 'month' => 9, 'status' => 'closed', 'fiscal_year_id' => $expense->accountingEntry->fiscal_year_id]);
         $supplier->update(['tax_id' => 'B99999999']);
-        $plan = $service->preview($expense->id, $supplier->id, '410');
+        $plan = $service->preview($expense->id, $supplier->id, '41000000');
         foreach (['closed_or_missing_period', 'supplier_identity_mismatch', 'invalid_supplier_account'] as $blocker) {
             $this->assertContains($blocker, $plan['blockers']);
         }

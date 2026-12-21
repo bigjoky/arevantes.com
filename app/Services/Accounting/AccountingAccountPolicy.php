@@ -141,7 +141,7 @@ class AccountingAccountPolicy
         if (! $code) {
             throw ValidationException::withMessages(['accounting' => __('An accounting assignment is required for :role.', ['role' => $role])]);
         }
-        // Grouping accounts take no postings: the third party's own subaccount or the general one.
+        // Only 8-digit accounts take postings: the third party's own subaccount or the equivalent one.
         $own = $specific instanceof Person || $specific instanceof Supplier ? $specific->getAttribute(ThirdPartyAccounts::FIELDS[$role] ?? '') : null;
         if (GroupingAccounts::groups((string) $code)) {
             $code = $own && ! GroupingAccounts::groups($own) ? $own : app(GroupingAccounts::class)->detail((string) $code);

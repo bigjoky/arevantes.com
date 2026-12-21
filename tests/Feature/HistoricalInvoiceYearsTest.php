@@ -7,13 +7,16 @@ use App\Models\DocumentSeries;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\FiscalYear;
+use App\Models\LedgerAccount;
 use App\Models\Permission;
 use App\Models\TaxReturn;
 use App\Models\User;
+use App\Services\Billing\BillingWorkspace;
 use App\Services\HistoricalInvoices\CsvReader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\EconomicFixture;
 use Tests\TestCase;
@@ -54,10 +57,10 @@ class HistoricalInvoiceYearsTest extends TestCase
         $this->assertSame(0, $expense->payments()->count());
         $this->post('/billing/historical-invoices/'.$row->id.'/confirm', ['accounting_date' => '2025-01-01', 'confirm_other_year' => true])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('expenses', 1);
-        $payment2024 = ['idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'paid_at' => '2025-03-20', 'amount' => '121.00', 'method' => 'cash', 'funding_source_type' => 'ledger_account', 'funding_source_id' => \App\Models\LedgerAccount::where('code', '570')->firstOrFail()->id, 'reference' => 'PAGO-SINT-2025', 'confirm_other_year' => true];
+        $payment2024 = ['idempotency_key' => (string) Str::uuid(), 'paid_at' => '2025-03-20', 'amount' => '121.00', 'method' => 'cash', 'funding_source_type' => 'ledger_account', 'funding_source_id' => LedgerAccount::where('code', '57000000')->firstOrFail()->id, 'reference' => 'PAGO-SINT-2025', 'confirm_other_year' => true];
         $this->post(route('expenses.payments.store', $expense), $payment2024)->assertSessionHasNoErrors();
-        $historic2024 = app(\App\Services\Billing\BillingWorkspace::class)->invoices('supplier', '2024-12-31')->where('number', $expense->number)->first();
-        $this->assertSame('121.00', \App\Services\Billing\BillingWorkspace::decimal($historic2024->balance));
+        $historic2024 = app(BillingWorkspace::class)->invoices('supplier', '2024-12-31')->where('number', $expense->number)->first();
+        $this->assertSame('121.00', BillingWorkspace::decimal($historic2024->balance));
         $this->assertSame('2025-03-20', $expense->payments()->firstOrFail()->paid_at->toDateString());
         $this->get('/billing/historical-invoices?year=2025')->assertOk();
         $data['issue_date'] = '2025-01-16';
@@ -68,12 +71,12 @@ class HistoricalInvoiceYearsTest extends TestCase
         $this->post('/billing/historical-invoices/'.$duplicate->id, $data)->assertSessionHasNoErrors();
         $this->post('/billing/historical-invoices/'.$duplicate->id.'/confirm', ['accounting_date' => '2025-02-01'])->assertSessionHasNoErrors();
         $invoice = Expense::where('document_number', 'HIST-2025')->firstOrFail();
-        $payment = ['idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'paid_at' => '2026-03-20', 'amount' => '121.00', 'method' => 'cash', 'funding_source_type' => 'ledger_account', 'funding_source_id' => \App\Models\LedgerAccount::where('code', '570')->firstOrFail()->id, 'reference' => 'PAGO-SINT-2026', 'confirm_other_year' => true];
+        $payment = ['idempotency_key' => (string) Str::uuid(), 'paid_at' => '2026-03-20', 'amount' => '121.00', 'method' => 'cash', 'funding_source_type' => 'ledger_account', 'funding_source_id' => LedgerAccount::where('code', '57000000')->firstOrFail()->id, 'reference' => 'PAGO-SINT-2026', 'confirm_other_year' => true];
         $this->post(route('expenses.payments.store', $invoice), $payment)->assertSessionHasNoErrors();
         $this->post(route('expenses.payments.store', $invoice), $payment)->assertSessionHasNoErrors();
         $this->assertSame(1, $invoice->payments()->count());
-        $historic = app(\App\Services\Billing\BillingWorkspace::class)->invoices('supplier', '2025-12-31')->where('number', $invoice->number)->first();
-        $this->assertSame('121.00', \App\Services\Billing\BillingWorkspace::decimal($historic->balance));
+        $historic = app(BillingWorkspace::class)->invoices('supplier', '2025-12-31')->where('number', $invoice->number)->first();
+        $this->assertSame('121.00', BillingWorkspace::decimal($historic->balance));
         $this->assertSame('2026-03-20', $invoice->payments()->firstOrFail()->paid_at->toDateString());
     }
 
@@ -91,6 +94,7 @@ class HistoricalInvoiceYearsTest extends TestCase
         }
         $this->assertDatabaseCount('expenses', 0);
     }
+
     public function test_2025_closed_period_and_protected_return_stay_in_review(): void
     {
         config(['fiscal.historical_invoice_2026' => true]);
@@ -111,5 +115,4 @@ class HistoricalInvoiceYearsTest extends TestCase
         $this->assertDatabaseCount('expenses', 0);
         $this->assertDatabaseCount('supplier_payments', 0);
     }
-
 }

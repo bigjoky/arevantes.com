@@ -117,7 +117,9 @@ class AccountingWorkspaceController extends Controller
             ->when(($f['tab'] ?? '') === 'groups', fn ($q) => $q->whereRaw('length(code) = 1'))
             ->when(($f['tab'] ?? '') === 'operating', fn ($q) => $q->whereIn('type', ['income', 'expense']))
             ->when(($f['tab'] ?? '') === 'financial', fn ($q) => $q->where('code', 'like', '5%'))
-            ->orderBy('code')->paginate($f['per_page'] ?? 10, ['*'], 'accounts_page')->withQueryString()->through(fn ($a) => $workspace->accountRow($a));
+            ->orderBy('code')->paginate($f['per_page'] ?? 10, ['*'], 'accounts_page')->withQueryString();
+        $workspace->includeSubaccounts($accounts->getCollection(), $allAccounts);
+        $accounts->through(fn ($a) => $workspace->accountRow($a));
         $groupRows = $workspace->lines($f['from'], $f['to'])->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')
             ->selectRaw('substr(code,1,1) code, sum(debit) debit, sum(credit) credit')->groupByRaw('substr(code,1,1)')->orderBy('code')->get()
             ->map(fn ($r) => ['code' => $r->code, 'balance' => AccountingWorkspace::subtract($r->debit, $r->credit)]);

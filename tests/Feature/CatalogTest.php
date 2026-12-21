@@ -47,7 +47,7 @@ class CatalogTest extends TestCase
         $this->actingAs($user)->post(route('catalog.products.store'), [
             'type' => 'product', 'sku' => 'INV-5K', 'name' => 'Solar inverter 5 kW',
             'unit_id' => $unit->id, 'tax_rate_id' => $tax->id, 'sale_price' => 1250,
-            'cost_price' => 900, 'sale_account_code' => '700', 'purchase_account_code' => '600', 'track_stock' => true, 'track_serials' => true, 'is_active' => true,
+            'cost_price' => 900, 'sale_account_code' => '70000000', 'purchase_account_code' => '60000000', 'track_stock' => true, 'track_serials' => true, 'is_active' => true,
             'business_lines' => ['solar', 'electrical', 'security'],
         ])->assertRedirect();
 
@@ -56,12 +56,12 @@ class CatalogTest extends TestCase
         $this->actingAs($user)->patch(route('catalog.products.update', $product), [
             'type' => 'product', 'sku' => 'INV-5K', 'name' => 'Solar inverter 5 kW updated',
             'unit_id' => $unit->id, 'tax_rate_id' => $tax->id, 'sale_price' => 1300,
-            'cost_price' => 900, 'sale_account_code' => '701', 'purchase_account_code' => '601', 'track_stock' => true, 'track_serials' => true, 'is_active' => true,
+            'cost_price' => 900, 'sale_account_code' => '70100000', 'purchase_account_code' => '60100000', 'track_stock' => true, 'track_serials' => true, 'is_active' => true,
             'business_lines_submitted' => true,
         ])->assertRedirect();
 
         $this->assertSame('Solar inverter 5 kW updated', $product->fresh()->name);
-        $this->assertSame('701', $product->fresh()->sale_account_code);
+        $this->assertSame('70100000', $product->fresh()->sale_account_code);
         $this->assertSame([], $product->fresh()->business_lines);
     }
 
@@ -108,7 +108,7 @@ class CatalogTest extends TestCase
 
         $this->actingAs($user)->post(route('catalog.products.store'), [
             'type' => 'product', 'sku' => 'A-KIT', 'name' => 'A Solar kit', 'unit_id' => $unit->id, 'tax_rate_id' => $tax->id,
-            'sale_price' => 1000, 'cost_price' => 0, 'sale_account_code' => '700', 'purchase_account_code' => '600',
+            'sale_price' => 1000, 'cost_price' => 0, 'sale_account_code' => '70000000', 'purchase_account_code' => '60000000',
             'track_stock' => true, 'track_serials' => true, 'is_active' => true,
             'components' => [[
                 'component_product_id' => $panel->id, 'quantity' => 4, 'fulfillment_kind' => 'stock', 'visibility' => 'detailed',
