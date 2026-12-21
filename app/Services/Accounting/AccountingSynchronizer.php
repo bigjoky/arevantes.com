@@ -381,7 +381,7 @@ class AccountingSynchronizer
         if ($operation && in_array($operation->type ?? null, ['credit_note', 'supplier_credit_note'], true) && $operation->source_document_id && empty($operation->accounting_overrides[$role])) {
             $parent = $operation->newQuery()->find($operation->source_document_id);
             if ($parent) {
-                $historical = app(PostedAccountSnapshot::class)->historicalChoice($parent, $role, $specific, $operation->issue_date->toDateString());
+                $historical = app(ThirdPartyAccounts::class)->settlement(app(PostedAccountSnapshot::class)->historicalChoice($parent, $role, $specific, $operation->issue_date->toDateString()), $specific);
                 if ($historical) {
                     $this->decisions[] = ['role' => $role, 'code' => $historical, 'origin' => 'posted_document', 'source_type' => $parent->getMorphClass(), 'source_id' => $parent->id];
 
@@ -411,7 +411,8 @@ class AccountingSynchronizer
 
     private function frozen(Model $source, array $prefixes, string $role, ?string $event = null, ?string $asOf = null): ?string
     {
-        $code = app(PostedAccountSnapshot::class)->control($source, $prefixes, $event, $asOf);
+        $party = $source instanceof SalesDocument ? $source->customer : ($source instanceof Expense || $source instanceof PurchaseDocument ? $source->supplier : null);
+        $code = app(ThirdPartyAccounts::class)->settlement(app(PostedAccountSnapshot::class)->control($source, $prefixes, $event, $asOf), $party);
         if ($code) {
             $this->decisions[] = ['role' => $role, 'code' => $code, 'origin' => 'posted_document', 'source_type' => $source->getMorphClass(), 'source_id' => $source->id];
         }

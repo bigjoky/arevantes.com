@@ -4,7 +4,6 @@ namespace App\Services\Accounting;
 
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
-use App\Models\LedgerAccount;
 use App\Models\Person;
 use App\Models\Supplier;
 use Brick\Math\BigDecimal;
@@ -15,11 +14,13 @@ use Illuminate\Support\Facades\DB;
  * their balances there with one audited adjustment entry per third party:
  * - the whole balance of its former personal subaccounts (any other length or number);
  * - the part of the generic 430/4300, 400/4000 and 410/4100 attributed to it by its documents.
- * Posted lines are never edited. Without $apply it only reports what it would do.
+ * Posted lines are never edited and former accounts stay active, so their documents can still be
+ * reversed; a later run moves any balance left on them. Without $apply it only reports.
  */
 class ThirdPartyAccountNormalizer
 {
-    public const EVENT = 'third_party_account_normalization';
+    /** Later runs append _2, _3…; journal_entries.event holds 30 characters. */
+    public const EVENT = 'subaccount_transfer';
 
     private const GENERIC = [
         'receivable_account_code' => ['430', '4300'],
@@ -49,9 +50,11 @@ class ThirdPartyAccountNormalizer
                 continue;
             }
             if ($apply) {
-                DB::transaction(function () use ($party, $number, $moves, $old, $new, $date, $userId, &$row) {
+                DB::transaction(function () use ($party, $number, $moves, $date, $userId, &$row) {
                     $this->accounts->provision($party, $number, replace: true);
-                    if ($moves && ! JournalEntry::whereMorphedTo('source', $party)->where('event', self::EVENT)->exists()) {
+                    if ($moves) {
+                        $previous = JournalEntry::whereMorphedTo('source', $party)->where('event', 'like', self::EVENT.'%')->count();
+                        $event = self::EVENT.($previous ? '_'.($previous + 1) : '');
                         $lines = [];
                         foreach ($moves as $move) {
                             $amount = BigDecimal::of($move['amount']);
@@ -60,13 +63,7 @@ class ThirdPartyAccountNormalizer
                             $lines[] = ['account_code' => $move['from'], 'debit' => $positive ? '0.00' : $abs, 'credit' => $positive ? $abs : '0.00'];
                             $lines[] = ['account_code' => $move['to'], 'debit' => $positive ? $abs : '0.00', 'credit' => $positive ? '0.00' : $abs];
                         }
-                        $row['entry'] = app(JournalPoster::class)->post($date, 'Traspaso a la subcuenta normalizada de '.$this->accounts->name($party), $lines, $userId, 'adjustment', $party, self::EVENT)->number;
-                    }
-                    foreach ($old as $field => $code) {
-                        // A former personal subaccount is closed once its balance has been moved.
-                        if ($code && $code !== $new[$field] && strlen($code) > 4) {
-                            LedgerAccount::where('code', $code)->update(['is_active' => false]);
-                        }
+                        $row['entry'] = app(JournalPoster::class)->post($date, 'Traspaso a la subcuenta normalizada de '.$this->accounts->name($party), $lines, $userId, 'adjustment', $party, $event)->number;
                     }
                 });
             }

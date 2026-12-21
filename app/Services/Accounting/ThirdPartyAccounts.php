@@ -2,9 +2,11 @@
 
 namespace App\Services\Accounting;
 
+use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
 use App\Models\Person;
 use App\Models\Supplier;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -147,6 +149,24 @@ class ThirdPartyAccounts
         }
 
         return $this->account(self::code($kind === 'customer' ? '438' : '407', (int) $party->account_number), $this->name($party))->code;
+    }
+
+    /**
+     * Account that settles a document posted on $code. Once that balance has been moved to the third
+     * party's current subaccount, collecting or paying the document must cancel it there.
+     */
+    public function settlement(?string $code, ?Model $party): ?string
+    {
+        $kind = $party instanceof Person || $party instanceof Supplier ? self::kind($party) : null;
+        foreach ($kind && $code ? self::ACCOUNTS[$kind] : [] as $field => $account) {
+            if (str_starts_with($code, $account) && $party->$field && $code !== $party->$field
+                && JournalEntry::whereMorphedTo('source', $party)->where('event', 'like', ThirdPartyAccountNormalizer::EVENT.'%')
+                    ->whereHas('lines.account', fn ($q) => $q->where('code', $code))->exists()) {
+                return $party->$field;
+            }
+        }
+
+        return $code;
     }
 
     public function name(Person|Supplier $party): string
