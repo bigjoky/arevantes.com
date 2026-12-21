@@ -380,7 +380,7 @@
     ":count budget values copied.": "Copiados :count importes del presupuesto.",
     ":count supplier quality incident(s) reported.": "Incidente(s) de calidad del proveedor :count informado (s).",
     ":count transactions reconciled automatically; :reviewed left for review.": "Transacciones :count conciliadas automáticamente; :reviewed dejadas para revisión.",
-    ":customer represents :share% of accounts receivable.": ":customer representa el :share% de las cuentas por cobrar.",
+    ":customer represents :share% of accounts receivable.": ":customer representa el :share % de las cuentas por cobrar.",
     ":imported budget values imported; :skipped existing values skipped.": "Importados :imported importes; :skipped ya existían y no se han cambiado.",
     ":interest · commercial visit": ":interest · visita comercial",
     ":metric ha alcanzado :value (:operator :threshold).": ":metric ha alcanzado :value (:operator :threshold).",

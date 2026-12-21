@@ -110,7 +110,7 @@ class FinancialAlertService
                 'severity' => (float) $treasuryForecast['lowestBalance'] < 0 ? 'critical' : 'warning',
                 'variance' => round($shortfall, 2),
                 'variancePercent' => null,
-                'message' => __('Forecast minimum is :amount below the configured liquidity buffer.', ['amount' => number_format(abs($shortfall), 2)]),
+                'message' => __('Forecast minimum is :amount below the configured liquidity buffer.', ['amount' => $this->number(abs($shortfall), 2)]),
             ]);
         }
 
@@ -129,7 +129,7 @@ class FinancialAlertService
                 'variancePercent' => $customer['sharePercent'],
                 'message' => __(':customer represents :share% of accounts receivable.', [
                     'customer' => $customer['customer'],
-                    'share' => number_format($customer['sharePercent'], 1),
+                    'share' => $this->number($customer['sharePercent'], fmod((float) $customer['sharePercent'], 1.0) === 0.0 ? 0 : 1),
                 ]),
                 'href' => $customer['customerHref'],
             ]);
@@ -161,6 +161,11 @@ class FinancialAlertService
     }
 
     /** @return array<string, mixed> */
+    private function number(float $value, int $decimals): string
+    {
+        return app()->getLocale() === 'es' ? number_format($value, $decimals, ',', '.') : number_format($value, $decimals);
+    }
+
     private function budgetAlert(string $type, int $month, string $monthLabel, float $variance, float $variancePercent, float $threshold): array
     {
         return [

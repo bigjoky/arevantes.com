@@ -370,7 +370,7 @@ export default function FinanceBudget({
             <section id="avisos">
                 <span id="financial-alerts" />
                 <Panel
-                    title={`Avisos financieros · ${activeBudgetAlerts} abiertos`}
+                    title={`Avisos financieros · ${activeBudgetAlerts} ${activeBudgetAlerts === 1 ? 'abierto' : 'abiertos'}`}
                 >
                     {budgetAlerts.length === 0 && (
                         <p>
@@ -506,7 +506,7 @@ export default function FinanceBudget({
             </section>
             <section id="presupuesto">
                 <Panel title="Presupuesto anual">
-                    <div>
+                    <div className="p-4">
                         <div className="mb-3 flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2">
                                 <Target className="size-4 text-muted-foreground" />
@@ -527,7 +527,7 @@ export default function FinanceBudget({
                                     ` · v${budgetPeriod.currentRevision}`}
                             </Badge>
                         </div>
-                        <div className="grid grid-cols-2 border-y text-sm">
+                        <div className="grid gap-x-8 border-y text-sm sm:grid-cols-2">
                             <Total
                                 label="Resultado previsto"
                                 value={budgetSummary.result}
@@ -1761,7 +1761,7 @@ function Total({
 }) {
     return (
         <div
-            className={`flex justify-between border-b py-3 last:border-0 ${strong ? 'font-semibold' : ''}`}
+            className={`flex justify-between gap-3 border-b py-3 last:border-0 ${strong ? 'font-semibold' : ''}`}
         >
             <span>{label}</span>
             <span>{money(value)}</span>
