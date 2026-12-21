@@ -316,6 +316,19 @@ cuenta» enlaza también la rectificativa. Verificación: 3 pruebas nuevas en
 envío avisado y botón rechazado si no es recogida; rectificativa en el correo,
 descargable y rechazada sin firma).
 
+Buscadores y «Mi cuenta» (20/12/2026): el HTML inicial de la tienda lleva
+título, descripción, URL canónica y vista previa para compartir; las fichas
+añaden datos de producto (schema.org `Product` con precio con IVA, moneda y
+disponibilidad según el stock). Catálogo, fichas y textos legales se indexan;
+carrito, pedido, pago, cuenta y búsquedas no (`noindex, follow`). Mapa del sitio
+propio en `{tienda}/sitemap.xml` (catálogo, fichas publicadas y textos legales
+publicados); con la tienda en el mismo dominio, el `sitemap.xml` de la web
+principal incluye también esas direcciones. «Mi cuenta» abre el detalle de cada
+pedido (artículos, entrega, totales, factura y rectificativa); solo lo ve su
+comprador. Verificación: 2 pruebas en `StorefrontTest` (metadatos, datos de
+producto e indexación; mapa sin artículos retirados) y 1 en `StorePaymentTest`
+(detalle propio con factura, ajeno 404, sin sesión a «Entrar»).
+
 Pendiente (dependencias → criterio de aceptación):
 - Textos de condiciones de venta y desistimiento (usuario o asesoría) → los dos
   publicados en «Textos legales de la tienda» y el pago disponible.
@@ -333,6 +346,10 @@ Pendiente (dependencias → criterio de aceptación):
   la devolución por otra vía desde «Pedidos web».
 - Compra de prueba con Stripe en localhost:8000 (falta una clave sk_test_… del
   usuario) → pago, factura y devolución con la tarjeta de prueba de Stripe.
+- Mapa del sitio y `robots.txt` con `STORE_DOMAIN` (hoy `public/robots.txt` es
+  único y apunta al mapa de la web principal) → `robots.txt` por dominio que
+  anuncie `{tienda}/sitemap.xml`, y alta del subdominio en Search Console
+  (usuario).
 - Seguimiento del transportista en el correo de «va de camino» (Arevantes no
   guarda número de seguimiento en el albarán) → campo en la expedición y
   enlace en el aviso.
