@@ -381,13 +381,23 @@
 .av-footer {
     padding: 35px max(5.5vw, 24px) 22px;
 }
-/* Pie de la web reutilizado fuera de .av-site (tienda): sin alto mínimo de página. */
-.av-site.av-footer-host {
+/* Pie de la web reutilizado en la tienda: sin alto mínimo de página y siempre en
+   claro, como el resto de la tienda, aunque la web esté en tema oscuro. */
+html .av-site.av-footer-host {
+    --av-ink: #142b27;
+    color-scheme: light;
     min-height: 0;
     width: 100%;
     max-width: none;
     margin: 24px 0 0;
     background: transparent;
+}
+.av-site.av-footer-host .av-footer a:hover {
+    color: #00745f;
+}
+.av-site.av-footer-host .av-footer-bottom {
+    border-color: #dce2da;
+    color: #59645f;
 }
 .av-footer-top,
 .av-footer-bottom {
