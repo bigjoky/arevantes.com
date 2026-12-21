@@ -1117,7 +1117,7 @@ export function ReconciliationRules({
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <div>
-                                                    Aplicación n.º{run.id} ·{' '}
+                                                    Aplicación n.º {run.id} ·{' '}
                                                     {runStatus[run.status] ??
                                                         run.status}
                                                 </div>
