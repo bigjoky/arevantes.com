@@ -22,12 +22,10 @@ class StoreCustomerController extends Controller
     {
         $data = $request->validate(['filter' => ['nullable', Rule::in(self::FILTERS)], 'search' => ['nullable', 'string', 'max:100']]);
         $search = trim((string) ($data['search'] ?? ''));
-        // Sin distinguir mayúsculas también en PostgreSQL.
-        $like = '%'.mb_strtolower($search).'%';
         $buyers = StoreBuyer::query()->with('customer.customerGroups')->latest('id')
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                ->whereRaw('lower(name) like ?', [$like])->orWhereRaw('lower(company_name) like ?', [$like])
-                ->orWhereRaw('lower(email) like ?', [$like])->orWhereRaw('lower(tax_identifier) like ?', [$like])))
+                ->whereSearch('name', $search)->orWhereSearch('company_name', $search)
+                ->orWhereSearch('email', $search)->orWhereSearch('tax_identifier', $search)))
             ->limit(500)->get();
         $orders = Order::query()->whereNotNull('placed_at')->whereIn('customer_id', $buyers->pluck('lunar_customer_id')->filter())
             ->selectRaw('customer_id, count(*) as orders, sum(total) as total')->groupBy('customer_id')->get()->keyBy('customer_id');

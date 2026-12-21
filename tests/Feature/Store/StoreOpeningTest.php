@@ -100,6 +100,17 @@ class StoreOpeningTest extends TestCase
         $this->assertSame('ok', $this->checkItem('shipping')['status']);
     }
 
+    public function test_settings_always_live_in_the_first_row(): void
+    {
+        // La secuencia ya ha avanzado: la fila nueva debe seguir siendo la 1, que es la que se lee.
+        StoreSetting::query()->create()->delete();
+        StoreSetting::query()->create()->delete();
+        StoreSetting::current()->update(['terms_of_sale' => 'Condiciones']);
+
+        $this->assertSame('Condiciones', StoreSetting::read()->terms_of_sale);
+        $this->assertSame(1, StoreSetting::count());
+    }
+
     public function test_legal_texts_are_published_versioned_and_shown_in_the_shop(): void
     {
         $this->get('/tienda/condiciones')->assertNotFound();

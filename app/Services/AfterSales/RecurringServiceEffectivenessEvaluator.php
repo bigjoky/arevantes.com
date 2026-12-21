@@ -5,6 +5,7 @@ namespace App\Services\AfterSales;
 use App\Models\ServiceCorrectivePlan;
 use App\Models\ServiceCycleCommitment;
 use App\Models\ServiceCycleDeviation;
+use Illuminate\Support\Carbon;
 
 class RecurringServiceEffectivenessEvaluator
 {
@@ -16,7 +17,7 @@ class RecurringServiceEffectivenessEvaluator
         $cycles = ServiceCycleCommitment::query()
             ->where('maintenance_plan_id', $plan->maintenance_plan_id)
             ->where('status', 'completed')
-            ->where('completed_at', '>', $baseline['cutoff_completed_at'])
+            ->where('completed_at', '>', Carbon::parse($baseline['cutoff_completed_at'])->setTimezone(config('app.timezone')))
             ->orderBy('completed_at')
             ->limit($plan->verification_cycles)
             ->get(['id', 'planned_minutes', 'completion_snapshot', 'completed_at']);

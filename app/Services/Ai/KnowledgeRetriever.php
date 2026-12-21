@@ -50,7 +50,7 @@ class KnowledgeRetriever
         return $this->authorizedQuery($user, $area)
             ->where(function ($builder) use ($terms): void {
                 foreach ($terms as $term) {
-                    $builder->orWhere('content', 'like', "%{$term}%");
+                    $builder->orWhereSearch('content', $term);
                 }
             })
             ->limit($limit)

@@ -23,6 +23,7 @@ use App\Services\Finance\PurchaseCommitmentAnalysis;
 use App\Services\Inventory\StockPositionService;
 use App\Services\Store\StoreProductPresenter;
 use App\Services\Supply\SupplyToday;
+use App\Support\SearchText;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
@@ -81,7 +82,7 @@ class SupplyWorkspaceController extends Controller
         $query = Product::with('unit:id,name,symbol')->leftJoinSub($stock, 'physical_stock', 'products.id', '=', 'physical_stock.product_id')
             ->leftJoinSub($usable, 'usable_stock', 'products.id', '=', 'usable_stock.product_id')->leftJoinSub($reserved, 'reserved_stock', 'products.id', '=', 'reserved_stock.product_id')
             ->select('products.*')->selectRaw('coalesce(physical, 0) physical, coalesce(usable, 0) usable, coalesce(reserved, 0) reserved')
-            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")))
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->whereSearch('name', $search)->orWhereSearch('sku', $search)))
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
             ->when($filters['supplier'] ?? null, fn ($q, $id) => $q->whereHas('suppliers', fn ($q) => $q->where('supplier_id', $id)))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_active', $status === 'active'));
@@ -122,9 +123,9 @@ class SupplyWorkspaceController extends Controller
         $view = $filters['view'] ?? match ($request->route()->getName()) {
             'inventory.reservations.index' => 'reservations', 'inventory.movements.index' => 'movements', default => 'stock',
         };
-        $positions = $stock->positions()->pipe(fn ($rows) => ($filters['low'] ?? false) ? $today->low($rows) : $rows)->filter(fn ($row) => (! isset($filters['warehouse']) || $row['warehouse']['id'] === (int) $filters['warehouse']) && (! ($filters['search'] ?? '') || str_contains(mb_strtolower($row['product']['name'].' '.$row['product']['sku']), mb_strtolower($filters['search']))));
+        $positions = $stock->positions()->pipe(fn ($rows) => ($filters['low'] ?? false) ? $today->low($rows) : $rows)->filter(fn ($row) => (! isset($filters['warehouse']) || $row['warehouse']['id'] === (int) $filters['warehouse']) && (! ($filters['search'] ?? '') || SearchText::contains($row['product']['name'].' '.$row['product']['sku'], $filters['search'])));
         $positionPage = new LengthAwarePaginator($positions->forPage((int) $request->input('page', 1), 15)->values(), $positions->count(), 15, (int) $request->input('page', 1), ['path' => $request->url(), 'query' => $request->query()]);
-        $movements = $this->movements()->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('number', 'like', "%{$search}%")->orWhere('reference', 'like', "%{$search}%")))
+        $movements = $this->movements()->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->whereSearch('number', $search)->orWhereSearch('reference', $search)))
             ->when($filters['warehouse'] ?? null, fn ($q, $id) => $q->whereHas('lines', fn ($q) => $q->where('warehouse_id', $id)))
             ->when($filters['installation'] ?? null, fn ($q, $id) => $q->where('installation_id', $id))
             ->when($filters['type'] ?? null, fn ($q, $type) => $type === 'returns' ? $q->whereIn('type', ['purchase_return', 'internal_return']) : $q->where('type', $type))
@@ -135,7 +136,7 @@ class SupplyWorkspaceController extends Controller
         $reservations = StockReservation::with(['product:id,name,sku', 'warehouse:id,name', 'installation:id,project_reference,site_name', 'workOrder:id,number'])
             ->when($filters['installation'] ?? null, fn ($q, $id) => $q->where('installation_id', $id))
             ->when($filters['warehouse'] ?? null, fn ($q, $id) => $q->where('warehouse_id', $id))
-            ->when($filters['search'] ?? null, fn ($q, $search) => $q->whereHas('product', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")));
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->whereHas('product', fn ($q) => $q->whereSearch('name', $search)->orWhereSearch('sku', $search)));
 
         return Inertia::render('supply/inventory', [
             'view' => $view, 'filters' => $filters,
@@ -161,7 +162,7 @@ class SupplyWorkspaceController extends Controller
         }
         $filters = $request->validate(['search' => 'nullable|string|max:100', 'status' => 'nullable|string|max:40', 'supplier' => 'nullable|integer|exists:suppliers,id', 'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from']);
         $query = PurchaseDocument::where('type', 'purchase_order')->with('supplier:id,legal_name')->withCount(['lines', 'lines as pending_lines_count' => fn ($q) => $q->whereColumn('received_quantity', '<', 'quantity')->whereHas('product', fn ($q) => $q->where('track_stock', true))])
-            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('number', 'like', "%{$search}%")->orWhereHas('supplier', fn ($q) => $q->where('legal_name', 'like', "%{$search}%"))))
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->whereSearch('number', $search)->orWhereHas('supplier', fn ($q) => $q->whereSearch('legal_name', $search))))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['supplier'] ?? null, fn ($q, $id) => $q->where('supplier_id', $id))
             ->when($filters['from'] ?? null, fn ($q, $date) => $q->whereDate('issue_date', '>=', $date))
@@ -221,7 +222,7 @@ class SupplyWorkspaceController extends Controller
         $filters = $request->validate(['search' => 'nullable|string|max:100', 'status' => 'nullable|in:active,inactive']);
         $rows = Supplier::query()->select(['id', 'legal_name', 'trade_name', 'tax_id', 'email', 'phone', 'city', 'is_active'])
             ->withCount(['products', 'purchaseDocuments'])
-            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('legal_name', 'like', "%{$search}%")->orWhere('tax_id', 'like', "%{$search}%")))
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->whereSearch('legal_name', $search)->orWhereSearch('tax_id', $search)))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_active', $status === 'active'));
 
         return Inertia::render('supply/suppliers', ['suppliers' => $rows->orderBy('legal_name')->paginate(15)->withQueryString(), 'filters' => $filters, 'capabilities' => $this->capabilities(), 'nextSupplierNumber' => app(ThirdPartyAccounts::class)->next('supplier')]);
@@ -277,13 +278,16 @@ class SupplyWorkspaceController extends Controller
             ->selectRaw('min(installation_material_requirements.id) id, min(installation_material_requirements.description) description, sum(planned_quantity) planned_quantity, coalesce(max(reserved), 0) reserved, coalesce(max(consumed), 0) consumed')
             ->groupBy('installation_material_requirements.installation_id', 'installation_material_requirements.product_id')
             ->when($request->input('installation'), fn ($q, $id) => $q->where('installation_material_requirements.installation_id', $id))
-            ->when($request->input('search'), fn ($q, $search) => $q->where(fn ($q) => $q->where('installation_material_requirements.description', 'like', "%{$search}%")->orWhereHas('product', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))->orWhereHas('installation', fn ($q) => $q->where('project_reference', 'like', "%{$search}%"))))
+            ->when($request->input('search'), fn ($q, $search) => $q->where(fn ($q) => $q->whereSearch('installation_material_requirements.description', $search)->orWhereHas('product', fn ($q) => $q->whereSearch('name', $search)->orWhereSearch('sku', $search))->orWhereHas('installation', fn ($q) => $q->whereSearch('project_reference', $search))))
             ->orderBy('id')->paginate($perPage)->withQueryString();
         $ids = $page->getCollection()->pluck('product_id')->filter()->unique();
         $physical = DB::table('stock_movement_lines')->join('warehouses', 'warehouses.id', '=', 'stock_movement_lines.warehouse_id')->where('warehouses.is_usable', true)->whereIn('product_id', $ids)->selectRaw('product_id, sum(quantity) total')->groupBy('product_id')->pluck('total', 'product_id');
         $committed = DB::table('stock_reservations')->where('status', 'active')->whereIn('product_id', $ids)->selectRaw('product_id, sum(quantity - consumed_quantity) total')->groupBy('product_id')->pluck('total', 'product_id');
         $page->getCollection()->each(function ($need) use ($physical, $committed) {
             $available = max(0, (float) ($physical[$need->product_id] ?? 0) - (float) ($committed[$need->product_id] ?? 0));
+            // PostgreSQL devuelve los totales como texto; la pantalla recibe siempre números.
+            $need->setAttribute('reserved', (float) $need->reserved);
+            $need->setAttribute('consumed', (float) $need->consumed);
             $need->setAttribute('available', round($available, 3));
             $need->setAttribute('shortage', round(max(0, (float) $need->planned_quantity - (float) $need->reserved - (float) $need->consumed - $available), 3));
         });

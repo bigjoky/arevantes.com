@@ -26,7 +26,7 @@ class SupplierAccountingIntegrityTest extends TestCase
 
     private function data(): array
     {
-        return ['expense_category_id' => ExpenseCategory::firstOrFail()->id, 'type' => 'invoice',
+        return ['expense_category_id' => ExpenseCategory::where('code', 'materials')->firstOrFail()->id, 'type' => 'invoice',
             'currency_code' => 'EUR', 'issuer_legal_name' => 'Supplier SA', 'issuer_tax_id' => 'A12345678',
             'document_number' => 'SUP-1', 'expense_date' => '2026-09-15', 'subtotal' => 100, 'tax_amount' => 21];
     }

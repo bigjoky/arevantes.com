@@ -140,7 +140,7 @@ class ReconciliationWorkspace
         if ($kind === 'transfer') {
             $q = BankTransaction::with('account')->where('bank_account_id', '!=', $bank->bank_account_id)->where('currency', $bank->currency)->where('amount', (string) BigDecimal::of($bank->amount)->negated());
             if ($term = trim($request->string('search')->toString())) {
-                $q->where(fn ($q) => $q->where('reference', 'like', '%'.$term.'%')->orWhere('description', 'like', '%'.$term.'%'));
+                $q->where(fn ($q) => $q->whereSearch('reference', $term)->orWhereSearch('description', $term));
             }
             $page = $q->latest('booked_on')->paginate(15)->withQueryString();
             $page->through(fn ($other) => ['value' => 'transfer:'.$other->id, 'number' => $other->account->name, 'reference' => $other->reference, 'date' => $other->booked_on->toDateString(), 'amount' => (string) BigDecimal::of($other->amount)->abs()->toScale(2), 'remaining' => (string) $this->control->bankRemaining($other)->toScale(2), 'difference' => '0.00', 'account_match' => true, 'signals' => ['opposite_transfer', 'exact_amount'], 'score' => 80, 'blocked' => $other->status === 'pending' ? null : 'already_reconciled', 'href' => '/banking?account='.$other->bank_account_id.'&tab=reconciliation']);
@@ -158,7 +158,7 @@ class ReconciliationWorkspace
             $query->withoutGlobalScope($kind === 'customer' ? 'active_customer_payment' : 'active_supplier_payment');
         }
         if ($term = trim($request->string('search')->toString())) {
-            $query->where(fn ($q) => $q->where('reference', 'like', '%'.$term.'%')->orWhere('id', ctype_digit($term) ? (int) $term : 0)->when($kind !== 'tax', fn ($q) => $q->orWhereHas($kind === 'customer' ? 'document' : 'purchaseDocument', fn ($d) => $d->where('number', 'like', '%'.$term.'%')))->when($kind === 'supplier', fn ($q) => $q->orWhereHas('expense', fn ($d) => $d->where('number', 'like', '%'.$term.'%'))));
+            $query->where(fn ($q) => $q->whereSearch('reference', $term)->orWhere('id', ctype_digit($term) ? (int) $term : 0)->when($kind !== 'tax', fn ($q) => $q->orWhereHas($kind === 'customer' ? 'document' : 'purchaseDocument', fn ($d) => $d->whereSearch('number', $term)))->when($kind === 'supplier', fn ($q) => $q->orWhereHas('expense', fn ($d) => $d->whereSearch('number', $term))));
         }
         $page = $query->orderByDesc($kind === 'tax' ? 'paid_on' : 'paid_at')->orderByDesc('id')->paginate(15)->withQueryString();
         $page->through(fn ($payment) => $this->candidate($bank, $payment, $kind));
@@ -307,7 +307,7 @@ class ReconciliationWorkspace
             $query->whereDate('date', '<=', $request->input('to'));
         }
         if ($search = trim($request->string('erp_search')->toString())) {
-            $query->where(fn ($q) => $q->where('reference', 'like', '%'.$search.'%')->orWhere('description', 'like', '%'.$search.'%'));
+            $query->where(fn ($q) => $q->whereSearch('reference', $search)->orWhereSearch('description', $search));
         }
 
         return $query->orderByDesc('date')->orderBy('source')->orderBy('id')->paginate(15, ['*'], 'erp_page')->withQueryString()->toArray();

@@ -40,9 +40,8 @@ class StoreCatalog
         $query = $this->visible()->with(['lunarProduct.media', 'variant.taxClass.taxRateAmounts', 'product.brand']);
 
         if ($search = trim((string) ($filters['q'] ?? ''))) {
-            $like = '%'.mb_strtolower($search).'%';
-            $query->whereHas('product', fn ($inner) => $inner->whereRaw('lower(name) like ?', [$like])->orWhereRaw('lower(sku) like ?', [$like])
-                ->orWhereHas('brand', fn ($brand) => $brand->whereRaw('lower(name) like ?', [$like])));
+            $query->whereHas('product', fn ($inner) => $inner->whereSearch('name', $search)->orWhereSearch('sku', $search)
+                ->orWhereHas('brand', fn ($brand) => $brand->whereSearch('name', $search)));
         }
         if ($category = $filters['category'] ?? null) {
             $query->whereHas('lunarProduct.collections', fn ($inner) => $inner->whereKey($category));
