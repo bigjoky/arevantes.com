@@ -99,6 +99,7 @@ use App\Services\Mailbox\NativeImapPurchaseMailboxClient;
 use App\Services\Security\PermissionResolver;
 use App\Services\Security\SecurityEventRecorder;
 use App\Services\Store\StorePanelAccess;
+use App\Support\SearchText;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -135,11 +136,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        SearchText::registerMacros();
         $registerIdentityContext = function ($connection): void {
             if ($connection->getDriverName() !== 'sqlite') {
                 return;
             }
             $register = function (\PDO $pdo): \PDO {
+                $pdo->sqliteCreateFunction(SearchText::SQLITE_FUNCTION, SearchText::fold(...), 1);
                 $pdo->sqliteCreateFunction('received_identity_correction_allowed', fn ($id) => ReceivedInvoiceIdentity::correctionAllowed((int) $id) ? 1 : 0, 1);
 
                 return $pdo;

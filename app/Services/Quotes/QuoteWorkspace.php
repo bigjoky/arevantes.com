@@ -40,11 +40,10 @@ class QuoteWorkspace
         $effective = "CASE WHEN status = 'sent' AND valid_until < ? THEN 'expired' ELSE status END";
         $query = Quote::query()->with(['customer:id,first_name,last_name,company_name,tax_id', 'creator:id,name', 'opportunity:id,code,title,stage']);
         if ($search = $filters['search'] ?? null) {
-            $like = '%'.mb_strtolower($search).'%';
-            $query->where(fn ($q) => $q->whereRaw('LOWER(number) LIKE ?', [$like])->orWhereRaw('LOWER(notes) LIKE ?', [$like])
-                ->orWhereHas('customer', fn ($c) => $c->whereRaw('LOWER(company_name) LIKE ?', [$like])->orWhereRaw('LOWER(first_name) LIKE ?', [$like])->orWhereRaw('LOWER(last_name) LIKE ?', [$like])->orWhereRaw('LOWER(tax_id) LIKE ?', [$like])->orWhereRaw("LOWER(first_name || ' ' || COALESCE(last_name, '')) LIKE ?", [$like])->orWhereRaw('LOWER(document_number) LIKE ?', [$like]))
-                ->orWhereHas('lines', fn ($line) => $line->whereRaw('LOWER(description) LIKE ?', [$like]))
-                ->orWhereHas('opportunity', fn ($o) => $o->whereRaw('LOWER(title) LIKE ?', [$like])->orWhereRaw('LOWER(code) LIKE ?', [$like])));
+            $query->where(fn ($q) => $q->whereSearch('number', $search)->orWhereSearch('notes', $search)
+                ->orWhereHas('customer', fn ($c) => $c->whereSearch('company_name', $search)->orWhereSearch('first_name', $search)->orWhereSearch('last_name', $search)->orWhereSearch('tax_id', $search)->orWhereSearch(DB::raw("first_name || ' ' || COALESCE(last_name, '')"), $search)->orWhereSearch('document_number', $search))
+                ->orWhereHas('lines', fn ($line) => $line->whereSearch('description', $search))
+                ->orWhereHas('opportunity', fn ($o) => $o->whereSearch('title', $search)->orWhereSearch('code', $search)));
         }
         if ($status = $filters['status'] ?? null) {
             $query->whereRaw("$effective = ?", [today()->toDateString(), $status]);

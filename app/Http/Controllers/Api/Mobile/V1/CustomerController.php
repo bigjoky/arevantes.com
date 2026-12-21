@@ -33,16 +33,15 @@ class CustomerController extends Controller
         if (mb_strlen($search) < 2) {
             throw ValidationException::withMessages(['search' => [__('Type at least 2 characters.')]]);
         }
-        $like = '%'.mb_strtolower($search).'%';
         $phone = $isPhone ? PhoneNormalizer::normalize($search) : null;
 
         $customers = $access->customers($request->user())
-            ->where(function (Builder $query) use ($like, $phone, $search, $isPhone): void {
-                $query->whereRaw('lower(first_name) like ?', [$like])
-                    ->orWhereRaw('lower(last_name) like ?', [$like])
-                    ->orWhereRaw('lower(company_name) like ?', [$like])
-                    ->orWhereRaw('lower(email) like ?', [$like])
-                    ->orWhereRaw('lower(tax_id) like ?', [$like]);
+            ->where(function (Builder $query) use ($phone, $search, $isPhone): void {
+                $query->whereSearch('first_name', $search)
+                    ->orWhereSearch('last_name', $search)
+                    ->orWhereSearch('company_name', $search)
+                    ->orWhereSearch('email', $search)
+                    ->orWhereSearch('tax_id', $search);
                 if ($isPhone && $phone) {
                     $query->orWhere('phone_normalized', $phone)
                         ->orWhereHas('contacts', fn (Builder $contacts) => $contacts->where('phone', 'like', '%'.substr(preg_replace('/\D+/', '', $search), -9).'%'));

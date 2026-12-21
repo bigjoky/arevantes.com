@@ -28,8 +28,7 @@ class WarehouseStock
             ->whereColumn('quantity', '>', 'consumed_quantity')->orderBy('id')->get()->groupBy('product_id');
         $query = Product::whereIn('id', $onHand->keys()->merge($reservations->keys())->unique())
             ->when($search, function ($query) use ($search): void {
-                $like = '%'.mb_strtolower($search).'%';
-                $query->where(fn ($any) => $any->whereRaw('lower(sku) like ?', [$like])->orWhereRaw('lower(name) like ?', [$like]));
+                $query->where(fn ($any) => $any->whereSearch('sku', $search)->orWhereSearch('name', $search));
             });
         $total = $query->count();
         $products = $query->with('unit:id,symbol')->orderBy('name')->orderBy('id')->limit($limit)->get(['id', 'sku', 'name', 'unit_id', 'track_serials']);

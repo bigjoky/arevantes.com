@@ -120,6 +120,7 @@ class WorkspaceNavigation
                 ['treasury', 'Tesorería', ['/finance?area=treasury' => 'Tesorería'], 'view-finance', []],
                 ['banking', 'Bancos y conciliación', ['/banking' => 'Bancos y conciliación'], null, []],
                 ['forecasts', 'Previsiones', ['/finance?area=forecasts' => 'Previsiones'], 'view-finance', []],
+                ['budget', 'Presupuesto', ['/finance?area=budget' => 'Presupuesto'], 'view-finance', []],
             ], '/finance'],
             ['tax', 'Fiscal', 'file-text', [
                 ['taxes', 'Impuestos', ['/fiscal/impuestos' => 'Impuestos', '/tax' => 'Impuestos', '/tax/issued' => null, '/tax/received' => null], null, []],

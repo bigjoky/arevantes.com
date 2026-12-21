@@ -50,9 +50,10 @@ class ControlledReconciliation
         return (string) $relation->join('bank_transactions as allocation_bank', 'allocation_bank.id', '=', 'bank_reconciliations.bank_transaction_id')->sum(DB::raw('coalesce(bank_reconciliations.allocated_amount, abs(allocation_bank.amount))'));
     }
 
-    public function revision(BankTransaction $bank): string
+    /** $remaining and $activeIds avoid two queries per movement when a whole page is already loaded. */
+    public function revision(BankTransaction $bank, ?BigDecimal $remaining = null, ?array $activeIds = null): string
     {
-        return hash('sha256', json_encode([$bank->only(['id', 'bank_account_id', 'amount', 'currency', 'booked_on', 'reference', 'description', 'status', 'updated_at']), (string) $this->bankRemaining($bank), $bank->reconciliations()->orderBy('id')->pluck('id')->all()], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$bank->only(['id', 'bank_account_id', 'amount', 'currency', 'booked_on', 'reference', 'description', 'status', 'updated_at']), (string) ($remaining ?? $this->bankRemaining($bank)), $activeIds ?? $bank->reconciliations()->orderBy('id')->pluck('id')->all()], JSON_THROW_ON_ERROR));
     }
 
     private function fail(string $message): never
@@ -109,6 +110,33 @@ class ControlledReconciliation
         })->exists()) {
             $this->fail('A protected tax period requires accounting review before bank correction or matching.');
         }
+    }
+
+    /**
+     * The checks of assertPeriods() for many dates at once, only to show their state.
+     *
+     * @param  array<int, string>  $dates
+     * @return array<string, bool>
+     */
+    public function openDates(array $dates): array
+    {
+        if ($dates === []) {
+            return [];
+        }
+        $from = min($dates);
+        $to = max($dates);
+        $years = FiscalYear::whereDate('starts_on', '<=', $to)->whereDate('ends_on', '>=', $from)->get(['id', 'starts_on', 'ends_on', 'status']);
+        $closedMonths = $this->periods->closedMonths($from, $to);
+        $returns = TaxReturn::whereIn('status', ['prepared', 'filed'])->whereDate('period_from', '<=', $to)->whereDate('period_to', '>=', $from)->get(['id', 'period_from', 'period_to']);
+        $open = [];
+        foreach (array_unique($dates) as $date) {
+            $year = $years->first(fn ($year) => $year->starts_on->toDateString() <= $date && $year->ends_on->toDateString() >= $date);
+            $open[$date] = $year?->status === 'open'
+                && ! in_array(substr($date, 0, 7), $closedMonths, true)
+                && ! $returns->contains(fn ($return) => $return->period_from->toDateString() <= $date && $return->period_to->toDateString() >= $date);
+        }
+
+        return $open;
     }
 
     private function paymentDate(Model $payment): string

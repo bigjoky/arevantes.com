@@ -68,6 +68,7 @@ type BankRow = {
     description: string;
     status: string;
     reconciliation_details?: ReconciliationDetails;
+    concept?: { title: string; category: string | null };
 };
 type PageLink = { url: string | null; label: string; active: boolean };
 export type ReconciliationExtras = {
@@ -178,18 +179,27 @@ function Correction({ match }: { match: Match }) {
         </Form>
     );
 }
-function MovementReview({
+export function MovementReview({
     row,
     accountId,
     canMatch,
     canCorrect,
+    open: controlledOpen,
+    onOpenChange,
 }: {
     row: BankRow;
     accountId: number;
     canMatch: boolean;
     canCorrect: boolean;
+    /** When given, the dialog is opened from outside and shows no trigger button. */
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const controlled = controlledOpen !== undefined;
+    const open = controlled ? controlledOpen : internalOpen;
+    const setOpen = (value: boolean) =>
+        controlled ? onOpenChange?.(value) : setInternalOpen(value);
     const [search, setSearch] = useState('');
     const [kind, setKind] = useState('');
     const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -254,6 +264,39 @@ function MovementReview({
         }
     }
 
+    function prepare() {
+        form.clearErrors();
+        const matchDefaults = {
+            payment: '',
+            allocated_amount: '',
+            account_id: accountId,
+            revision: details?.revision || '',
+            operation_key: crypto.randomUUID(),
+            reason: '',
+            confirmed: false,
+        };
+        const reviewDefaults = {
+            category: 'no_erp_operation',
+            review_status: 'investigating',
+            reason: '',
+            operation_key: crypto.randomUUID(),
+            confirmed: false,
+        };
+        form.setDefaults(matchDefaults);
+        form.setData(matchDefaults);
+        review.setDefaults(reviewDefaults);
+        review.setData(reviewDefaults);
+        review.clearErrors();
+    }
+    const [prepared, setPrepared] = useState(false);
+
+    if (controlled && open && !prepared) {
+        setPrepared(true);
+        prepare();
+    } else if (controlled && !open && prepared) {
+        setPrepared(false);
+    }
+
     return (
         <Dialog
             open={open}
@@ -267,38 +310,16 @@ function MovementReview({
                 }
 
                 setOpen(true);
-
-                if (value) {
-                    form.clearErrors();
-                    const matchDefaults = {
-                        payment: '',
-                        allocated_amount: '',
-                        account_id: accountId,
-                        revision: details?.revision || '',
-                        operation_key: crypto.randomUUID(),
-                        reason: '',
-                        confirmed: false,
-                    };
-                    const reviewDefaults = {
-                        category: 'no_erp_operation',
-                        review_status: 'investigating',
-                        reason: '',
-                        operation_key: crypto.randomUUID(),
-                        confirmed: false,
-                    };
-                    form.setDefaults(matchDefaults);
-                    form.setData(matchDefaults);
-                    review.setDefaults(reviewDefaults);
-                    review.setData(reviewDefaults);
-                    review.clearErrors();
-                }
+                prepare();
             }}
         >
-            <DialogTrigger asChild>
-                <Button size="sm" variant="outline">
-                    Revisar movimiento
-                </Button>
-            </DialogTrigger>
+            {!controlled && (
+                <DialogTrigger asChild>
+                    <Button size="sm" variant="outline">
+                        Revisar movimiento
+                    </Button>
+                </DialogTrigger>
+            )}
             {formGuard.confirmation}
             {reviewGuard.confirmation}
             <DialogContent className="finance-mobile-dialog max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
@@ -306,7 +327,16 @@ function MovementReview({
                     <DialogTitle>Conciliación y discrepancias</DialogTitle>
                 </DialogHeader>
                 <p className="break-words">
-                    {row.description} · {row.reference || '—'}
+                    {row.concept ? (
+                        <span title={row.description}>
+                            {row.concept.title}
+                            {row.concept.category
+                                ? ` · ${row.concept.category}`
+                                : ''}
+                        </span>
+                    ) : (
+                        `${row.description} · ${row.reference || '—'}`
+                    )}
                 </p>
                 <p>
                     {date(row.booked_on)} · {money(row.amount)} · Pendiente:{' '}
@@ -428,8 +458,8 @@ function MovementReview({
                                             event.preventDefault();
 
                                             if (!formGuard.beginSubmit()) {
-return;
-}
+                                                return;
+                                            }
 
                                             form.post(
                                                 `/banking/transactions/${row.id}/reconcile`,
@@ -692,8 +722,8 @@ return;
                                     event.preventDefault();
 
                                     if (!reviewGuard.beginSubmit()) {
-return;
-}
+                                        return;
+                                    }
 
                                     review.post(
                                         `/banking/transactions/${row.id}/review`,
@@ -1001,102 +1031,109 @@ export function ReconciliationPanel({
                 )}
                 <Pagination links={transactions.links} />
             </Panel>
-            <Panel title="Operaciones ERP sin conciliar">
-                <Form
-                    action="/banking"
-                    method="get"
-                    className="finance-controls"
-                >
-                    <input type="hidden" name="tab" value="reconciliation" />
-                    <input
-                        type="hidden"
-                        name="account"
-                        value={accountId || ''}
-                    />
-                    <input
-                        type="hidden"
-                        name="from"
-                        value={filters.from || ''}
-                    />
-                    <input type="hidden" name="to" value={filters.to || ''} />
-                    <Input
-                        name="erp_search"
-                        defaultValue={filters.erp_search}
-                        aria-label="Buscar operación ERP pendiente"
-                    />
-                    <Button>Buscar</Button>
-                </Form>
-                <p className="text-sm">
-                    Sin cuenta ERP registrada no se presupone una cuenta
-                    bancaria. Revisa la operación antes de vincularla.
-                </p>
-                {extras.unmatchedOperations ? (
-                    <>
-                        <div className="billing-table-wrap always-scroll">
-                            <table className="billing-table">
-                                <thead>
-                                    <tr>
-                                        <th>Fecha</th>
-                                        <th>Operación y referencia</th>
-                                        <th>Importe sin conciliar</th>
-                                        <th>Cuenta ERP</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {extras.unmatchedOperations.data.map(
-                                        (operation) => (
-                                            <tr
-                                                key={`${operation.source}-${operation.id}`}
-                                            >
-                                                <td
-                                                    data-label={financeLabel(
-                                                        'Fecha',
-                                                    )}
-                                                >
-                                                    {date(operation.date)}
-                                                </td>
-                                                <td
-                                                    data-label={financeLabel(
-                                                        'Operación y referencia',
-                                                    )}
-                                                >
-                                                    <Link
-                                                        className="underline"
-                                                        href={`/billing/payments?search=${encodeURIComponent(operation.description)}`}
-                                                    >
-                                                        {operation.description}
-                                                    </Link>
-                                                    <small>
-                                                        {operation.reference ||
-                                                            '—'}
-                                                    </small>
-                                                </td>
-                                                <td
-                                                    data-label={financeLabel(
-                                                        'Importe sin conciliar',
-                                                    )}
-                                                >
-                                                    {money(operation.amount)}
-                                                </td>
-                                                <td
-                                                    data-label={financeLabel(
-                                                        'Cuenta ERP',
-                                                    )}
-                                                >
-                                                    {operation.account}
-                                                </td>
-                                            </tr>
-                                        ),
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                        <Pagination links={extras.unmatchedOperations.links} />
-                    </>
-                ) : (
-                    <p>Operaciones ERP no disponibles.</p>
-                )}
-            </Panel>
+            <UnmatchedOperationsPanel
+                accountId={accountId}
+                extras={extras}
+                filters={filters}
+            />
         </div>
+    );
+}
+
+export function UnmatchedOperationsPanel({
+    accountId,
+    extras,
+    filters = {},
+    tab = 'movements',
+}: {
+    accountId: number | null;
+    extras: ReconciliationExtras;
+    filters?: Record<string, string | number>;
+    tab?: string;
+}) {
+    return (
+        <Panel title="Operaciones ERP sin conciliar">
+            <Form action="/banking" method="get" className="finance-controls">
+                <input type="hidden" name="tab" value={tab} />
+                <input type="hidden" name="account" value={accountId || ''} />
+                <input type="hidden" name="from" value={filters.from || ''} />
+                <input type="hidden" name="to" value={filters.to || ''} />
+                <Input
+                    name="erp_search"
+                    defaultValue={filters.erp_search}
+                    aria-label="Buscar operación ERP pendiente"
+                />
+                <Button>Buscar</Button>
+            </Form>
+            <p className="text-sm">
+                Sin cuenta ERP registrada no se presupone una cuenta bancaria.
+                Revisa la operación antes de vincularla.
+            </p>
+            {extras.unmatchedOperations ? (
+                <>
+                    <div className="billing-table-wrap always-scroll">
+                        <table className="billing-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Operación y referencia</th>
+                                    <th>Importe sin conciliar</th>
+                                    <th>Cuenta ERP</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {extras.unmatchedOperations.data.map(
+                                    (operation) => (
+                                        <tr
+                                            key={`${operation.source}-${operation.id}`}
+                                        >
+                                            <td
+                                                data-label={financeLabel(
+                                                    'Fecha',
+                                                )}
+                                            >
+                                                {date(operation.date)}
+                                            </td>
+                                            <td
+                                                data-label={financeLabel(
+                                                    'Operación y referencia',
+                                                )}
+                                            >
+                                                <Link
+                                                    className="underline"
+                                                    href={`/billing/payments?search=${encodeURIComponent(operation.description)}`}
+                                                >
+                                                    {operation.description}
+                                                </Link>
+                                                <small>
+                                                    {operation.reference || '—'}
+                                                </small>
+                                            </td>
+                                            <td
+                                                data-label={financeLabel(
+                                                    'Importe sin conciliar',
+                                                )}
+                                            >
+                                                {money(operation.amount)}
+                                            </td>
+                                            <td
+                                                data-label={financeLabel(
+                                                    'Cuenta ERP',
+                                                )}
+                                            >
+                                                {operation.account}
+                                            </td>
+                                        </tr>
+                                    ),
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                    <Pagination links={extras.unmatchedOperations.links} />
+                </>
+            ) : (
+                <p>Operaciones ERP no disponibles.</p>
+            )}
+        </Panel>
     );
 }

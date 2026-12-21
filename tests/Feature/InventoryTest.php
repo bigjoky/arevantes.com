@@ -51,7 +51,7 @@ class InventoryTest extends TestCase
             'type' => 'receipt', 'warehouse_id' => $source->id, 'reference' => 'PO-1',
             'lines' => [['product_id' => $product->id, 'quantity' => 2, 'unit_cost' => 500, 'serials' => 'INV-001, INV-002']],
         ])->assertRedirect();
-        $this->assertSame('2', (string) StockMovementLine::where('warehouse_id', $source->id)->sum('quantity'));
+        $this->assertSame(2.0, (float) StockMovementLine::where('warehouse_id', $source->id)->sum('quantity'));
         $this->assertSame('2.000', StockBalance::where('warehouse_id', $source->id)->where('product_id', $product->id)->value('quantity'));
         $this->assertSame(2, SerialNumber::where('status', 'available')->count());
 

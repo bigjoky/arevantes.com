@@ -3,15 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\CompanyProfile;
 use App\Models\Expense;
 use App\Models\FiscalYear;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
+use App\Models\User;
 use App\Services\Accounting\CustomerPaymentCancellation;
 use App\Services\Accounting\IssuedInvoiceCorrection;
 use App\Services\Accounting\SupplierPaymentSourceResolver;
+use App\Services\Billing\BalanceAging;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentPdf;
+use App\Services\Finance\CollectionFollowUp;
+use App\Services\Finance\ReceivableRiskAnalysis;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -56,9 +61,10 @@ class BillingWorkspaceController extends Controller
         $issued = (clone $customer)->where('status', '<>', 'draft')->whereBetween('issue_date', [$context['from'], $context['to']]);
         $receipts = $workspace->payments($caps['customers'] && $caps['payments'], $caps['suppliers'] && $caps['payments'])->whereBetween('paid_at', [$context['from'], $context['to']]);
         $pendingCustomers = (clone $customer)->where('balance', '>', 0);
-        $pendingSuppliers = (clone $supplier)->where('balance', '>', 0);
+        $payables = $workspace->payables($cutoff);
+        $pendingSuppliers = (clone $payables)->where('balance', '>', 0);
         $customerReview = $caps['customers'] ? (clone $customer)->where('balance_review_required', 1)->count() : 0;
-        $supplierReview = $caps['suppliers'] ? (clone $supplier)->where('balance_review_required', 1)->count() : 0;
+        $supplierReview = $caps['suppliers'] ? (clone $payables)->where('balance_review_required', 1)->count() : 0;
         $overdue = (clone $pendingCustomers)->where('due_date', '<', today()->toDateString());
         $metrics = [
             'invoiced' => $caps['customers'] ? $workspace->totals(clone $issued, 'amount') : null,
@@ -129,8 +135,8 @@ class BillingWorkspaceController extends Controller
         }
 
         if ($request->filled('search')) {
-            $term = '%'.$request->input('search').'%';
-            $query->where(fn ($q) => $q->where('number', 'like', $term)->orWhere('party', 'like', $term)->orWhere('project', 'like', $term)->orWhere('tax_id', 'like', $term));
+            $term = $request->input('search');
+            $query->where(fn ($q) => $q->whereSearch('number', $term)->orWhereSearch('party', $term)->orWhereSearch('project', $term)->orWhereSearch('tax_id', $term));
         }
         if ($request->filled('state')) {
             $state = $request->input('state');
@@ -158,15 +164,18 @@ class BillingWorkspaceController extends Controller
     public function payments(Request $request, BillingWorkspace $workspace): Response
     {
         abort_unless(Gate::allows('view-finance'), 403);
-        $filters = $request->validate(['search' => 'nullable|string|max:100', 'kind' => 'nullable|in:receipt,payment', 'tab' => 'nullable|in:movements,pending,due', 'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from', 'page' => 'nullable|integer|min:1']);
+        $filters = $request->validate(['search' => 'nullable|string|max:100', 'kind' => 'nullable|in:receipt,payment', 'tab' => 'nullable|in:movements,pending,due,analysis', 'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from', 'page' => 'nullable|integer|min:1']);
         $caps = $this->capabilities();
+        if ($request->input('tab') === 'analysis') {
+            return Inertia::render('billing/payments', ['movements' => null, 'pending' => null, 'analysis' => $this->balanceAnalysis($request, $caps['customers']), 'filters' => $filters, 'capabilities' => $caps]);
+        }
         $q = $workspace->payments($caps['customers'], true);
         $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
         $fiscalYear = FiscalYear::where('year', $year)->first();
         $q->whereBetween('paid_at', [$fiscalYear?->starts_on?->toDateString() ?? $year.'-01-01', $fiscalYear?->ends_on?->toDateString() ?? $year.'-12-31']);
         if ($request->filled('search')) {
-            $term = '%'.$request->input('search').'%';
-            $q->where(fn ($q) => $q->where('number', 'like', $term)->orWhere('party', 'like', $term)->orWhere('reference', 'like', $term));
+            $term = $request->input('search');
+            $q->where(fn ($q) => $q->whereSearch('number', $term)->orWhereSearch('party', $term)->orWhereSearch('reference', $term));
         }
         if ($request->filled('kind')) {
             $q->where('kind', $request->input('kind'));
@@ -183,7 +192,7 @@ class BillingWorkspaceController extends Controller
             $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
             $end = FiscalYear::where('year', $year)->first()?->ends_on?->toDateString() ?? $year.'-12-31';
             $cutoff = $end < today()->toDateString() ? $end : null;
-            $source = $workspace->invoices('suppliers', $cutoff);
+            $source = $workspace->payables($cutoff);
             if ($caps['customers']) {
                 $source->unionAll($workspace->invoices('customers', $cutoff));
             }
@@ -192,8 +201,8 @@ class BillingWorkspaceController extends Controller
                 $due->whereNotNull('due_date');
             }
             if ($request->filled('search')) {
-                $term = '%'.$request->input('search').'%';
-                $due->where(fn ($q) => $q->where('number', 'like', $term)->orWhere('party', 'like', $term));
+                $term = $request->input('search');
+                $due->where(fn ($q) => $q->whereSearch('number', $term)->orWhereSearch('party', $term));
             }
             if ($request->filled('kind')) {
                 $request->input('kind') === 'receipt' ? $due->where('kind', 'customer') : $due->where('kind', '<>', 'customer');
@@ -208,6 +217,23 @@ class BillingWorkspaceController extends Controller
         }
 
         return Inertia::render('billing/payments', ['movements' => $movements, 'pending' => $pending, 'filters' => $filters, 'capabilities' => $caps]);
+    }
+
+    /** Aging and credit risk; customer figures follow the same gate as the customer invoices. */
+    private function balanceAnalysis(Request $request, bool $customers): array
+    {
+        $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
+        $end = FiscalYear::where('year', $year)->first()?->ends_on?->toDateString() ?? $year.'-12-31';
+        $asOf = $end < today()->toDateString() ? $end : null;
+        $aging = app(BalanceAging::class);
+
+        return [
+            'asOf' => $asOf,
+            'receivable' => $customers ? $aging->build('customers', $asOf) : null,
+            'payable' => $aging->build('suppliers', $asOf),
+            // Promises and overdue days are only known as of today.
+            'risk' => $customers && ! $asOf ? app(ReceivableRiskAnalysis::class)->build(null, (float) CompanyProfile::firstOrFail()->customer_concentration_alert_percent) : null,
+        ];
     }
 
     public function customerShow(Request $request, SalesDocument $salesDocument, BillingWorkspace $workspace): Response
@@ -225,7 +251,17 @@ class BillingWorkspaceController extends Controller
         $salesDocument->setAttribute('can_correct_issued', $canCorrect);
         $salesDocument->setAttribute('can_prepare_credit_note', Gate::allows('prepare-credit-notes') && (! $isRecurring || Gate::allows('manage-treasury')));
 
-        return Inertia::render('billing/invoice', ['canCancelReceipts' => CustomerPaymentCancellation::authorized($request->user()), 'voidedPayments' => $salesDocument->payments()->withoutGlobalScope('active_customer_payment')->whereNotNull('voided_at')->with(['voidedBy:id,name', 'accountingEntry:id,source_id,source_type,event,number', 'reversalEntry:id,number'])->get(), 'reconstructionHref' => $request->user()->hasRole('admin') && $request->user()->can('manage-admin') && app(DocumentPdf::class)->custody($salesDocument) === 'historical_original_missing' ? '/sales/'.$salesDocument->id.'/informative-pdf' : null, 'custodyStatus' => app(DocumentPdf::class)->custody($salesDocument), 'invoice' => $invoice, 'document' => $salesDocument, 'corrections' => $request->user()->hasRole('admin') && Gate::allows('manage-admin') ? AuditLog::where('auditable_type', $salesDocument->getMorphClass())->where('auditable_id', $salesDocument->id)->where('event', 'issued_invoice_corrected')->with('user:id,name')->latest()->get() : [], 'detail' => $salesDocument, 'identity' => $salesDocument->customer_snapshot, 'issuer' => $salesDocument->issuerIdentity(), 'capabilities' => [...$this->capabilities(), 'correct' => $canCorrect, 'issue' => Gate::allows('issue-invoices') && (! $isRecurring || Gate::allows('manage-treasury')), 'credit' => Gate::allows('prepare-credit-notes') && (! $isRecurring || Gate::allows('manage-treasury')), 'edit' => $salesDocument->status === 'draft' && ! $salesDocument->locked_at && ! $salesDocument->quote_id && ! $salesDocument->source_document_id && ! $isRecurring], 'operationKey' => (string) Str::uuid(), 'paymentSources' => [], 'managementHref' => '/sales/'.$salesDocument->id.'?view=manage']);
+        $collection = null;
+        if ($salesDocument->type === 'invoice' && $salesDocument->locked_at && Gate::allows('view-finance')) {
+            $salesDocument->loadMissing(['collectionAction.assignee:id,name', 'collectionAction.events.creator:id,name']);
+            $collection = [
+                'action' => app(CollectionFollowUp::class)->present($salesDocument->collectionAction),
+                'users' => Gate::allows('manage-treasury') ? User::whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']) : [],
+                'canManage' => Gate::allows('manage-treasury'),
+            ];
+        }
+
+        return Inertia::render('billing/invoice', ['collection' => $collection, 'canCancelReceipts' => CustomerPaymentCancellation::authorized($request->user()), 'voidedPayments' => $salesDocument->payments()->withoutGlobalScope('active_customer_payment')->whereNotNull('voided_at')->with(['voidedBy:id,name', 'accountingEntry:id,source_id,source_type,event,number', 'reversalEntry:id,number'])->get(), 'reconstructionHref' => $request->user()->hasRole('admin') && $request->user()->can('manage-admin') && app(DocumentPdf::class)->custody($salesDocument) === 'historical_original_missing' ? '/sales/'.$salesDocument->id.'/informative-pdf' : null, 'custodyStatus' => app(DocumentPdf::class)->custody($salesDocument), 'invoice' => $invoice, 'document' => $salesDocument, 'corrections' => $request->user()->hasRole('admin') && Gate::allows('manage-admin') ? AuditLog::where('auditable_type', $salesDocument->getMorphClass())->where('auditable_id', $salesDocument->id)->where('event', 'issued_invoice_corrected')->with('user:id,name')->latest()->get() : [], 'detail' => $salesDocument, 'identity' => $salesDocument->customer_snapshot, 'issuer' => $salesDocument->issuerIdentity(), 'capabilities' => [...$this->capabilities(), 'correct' => $canCorrect, 'issue' => Gate::allows('issue-invoices') && (! $isRecurring || Gate::allows('manage-treasury')), 'credit' => Gate::allows('prepare-credit-notes') && (! $isRecurring || Gate::allows('manage-treasury')), 'edit' => $salesDocument->status === 'draft' && ! $salesDocument->locked_at && ! $salesDocument->quote_id && ! $salesDocument->source_document_id && ! $isRecurring], 'operationKey' => (string) Str::uuid(), 'paymentSources' => [], 'managementHref' => '/sales/'.$salesDocument->id.'?view=manage']);
     }
 
     public function supplierShow(Request $request, string $kind, int $id, BillingWorkspace $workspace): Response

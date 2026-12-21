@@ -22,9 +22,7 @@ return new class extends Migration
                 'level' => 8, 'is_postable' => true, 'is_active' => $account->is_active, 'source' => 'custom',
                 'financial_category_id' => $account->financial_category_id, 'created_at' => now(), 'updated_at' => now(),
             ])->unique('code')->chunk(80)->each(fn ($rows) => DB::table('ledger_accounts')->insert($rows->values()->all()));
-        $grouping = app(GroupingAccounts::class);
-        LedgerAccount::whereRaw('length(code) <> 8')->where('is_postable', true)->orderBy('code')->get()
-            ->each(fn (LedgerAccount $account) => $grouping->close($account));
+        app(GroupingAccounts::class)->closeAll();
     }
 
     /** The new accounts stay: they may already have postings. */

@@ -135,7 +135,7 @@ class OperationsWorkspace
             $q->whereDate('scheduled_start', '<=', $f['date_to']);
         }
         if ($search = $f['q'] ?? null) {
-            $q->where(fn ($s) => $s->whereRaw('LOWER(number) LIKE ?', ['%'.mb_strtolower($search).'%'])->orWhereRaw('LOWER(title) LIKE ?', ['%'.mb_strtolower($search).'%'])->orWhereHas('installation', fn ($i) => $i->whereRaw('LOWER(project_reference) LIKE ?', ['%'.mb_strtolower($search).'%'])->orWhereRaw('LOWER(site_name) LIKE ?', ['%'.mb_strtolower($search).'%'])));
+            $q->where(fn ($s) => $s->whereSearch('number', $search)->orWhereSearch('title', $search)->orWhereHas('installation', fn ($i) => $i->whereSearch('project_reference', $search)->orWhereSearch('site_name', $search)));
         }
 
         return [...$this->common($request), 'filters' => $f, 'orders' => $this->rows($q)->orderByDesc('id')->paginate($f['per_page'] ?? 15)->withQueryString(), 'counts' => $this->base($request)->selectRaw('status,COUNT(*) as total')->groupBy('status')->pluck('total', 'status')];

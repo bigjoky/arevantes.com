@@ -1,4 +1,1780 @@
 {
+    "Resolver por grupos": {
+        "en": "Resolve by groups",
+        "es": "Resolver por grupos"
+    },
+    "Movimientos que el banco ya identifica, con una cuenta propuesta. Nada se contabiliza hasta que lo confirmes.": {
+        "en": "Movements the bank already identifies, with a proposed account. Nothing is posted until you confirm it.",
+        "es": "Movimientos que el banco ya identifica, con una cuenta propuesta. Nada se contabiliza hasta que lo confirmes."
+    },
+    "Se crea un asiento por movimiento con la misma cuenta. Se puede deshacer desde cada movimiento.": {
+        "en": "One entry is created per movement with the same account. It can be undone from each movement.",
+        "es": "Se crea un asiento por movimiento con la misma cuenta. Se puede deshacer desde cada movimiento."
+    },
+    "No se han podido cargar los grupos.": {
+        "en": "The groups could not be loaded.",
+        "es": "No se han podido cargar los grupos."
+    },
+    "Buscando grupos…": {
+        "en": "Looking for groups…",
+        "es": "Buscando grupos…"
+    },
+    "Volver a los grupos": {
+        "en": "Back to the groups",
+        "es": "Volver a los grupos"
+    },
+    "No hay grupos por resolver. El resto de movimientos se revisa uno a uno.": {
+        "en": "There are no groups to resolve. The remaining movements are reviewed one by one.",
+        "es": "No hay grupos por resolver. El resto de movimientos se revisa uno a uno."
+    },
+    "Elige la cuenta": {
+        "en": "Choose the account",
+        "es": "Elige la cuenta"
+    },
+    "Contabilizar grupo": {
+        "en": "Post group",
+        "es": "Contabilizar grupo"
+    },
+    "Puede estar ya registrado": {
+        "en": "It may already be recorded",
+        "es": "Puede estar ya registrado"
+    },
+    "Salda lo pendiente de pagar al personal. El gasto debe estar en el asiento de la nómina.": {
+        "en": "Settles what is owed to staff. The cost must be in the payroll entry.",
+        "es": "Salda lo pendiente de pagar al personal. El gasto debe estar en el asiento de la nómina."
+    },
+    "Salda la deuda con la Seguridad Social. El gasto debe estar en el asiento de la nómina.": {
+        "en": "Settles the debt with Social Security. The cost must be in the payroll entry.",
+        "es": "Salda la deuda con la Seguridad Social. El gasto debe estar en el asiento de la nómina."
+    },
+    "Reduce la deuda de la tarjeta. Las compras deben estar registradas como pagadas con ella.": {
+        "en": "Reduces the card debt. Purchases must be recorded as paid with it.",
+        "es": "Reduce la deuda de la tarjeta. Las compras deben estar registradas como pagadas con ella."
+    },
+    "Si el cargo son intereses, cambia la cuenta a una de intereses (662).": {
+        "en": "If the charge is interest, change the account to an interest one (662).",
+        "es": "Si el cargo son intereses, cambia la cuenta a una de intereses (662)."
+    },
+    "Marca solo tasas y tributos. El pago de un modelo (IVA, retenciones…) se vincula con «Resolver».": {
+        "en": "Select only fees and local taxes. The payment of a tax return (VAT, withholdings…) is linked with «Resolver».",
+        "es": "Marca solo tasas y tributos. El pago de un modelo (IVA, retenciones…) se vincula con «Resolver»."
+    },
+    "Materiales y mercancía": {
+        "en": "Materials and goods",
+        "es": "Materiales y mercancía"
+    },
+    "Subcontratas": {
+        "en": "Subcontractors",
+        "es": "Subcontratas"
+    },
+    "Vehículos y desplazamientos": {
+        "en": "Vehicles and travel",
+        "es": "Vehículos y desplazamientos"
+    },
+    "Local y suministros": {
+        "en": "Premises and utilities",
+        "es": "Local y suministros"
+    },
+    "Gastos financieros": {
+        "en": "Financial costs",
+        "es": "Gastos financieros"
+    },
+    "Servicios y otros gastos": {
+        "en": "Services and other costs",
+        "es": "Servicios y otros gastos"
+    },
+    "Impuestos y amortizaciones": {
+        "en": "Taxes and depreciation",
+        "es": "Impuestos y amortizaciones"
+    },
+    "Otras entradas": {
+        "en": "Other inflows",
+        "es": "Otras entradas"
+    },
+    "Nóminas y Seguridad Social": {
+        "en": "Payroll and Social Security",
+        "es": "Nóminas y Seguridad Social"
+    },
+    "Préstamos y tarjetas": {
+        "en": "Loans and cards",
+        "es": "Préstamos y tarjetas"
+    },
+    "Combustible y energía de vehículos": {
+        "en": "Vehicle fuel and energy",
+        "es": "Combustible y energía de vehículos"
+    },
+    "Viajes y dietas": {
+        "en": "Travel and allowances",
+        "es": "Viajes y dietas"
+    },
+    "Reparto de cuentas": {
+        "en": "Account assignment",
+        "es": "Reparto de cuentas"
+    },
+    "Qué cuentas contables suma cada categoría de ingresos y gastos.": {
+        "en": "Which accounts each income and cost category adds up.",
+        "es": "Qué cuentas contables suma cada categoría de ingresos y gastos."
+    },
+    "Editable": {
+        "en": "Editable",
+        "es": "Editable"
+    },
+    "Solo lectura": {
+        "en": "Read only",
+        "es": "Solo lectura"
+    },
+    "Cambiar una cuenta mueve también sus subcuentas y afecta a todos los años. Los asientos no se modifican.": {
+        "en": "Changing an account also moves its subaccounts and applies to every year. Journal entries are not modified.",
+        "es": "Cambiar una cuenta mueve también sus subcuentas y afecta a todos los años. Los asientos no se modifican."
+    },
+    "Buscar cuenta": {
+        "en": "Search account",
+        "es": "Buscar cuenta"
+    },
+    "Código o nombre": {
+        "en": "Code or name",
+        "es": "Código o nombre"
+    },
+    "Cargando cuentas…": {
+        "en": "Loading accounts…",
+        "es": "Cargando cuentas…"
+    },
+    "Ninguna cuenta coincide con la búsqueda.": {
+        "en": "No account matches the search.",
+        "es": "Ninguna cuenta coincide con la búsqueda."
+    },
+    "Sin categoría": {
+        "en": "No category",
+        "es": "Sin categoría"
+    },
+    "Esta categoría no tiene movimientos de caja este año.": {
+        "en": "This category has no cash movements this year.",
+        "es": "Esta categoría no tiene movimientos de caja este año."
+    },
+    "Los ingresos y gastos salen de la contabilidad. La caja suma los cobros y pagos registrados y los movimientos del banco ya contabilizados; lo pagado con tarjeta cuenta cuando se paga su recibo.": {
+        "en": "Income and costs come from accounting. Cash adds registered collections and payments and the bank movements already posted; card purchases count when the card receipt is paid.",
+        "es": "Los ingresos y gastos salen de la contabilidad. La caja suma los cobros y pagos registrados y los movimientos del banco ya contabilizados; lo pagado con tarjeta cuenta cuando se paga su recibo."
+    },
+    "Presupuesto frente a real": {
+        "en": "Budget and comparison",
+        "es": "Presupuesto frente a real"
+    },
+    "Resultado previsto": {
+        "en": "Budget result",
+        "es": "Resultado previsto"
+    },
+    "Resultado real": {
+        "en": "Actual result",
+        "es": "Resultado real"
+    },
+    "Desviación del resultado": {
+        "en": "Budget variance",
+        "es": "Desviación del resultado"
+    },
+    "Caja neta prevista": {
+        "en": "Budget cash net",
+        "es": "Caja neta prevista"
+    },
+    "Caja neta real": {
+        "en": "Actual cash net",
+        "es": "Caja neta real"
+    },
+    "Desviación de caja": {
+        "en": "Cash budget variance",
+        "es": "Desviación de caja"
+    },
+    "Ingresos frente al año anterior:": {
+        "en": "Revenue vs prior year:",
+        "es": "Ingresos frente al año anterior:"
+    },
+    "sin datos del año anterior": {
+        "en": "no baseline",
+        "es": "sin datos del año anterior"
+    },
+    "Resultado frente al año anterior:": {
+        "en": "Result change:",
+        "es": "Resultado frente al año anterior:"
+    },
+    "El presupuesto está aprobado y bloqueado. Reábrelo para cambiar importes.": {
+        "en": "This annual budget is locked. Reopen it before changing values.",
+        "es": "El presupuesto está aprobado y bloqueado. Reábrelo para cambiar importes."
+    },
+    "Movimientos de caja": {
+        "en": "Cash movements",
+        "es": "Movimientos de caja"
+    },
+    "Registro de IVA": {
+        "en": "VAT register",
+        "es": "Registro de IVA"
+    },
+    "Facturas por cobrar": {
+        "en": "Accounts receivable",
+        "es": "Facturas por cobrar"
+    },
+    "Facturas por pagar": {
+        "en": "Accounts payable",
+        "es": "Facturas por pagar"
+    },
+    "Importes del presupuesto": {
+        "en": "Budget values",
+        "es": "Importes del presupuesto"
+    },
+    "Preparar pago": {
+        "en": "Prepare payment",
+        "es": "Preparar pago"
+    },
+    "Fecha de pago": {
+        "en": "Payment date",
+        "es": "Fecha de pago"
+    },
+    "Cuenta bancaria": {
+        "en": "Bank account",
+        "es": "Cuenta bancaria"
+    },
+    "Elegir más tarde": {
+        "en": "Select later",
+        "es": "Elegir más tarde"
+    },
+    "· sin IBAN": {
+        "en": "· no IBAN",
+        "es": "· sin IBAN"
+    },
+    "Preparar": {
+        "en": "Prepare",
+        "es": "Preparar"
+    },
+    "Categorías financieras": {
+        "en": "Financial categories",
+        "es": "Categorías financieras"
+    },
+    "categorías activas, comunes al presupuesto, las previsiones y la contabilidad.": {
+        "en": "active categories shared by budget, forecast and accounting.",
+        "es": "categorías activas, comunes al presupuesto, las previsiones y la contabilidad."
+    },
+    "categorías": {
+        "en": "categories",
+        "es": "categorías"
+    },
+    "Usos": {
+        "en": "Uses",
+        "es": "Usos"
+    },
+    "Desactivar": {
+        "en": "Deactivate",
+        "es": "Desactivar"
+    },
+    "Del sistema": {
+        "en": "System",
+        "es": "Del sistema"
+    },
+    "Entradas de caja": {
+        "en": "Cash in",
+        "es": "Entradas de caja"
+    },
+    "Salidas de caja": {
+        "en": "Cash out",
+        "es": "Salidas de caja"
+    },
+    "Crear categoría": {
+        "en": "Create category",
+        "es": "Crear categoría"
+    },
+    "Al desactivar una categoría se conserva todo su histórico.": {
+        "en": "Deactivating a category keeps all its history.",
+        "es": "Al desactivar una categoría se conserva todo su histórico."
+    },
+    "Real, presupuesto y previsión por categoría": {
+        "en": "Actual, budget and forecast by category",
+        "es": "Real, presupuesto y previsión por categoría"
+    },
+    "Lo contabilizado y los movimientos de caja usan las mismas categorías que el presupuesto.": {
+        "en": "Posted entries and cash movements use the same categories as the budget.",
+        "es": "Lo contabilizado y los movimientos de caja usan las mismas categorías que el presupuesto."
+    },
+    "Previsión": {
+        "en": "Forecast",
+        "es": "Previsión"
+    },
+    "Real − presupuesto": {
+        "en": "Actual − budget",
+        "es": "Real − presupuesto"
+    },
+    "Real − previsión": {
+        "en": "Actual − forecast",
+        "es": "Real − previsión"
+    },
+    "Detalle ·": {
+        "en": "Detail ·",
+        "es": "Detalle ·"
+    },
+    "Los 200 movimientos más recientes, como máximo, de": {
+        "en": "Up to 200 most recent movements for",
+        "es": "Los 200 movimientos más recientes, como máximo, de"
+    },
+    "Cerrar detalle": {
+        "en": "Close detail",
+        "es": "Cerrar detalle"
+    },
+    "Esta categoría no tiene movimientos de caja directos. Abre su detalle en contabilidad para ver los asientos.": {
+        "en": "No direct cash evidence for this category. Open the accounting drill-down for posted entries.",
+        "es": "Esta categoría no tiene movimientos de caja directos. Abre su detalle en contabilidad para ver los asientos."
+    },
+    "importes rellenados": {
+        "en": "configured values",
+        "es": "importes rellenados"
+    },
+    "Última aprobación:": {
+        "en": "Last approved:",
+        "es": "Última aprobación:"
+    },
+    "importes por rellenar": {
+        "en": "amounts to fill in",
+        "es": "importes por rellenar"
+    },
+    "Reabierto el": {
+        "en": "Reopened on",
+        "es": "Reabierto el"
+    },
+    "Versiones aprobadas (": {
+        "en": "Approved revisions (",
+        "es": "Versiones aprobadas ("
+    },
+    "Caja": {
+        "en": "Cash",
+        "es": "Caja"
+    },
+    "Notas de la aprobación": {
+        "en": "Approval notes",
+        "es": "Notas de la aprobación"
+    },
+    "Hipótesis y alcance aprobados": {
+        "en": "Approved assumptions and scope",
+        "es": "Hipótesis y alcance aprobados"
+    },
+    "Aprobar y bloquear": {
+        "en": "Approve and lock",
+        "es": "Aprobar y bloquear"
+    },
+    "Explica por qué debe cambiar el presupuesto aprobado": {
+        "en": "Explain why the approved budget must change",
+        "es": "Explica por qué debe cambiar el presupuesto aprobado"
+    },
+    "Reabrir presupuesto": {
+        "en": "Reopen budget",
+        "es": "Reabrir presupuesto"
+    },
+    "Categoría financiera": {
+        "en": "Financial category",
+        "es": "Categoría financiera"
+    },
+    "Sustituir los importes que ya existan": {
+        "en": "Overwrite existing values",
+        "es": "Sustituir los importes que ya existan"
+    },
+    "Copiar el año anterior": {
+        "en": "Copy previous year",
+        "es": "Copiar el año anterior"
+    },
+    "Presupuesto en CSV": {
+        "en": "Budget CSV",
+        "es": "Presupuesto en CSV"
+    },
+    "Importar CSV": {
+        "en": "Import CSV",
+        "es": "Importar CSV"
+    },
+    "Avisar si el resultado se desvía más de (%)": {
+        "en": "Operating variance alert (%)",
+        "es": "Avisar si el resultado se desvía más de (%)"
+    },
+    "Avisar si la caja se desvía más de (%)": {
+        "en": "Cash variance alert (%)",
+        "es": "Avisar si la caja se desvía más de (%)"
+    },
+    "Colchón mínimo de liquidez": {
+        "en": "Minimum liquidity buffer",
+        "es": "Colchón mínimo de liquidez"
+    },
+    "Avisar si un cliente concentra más de (%)": {
+        "en": "Customer concentration alert (%)",
+        "es": "Avisar si un cliente concentra más de (%)"
+    },
+    "Guardar avisos": {
+        "en": "Save alerts",
+        "es": "Guardar avisos"
+    },
+    "Desviación mes a mes ·": {
+        "en": "Monthly variance matrix ·",
+        "es": "Desviación mes a mes ·"
+    },
+    "Desviación": {
+        "en": "Variance",
+        "es": "Desviación"
+    },
+    "Caja prevista": {
+        "en": "Budget cash",
+        "es": "Caja prevista"
+    },
+    "Caja real": {
+        "en": "Actual cash",
+        "es": "Caja real"
+    },
+    "Ver o quitar importes rellenados": {
+        "en": "Manage configured values",
+        "es": "Ver o quitar importes rellenados"
+    },
+    "El extracto ha cambiado y no se ha podido importar.": {
+        "en": "The statement changed and could not be imported.",
+        "es": "El extracto ha cambiado y no se ha podido importar."
+    },
+    "Comprobar el extracto antes de importarlo": {
+        "en": "Preview statement import",
+        "es": "Comprobar el extracto antes de importarlo"
+    },
+    "Revisa el archivo y los movimientos repetidos antes de guardar nada.": {
+        "en": "Validate the file and inspect duplicates before creating any bank movement.",
+        "es": "Revisa el archivo y los movimientos repetidos antes de guardar nada."
+    },
+    "Extracto en CSV o Norma 43": {
+        "en": "Statement CSV or Norma 43",
+        "es": "Extracto en CSV o Norma 43"
+    },
+    "Comprobando…": {
+        "en": "Checking…",
+        "es": "Comprobando…"
+    },
+    "Comprobar": {
+        "en": "Preview",
+        "es": "Comprobar"
+    },
+    "filas": {
+        "en": "rows",
+        "es": "filas"
+    },
+    "nuevos": {
+        "en": "new",
+        "es": "nuevos"
+    },
+    "ya importados": {
+        "en": "already imported",
+        "es": "ya importados"
+    },
+    "Control de Norma 43": {
+        "en": "Norma 43 control",
+        "es": "Control de Norma 43"
+    },
+    "Correcto": {
+        "en": "Valid",
+        "es": "Correcto"
+    },
+    "No cuadra": {
+        "en": "Mismatch",
+        "es": "No cuadra"
+    },
+    "Ya importado": {
+        "en": "Already imported",
+        "es": "Ya importado"
+    },
+    "Los totales de Norma 43 no cuadran con su registro de control. He revisado la diferencia y quiero importarlo de todos modos.": {
+        "en": "The Norma 43 totals do not match its control record. I have reviewed the discrepancy and want to import it anyway.",
+        "es": "Los totales de Norma 43 no cuadran con su registro de control. He revisado la diferencia y quiero importarlo de todos modos."
+    },
+    "Al importar se vuelven a comprobar los repetidos y los totales, por si algo ha cambiado.": {
+        "en": "The final import repeats duplicate and integrity checks in case data changed after this preview.",
+        "es": "Al importar se vuelven a comprobar los repetidos y los totales, por si algo ha cambiado."
+    },
+    "Importando…": {
+        "en": "Importing…",
+        "es": "Importando…"
+    },
+    "No hay nada nuevo que importar": {
+        "en": "Nothing new to import",
+        "es": "No hay nada nuevo que importar"
+    },
+    "Deshacer importación": {
+        "en": "Roll back",
+        "es": "Deshacer importación"
+    },
+    "Deshacer la importación del extracto": {
+        "en": "Roll back statement import",
+        "es": "Deshacer la importación del extracto"
+    },
+    "Se eliminarán los": {
+        "en": "This removes the",
+        "es": "Se eliminarán los"
+    },
+    "movimientos por revisar creados desde": {
+        "en": "pending movements created by",
+        "es": "movimientos por revisar creados desde"
+    },
+    ". La importación y el motivo quedan registrados.": {
+        "en": ". The import record and reason remain in the audit trail.",
+        "es": ". La importación y el motivo quedan registrados."
+    },
+    "Por ejemplo: elegí la cuenta bancaria equivocada": {
+        "en": "For example: wrong bank account selected",
+        "es": "Por ejemplo: elegí la cuenta bancaria equivocada"
+    },
+    "Eliminar los movimientos por revisar": {
+        "en": "Remove pending movements",
+        "es": "Eliminar los movimientos por revisar"
+    },
+    "activas ·": {
+        "en": "active ·",
+        "es": "activas ·"
+    },
+    "movimientos por revisar encajan con una regla": {
+        "en": "pending movements can be safely posted",
+        "es": "movimientos por revisar encajan con una regla"
+    },
+    "Encajan ·": {
+        "en": "Matching ·",
+        "es": "Encajan ·"
+    },
+    "Comisiones bancarias mensuales": {
+        "en": "Monthly bank fees",
+        "es": "Comisiones bancarias mensuales"
+    },
+    "Contabilizar en la cuenta": {
+        "en": "Post to account",
+        "es": "Contabilizar en la cuenta"
+    },
+    "Elige una cuenta contable": {
+        "en": "Select ledger account",
+        "es": "Elige una cuenta contable"
+    },
+    "Buscar en": {
+        "en": "Search in",
+        "es": "Buscar en"
+    },
+    "Condición": {
+        "en": "Condition",
+        "es": "Condición"
+    },
+    "Contiene": {
+        "en": "Contains",
+        "es": "Contiene"
+    },
+    "Empieza por": {
+        "en": "Starts with",
+        "es": "Empieza por"
+    },
+    "Texto exacto": {
+        "en": "Exact text",
+        "es": "Texto exacto"
+    },
+    "Texto que buscar": {
+        "en": "Text pattern",
+        "es": "Texto que buscar"
+    },
+    "Tipo de movimiento": {
+        "en": "Direction",
+        "es": "Tipo de movimiento"
+    },
+    "Cargos": {
+        "en": "Money out",
+        "es": "Cargos"
+    },
+    "Abonos": {
+        "en": "Money in",
+        "es": "Abonos"
+    },
+    "Confianza (%)": {
+        "en": "Confidence %",
+        "es": "Confianza (%)"
+    },
+    "Crear regla y ver qué encaja": {
+        "en": "Create and preview rule",
+        "es": "Crear regla y ver qué encaja"
+    },
+    "cargos": {
+        "en": "outgoing",
+        "es": "cargos"
+    },
+    "abonos": {
+        "en": "incoming",
+        "es": "abonos"
+    },
+    "cargos y abonos": {
+        "en": "any direction",
+        "es": "cargos y abonos"
+    },
+    "% de confianza · usada": {
+        "en": "% confidence · used",
+        "es": "% de confianza · usada"
+    },
+    "veces": {
+        "en": "times",
+        "es": "veces"
+    },
+    "Aún no hay reglas. Crea una muy concreta y comprueba qué movimientos encajan antes de aplicarla.": {
+        "en": "No rules yet. Create a narrow, high-confidence rule and verify its preview before applying it.",
+        "es": "Aún no hay reglas. Crea una muy concreta y comprueba qué movimientos encajan antes de aplicarla."
+    },
+    "Movimientos que encajan ·": {
+        "en": "Movement-level preview ·",
+        "es": "Movimientos que encajan ·"
+    },
+    "mostrados": {
+        "en": "shown",
+        "es": "mostrados"
+    },
+    "Regla aplicable": {
+        "en": "Selected rule",
+        "es": "Regla aplicable"
+    },
+    "Bloqueado: varias reglas": {
+        "en": "Blocked conflict",
+        "es": "Bloqueado: varias reglas"
+    },
+    "Listo para contabilizar": {
+        "en": "Ready to post",
+        "es": "Listo para contabilizar"
+    },
+    "Aplicar las reglas": {
+        "en": "Safe execution",
+        "es": "Aplicar las reglas"
+    },
+    "Solo se contabilizan los movimientos por revisar que llegan a la confianza elegida. Queda registrado qué regla se usó y quién la aplicó.": {
+        "en": "Only pending movements above the selected confidence are posted. Every run and resulting journal entry retains the rule and operator trace.",
+        "es": "Solo se contabilizan los movimientos por revisar que llegan a la confianza elegida. Queda registrado qué regla se usó y quién la aplicó."
+    },
+    "Se han comprobado": {
+        "en": "Preview limited to",
+        "es": "Se han comprobado"
+    },
+    "movimientos. Aplica las reglas por tandas y revisa cada resultado.": {
+        "en": "movements. Apply in batches and review each result.",
+        "es": "movimientos. Aplica las reglas por tandas y revisa cada resultado."
+    },
+    "Confianza mínima": {
+        "en": "Minimum confidence",
+        "es": "Confianza mínima"
+    },
+    "95 % · Recomendada": {
+        "en": "95% · Recommended",
+        "es": "95 % · Recomendada"
+    },
+    "Últimas aplicaciones de reglas": {
+        "en": "Recent rule runs",
+        "es": "Últimas aplicaciones de reglas"
+    },
+    "Aplicación n.º": {
+        "en": "Run #",
+        "es": "Aplicación n.º"
+    },
+    "· confianza mínima": {
+        "en": "· minimum",
+        "es": "· confianza mínima"
+    },
+    "contabilizados": {
+        "en": "posted",
+        "es": "contabilizados"
+    },
+    "omitidos ·": {
+        "en": "skipped ·",
+        "es": "omitidos ·"
+    },
+    "con error": {
+        "en": "failed",
+        "es": "con error"
+    },
+    "Deshecha por": {
+        "en": "Reversed by",
+        "es": "Deshecha por"
+    },
+    "Motivo para deshacerla entera": {
+        "en": "Reason for reversing the complete run",
+        "es": "Motivo para deshacerla entera"
+    },
+    "Deshacer todo": {
+        "en": "Undo complete run",
+        "es": "Deshacer todo"
+    },
+    "Editar, pausar o ver los cambios": {
+        "en": "Edit, pause or inspect version history",
+        "es": "Editar, pausar o ver los cambios"
+    },
+    "Explica por qué cambia esta regla": {
+        "en": "Explain why this rule is changing",
+        "es": "Explica por qué cambia esta regla"
+    },
+    "Guardar como versión": {
+        "en": "Save as version",
+        "es": "Guardar como versión"
+    },
+    "Motivo de la pausa": {
+        "en": "Reason for pausing",
+        "es": "Motivo de la pausa"
+    },
+    "¿Por qué debe dejar de aplicarse?": {
+        "en": "Why should future matches stop?",
+        "es": "¿Por qué debe dejar de aplicarse?"
+    },
+    "Pausar regla": {
+        "en": "Pause rule",
+        "es": "Pausar regla"
+    },
+    "Tarjetas y pólizas de crédito": {
+        "en": "Credit cards and facilities",
+        "es": "Tarjetas y pólizas de crédito"
+    },
+    "Límite, dispuesto, disponible y vencimiento de cada una.": {
+        "en": "Control limits, drawn balances, available credit and contract maturities.",
+        "es": "Límite, dispuesto, disponible y vencimiento de cada una."
+    },
+    "Tarjeta de crédito": {
+        "en": "Credit card",
+        "es": "Tarjeta de crédito"
+    },
+    "Límite compartido entre tarjetas": {
+        "en": "Shared card credit",
+        "es": "Límite compartido entre tarjetas"
+    },
+    "Póliza de crédito": {
+        "en": "Credit facility",
+        "es": "Póliza de crédito"
+    },
+    "Vencida": {
+        "en": "Expired",
+        "es": "Vencida"
+    },
+    "Vence pronto": {
+        "en": "Expires soon",
+        "es": "Vence pronto"
+    },
+    "Comparte límite ·": {
+        "en": "Shared ·",
+        "es": "Comparte límite ·"
+    },
+    "Producto bancario": {
+        "en": "Bank product",
+        "es": "Producto bancario"
+    },
+    "Límite compartido": {
+        "en": "Shared limit",
+        "es": "Límite compartido"
+    },
+    "Límite": {
+        "en": "Limit",
+        "es": "Límite"
+    },
+    "Esta tarjeta": {
+        "en": "This card",
+        "es": "Esta tarjeta"
+    },
+    "Dispuesto": {
+        "en": "Used",
+        "es": "Dispuesto"
+    },
+    "% dispuesto": {
+        "en": "% utilized",
+        "es": "% dispuesto"
+    },
+    "Cuenta de cargo": {
+        "en": "Debit account",
+        "es": "Cuenta de cargo"
+    },
+    "Se carga en": {
+        "en": "Settlement",
+        "es": "Se carga en"
+    },
+    "Vence el": {
+        "en": "Maturity:",
+        "es": "Vence el"
+    },
+    "Lo comparten:": {
+        "en": "Shared by:",
+        "es": "Lo comparten:"
+    },
+    "Se paga con el recibo compartido": {
+        "en": "This card feeds the shared receipt",
+        "es": "Se paga con el recibo compartido"
+    },
+    "Cierra el": {
+        "en": "Closes",
+        "es": "Cierra el"
+    },
+    "· se carga el": {
+        "en": "· charged",
+        "es": "· se carga el"
+    },
+    "Añade tus tarjetas y pólizas para tenerlas en cuenta en la previsión de caja.": {
+        "en": "Add credit cards and credit facilities to include them in the daily treasury position.",
+        "es": "Añade tus tarjetas y pólizas para tenerlas en cuenta en la previsión de caja."
+    },
+    "Compartir límite": {
+        "en": "Create shared limit",
+        "es": "Compartir límite"
+    },
+    "Crear un límite compartido": {
+        "en": "Create shared card credit",
+        "es": "Crear un límite compartido"
+    },
+    "Las tarjetas gastan de un mismo límite y se pagan juntas, en un único recibo mensual, el día que elijas.": {
+        "en": "The cards draw from one limit, close into one monthly receipt and charge it to your bank account on the chosen payment day.",
+        "es": "Las tarjetas gastan de un mismo límite y se pagan juntas, en un único recibo mensual, el día que elijas."
+    },
+    "Tarjetas de empresa": {
+        "en": "Shared corporate card credit",
+        "es": "Tarjetas de empresa"
+    },
+    "Límite común": {
+        "en": "Single shared limit",
+        "es": "Límite común"
+    },
+    "Referencia del banco": {
+        "en": "Bank reference",
+        "es": "Referencia del banco"
+    },
+    "Cuenta donde se carga el recibo": {
+        "en": "Account charged for the receipt",
+        "es": "Cuenta donde se carga el recibo"
+    },
+    "Día de cargo del recibo": {
+        "en": "Receipt charge day",
+        "es": "Día de cargo del recibo"
+    },
+    "Cada mes: compras con las tarjetas → cierre a fin de mes → un solo recibo → cargo en la cuenta elegida.": {
+        "en": "Monthly cycle: card charges → month-end close → one receipt → debit from the selected account. The intermediate credit is not treated as a bank account.",
+        "es": "Cada mes: compras con las tarjetas → cierre a fin de mes → un solo recibo → cargo en la cuenta elegida."
+    },
+    "Elige al menos dos tarjetas": {
+        "en": "Select at least two cards",
+        "es": "Elige al menos dos tarjetas"
+    },
+    "dispuestos": {
+        "en": "used",
+        "es": "dispuestos"
+    },
+    "Unir las tarjetas elegidas": {
+        "en": "Link selected cards",
+        "es": "Unir las tarjetas elegidas"
+    },
+    "Editar tarjeta o póliza": {
+        "en": "Edit product",
+        "es": "Editar tarjeta o póliza"
+    },
+    "Tarjeta o póliza": {
+        "en": "Financial product",
+        "es": "Tarjeta o póliza"
+    },
+    "Guarda solo los cuatro últimos dígitos. Nunca escribas el número completo, el PIN ni el CVV.": {
+        "en": "Store only the last four card digits. Never enter a full card number, PIN or CVV.",
+        "es": "Guarda solo los cuatro últimos dígitos. Nunca escribas el número completo, el PIN ni el CVV."
+    },
+    "Banco o emisor": {
+        "en": "Bank / issuer",
+        "es": "Banco o emisor"
+    },
+    "Cuenta contable de la deuda": {
+        "en": "Liability ledger account",
+        "es": "Cuenta contable de la deuda"
+    },
+    "Límite de la tarjeta": {
+        "en": "Credit arrangement",
+        "es": "Límite de la tarjeta"
+    },
+    "Límite propio": {
+        "en": "Independent card limit",
+        "es": "Límite propio"
+    },
+    "disponibles": {
+        "en": "available",
+        "es": "disponibles"
+    },
+    "Cuatro últimos dígitos": {
+        "en": "Last four digits",
+        "es": "Cuatro últimos dígitos"
+    },
+    "Referencia del contrato": {
+        "en": "Contract reference",
+        "es": "Referencia del contrato"
+    },
+    "Moneda": {
+        "en": "Currency",
+        "es": "Moneda"
+    },
+    "Límite de crédito": {
+        "en": "Credit limit",
+        "es": "Límite de crédito"
+    },
+    "Dispuesto ahora": {
+        "en": "Currently used / drawn",
+        "es": "Dispuesto ahora"
+    },
+    "Interés anual (%)": {
+        "en": "Annual interest rate %",
+        "es": "Interés anual (%)"
+    },
+    "Cuota anual": {
+        "en": "Annual fee",
+        "es": "Cuota anual"
+    },
+    "Día de cierre": {
+        "en": "Billing day",
+        "es": "Día de cierre"
+    },
+    "Día de cargo": {
+        "en": "Payment day",
+        "es": "Día de cargo"
+    },
+    "Fecha de inicio": {
+        "en": "Start date",
+        "es": "Fecha de inicio"
+    },
+    "Añadir": {
+        "en": "Create product",
+        "es": "Añadir"
+    },
+    "Nueva cuenta bancaria": {
+        "en": "New bank account",
+        "es": "Nueva cuenta bancaria"
+    },
+    "Añade la cuenta para importar y revisar sus movimientos.": {
+        "en": "Add the account used to import and reconcile bank movements.",
+        "es": "Añade la cuenta para importar y revisar sus movimientos."
+    },
+    "Nombre de la cuenta": {
+        "en": "Account name",
+        "es": "Nombre de la cuenta"
+    },
+    "Banco": {
+        "en": "Bank",
+        "es": "Banco"
+    },
+    "Aprobado": {
+        "en": "Approved",
+        "es": "Aprobado"
+    },
+    "Resultado de": {
+        "en": "Result for",
+        "es": "Resultado de"
+    },
+    "Para confirmar, escribe": {
+        "en": "To confirm, type",
+        "es": "Para confirmar, escribe"
+    },
+    "Ajuste en % sobre": {
+        "en": "Adjustment (%) on",
+        "es": "Ajuste en % sobre"
+    },
+    "Importar": {
+        "en": "Import",
+        "es": "Importar"
+    },
+    "bloqueados por varias reglas": {
+        "en": "blocked by several rules",
+        "es": "bloqueados por varias reglas"
+    },
+    "concepto o referencia": {
+        "en": "description or reference",
+        "es": "concepto o referencia"
+    },
+    "concepto": {
+        "en": "description",
+        "es": "concepto"
+    },
+    "referencia": {
+        "en": "reference",
+        "es": "referencia"
+    },
+    "contiene": {
+        "en": "contains",
+        "es": "contiene"
+    },
+    "empieza por": {
+        "en": "starts with",
+        "es": "empieza por"
+    },
+    "es exactamente": {
+        "en": "is exactly",
+        "es": "es exactamente"
+    },
+    "Terminada": {
+        "en": "Completed",
+        "es": "Terminada"
+    },
+    "Terminada con errores": {
+        "en": "Completed with errors",
+        "es": "Terminada con errores"
+    },
+    "Deshecha": {
+        "en": "Reversed",
+        "es": "Deshecha"
+    },
+    "Límite total ·": {
+        "en": "Total limit ·",
+        "es": "Límite total ·"
+    },
+    "Dispuesto ·": {
+        "en": "Used ·",
+        "es": "Dispuesto ·"
+    },
+    "Disponible ·": {
+        "en": "Available ·",
+        "es": "Disponible ·"
+    },
+    "Un solo recibo para": {
+        "en": "One receipt for",
+        "es": "Un solo recibo para"
+    },
+    "tarjetas": {
+        "en": "cards",
+        "es": "tarjetas"
+    },
+    "Nueva tarjeta o póliza": {
+        "en": "New card or credit facility",
+        "es": "Nueva tarjeta o póliza"
+    },
+    "movimientos encajan con reglas de cuentas distintas. Quedan bloqueados hasta que concretes o quites alguna regla.": {
+        "en": "movements match rules for different accounts. They stay blocked until you narrow or remove a rule.",
+        "es": "movimientos encajan con reglas de cuentas distintas. Quedan bloqueados hasta que concretes o quites alguna regla."
+    },
+    "Antigüedad de los saldos": {
+        "en": "Balance aging",
+        "es": "Antigüedad de los saldos"
+    },
+    "Hay facturas con el saldo pendiente de revisión que no se incluyen en estos importes.": {
+        "en": "Some invoices have a balance under review and are not included in these amounts.",
+        "es": "Hay facturas con el saldo pendiente de revisión que no se incluyen en estos importes."
+    },
+    "Riesgo de cobro por cliente": {
+        "en": "Collection risk by customer",
+        "es": "Riesgo de cobro por cliente"
+    },
+    "Ningún cliente tiene facturas pendientes.": {
+        "en": "No customer has open invoices.",
+        "es": "Ningún cliente tiene facturas pendientes."
+    },
+    "Riesgo": {
+        "en": "Risk",
+        "es": "Riesgo"
+    },
+    "Más de 90 días": {
+        "en": "Over 90 days",
+        "es": "Más de 90 días"
+    },
+    "% del total": {
+        "en": "% of total",
+        "es": "% del total"
+    },
+    "Ver facturas": {
+        "en": "View invoices",
+        "es": "Ver facturas"
+    },
+    "Riesgo alto: promesa incumplida o deuda de más de 90 días. Riesgo medio: facturas vencidas o un cliente que supera el límite de concentración fijado en Presupuesto": {
+        "en": "High risk: broken promise or debt over 90 days. Medium risk: overdue invoices or a customer above the concentration limit set in Budget",
+        "es": "Riesgo alto: promesa incumplida o deuda de más de 90 días. Riesgo medio: facturas vencidas o un cliente que supera el límite de concentración fijado en Presupuesto"
+    },
+    "El riesgo de cobro solo se calcula para el ejercicio abierto.": {
+        "en": "Collection risk is only calculated for the open fiscal year.",
+        "es": "El riesgo de cobro solo se calcula para el ejercicio abierto."
+    },
+    "Antigüedad y riesgo": {
+        "en": "Aging and risk",
+        "es": "Antigüedad y riesgo"
+    },
+    "Acierto de las previsiones del ejercicio": {
+        "en": "Forecast accuracy for the year",
+        "es": "Acierto de las previsiones del ejercicio"
+    },
+    "Aún no hay previsiones liquidadas en este ejercicio. Al liquidarlas con el importe y la fecha reales verás aquí cuánto se acercaron.": {
+        "en": "No forecasts settled this year yet. Once you settle them with the actual amount and date, you will see here how close they came.",
+        "es": "Aún no hay previsiones liquidadas en este ejercicio. Al liquidarlas con el importe y la fecha reales verás aquí cuánto se acercaron."
+    },
+    "Liquidadas": {
+        "en": "Settled",
+        "es": "Liquidadas"
+    },
+    "Error medio": {
+        "en": "Average error",
+        "es": "Error medio"
+    },
+    "Desfase medio": {
+        "en": "Average delay",
+        "es": "Desfase medio"
+    },
+    "Compromisos de compra": {
+        "en": "Purchase commitments",
+        "es": "Compromisos de compra"
+    },
+    "Lo que has pedido a proveedores y aún no te han facturado.": {
+        "en": "What you have ordered from suppliers and has not been invoiced yet.",
+        "es": "Lo que has pedido a proveedores y aún no te han facturado."
+    },
+    "Pedidos pendientes de facturar": {
+        "en": "Orders not yet invoiced",
+        "es": "Pedidos pendientes de facturar"
+    },
+    "Pago previsto": {
+        "en": "Expected payment",
+        "es": "Pago previsto"
+    },
+    "Pedido sin IVA": {
+        "en": "Ordered excl. VAT",
+        "es": "Pedido sin IVA"
+    },
+    "Facturado sin IVA": {
+        "en": "Invoiced excl. VAT",
+        "es": "Facturado sin IVA"
+    },
+    "Pendiente de pagar": {
+        "en": "Left to pay",
+        "es": "Pendiente de pagar"
+    },
+    "Estimada": {
+        "en": "Estimated",
+        "es": "Estimada"
+    },
+    "No hay pedidos pendientes de facturar.": {
+        "en": "No orders pending invoicing.",
+        "es": "No hay pedidos pendientes de facturar."
+    },
+    "Las entregas estimadas no están confirmadas por el proveedor, así que su fecha de pago puede cambiar.": {
+        "en": "Estimated deliveries are not confirmed by the supplier, so their payment date may change.",
+        "es": "Las entregas estimadas no están confirmadas por el proveedor, así que su fecha de pago puede cambiar."
+    },
+    "Pendiente por proveedor": {
+        "en": "Outstanding by supplier",
+        "es": "Pendiente por proveedor"
+    },
+    "Sin vencer": {
+        "en": "Not due",
+        "es": "Sin vencer"
+    },
+    "1–30 días": {
+        "en": "1–30 days",
+        "es": "1–30 días"
+    },
+    "31–60 días": {
+        "en": "31–60 days",
+        "es": "31–60 días"
+    },
+    "61–90 días": {
+        "en": "61–90 days",
+        "es": "61–90 días"
+    },
+    "Sin vencimiento": {
+        "en": "No due date",
+        "es": "Sin vencimiento"
+    },
+    "Promesa de pago incumplida": {
+        "en": "Broken payment promise",
+        "es": "Promesa de pago incumplida"
+    },
+    "Deuda de más de 90 días": {
+        "en": "Debt over 90 days",
+        "es": "Deuda de más de 90 días"
+    },
+    "Concentra mucha deuda": {
+        "en": "High concentration of debt",
+        "es": "Concentra mucha deuda"
+    },
+    "Pedidos sin facturar del todo": {
+        "en": "Orders not fully invoiced",
+        "es": "Pedidos sin facturar del todo"
+    },
+    "Pendiente sin IVA": {
+        "en": "Outstanding excl. VAT",
+        "es": "Pendiente sin IVA"
+    },
+    "A pagar en 30 días": {
+        "en": "Payable within 30 days",
+        "es": "A pagar en 30 días"
+    },
+    "En la fecha prevista": {
+        "en": "On the expected date",
+        "es": "En la fecha prevista"
+    },
+    "Deshacer traspaso": {
+        "en": "Undo transfer",
+        "es": "Deshacer traspaso"
+    },
+    "Deshacer el traspaso entre cuentas": {
+        "en": "Undo the transfer between accounts",
+        "es": "Deshacer el traspaso entre cuentas"
+    },
+    "Se anula el asiento del traspaso con un asiento inverso y los dos movimientos vuelven a «Por revisar».": {
+        "en": "The transfer entry is cancelled with a reversing entry and both movements go back to “To review”.",
+        "es": "Se anula el asiento del traspaso con un asiento inverso y los dos movimientos vuelven a «Por revisar»."
+    },
+    "Deshacer": {
+        "en": "Undo",
+        "es": "Deshacer"
+    },
+    "Deshacer la contabilización": {
+        "en": "Undo the posting",
+        "es": "Deshacer la contabilización"
+    },
+    "Se anula el asiento con un asiento inverso y el movimiento vuelve a «Por revisar». El asiento original se conserva.": {
+        "en": "The entry is cancelled with a reversing entry and the movement goes back to “To review”. The original entry is kept.",
+        "es": "Se anula el asiento con un asiento inverso y el movimiento vuelve a «Por revisar». El asiento original se conserva."
+    },
+    "Sin seguimiento registrado": {
+        "en": "No follow-up recorded",
+        "es": "Sin seguimiento registrado"
+    },
+    "La fecha prometida ya ha pasado.": {
+        "en": "The promised date has passed.",
+        "es": "La fecha prometida ya ha pasado."
+    },
+    "Próxima gestión": {
+        "en": "Next action",
+        "es": "Próxima gestión"
+    },
+    "Fecha prometida": {
+        "en": "Promised date",
+        "es": "Fecha prometida"
+    },
+    "Importe prometido": {
+        "en": "Promised amount",
+        "es": "Importe prometido"
+    },
+    "Guardar seguimiento": {
+        "en": "Save follow-up",
+        "es": "Guardar seguimiento"
+    },
+    "Historial del seguimiento": {
+        "en": "Follow-up history",
+        "es": "Historial del seguimiento"
+    },
+    "Seguimiento del cobro": {
+        "en": "Collection follow-up",
+        "es": "Seguimiento del cobro"
+    },
+    "Ver en Previsiones": {
+        "en": "View in Forecasts",
+        "es": "Ver en Previsiones"
+    },
+    "Esta solicitud no generó partidas en": {
+        "en": "This request created no items in",
+        "es": "Esta solicitud no generó partidas en"
+    },
+    "No hay avisos: el presupuesto, la caja y la concentración de clientes están dentro de los límites configurados.": {
+        "en": "No alerts: budget, cash and customer concentration are within the configured limits.",
+        "es": "No hay avisos: el presupuesto, la caja y la concentración de clientes están dentro de los límites configurados."
+    },
+    "· frente al colchón de liquidez": {
+        "en": "· against the liquidity buffer",
+        "es": "· frente al colchón de liquidez"
+    },
+    "Ver el mes": {
+        "en": "View month",
+        "es": "Ver el mes"
+    },
+    "En revisión": {
+        "en": "In review",
+        "es": "En revisión"
+    },
+    "Resuelto": {
+        "en": "Resolved",
+        "es": "Resuelto"
+    },
+    "Nota de seguimiento": {
+        "en": "Follow-up note",
+        "es": "Nota de seguimiento"
+    },
+    "Causa y siguiente paso": {
+        "en": "Cause and next step",
+        "es": "Causa y siguiente paso"
+    },
+    "Presupuesto anual": {
+        "en": "Annual budget",
+        "es": "Presupuesto anual"
+    },
+    "Pagos pendientes para remesar": {
+        "en": "Payments pending a payment run",
+        "es": "Pagos pendientes para remesar"
+    },
+    "No hay facturas ni gastos pendientes sin remesa.": {
+        "en": "No pending invoices or expenses outside a payment run.",
+        "es": "No hay facturas ni gastos pendientes sin remesa."
+    },
+    "Vencido hace": {
+        "en": "Overdue by",
+        "es": "Vencido hace"
+    },
+    "Remesas de pago": {
+        "en": "Payment runs",
+        "es": "Remesas de pago"
+    },
+    "Aún no hay remesas preparadas.": {
+        "en": "No payment runs prepared yet.",
+        "es": "Aún no hay remesas preparadas."
+    },
+    "Remesa": {
+        "en": "Payment run",
+        "es": "Remesa"
+    },
+    "· conciliado": {
+        "en": "· reconciled",
+        "es": "· conciliado"
+    },
+    "· pagado": {
+        "en": "· paid",
+        "es": "· pagado"
+    },
+    "Fichero de": {
+        "en": "File by",
+        "es": "Fichero de"
+    },
+    "Generar fichero SEPA": {
+        "en": "Generate SEPA file",
+        "es": "Generar fichero SEPA"
+    },
+    "Descargar SEPA": {
+        "en": "Download SEPA",
+        "es": "Descargar SEPA"
+    },
+    "Confirmar pago": {
+        "en": "Confirm payment",
+        "es": "Confirmar pago"
+    },
+    "Anular": {
+        "en": "Cancel",
+        "es": "Anular"
+    },
+    "Liquidar": {
+        "en": "Settle",
+        "es": "Liquidar"
+    },
+    "Liquidar previsión": {
+        "en": "Settle forecast",
+        "es": "Liquidar previsión"
+    },
+    "Indica lo que ocurrió realmente para medir el acierto de las previsiones.": {
+        "en": "Enter what actually happened to measure forecast accuracy.",
+        "es": "Indica lo que ocurrió realmente para medir el acierto de las previsiones."
+    },
+    "Importe real": {
+        "en": "Actual amount",
+        "es": "Importe real"
+    },
+    "Fecha real": {
+        "en": "Actual date",
+        "es": "Fecha real"
+    },
+    "Nota": {
+        "en": "Note",
+        "es": "Nota"
+    },
+    "Referencia o explicación": {
+        "en": "Reference or explanation",
+        "es": "Referencia o explicación"
+    },
+    "Presupuesto y remesas": {
+        "en": "Budget and payment runs",
+        "es": "Presupuesto y remesas"
+    },
+    "La clasificación financiera de extractos no está disponible para todos los movimientos. Consulta las categorías reales en Presupuesto.": {
+        "en": "Financial classification of statements is not available for every movement. See the actual categories in Budget.",
+        "es": "La clasificación financiera de extractos no está disponible para todos los movimientos. Consulta las categorías reales en Presupuesto."
+    },
+    "Ver las categorías financieras": {
+        "en": "View financial categories",
+        "es": "Ver las categorías financieras"
+    },
+    "Nueva subcuenta": {
+        "en": "New subaccount",
+        "es": "Nueva subcuenta"
+    },
+    "Cambiar": {
+        "en": "Change",
+        "es": "Cambiar"
+    },
+    "Busca por código o nombre, por ejemplo 626 o comisiones": {
+        "en": "Search by code or name, for example 626 or fees",
+        "es": "Busca por código o nombre, por ejemplo 626 o comisiones"
+    },
+    "Cuentas contables": {
+        "en": "Ledger accounts",
+        "es": "Cuentas contables"
+    },
+    "Crear la subcuenta": {
+        "en": "Create subaccount",
+        "es": "Crear la subcuenta"
+    },
+    "Ninguna cuenta coincide.": {
+        "en": "No account matches.",
+        "es": "Ninguna cuenta coincide."
+    },
+    "Se crea un asiento con el banco y la cuenta que elijas. Si el importe corresponde a varias cuentas, repártelo.": {
+        "en": "An entry is created between the bank and the account you choose. If the amount belongs to several accounts, split it.",
+        "es": "Se crea un asiento con el banco y la cuenta que elijas. Si el importe corresponde a varias cuentas, repártelo."
+    },
+    "Nombre de la nueva subcuenta": {
+        "en": "New subaccount name",
+        "es": "Nombre de la nueva subcuenta"
+    },
+    "Quitar reparto": {
+        "en": "Remove split",
+        "es": "Quitar reparto"
+    },
+    "Repartir entre varias cuentas": {
+        "en": "Split across several accounts",
+        "es": "Repartir entre varias cuentas"
+    },
+    "Contabilizando…": {
+        "en": "Posting…",
+        "es": "Contabilizando…"
+    },
+    "Contabilizar": {
+        "en": "Post",
+        "es": "Contabilizar"
+    },
+    "La regla no contabiliza nada por sí sola: propone la cuenta en los movimientos que coincidan y tú decides cuándo aplicarla desde Reglas.": {
+        "en": "The rule posts nothing by itself: it proposes the account on matching movements and you decide when to apply it from Rules.",
+        "es": "La regla no contabiliza nada por sí sola: propone la cuenta en los movimientos que coincidan y tú decides cuándo aplicarla desde Reglas."
+    },
+    "Nombre de la regla": {
+        "en": "Rule name",
+        "es": "Nombre de la regla"
+    },
+    "Si el concepto contiene": {
+        "en": "If the concept contains",
+        "es": "Si el concepto contiene"
+    },
+    "Aplicar a": {
+        "en": "Apply to",
+        "es": "Aplicar a"
+    },
+    "Solo cargos": {
+        "en": "Charges only",
+        "es": "Solo cargos"
+    },
+    "Solo abonos": {
+        "en": "Credits only",
+        "es": "Solo abonos"
+    },
+    "Cargos y abonos": {
+        "en": "Charges and credits",
+        "es": "Cargos y abonos"
+    },
+    "Proponer la cuenta": {
+        "en": "Propose account",
+        "es": "Proponer la cuenta"
+    },
+    "Crear regla": {
+        "en": "Create rule",
+        "es": "Crear regla"
+    },
+    "Resolver": {
+        "en": "Resolve",
+        "es": "Resolver"
+    },
+    "Contabilizar movimiento": {
+        "en": "Post movement",
+        "es": "Contabilizar movimiento"
+    },
+    "Resolver movimiento": {
+        "en": "Resolve movement",
+        "es": "Resolver movimiento"
+    },
+    "Contabilizar en": {
+        "en": "Post to",
+        "es": "Contabilizar en"
+    },
+    "Lo propone la regla «": {
+        "en": "Proposed by rule «",
+        "es": "Lo propone la regla «"
+    },
+    "». Revisa la cuenta antes de confirmar.": {
+        "en": "». Check the account before confirming.",
+        "es": "». Revisa la cuenta antes de confirmar."
+    },
+    "Vincular a un cobro, pago o traspaso": {
+        "en": "Link to a receipt, payment or transfer",
+        "es": "Vincular a un cobro, pago o traspaso"
+    },
+    "Si corresponde a una factura, un gasto, un impuesto o un traspaso entre tus cuentas.": {
+        "en": "If it belongs to an invoice, an expense, a tax or a transfer between your accounts.",
+        "es": "Si corresponde a una factura, un gasto, un impuesto o un traspaso entre tus cuentas."
+    },
+    "Contabilizar directamente": {
+        "en": "Post directly",
+        "es": "Contabilizar directamente"
+    },
+    "Para comisiones, intereses, seguros sociales o gastos sin factura: eliges la cuenta contable.": {
+        "en": "For fees, interest, social security or expenses without an invoice: you choose the ledger account.",
+        "es": "Para comisiones, intereses, seguros sociales o gastos sin factura: eliges la cuenta contable."
+    },
+    "Crear una regla para los que se repiten": {
+        "en": "Create a rule for recurring ones",
+        "es": "Crear una regla para los que se repiten"
+    },
+    "Los próximos movimientos con este concepto te propondrán la misma cuenta.": {
+        "en": "Future movements with this concept will propose the same account.",
+        "es": "Los próximos movimientos con este concepto te propondrán la misma cuenta."
+    },
+    "Tu usuario puede consultar este movimiento, pero no vincularlo ni contabilizarlo.": {
+        "en": "Your user can view this movement but cannot link or post it.",
+        "es": "Tu usuario puede consultar este movimiento, pero no vincularlo ni contabilizarlo."
+    },
+    "Volver a las opciones": {
+        "en": "Back to options",
+        "es": "Volver a las opciones"
+    },
+    "Contabilizar seleccionados": {
+        "en": "Post selected",
+        "es": "Contabilizar seleccionados"
+    },
+    "cargos y": {
+        "en": "charges and",
+        "es": "cargos y"
+    },
+    "abonos · neto": {
+        "en": "credits · net",
+        "es": "abonos · neto"
+    },
+    ". Se crea un asiento por movimiento con la misma cuenta; si uno falla, no se contabiliza ninguno.": {
+        "en": ". One entry per movement is created with the same account; if one fails, none is posted.",
+        "es": ". Se crea un asiento por movimiento con la misma cuenta; si uno falla, no se contabiliza ninguno."
+    },
+    "Mostrar": {
+        "en": "Show",
+        "es": "Mostrar"
+    },
+    "Por revisar": {
+        "en": "To review",
+        "es": "Por revisar"
+    },
+    "Vinculados": {
+        "en": "Linked",
+        "es": "Vinculados"
+    },
+    "Concepto o referencia": {
+        "en": "Concept or reference",
+        "es": "Concepto o referencia"
+    },
+    "Selección": {
+        "en": "Selection",
+        "es": "Selección"
+    },
+    "Seleccionar todos los de esta página": {
+        "en": "Select all on this page",
+        "es": "Seleccionar todos los de esta página"
+    },
+    "Regla «": {
+        "en": "Rule «",
+        "es": "Regla «"
+    },
+    "No quedan movimientos por revisar en esta cuenta.": {
+        "en": "No movements left to review in this account.",
+        "es": "No quedan movimientos por revisar en esta cuenta."
+    },
+    "No hay movimientos con estos filtros.": {
+        "en": "No movements match these filters.",
+        "es": "No hay movimientos con estos filtros."
+    },
+    "Ver también los ya resueltos": {
+        "en": "Also show resolved ones",
+        "es": "Ver también los ya resueltos"
+    },
+    "Reglas": {
+        "en": "Rules",
+        "es": "Reglas"
+    },
+    "Vence": {
+        "en": "Due",
+        "es": "Vence"
+    },
+    "El primer extracto importado empieza el": {
+        "en": "The first imported statement starts on",
+        "es": "El primer extracto importado empieza el"
+    },
+    "con un saldo de": {
+        "en": "with a balance of",
+        "es": "con un saldo de"
+    },
+    ", pero la cuenta tiene registrado": {
+        "en": ", but the account records",
+        "es": ", pero la cuenta tiene registrado"
+    },
+    ". Por eso el saldo que ves no coincide con el del banco.": {
+        "en": ". That is why the balance you see does not match the bank's.",
+        "es": ". Por eso el saldo que ves no coincide con el del banco."
+    },
+    "Ajustar saldo inicial": {
+        "en": "Adjust opening balance",
+        "es": "Ajustar saldo inicial"
+    },
+    "El saldo inicial de": {
+        "en": "The opening balance of",
+        "es": "El saldo inicial de"
+    },
+    "pasará de": {
+        "en": "will change from",
+        "es": "pasará de"
+    },
+    ". No se modifican movimientos ni asientos, y el cambio queda registrado.": {
+        "en": ". No movements or journal entries are changed, and the change is logged.",
+        "es": ". No se modifican movimientos ni asientos, y el cambio queda registrado."
+    },
+    "Confirmar ajuste": {
+        "en": "Confirm adjustment",
+        "es": "Confirmar ajuste"
+    },
+    "Saldo en contabilidad": {
+        "en": "Balance in accounting",
+        "es": "Saldo en contabilidad"
+    },
+    "Pendiente de contabilizar": {
+        "en": "Pending posting",
+        "es": "Pendiente de contabilizar"
+    },
+    "Los movimientos importados no cuadran con el extracto: faltan o sobran": {
+        "en": "Imported movements do not match the statement: missing or extra",
+        "es": "Los movimientos importados no cuadran con el extracto: faltan o sobran"
+    },
+    ". Revisa la importación.": {
+        "en": ". Review the import.",
+        "es": ". Revisa la importación."
+    },
+    "La diferencia desaparece al conciliar o contabilizar los movimientos por revisar.": {
+        "en": "The difference disappears once the movements to review are reconciled or posted.",
+        "es": "La diferencia desaparece al conciliar o contabilizar los movimientos por revisar."
+    },
+    "Revisar movimientos": {
+        "en": "Review movements",
+        "es": "Revisar movimientos"
+    },
+    "movimiento": {
+        "en": "movement",
+        "es": "movimiento"
+    },
+    "Hay saldos pendientes de revisión; los totales afectados no están disponibles.": {
+        "en": "Some balances need review; the affected totals are not available.",
+        "es": "Hay saldos pendientes de revisión; los totales afectados no están disponibles."
+    },
+    "Consulta a": {
+        "en": "View as of",
+        "es": "Consulta a"
+    },
+    ". El saldo bancario y las previsiones actuales no se presentan como históricos.": {
+        "en": ". Current bank balance and forecasts are not presented as historical.",
+        "es": ". El saldo bancario y las previsiones actuales no se presentan como históricos."
+    },
+    "Las previsiones históricas no están disponibles.": {
+        "en": "Historical forecasts are not available.",
+        "es": "Las previsiones históricas no están disponibles."
+    },
+    "Saldo en bancos": {
+        "en": "Bank balance",
+        "es": "Saldo en bancos"
+    },
+    "Vencido o vence en 7 días": {
+        "en": "Overdue or due within 7 days",
+        "es": "Vencido o vence en 7 días"
+    },
+    "El saldo bancario histórico no está disponible.": {
+        "en": "The historical bank balance is not available.",
+        "es": "El saldo bancario histórico no está disponible."
+    },
+    "Cobros y pagos pendientes": {
+        "en": "Pending receipts and payments",
+        "es": "Cobros y pagos pendientes"
+    },
+    "Saldo en bancos hoy": {
+        "en": "Bank balance today",
+        "es": "Saldo en bancos hoy"
+    },
+    "Saldo en bancos más cobros previstos menos pagos previstos. Lo vencido se cuenta hoy. Escenario probable: 90 % de los cobros; conservador: 70 %; optimista: 100 %.": {
+        "en": "Bank balance plus expected receipts minus expected payments. Overdue items count today. Probable scenario: 90% of receipts; conservative: 70%; optimistic: 100%.",
+        "es": "Saldo en bancos más cobros previstos menos pagos previstos. Lo vencido se cuenta hoy. Escenario probable: 90 % de los cobros; conservador: 70 %; optimista: 100 %."
+    },
+    "Incluye": {
+        "en": "Includes",
+        "es": "Incluye"
+    },
+    "documento": {
+        "en": "document",
+        "es": "documento"
+    },
+    "documentos": {
+        "en": "documents",
+        "es": "documentos"
+    },
+    "sin fecha de vencimiento (": {
+        "en": "without a due date (",
+        "es": "sin fecha de vencimiento ("
+    },
+    "a cobrar,": {
+        "en": "to collect,",
+        "es": "a cobrar,"
+    },
+    "a pagar), situados en su fecha de documento o hoy si ya pasó. Ponles fecha en Facturación para afinar la previsión.": {
+        "en": "to pay), placed on their document date or today if already past. Set their due dates in Billing to refine the forecast.",
+        "es": "a pagar), situados en su fecha de documento o hoy si ya pasó. Ponles fecha en Facturación para afinar la previsión."
+    },
+    "Por cobrar": {
+        "en": "To collect",
+        "es": "Por cobrar"
+    },
+    "Por pagar": {
+        "en": "To pay",
+        "es": "Por pagar"
+    },
+    "Facturas emitidas sin cobrar": {
+        "en": "Issued invoices not yet collected",
+        "es": "Facturas emitidas sin cobrar"
+    },
+    "Facturas y gastos sin pagar": {
+        "en": "Unpaid invoices and expenses",
+        "es": "Facturas y gastos sin pagar"
+    },
+    "Según los extractos importados": {
+        "en": "According to imported statements",
+        "es": "Según los extractos importados"
+    },
+    "Entradas menos salidas del mes": {
+        "en": "Inflows minus outflows for the month",
+        "es": "Entradas menos salidas del mes"
+    },
+    "Saldo en bancos más cobros menos pagos previstos": {
+        "en": "Bank balance plus expected receipts minus payments",
+        "es": "Saldo en bancos más cobros menos pagos previstos"
+    },
+    "Hoy, todas las cuentas": {
+        "en": "Today, all accounts",
+        "es": "Hoy, todas las cuentas"
+    },
+    "Punto de partida de la previsión": {
+        "en": "Forecast starting point",
+        "es": "Punto de partida de la previsión"
+    },
+    "Facturas, gastos y previsiones": {
+        "en": "Invoices, expenses and forecasts",
+        "es": "Facturas, gastos y previsiones"
+    },
+    "Banco frente a contabilidad": {
+        "en": "Bank vs. accounting",
+        "es": "Banco frente a contabilidad"
+    },
+    "Saldo según el banco": {
+        "en": "Balance per bank",
+        "es": "Saldo según el banco"
+    },
+    "Saldo inicial de": {
+        "en": "Opening balance of",
+        "es": "Saldo inicial de"
+    },
+    "Saldo inicial ajustado al primer extracto.": {
+        "en": "Opening balance aligned with the first statement.",
+        "es": "Saldo inicial ajustado al primer extracto."
+    },
+    "por revisar": {
+        "en": "to review",
+        "es": "por revisar"
+    },
+    "Saldo al": {
+        "en": "Balance at",
+        "es": "Saldo al"
+    },
+    "Flujo bancario": {
+        "en": "Bank flow",
+        "es": "Flujo bancario"
+    },
     "AREVANTES · Inicio": {
         "en": "AREVANTES · Home",
         "es": "AREVANTES · Inicio"
@@ -2808,7 +4584,7 @@
         "es": "98% · Muy estricto"
     },
     ": todos": {
-        "en": ":",
+        "en": ": all",
         "es": ": todos"
     },
     "A name helps you identify this passkey later.": {
@@ -3036,12 +4812,12 @@
         "es": "Acciones, una por línea"
     },
     "Activa": {
-        "en": "Activa",
-        "es": "Activación"
+        "en": "Active",
+        "es": "Activa"
     },
     "Activar": {
-        "en": "Activar",
-        "es": "Activador"
+        "en": "Activate",
+        "es": "Activar"
     },
     "Active": {
         "en": "Active",
@@ -3449,7 +5225,7 @@
     },
     "Amount": {
         "en": "Amount",
-        "es": "Monto"
+        "es": "Importe"
     },
     "Amount (€)": {
         "en": "Amount (€)",
@@ -6857,7 +8633,7 @@
     },
     "Expires soon": {
         "en": "Expires soon",
-        "es": "Expires soon"
+        "es": "Vence pronto"
     },
     "Explain the cause and next action": {
         "en": "Explain the cause and next action",
@@ -7153,7 +8929,7 @@
     },
     "Forecast": {
         "en": "Forecast",
-        "es": "Forecast"
+        "es": "Previsión"
     },
     "Forecast comercial": {
         "en": "Forecast comercial",
@@ -8569,7 +10345,7 @@
     },
     "Mismatch": {
         "en": "Mismatch",
-        "es": "Mismatch"
+        "es": "No coincide"
     },
     "Missing information": {
         "en": "Missing information",
@@ -12165,7 +13941,7 @@
     },
     "Roll back": {
         "en": "Roll back",
-        "es": "Regresa."
+        "es": "Deshacer"
     },
     "Roll back statement import": {
         "en": "Roll back statement import",
@@ -14133,7 +15909,7 @@
     },
     "Usage": {
         "en": "Usage",
-        "es": "Usage"
+        "es": "Uso"
     },
     "Use a quick summary for daily checks or an operational plan to create CRM tasks.": {
         "en": "Use a quick summary for daily checks or an operational plan to create CRM tasks.",
@@ -14209,7 +15985,7 @@
     },
     "Valid": {
         "en": "Valid",
-        "es": "Valide"
+        "es": "Válido"
     },
     "Valid until": {
         "en": "Valid until",
@@ -14889,7 +16665,7 @@
     },
     "draft": {
         "en": "draft",
-        "es": "proyecto"
+        "es": "borrador"
     },
     "día": {
         "en": "day",

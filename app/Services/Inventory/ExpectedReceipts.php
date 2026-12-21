@@ -25,10 +25,9 @@ class ExpectedReceipts
             ->when($filters['from'] ?? null, fn ($query, $date) => $query->whereRaw('date('.self::EXPECTED_ON.') >= ?', [$date]))
             ->when($filters['to'] ?? null, fn ($query, $date) => $query->whereRaw('date('.self::EXPECTED_ON.') <= ?', [$date]))
             ->when($filters['q'] ?? null, function ($query, string $search): void {
-                $like = '%'.mb_strtolower($search).'%';
-                $query->where(fn ($any) => $any->whereRaw('lower(number) like ?', [$like])
-                    ->orWhereHas('supplier', fn ($supplier) => $supplier->whereRaw('lower(legal_name) like ?', [$like])->orWhereRaw('lower(trade_name) like ?', [$like]))
-                    ->orWhereHas('lines', fn ($lines) => $lines->whereRaw('lower(description) like ?', [$like])));
+                $query->where(fn ($any) => $any->whereSearch('number', $search)
+                    ->orWhereHas('supplier', fn ($supplier) => $supplier->whereSearch('legal_name', $search)->orWhereSearch('trade_name', $search))
+                    ->orWhereHas('lines', fn ($lines) => $lines->whereSearch('description', $search)));
             })
             ->orderByRaw('case when '.self::EXPECTED_ON.' is null then 1 else 0 end')->orderByRaw(self::EXPECTED_ON)->orderBy('id');
     }

@@ -7,6 +7,7 @@ use App\Models\FinancialForecastItem;
 use App\Models\FiscalYear;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Finance\FinanceWorkspace;
+use App\Services\Finance\ForecastAccuracy;
 use App\Services\Finance\TreasuryForecast;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -28,6 +29,11 @@ class FinanceWorkspaceController extends Controller
         $fiscalStart = $fiscal?->starts_on?->toDateString() ?? $selectedYear.'-01-01';
         $fiscalEnd = $fiscal?->ends_on?->toDateString() ?? $selectedYear.'-12-31';
         $defaultMonth = today()->toDateString() >= $fiscalStart && today()->toDateString() <= $fiscalEnd ? today()->format('Y-m') : substr($fiscalEnd, 0, 7);
+        // An empty current month says nothing: open on the latest month of the fiscal year that has bank movements.
+        if (! isset($filters['month']) && ! DB::table('bank_transactions')->whereDate('booked_on', '>=', $defaultMonth.'-01')->whereDate('booked_on', '<=', CarbonImmutable::parse($defaultMonth.'-01')->endOfMonth()->toDateString())->exists()) {
+            $latest = DB::table('bank_transactions')->whereDate('booked_on', '>=', $fiscalStart)->whereDate('booked_on', '<=', min($fiscalEnd, today()->toDateString()))->max('booked_on');
+            $defaultMonth = $latest ? substr((string) $latest, 0, 7) : $defaultMonth;
+        }
         $month = CarbonImmutable::parse(($filters['month'] ?? $defaultMonth).'-01');
         if ($month->toDateString() > $fiscalEnd || $month->endOfMonth()->toDateString() < $fiscalStart) {
             throw \Illuminate\Validation\ValidationException::withMessages(['month' => 'El mes debe pertenecer al ejercicio seleccionado.']);
@@ -50,15 +56,15 @@ class FinanceWorkspaceController extends Controller
         $incoming = $horizonDays->reduce(fn ($s, $d) => $s->plus($d['in']), BigDecimal::zero());
         $outgoing = $horizonDays->reduce(fn ($s, $d) => $s->plus($d['out']), BigDecimal::zero());
         $forecastAvailable = ! $asOf && ! $account && collect($accounts)->where('is_active', true)->where('currency', 'EUR')->isNotEmpty();
-        $metrics = ['registered' => $asOf ? null : BillingWorkspace::decimal($opening), 'available' => null, 'receivable' => $customerReview ? null : BillingWorkspace::decimal((clone $obligations)->where('kind', 'customer')->sum('balance')), 'payable' => $supplierReview ? null : BillingWorkspace::decimal((clone $obligations)->where('kind', '<>', 'customer')->sum('balance')), 'flow' => $totals['net'], 'forecast30' => $forecastAvailable ? $future['days']->get(30)['closing'] : null, 'due7' => ($asOf || $customerReview || $supplierReview) ? null : BillingWorkspace::decimal((clone $obligations)->whereBetween('due_date', [today()->toDateString(), today()->addDays(7)->toDateString()])->sum('balance'))];
+        $metrics = ['registered' => $asOf ? null : BillingWorkspace::decimal($opening), 'available' => null, 'receivable' => $customerReview ? null : BillingWorkspace::decimal((clone $obligations)->where('kind', 'customer')->sum('balance')), 'payable' => $supplierReview ? null : BillingWorkspace::decimal((clone $obligations)->where('kind', '<>', 'customer')->sum('balance')), 'flow' => $totals['net'], 'forecast30' => $forecastAvailable ? $future['days']->get(30)['closing'] : null, 'due7' => ($asOf || $customerReview || $supplierReview) ? null : BillingWorkspace::decimal((clone $obligations)->where('due_date', '<=', today()->addDays(7)->toDateString())->sum('balance')), 'undated' => ($asOf || $customerReview || $supplierReview) ? null : BillingWorkspace::decimal((clone $obligations)->whereNull('due_date')->sum('balance'))];
         $movementsQuery = ($filters['source'] ?? 'bank') === 'unmatched' ? $workspace->unmatchedPayments() : DB::query()->fromSub($workspace->bankMovements($account), 'bank_rows');
         $movementsQuery->whereDate('date', '>=', $month->toDateString())->whereDate('date', '<=', $month->endOfMonth()->toDateString());
         if (($filters['source'] ?? 'bank') === 'unmatched' && $account) {
             $movementsQuery->whereRaw('1=0');
         }
         if ($request->filled('search')) {
-            $term = '%'.$filters['search'].'%';
-            $movementsQuery->where(fn ($q) => $q->where('description', 'like', $term)->orWhere('reference', 'like', $term)->orWhere('account', 'like', $term));
+            $term = $filters['search'];
+            $movementsQuery->where(fn ($q) => $q->whereSearch('description', $term)->orWhereSearch('reference', $term)->orWhereSearch('account', $term));
         }
         if ($request->filled('from')) {
             $movementsQuery->whereDate('date', '>=', $filters['from']);
@@ -70,9 +76,12 @@ class FinanceWorkspaceController extends Controller
             $movementsQuery->where('amount', $filters['type'] === 'in' ? '>' : '<', 0);
         }
         $movements = $movementsQuery->orderBy($filters['sort'] ?? 'date', $filters['direction'] ?? 'desc')->orderByDesc('id')->paginate(10)->withQueryString()->through(fn ($r) => $workspace->movement($r));
-        $due = (clone $obligations)->whereNotNull('due_date')->where('due_date', '<=', ($asOf ? CarbonImmutable::parse($asOf) : today())->addDays($horizon)->toDateString())->orderBy('due_date')->orderBy('kind')->orderBy('id')->paginate(10, ['*'], 'due_page')->withQueryString()->through(fn ($r) => app(BillingWorkspace::class)->invoice($r));
-        $upcoming = fn ($side) => (clone $obligations)->where('kind', $side === 'in' ? '=' : '<>', 'customer')->whereNotNull('due_date')->orderBy('due_date')->limit(5)->get()->map(fn ($r) => app(BillingWorkspace::class)->invoice($r));
-        $props = ['historicalAsOf' => $asOf, 'balanceReviewRequired' => $customerReview + $supplierReview, 'operationKey' => (string) Str::uuid(), 'filters' => $filters, 'metrics' => $metrics, 'accounts' => $asOf ? [] : $accounts, 'allAccounts' => $asOf ? [] : $workspace->accounts(), 'totals' => $totals, 'movements' => $movements, 'series' => $workspace->series($request->integer('months', 12), $account, $asOf), 'receipts' => $upcoming('in'), 'payments' => $upcoming('out'), 'due' => $due, 'forecast' => [...$future, 'available' => $forecastAvailable, 'closing30' => $forecastAvailable ? $future['days']->get(30)['closing'] : null, 'closing90' => $forecastAvailable ? $future['days']->get(90)['closing'] : null, 'horizon' => $horizon, 'incoming' => BillingWorkspace::decimal($incoming), 'outgoing' => BillingWorkspace::decimal($outgoing), 'closing' => $forecastAvailable ? $horizonDays->last()['closing'] : null], 'manualForecasts' => FinancialForecastItem::with('financialCategory:id,name')->latest('due_on')->paginate(10, ['*'], 'manual_page')->withQueryString(), 'cashCategories' => $cashCategories, 'forecastPeriods' => $horizonDays->groupBy(fn ($d) => substr($d['date'], 0, 7))->map(fn ($days, $period) => ['period' => $period, 'in' => BillingWorkspace::decimal($days->reduce(fn ($sum, $d) => $sum->plus($d['in']), BigDecimal::zero())), 'out' => BillingWorkspace::decimal($days->reduce(fn ($sum, $d) => $sum->plus($d['out']), BigDecimal::zero())), 'closing' => $forecastAvailable ? $days->last()['closing'] : null])->values(), 'categories' => FinancialCategory::where('is_active', true)->whereIn('reporting_group', ['cash_in', 'cash_out'])->get(['id', 'name', 'code', 'reporting_group']), 'capabilities' => ['manage' => Gate::allows('manage-treasury'), 'multiCompany' => false, 'availableBalance' => false, 'historicalBalances' => false, 'manualMovement' => false]];
+        $due = (clone $obligations)->where(fn ($q) => $q->whereNull('due_date')->orWhere('due_date', '<=', ($asOf ? CarbonImmutable::parse($asOf) : today())->addDays($horizon)->toDateString()))->orderByRaw('case when due_date is null then 1 else 0 end')->orderBy('due_date')->orderBy('kind')->orderBy('id')->paginate(10, ['*'], 'due_page')->withQueryString()->through(fn ($r) => app(BillingWorkspace::class)->invoice($r));
+        $upcoming = fn ($side) => (clone $obligations)->where('kind', $side === 'in' ? '=' : '<>', 'customer')->orderByRaw('case when due_date is null then 1 else 0 end')->orderBy('due_date')->limit(5)->get()->map(fn ($r) => app(BillingWorkspace::class)->invoice($r));
+        $accuracy = ($filters['area'] ?? null) === 'forecasts'
+            ? app(ForecastAccuracy::class)->build(FinancialForecastItem::where('status', 'settled')->whereDate('settled_on', '>=', $fiscalStart)->whereDate('settled_on', '<=', $fiscalEnd)->get())
+            : null;
+        $props = ['forecastAccuracy' => $accuracy, 'historicalAsOf' => $asOf, 'balanceReviewRequired' => $customerReview + $supplierReview, 'operationKey' => (string) Str::uuid(), 'filters' => $filters, 'metrics' => $metrics, 'accounts' => $asOf ? [] : $accounts, 'allAccounts' => $asOf ? [] : $workspace->accounts(), 'totals' => $totals, 'movements' => $movements, 'series' => $workspace->series($request->integer('months', 12), $account, $asOf), 'receipts' => $upcoming('in'), 'payments' => $upcoming('out'), 'due' => $due, 'forecast' => [...$future, 'available' => $forecastAvailable, 'closing30' => $forecastAvailable ? $future['days']->get(30)['closing'] : null, 'closing90' => $forecastAvailable ? $future['days']->get(90)['closing'] : null, 'horizon' => $horizon, 'incoming' => BillingWorkspace::decimal($incoming), 'outgoing' => BillingWorkspace::decimal($outgoing), 'closing' => $forecastAvailable ? $horizonDays->last()['closing'] : null], 'manualForecasts' => FinancialForecastItem::with('financialCategory:id,name')->latest('due_on')->paginate(10, ['*'], 'manual_page')->withQueryString(), 'cashCategories' => $cashCategories, 'forecastPeriods' => $horizonDays->groupBy(fn ($d) => substr($d['date'], 0, 7))->map(fn ($days, $period) => ['period' => $period, 'in' => BillingWorkspace::decimal($days->reduce(fn ($sum, $d) => $sum->plus($d['in']), BigDecimal::zero())), 'out' => BillingWorkspace::decimal($days->reduce(fn ($sum, $d) => $sum->plus($d['out']), BigDecimal::zero())), 'closing' => $forecastAvailable ? $days->last()['closing'] : null])->values(), 'categories' => FinancialCategory::where('is_active', true)->whereIn('reporting_group', ['cash_in', 'cash_out'])->get(['id', 'name', 'code', 'reporting_group']), 'capabilities' => ['manage' => Gate::allows('manage-treasury'), 'multiCompany' => false, 'availableBalance' => false, 'historicalBalances' => false, 'manualMovement' => false]];
 
         return Inertia::render('finance/workspace', $props);
     }
