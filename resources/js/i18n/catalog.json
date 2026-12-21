@@ -1,4 +1,64 @@
 {
+    "Resolver por grupos": {
+        "en": "Resolve by groups",
+        "es": "Resolver por grupos"
+    },
+    "Movimientos que el banco ya identifica, con una cuenta propuesta. Nada se contabiliza hasta que lo confirmes.": {
+        "en": "Movements the bank already identifies, with a proposed account. Nothing is posted until you confirm it.",
+        "es": "Movimientos que el banco ya identifica, con una cuenta propuesta. Nada se contabiliza hasta que lo confirmes."
+    },
+    "Se crea un asiento por movimiento con la misma cuenta. Se puede deshacer desde cada movimiento.": {
+        "en": "One entry is created per movement with the same account. It can be undone from each movement.",
+        "es": "Se crea un asiento por movimiento con la misma cuenta. Se puede deshacer desde cada movimiento."
+    },
+    "No se han podido cargar los grupos.": {
+        "en": "The groups could not be loaded.",
+        "es": "No se han podido cargar los grupos."
+    },
+    "Buscando grupos…": {
+        "en": "Looking for groups…",
+        "es": "Buscando grupos…"
+    },
+    "Volver a los grupos": {
+        "en": "Back to the groups",
+        "es": "Volver a los grupos"
+    },
+    "No hay grupos por resolver. El resto de movimientos se revisa uno a uno.": {
+        "en": "There are no groups to resolve. The remaining movements are reviewed one by one.",
+        "es": "No hay grupos por resolver. El resto de movimientos se revisa uno a uno."
+    },
+    "Elige la cuenta": {
+        "en": "Choose the account",
+        "es": "Elige la cuenta"
+    },
+    "Contabilizar grupo": {
+        "en": "Post group",
+        "es": "Contabilizar grupo"
+    },
+    "Puede estar ya registrado": {
+        "en": "It may already be recorded",
+        "es": "Puede estar ya registrado"
+    },
+    "Salda lo pendiente de pagar al personal. El gasto debe estar en el asiento de la nómina.": {
+        "en": "Settles what is owed to staff. The cost must be in the payroll entry.",
+        "es": "Salda lo pendiente de pagar al personal. El gasto debe estar en el asiento de la nómina."
+    },
+    "Salda la deuda con la Seguridad Social. El gasto debe estar en el asiento de la nómina.": {
+        "en": "Settles the debt with Social Security. The cost must be in the payroll entry.",
+        "es": "Salda la deuda con la Seguridad Social. El gasto debe estar en el asiento de la nómina."
+    },
+    "Reduce la deuda de la tarjeta. Las compras deben estar registradas como pagadas con ella.": {
+        "en": "Reduces the card debt. Purchases must be recorded as paid with it.",
+        "es": "Reduce la deuda de la tarjeta. Las compras deben estar registradas como pagadas con ella."
+    },
+    "Si el cargo son intereses, cambia la cuenta a una de intereses (662).": {
+        "en": "If the charge is interest, change the account to an interest one (662).",
+        "es": "Si el cargo son intereses, cambia la cuenta a una de intereses (662)."
+    },
+    "Marca solo tasas y tributos. El pago de un modelo (IVA, retenciones…) se vincula con «Resolver».": {
+        "en": "Select only fees and local taxes. The payment of a tax return (VAT, withholdings…) is linked with «Resolver».",
+        "es": "Marca solo tasas y tributos. El pago de un modelo (IVA, retenciones…) se vincula con «Resolver»."
+    },
     "Materiales y mercancía": {
         "en": "Materials and goods",
         "es": "Materiales y mercancía"

@@ -468,3 +468,27 @@
         flex: 1 1 100%;
     }
 }
+/* Movements grouped by the bank's own code (FIN-BANK-01) */
+.finance-group-movements {
+    display: grid;
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+.finance-group-movements label {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.finance-group-movements small {
+    color: var(--muted-foreground);
+}
+.finance-group-movements strong {
+    margin-left: auto;
+    white-space: nowrap;
+}
