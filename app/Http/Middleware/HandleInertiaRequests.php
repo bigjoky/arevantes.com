@@ -54,12 +54,17 @@ class HandleInertiaRequests extends Middleware
             'legal.*',
         );
 
+        $company = null;
+        $companyProfile = function () use (&$company): ?CompanyProfile {
+            return ($company ??= [CompanyProfile::first()])[0];
+        };
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'accountingInputOptions' => fn () => AccountingOperationInput::options($request),
             'accountingContext' => fn () => app(AccountingContext::class)->forRequest($request),
-            'branding' => fn () => app(CompanyBrand::class)->for($user ? CompanyProfile::first() : null),
+            'branding' => fn () => app(CompanyBrand::class)->for($user ? $companyProfile() : null),
             'localization' => [
                 'current' => app()->getLocale(),
                 'supported' => collect(config('localization.supported', []))->map(
@@ -113,14 +118,14 @@ class HandleInertiaRequests extends Middleware
                     'url' => $notification->data['url'] ?? route('dashboard'),
                 ]) : [],
             ],
-            'workspaceContext' => function () use ($sharesWorkspace, $request) {
+            'workspaceContext' => function () use ($sharesWorkspace, $request, $companyProfile) {
                 if (! $sharesWorkspace) {
                     return null;
                 }
                 $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
                 $fiscal = FiscalYear::where('year', $year)->first(['starts_on', 'ends_on']);
 
-                return ['companyName' => CompanyProfile::value('legal_name') ?: config('company.legal_name'), 'currentYear' => $year,
+                return ['companyName' => $companyProfile()?->legal_name ?: config('company.legal_name'), 'currentYear' => $year,
                     'fiscalStartsOn' => $fiscal?->starts_on?->toDateString() ?? sprintf('%04d-01-01', $year),
                     'fiscalEndsOn' => $fiscal?->ends_on?->toDateString() ?? sprintf('%04d-12-31', $year)];
             },
