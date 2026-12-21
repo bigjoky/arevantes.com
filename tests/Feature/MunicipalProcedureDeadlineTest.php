@@ -78,6 +78,7 @@ class MunicipalProcedureDeadlineTest extends TestCase
         $this->get(route('municipal-procedures.index', ['status' => 'attention']))->assertInertia(fn (Assert $page) => $page->has('procedures.data', 1));
         $this->get(route('municipal-procedures.index', ['status' => 'archived']))->assertInertia(fn (Assert $page) => $page->has('procedures.data', 1));
         $this->get(route('municipal-procedures.index', ['q' => 'ibi']))->assertInertia(fn (Assert $page) => $page->has('procedures.data', 1));
+        $this->get(route('municipal-procedures.index', ['q' => 'úrgente']))->assertInertia(fn (Assert $page) => $page->has('procedures.data', 1)->where('procedures.data.0.installation.reference', 'URGENTE'));
     }
 
     public function test_action_center_and_daily_reminder_only_reach_managers(): void
