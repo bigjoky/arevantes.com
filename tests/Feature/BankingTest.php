@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccountingPeriod;
 use App\Models\BankAccount;
 use App\Models\BankFinancialProduct;
 use App\Models\BankReconciliation;
@@ -13,6 +14,7 @@ use App\Models\BankTransaction;
 use App\Models\BankTransactionPosting;
 use App\Models\BankTransfer;
 use App\Models\ExpenseCategory;
+use App\Models\FiscalYear;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\LedgerAccount;
@@ -1123,5 +1125,60 @@ class BankingTest extends TestCase
             'bank_transaction_id' => $transaction->id,
             'outcome' => 'conflict',
         ]);
+    }
+
+    public function test_rule_run_with_a_failed_posting_is_saved_with_its_status_and_counts(): void
+    {
+        $user = User::factory()->create(['role' => 'commercial']);
+        $ledger = LedgerAccount::firstOrCreate(['code' => '57200099'], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
+        $account = BankAccount::create(['name' => 'Partial run account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true, 'ledger_account_id' => $ledger->id]);
+        AccountingPeriod::create([
+            'fiscal_year_id' => FiscalYear::where('year', 2026)->firstOrFail()->id,
+            'year' => 2026,
+            'month' => 7,
+            'status' => 'closed',
+            'closed_by' => $user->id,
+            'closed_at' => now(),
+        ]);
+        [$locked, $open, $unmatched] = collect([
+            ['2026-07-31', 'COMISION JULIO'],
+            ['2026-08-04', 'COMISION AGOSTO'],
+            ['2026-08-05', 'OTRO CARGO'],
+        ])->map(fn (array $row) => $account->transactions()->create([
+            'booked_on' => $row[0],
+            'amount' => -25,
+            'currency' => 'EUR',
+            'description' => $row[1],
+            'import_hash' => hash('sha256', $row[1]),
+            'status' => 'pending',
+        ]))->all();
+        $this->actingAs($user)->post(route('banking.rules.store', $account), [
+            'name' => 'Bank fees',
+            'ledger_account_id' => LedgerAccount::where('code', '62600000')->value('id'),
+            'priority' => 10,
+            'direction' => 'out',
+            'match_field' => 'description',
+            'match_operator' => 'contains',
+            'pattern' => 'comision',
+            'confidence' => 98,
+            'is_active' => true,
+        ])->assertSessionHasNoErrors();
+
+        $this->post(route('banking.rules.apply', $account), [
+            'minimum_confidence' => 95,
+            'confirmation' => 'APPLY-2',
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('toast.type', 'warning');
+
+        $run = BankReconciliationRun::firstOrFail();
+        $this->assertSame('completed_with_errors', $run->status);
+        $this->assertSame([1, 1, 1], [$run->matched_count, $run->failed_count, $run->skipped_count]);
+        $this->assertNotNull($run->completed_at);
+        $this->assertSame('pending', $locked->fresh()->status);
+        $this->assertSame('accounted', $open->fresh()->status);
+        $this->assertSame('pending', $unmatched->fresh()->status);
+        $this->assertDatabaseMissing('bank_transaction_postings', ['bank_transaction_id' => $locked->id]);
+        $this->assertDatabaseHas('bank_reconciliation_run_items', ['bank_reconciliation_run_id' => $run->id, 'bank_transaction_id' => $open->id, 'outcome' => 'applied']);
+        $this->assertDatabaseHas('bank_reconciliation_run_items', ['bank_reconciliation_run_id' => $run->id, 'bank_transaction_id' => $locked->id, 'outcome' => 'failed']);
+        $this->assertNotEmpty($run->items()->where('outcome', 'failed')->value('error'));
     }
 }
