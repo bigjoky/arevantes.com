@@ -1,5 +1,5 @@
-import { router } from '@inertiajs/react';
-import { money } from '@/components/store/format';
+import { Link, router } from '@inertiajs/react';
+import { money, orderStatus } from '@/components/store/format';
 import StoreLayout from '@/layouts/store-layout';
 import type { CustomerType, StoreShared } from '@/types/store';
 
@@ -20,13 +20,6 @@ type Order = {
     total: number | null;
     invoice: { number: string; url: string } | null;
     credit_note: { number: string; url: string } | null;
-};
-
-const orderStatus: Record<string, string> = {
-    'payment-received': 'En preparación',
-    'ready-for-pickup': 'Listo para recoger',
-    dispatched: 'Enviado o recogido',
-    refunded: 'Devuelto',
 };
 
 export default function StoreAccount({
@@ -109,7 +102,13 @@ export default function StoreAccount({
                                     className="flex justify-between gap-3 border-b border-[#e6ebe8] py-2.5 last:border-b-0"
                                 >
                                     <span>
-                                        {order.reference} · {order.placed_at}
+                                        <Link
+                                            href={`${store.base}/cuenta/pedidos/${order.reference}`}
+                                            className="font-medium text-[#00594a] underline"
+                                        >
+                                            {order.reference}
+                                        </Link>{' '}
+                                        · {order.placed_at}
                                         <span className="ml-2 text-[13px] text-[#5d6f6b]">
                                             {orderStatus[order.status] ??
                                                 'En preparación'}

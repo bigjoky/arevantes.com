@@ -2,6 +2,7 @@
     $component = $page['component'] ?? '';
     $corporateMetadata = str_starts_with($component, 'public/') ? data_get($page, 'props.metadata') : null;
     $isHomepage = $component === 'welcome';
+    $storePageComponent = str_starts_with($component, 'store/') && data_get($page, 'props.store') ? $component : null;
     $isServicePage = $component === 'services/show';
     $isProjectsIndex = $component === 'projects/index';
     $projectMetadata = $component === 'projects/show' ? data_get($page, 'props.project') : null;
@@ -267,6 +268,8 @@
                 <meta data-inertia="description" name="description" content="{{ $currentLegalMetadata['description'] }}">
                 <meta data-inertia="robots" name="robots" content="index, follow">
                 <link data-inertia="canonical" rel="canonical" href="{{ $siteUrl }}/{{ $currentLegalMetadata['path'] }}">
+            @elseif ($storePageComponent)
+                @include('partials.store-seo', ['storeComponent' => $storePageComponent])
             @else
                 <title>Arevantes</title>
             @endif

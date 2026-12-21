@@ -984,4 +984,32 @@ class StorePaymentTest extends TestCase
         $download = $this->get($mail->actionUrl)->assertOk();
         $this->assertStringContainsString($credit->number, $download->headers->get('Content-Disposition'));
     }
+
+    public function test_a_buyer_sees_their_own_order_with_its_invoice_and_nobody_else_can(): void
+    {
+        $register = fn (string $email) => $this->post('/tienda/registro', [
+            'customer_type' => 'retail', 'name' => 'Ana Ruiz', 'company_name' => '', 'tax_identifier' => '', 'email' => $email,
+            'phone' => '600000000', 'password' => 'una-clave-larga-1', 'password_confirmation' => 'una-clave-larga-1',
+        ])->assertRedirect('/tienda/cuenta');
+        $register('ana@example.test');
+        $this->paidOrder();
+        $order = Order::firstOrFail();
+        $invoice = SalesDocument::where('type', 'invoice')->sole();
+
+        $this->get('/tienda/cuenta')->assertInertia(fn (Assert $page) => $page
+            ->where('orders.0.reference', $order->reference)->where('orders.0.invoice.number', $invoice->number));
+        $this->get('/tienda/cuenta/pedidos/'.$order->reference)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('store/order')
+            ->where('order.lines.0.quantity', 2)
+            ->where('order.totals.total', 36.3)
+            ->where('order.delivery.pickup', false)
+            ->where('order.delivery.address', 'Calle Real 3, 14850 Baena')
+            ->where('order.invoice.number', $invoice->number)
+            ->where('order.credit_note', null));
+
+        $this->post('/tienda/salir');
+        $this->get('/tienda/cuenta/pedidos/'.$order->reference)->assertRedirect('/tienda/entrar');
+        $register('otra@example.test');
+        $this->get('/tienda/cuenta/pedidos/'.$order->reference)->assertNotFound();
+    }
 }

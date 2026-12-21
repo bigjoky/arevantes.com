@@ -12,3 +12,11 @@ export function money(value: number): string {
 export function taxNote(type: CustomerType): string {
     return type === 'business' ? 'sin IVA' : 'IVA incluido';
 }
+
+/** Estado del pedido tal como lo ve el comprador. */
+export const orderStatus: Record<string, string> = {
+    'payment-received': 'En preparación',
+    'ready-for-pickup': 'Listo para recoger',
+    dispatched: 'Enviado o recogido',
+    refunded: 'Devuelto',
+};

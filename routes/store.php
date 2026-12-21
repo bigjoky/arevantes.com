@@ -7,6 +7,7 @@ use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\LegalController;
 use App\Http\Controllers\Storefront\OrderInvoiceController;
 use App\Http\Controllers\Storefront\PaymentController;
+use App\Http\Controllers\Storefront\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,6 +39,8 @@ Route::get('registro', [BuyerController::class, 'register'])->name('register');
 Route::post('registro', [BuyerController::class, 'store'])->middleware('throttle:10,1')->name('register.store');
 Route::post('salir', [BuyerController::class, 'logout'])->name('logout');
 Route::get('cuenta', [BuyerController::class, 'account'])->name('account');
+Route::get('cuenta/pedidos/{reference}', [BuyerController::class, 'order'])->where('reference', '[A-Za-z0-9-]+')->name('account.order');
 
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('condiciones', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('desistimiento', [LegalController::class, 'withdrawal'])->name('legal.withdrawal');

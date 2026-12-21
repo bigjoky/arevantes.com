@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Storefront\SitemapController as StoreSitemapController;
 use App\Models\PortfolioProject;
+use App\Services\Store\StoreCatalog;
+use App\Services\Store\Storefront;
 use Illuminate\Http\Response;
 
 class SitemapController extends Controller
@@ -38,6 +41,16 @@ class SitemapController extends Controller
             ->all();
         $pages = [...$pages, ...$projectPages];
 
+        $storeUrls = config('store.enabled') && ! config('store.domain')
+            ? collect(StoreSitemapController::urls(app(StoreCatalog::class), app(Storefront::class)))->map(fn (array $url): string => <<<XML
+                <url>
+                    <loc>{$this->xml($url['loc'])}</loc>
+                    <changefreq>weekly</changefreq>
+                    <priority>0.6</priority>
+                </url>
+            XML)->implode("\n")
+            : '';
+
         $urls = collect($pages)->map(function (array $page) use ($baseUrl): string {
             $location = htmlspecialchars($baseUrl.$page['path'], ENT_XML1);
 
@@ -48,7 +61,7 @@ class SitemapController extends Controller
                     <priority>{$page['priority']}</priority>
                 </url>
             XML;
-        })->implode("\n");
+        })->implode("\n").($storeUrls !== '' ? "\n".$storeUrls : '');
 
         $xml = <<<XML
             <?xml version="1.0" encoding="UTF-8"?>
@@ -58,5 +71,10 @@ class SitemapController extends Controller
             XML;
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    private function xml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_XML1);
     }
 }
