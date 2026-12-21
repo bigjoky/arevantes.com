@@ -1,5 +1,5 @@
-import { router } from '@inertiajs/react';
-import { money } from '@/components/store/format';
+import { Link, router } from '@inertiajs/react';
+import { money, orderStatus } from '@/components/store/format';
 import StoreLayout from '@/layouts/store-layout';
 import type { CustomerType, StoreShared } from '@/types/store';
 
@@ -18,11 +18,8 @@ type Order = {
     status: string;
     placed_at: string | null;
     total: number | null;
-};
-
-const orderStatus: Record<string, string> = {
-    'payment-received': 'En preparación',
-    dispatched: 'Enviado o recogido',
+    invoice: { number: string; url: string } | null;
+    credit_note: { number: string; url: string } | null;
 };
 
 export default function StoreAccount({
@@ -105,16 +102,41 @@ export default function StoreAccount({
                                     className="flex justify-between gap-3 border-b border-[#e6ebe8] py-2.5 last:border-b-0"
                                 >
                                     <span>
-                                        {order.reference} · {order.placed_at}
+                                        <Link
+                                            href={`${store.base}/cuenta/pedidos/${order.reference}`}
+                                            className="font-medium text-[#00594a] underline"
+                                        >
+                                            {order.reference}
+                                        </Link>{' '}
+                                        · {order.placed_at}
                                         <span className="ml-2 text-[13px] text-[#5d6f6b]">
                                             {orderStatus[order.status] ??
                                                 'En preparación'}
                                         </span>
                                     </span>
-                                    <span className="font-medium">
-                                        {order.total === null
-                                            ? ''
-                                            : money(order.total)}
+                                    <span className="flex items-baseline gap-3">
+                                        {order.invoice && (
+                                            <a
+                                                href={order.invoice.url}
+                                                className="text-[13px] font-medium text-[#00594a] underline"
+                                            >
+                                                Factura {order.invoice.number}
+                                            </a>
+                                        )}
+                                        {order.credit_note && (
+                                            <a
+                                                href={order.credit_note.url}
+                                                className="text-[13px] font-medium text-[#00594a] underline"
+                                            >
+                                                Rectificativa{' '}
+                                                {order.credit_note.number}
+                                            </a>
+                                        )}
+                                        <span className="font-medium">
+                                            {order.total === null
+                                                ? ''
+                                                : money(order.total)}
+                                        </span>
                                     </span>
                                 </li>
                             ))}

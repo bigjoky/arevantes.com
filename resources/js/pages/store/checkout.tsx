@@ -13,7 +13,22 @@ import type {
     StoreShared,
 } from '@/types/store';
 
-type PaymentMethod = 'card' | 'bizum';
+type PaymentMethod = 'card' | 'bizum' | 'stripe';
+
+const methodText: Record<PaymentMethod, { title: string; detail: string }> = {
+    card: {
+        title: 'Tarjeta',
+        detail: 'Pago seguro en la pasarela del banco (Redsys).',
+    },
+    bizum: {
+        title: 'Bizum',
+        detail: 'Pago seguro en la pasarela del banco (Redsys).',
+    },
+    stripe: {
+        title: 'Tarjeta, Apple Pay o Google Pay',
+        detail: 'Pago seguro en Stripe.',
+    },
+};
 
 type Details = {
     customer_type: CustomerType;
@@ -41,7 +56,11 @@ export default function StoreCheckout({
     choices: DeliveryChoice[];
     details: Details;
     ready: boolean;
-    payment: { available: boolean; methods: PaymentMethod[] };
+    payment: {
+        available: boolean;
+        reason: 'gateway' | 'legal' | null;
+        methods: PaymentMethod[];
+    };
 }) {
     const form = useForm<Details>({
         ...details,
@@ -60,21 +79,29 @@ export default function StoreCheckout({
         form.post(`${store.base}/pedido`, { preserveScroll: true });
     };
     const noDelivery = choices.every((choice) => !choice.available);
-    const [method, setMethod] = useState<PaymentMethod>('card');
+    const [method, setMethod] = useState<PaymentMethod>(
+        payment.methods[0] ?? 'card',
+    );
     const [paying, setPaying] = useState(false);
     const [payError, setPayError] = useState<string | null>(null);
-    const canPay = payment.available && ready && !form.isDirty;
+    const [accepted, setAccepted] = useState(false);
+    const canPay = payment.available && ready && !form.isDirty && accepted;
     const pay = () => {
         setPayError(null);
         router.post(
             `${store.base}/pedido/pago`,
-            { method },
+            { method, accept_terms: accepted },
             {
                 preserveScroll: true,
                 onStart: () => setPaying(true),
                 onFinish: () => setPaying(false),
                 onError: (errors) =>
-                    setPayError(errors.payment ?? errors.method ?? null),
+                    setPayError(
+                        errors.payment ??
+                            errors.accept_terms ??
+                            errors.method ??
+                            null,
+                    ),
             },
         );
     };
@@ -329,13 +356,10 @@ export default function StoreCheckout({
                                             )}
                                             <span className="flex flex-col">
                                                 <span className="font-semibold text-[#003c32]">
-                                                    {value === 'bizum'
-                                                        ? 'Bizum'
-                                                        : 'Tarjeta'}
+                                                    {methodText[value].title}
                                                 </span>
                                                 <span className="text-sm text-[#3f4f4a]">
-                                                    Pago seguro en la pasarela
-                                                    del banco (Redsys).
+                                                    {methodText[value].detail}
                                                 </span>
                                             </span>
                                         </button>
@@ -351,8 +375,9 @@ export default function StoreCheckout({
                                         Tarjeta
                                     </span>
                                     <span className="text-sm">
-                                        El pago con Redsys todavía no está
-                                        configurado.
+                                        {payment.reason === 'legal'
+                                            ? 'El pago se activará cuando estén publicadas las condiciones de venta.'
+                                            : 'El pago con tarjeta todavía no está configurado.'}
                                     </span>
                                 </div>
                             )}
@@ -382,6 +407,39 @@ export default function StoreCheckout({
                         <div className="border-t border-[#e6ebe8] pt-3.5">
                             <CartTotals cart={cart} store={store} />
                         </div>
+                        {payment.available && (
+                            <label className="flex items-start gap-2.5 text-[14px] text-[#3f4f4a]">
+                                <input
+                                    type="checkbox"
+                                    checked={accepted}
+                                    onChange={(event) =>
+                                        setAccepted(event.target.checked)
+                                    }
+                                    className="mt-0.5 size-[18px] accent-[#007e59]"
+                                />
+                                <span>
+                                    He leído y acepto las{' '}
+                                    <a
+                                        href={`${store.base}/condiciones`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="font-medium text-[#003c32] underline"
+                                    >
+                                        condiciones de venta
+                                    </a>{' '}
+                                    y la{' '}
+                                    <a
+                                        href={`${store.base}/desistimiento`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="font-medium text-[#003c32] underline"
+                                    >
+                                        política de desistimiento
+                                    </a>
+                                    .
+                                </span>
+                            </label>
+                        )}
                         <button
                             type="button"
                             disabled={!canPay || paying}
@@ -389,7 +447,7 @@ export default function StoreCheckout({
                             className="h-[52px] rounded-xl bg-[#007e59] text-[17px] font-semibold text-white hover:bg-[#006a4b] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {paying
-                                ? 'Conectando con el banco…'
+                                ? 'Conectando con la pasarela de pago…'
                                 : `Pagar ${money(cart.total)}`}
                         </button>
                         {payError && (
@@ -402,10 +460,14 @@ export default function StoreCheckout({
                         )}
                         <p className="m-0 text-[13px] text-[#62778b]">
                             {!payment.available
-                                ? 'El pago se activará cuando el TPV de Redsys esté configurado. Hasta entonces no se puede confirmar el pedido.'
+                                ? payment.reason === 'legal'
+                                    ? 'El pago se activará cuando estén publicadas las condiciones de venta. Hasta entonces no se puede confirmar el pedido.'
+                                    : 'El pago se activará cuando la pasarela de pago esté configurada. Hasta entonces no se puede confirmar el pedido.'
                                 : canPay
-                                  ? 'Irás a la pasarela segura del banco y volverás aquí al terminar.'
-                                  : 'Guarda tus datos y la entrega para poder pagar.'}
+                                  ? 'Irás a la pasarela de pago segura y volverás aquí al terminar.'
+                                  : !ready || form.isDirty
+                                    ? 'Guarda tus datos y la entrega para poder pagar.'
+                                    : 'Acepta las condiciones de venta para poder pagar.'}
                         </p>
                     </aside>
                 </div>

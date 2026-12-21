@@ -164,7 +164,7 @@ class StoreFoundationTest extends TestCase
 
         $settings = $this->userWith('manage-store-catalog', 'manage-store-settings');
         $this->actingAs($settings)->get('/store/admin/settings')->assertOk()
-            ->assertInertia(fn ($page) => $page->component('store-admin/settings')->where('groups.0.items.0.href', '/store/admin/customer-groups'));
+            ->assertInertia(fn ($page) => $page->component('store-admin/settings')->where('groups.1.items.0.href', '/store/admin/customer-groups'));
 
         $this->actingAs($this->userWith())->get('/store/admin/orders')->assertForbidden();
     }

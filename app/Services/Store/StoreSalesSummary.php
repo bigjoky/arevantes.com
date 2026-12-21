@@ -82,7 +82,9 @@ class StoreSalesSummary
                 return [
                     'date' => $day,
                     'payments' => $rows->count(),
-                    'card' => round((float) $rows->where('method', 'card')->sum('amount'), 2),
+                    // Stripe abona por su cuenta (remesas propias): va aparte de la tarjeta de Redsys.
+                    'card' => round((float) $rows->where('method', 'card')->reject(fn ($payment) => str_starts_with((string) $payment->reference, 'Stripe '))->sum('amount'), 2),
+                    'stripe' => round((float) $rows->filter(fn ($payment) => str_starts_with((string) $payment->reference, 'Stripe '))->sum('amount'), 2),
                     'bizum' => round((float) $rows->where('method', 'other')->sum('amount'), 2),
                     'amount' => $amount,
                     'reconciled' => $matched,

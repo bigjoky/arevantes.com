@@ -104,6 +104,9 @@ class SalesDocumentController extends Controller
         $salesDocument->setAttribute('can_issue_invoice', $request->user()->can('issue-invoices')
             && (! $isRecurring || $request->user()->can('manage-treasury')));
         $salesDocument->setAttribute('can_correct_issued', $request->user()->hasRole('admin') && $request->user()->can('manage-admin') && IssuedInvoiceCorrection::eligible($salesDocument));
+        $canCorrectDate = $request->user()->hasRole('admin') && $request->user()->can('manage-admin') && IssuedInvoiceCorrection::dateEligible($salesDocument);
+        $salesDocument->setAttribute('can_correct_issued_date', $canCorrectDate);
+        $salesDocument->setAttribute('correction_revision', $canCorrectDate ? IssuedInvoiceCorrection::revision($salesDocument) : null);
         $salesDocument->setAttribute('outstanding_balance', app(OutstandingBalanceCalculator::class)->receivableDecimal($salesDocument));
         $salesDocument->setAttribute('can_record_payment', $request->user()->can('manage-treasury'));
         $salesDocument->setAttribute('can_prepare_credit_note', $request->user()->can('prepare-credit-notes'));
@@ -151,6 +154,15 @@ class SalesDocumentController extends Controller
         return to_route('sales-documents.show', $salesDocument)->with('toast', ['type' => 'success', 'message' => __('Issued invoice updated with correction history.')]);
     }
 
+    public function updateIssuedDate(Request $request, SalesDocument $salesDocument, IssuedInvoiceCorrection $correction): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole('admin') && $request->user()->can('manage-admin') && IssuedInvoiceCorrection::dateEligible($salesDocument), 403);
+        $data = $request->validate(['issue_date' => ['required', 'date_format:Y-m-d'], 'revision' => ['required', 'string', 'size:64'], 'correction_reason' => ['required', 'string', 'min:5', 'max:2000']]);
+        $correction->correctDate($salesDocument, $data['issue_date'], $request);
+
+        return to_route('sales-documents.show', $salesDocument)->with('toast', ['type' => 'success', 'message' => __('Issued invoice updated with correction history.')]);
+    }
+
     public function store(Request $request, QuoteCalculator $calculator): RedirectResponse
     {
         $data = $this->validateDirectDocument($request);
@@ -182,6 +194,7 @@ class SalesDocumentController extends Controller
             'billing_percentage' => ['nullable', 'numeric', 'between:0.01,100'],
             'billing_amount' => ['nullable', 'numeric', 'min:0.01'],
             'billing_label' => ['nullable', 'string', 'max:255'],
+            'complete_installation' => ['sometimes', 'boolean'],
         ]);
         abort_unless($quote->status === 'accepted', 422, __('Only accepted quotes can be converted.'));
 
@@ -214,13 +227,18 @@ class SalesDocumentController extends Controller
                     throw ValidationException::withMessages([$field => __('Only :amount remains available to invoice.', ['amount' => number_format($remainingAmount, 2, ',', '.').' €'])]);
                 }
                 $isFinal = abs($requestedAmount - $remainingAmount) < 0.001;
+                $complete = (bool) ($data['complete_installation'] ?? false);
+                $field = $amountWasSpecified ? 'billing_amount' : 'billing_percentage';
+                if ($complete && ! $isFinal) {
+                    throw ValidationException::withMessages([$field => __('The complete final invoice must cover the whole remaining amount.')]);
+                }
                 $percentage = $isFinal ? $remaining : round($requestedAmount / (float) $quote->amount * 100, 2);
-                $installment = $billing->installmentForAmount($quote, $requestedAmount, $isFinal);
+                $installment = $complete ? $billing->completeFinal($quote, $field) : $billing->installmentForAmount($quote, $requestedAmount, $isFinal);
                 $sequence = count($summary['documents']) + 1;
                 $billingData = [
                     'billing_percentage' => $percentage,
                     'billing_sequence' => $sequence,
-                    'billing_label' => $data['billing_label'] ?? ($isFinal ? __('Final invoice') : ($sequence === 1 ? __('Advance payment') : __('Progress payment :number', ['number' => $sequence]))),
+                    'billing_label' => $data['billing_label'] ?? ($complete ? __('Final invoice of the installation') : ($isFinal ? __('Final invoice') : ($sequence === 1 ? __('Advance payment') : __('Progress payment :number', ['number' => $sequence])))),
                     ...$installment['totals'],
                     'lines' => $installment['lines'],
                 ];
@@ -259,6 +277,9 @@ class SalesDocumentController extends Controller
             $quote = Quote::lockForUpdate()->findOrFail($salesDocument->quote_id);
             $document = SalesDocument::lockForUpdate()->findOrFail($salesDocument->id);
             abort_unless($document->type === 'invoice' && $document->collect_before_invoice && $document->status === 'draft' && ! $document->locked_at, 422);
+            if ($document->deductsAdvances()) {
+                throw ValidationException::withMessages(['billing_amount' => __('The complete final invoice always covers the remaining amount. Delete it and create it again to change it.')]);
+            }
             $amount = round((float) $data['billing_amount'], 2);
             $summary = $billing->summary($quote, $document->id);
             if ($amount > $summary['remaining_amount']) {
