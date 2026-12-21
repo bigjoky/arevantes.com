@@ -103,6 +103,23 @@ class GroupingAccounts
             ->filter(fn ($candidate) => $candidate->id === $account->id || self::generalCode($candidate->code) === $account->code)->pluck('id')->values();
     }
 
+    /** Closes every account of another length; only those in use are examined one by one. */
+    public function closeAll(): void
+    {
+        $configuration = AccountingConfiguration::find(1);
+        $codes = collect(self::REFERENCES)->filter(fn ($reference) => Schema::hasColumn(...$reference))
+            ->flatMap(fn ($reference) => DB::table($reference[0])->whereNotNull($reference[1])->distinct()->pluck($reference[1]))
+            ->concat($configuration?->defaults ?? [])->concat(array_column($configuration?->rules ?? [], 'account_code'))
+            ->concat(AccountingAccountPolicy::DEFAULTS)->filter()->map(fn ($code) => (string) $code)->unique()->values();
+        $ids = collect(self::ID_REFERENCES)->flatMap(fn ($table) => DB::table($table)->whereNotNull('ledger_account_id')->distinct()->pluck('ledger_account_id'))
+            ->concat(DB::table('journal_lines')->whereIn('journal_entry_id', DB::table('journal_entries')->where('status', 'draft')->select('id'))->distinct()->pluck('ledger_account_id'))
+            ->unique()->values();
+        $former = fn () => LedgerAccount::whereRaw('length(code) <> ?', [ThirdPartyAccounts::LENGTH])->where('is_postable', true);
+        $former()->where(fn ($query) => $query->whereIn('code', $codes)->orWhereIn('id', $ids))->orderBy('code')->get()
+            ->each(fn (LedgerAccount $account) => $this->close($account));
+        $former()->update(['is_postable' => false]);
+    }
+
     /** Closes the account to postings and points what used it by default to its 8-digit equivalent. */
     public function close(LedgerAccount $account): void
     {
