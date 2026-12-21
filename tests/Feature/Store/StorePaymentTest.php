@@ -566,6 +566,18 @@ class StorePaymentTest extends TestCase
         $this->get('/catalog/'.$link->product_id)->assertInertia(fn (Assert $page) => $page
             ->where('store.content.name', 'Magnetotérmico 16 A curva C')->has('store.content.images', 1)->where('store.panel_url', '/store/admin/products/'.$link->lunar_product_id.'/edit'));
 
+        // Se guardan en el almacén permanente y se sirven por la aplicación con su nombre aleatorio.
+        $first->refresh();
+        $this->assertSame(config('filesystems.private'), $first->disk);
+        $url = $first->getUrl();
+        $this->assertStringContainsString('/imagenes-tienda/'.$first->id.'/'.$first->file_name, $url);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get($first->getUrl('small'))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get('/imagenes-tienda/'.$first->id.'/otra.jpg')->assertNotFound();
+        // Sin la miniatura todavía, se ve la original y no se guarda en caché.
+        $first->forceFill(['generated_conversions' => []])->save();
+        $this->assertStringContainsString('no-store', $this->get($first->getUrl('small'))->assertOk()->headers->get('Cache-Control'));
+
         // Colecciones: crear, renombrar, asignar y borrar solo si está vacía.
         $this->post('/store/collections', ['name' => 'Protección'])->assertSessionHasNoErrors();
         $collection = Collection::sole();
@@ -620,6 +632,21 @@ class StorePaymentTest extends TestCase
             ['type' => 'pack', 'units' => 5, 'is_active' => true],
         ]])->assertSessionHasNoErrors();
         [$box, $five] = ProductPack::orderBy('position')->get()->all();
+        // Repetir el envío sin identificadores (pantalla sin recargar) no duplica ni falla.
+        $this->put($formats, ['sold_individually' => true, 'packs' => [
+            ['type' => 'box', 'units' => 10, 'web_price' => '110', 'length_cm' => '20', 'width_cm' => '10', 'height_cm' => '15', 'is_active' => true],
+            ['type' => 'pack', 'units' => 5, 'is_active' => true],
+        ]])->assertSessionHasNoErrors();
+        $this->assertSame([$box->id, $five->id], ProductPack::orderBy('position')->pluck('id')->all());
+        // Dos packs del mismo tipo pueden intercambiar sus unidades.
+        $third = ['type' => 'box', 'units' => 20, 'is_active' => true];
+        $rows = [['id' => $box->id, 'type' => 'box', 'units' => 10, 'web_price' => '110', 'length_cm' => '20', 'width_cm' => '10', 'height_cm' => '15'], ['id' => $five->id, 'type' => 'pack', 'units' => 5]];
+        $this->put($formats, ['sold_individually' => true, 'packs' => [...$rows, $third]])->assertSessionHasNoErrors();
+        $twenty = ProductPack::where('units', 20)->sole();
+        $this->put($formats, ['sold_individually' => true, 'packs' => [[...$rows[0], 'units' => 20], $rows[1], ['id' => $twenty->id, ...$third, 'units' => 10]]])->assertSessionHasNoErrors();
+        $this->assertSame([20, 10], [$box->fresh()->units, $twenty->fresh()->units]);
+        $this->put($formats, ['sold_individually' => true, 'packs' => $rows])->assertSessionHasNoErrors();
+        $box->refresh();
         $this->assertSame('Caja de 10 unidades', $box->label());
         $this->assertEqualsWithDelta(0.003, $box->volume(), 0.0000001);
         $boxVariant = $box->storeLink->variant;

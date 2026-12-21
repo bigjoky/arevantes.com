@@ -24,6 +24,9 @@ class StoreFormats
 {
     private const OPTION_HANDLE = 'formato';
 
+    /** Unidades provisionales, fuera del máximo del formulario, mientras se reordenan los packs. */
+    private const PARKED_UNITS = 1_000_000_000;
+
     public function __construct(private StoreSetup $setup) {}
 
     /**
@@ -40,9 +43,21 @@ class StoreFormats
 
         DB::transaction(function () use ($product, $soldIndividually, $packs) {
             $product->forceFill(['store_sold_individually' => $soldIndividually])->save();
-            $keep = [];
-            foreach (array_values($packs) as $position => $data) {
-                $pack = filled($data['id'] ?? null) ? $product->packs()->whereKey($data['id'])->firstOrFail() : new ProductPack(['product_id' => $product->id]);
+            $packs = array_values($packs);
+            $matched = $this->matchPacks($product, $packs);
+            // Primero se quitan los que sobran y se apartan los que cambian de tamaño: tipo y
+            // unidades son únicos por artículo y el nuevo valor puede estar aún ocupado.
+            foreach ($product->packs()->whereNotIn('id', collect($matched)->filter()->pluck('id'))->get() as $removed) {
+                $this->retire($removed);
+                $removed->delete();
+            }
+            foreach ($matched as $position => $pack) {
+                if ($pack && ($pack->type !== $packs[$position]['type'] || $pack->units !== (int) $packs[$position]['units'])) {
+                    $pack->forceFill(['units' => self::PARKED_UNITS + $pack->id])->save();
+                }
+            }
+            foreach ($packs as $position => $data) {
+                $pack = $matched[$position] ?? new ProductPack(['product_id' => $product->id]);
                 $pack->fill([
                     'type' => $data['type'],
                     'units' => (int) $data['units'],
@@ -54,11 +69,6 @@ class StoreFormats
                     'is_active' => (bool) ($data['is_active'] ?? true),
                     'position' => $position + 1,
                 ])->save();
-                $keep[] = $pack->id;
-            }
-            foreach ($product->packs()->whereNotIn('id', $keep)->get() as $removed) {
-                $this->retire($removed);
-                $removed->delete();
             }
         });
 
@@ -67,6 +77,22 @@ class StoreFormats
             $this->sync($link);
             app(StoreStockSync::class)->sync($link);
         }
+    }
+
+    /**
+     * Pack guardado que corresponde a cada fila: por su id o, si llega como nuevo (doble
+     * envío, o quitado y vuelto a añadir), el que ya tiene ese tipo y esas unidades.
+     *
+     * @return list<?ProductPack>
+     */
+    private function matchPacks(Product $product, array $packs): array
+    {
+        $saved = $product->packs()->lockForUpdate()->get()->keyBy('id');
+        $matched = array_map(fn (array $data) => filled($data['id'] ?? null) ? $product->packs()->whereKey($data['id'])->firstOrFail() : null, $packs);
+        $free = $saved->except(collect($matched)->filter()->pluck('id')->all());
+
+        return array_map(fn (?ProductPack $pack, array $data) => $pack
+            ?? $free->first(fn (ProductPack $candidate) => $candidate->type === $data['type'] && $candidate->units === (int) $data['units']), $matched, $packs);
     }
 
     /** Crea o actualiza en Lunar las variantes de los packs del artículo enlazado, y sus precios. */
