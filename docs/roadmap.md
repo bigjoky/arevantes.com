@@ -20,6 +20,20 @@ registradas (UI-SIDEBAR-02/03, UI-JOURNAL-07).
 | ACC-SIMPLE-09 | Fase 3: Cuentas › Plan contable reúne lista, gestión, ficha y usos. Panel lateral con saldo, debe/haber, cuenta padre, subcuentas, origen y «Dónde se usa» con sus registros; Editar, Subcuenta y Eliminar (solo cuentas propias sin uso ni hijas) con `manage-ledger-accounts`; búsqueda también por nombre de cliente o proveedor y filtro por apuntes. Retiradas `accounts.tsx`, `account.tsx` y `account-usage.tsx` | Implementado en rama (fase 3) | `AccountingControlTest` (panel, usos, redirecciones), `AccountingTest` (alta, edición, borrado, búsqueda por tercero); `/accounting/accounts/{id}`, `…/usage` y `mode=manage` redirigen; pendiente aceptación visual en `localhost:8000` |
 | ACC-SIMPLE-10 | Fase 4: «Corregir» único en la ficha del asiento (cambiar cuentas o conceptos, anular con reversión o reclasificar por lotes, con el motivo cuando una vía no está disponible); formulario de asiento compacto con totales y descuadre en vivo y botón para cuadrar con el último apunte; avisos de revisión pendiente en el Resumen (`review` solo en `area=overview` con `view-finance`, solo criterios con avisos) | Implantado en local (sin publicar) | AccountingControlTest (Resumen con `review` y sin él fuera del Resumen); tsc, eslint, prettier, pint y catálogo i18n sin textos de contabilidad pendientes. Aceptación: ninguna acción nueva en servidor; las rutas y permisos de corrección, reversión y reclasificación no cambian |
 
+## ACC-PGC-01 — Subcuentas de clientes y proveedores conforme al PGC, 20/12/2026
+
+Cuadro de cuentas: PGC (RD 1514/2007, texto consolidado BOE de 21/12/2024, con la
+modificación del RD 1/2021) importado completo en `ledger_accounts` (grupos,
+subgrupos y cuentas de 2 a 5 dígitos).
+
+| ID | Alcance | Estado | Verificación y aceptación |
+| --- | --- | --- | --- |
+| ACC-PGC-01.1 | Número de cliente y de proveedor (`account_number`, único, 1–99.999) propuesto y editable en los formularios; da las subcuentas de 8 dígitos: cliente 718 → 43000718; proveedor 718 → 40000718 (mercaderías) y 41000718 (servicios y gastos). Se crean solas al dar de alta, con el nombre del tercero y su cuenta padre (4300, 4000, 4100). Un número con apuntes ya no se puede cambiar | Implantado en local (sin publicar) | ThirdPartyAccountsTest; AccountingControlTest; SupplierAccountingIntegrityTest |
+| ACC-PGC-01.2 | Contabilización automática: facturas emitidas y recibidas, gastos y cobros usan la subcuenta del tercero sin confirmar nada en la factura; si un tercero no la tiene, se crea al contabilizar. Anticipos en 438/407 + número, creados con el primer anticipo. El bloque de cuentas de cada factura queda plegado y es opcional | Implantado en local (sin publicar) | ThirdPartyAccountsTest; CollectBeforeInvoiceTest |
+| ACC-PGC-01.3 | Terceros existentes: `php artisan accounting:third-party-accounts` (vista previa) y `--apply`: asigna número (conserva el que ya traía la subcuenta: 43000007 → 7, 400000000711 → 711), crea las subcuentas y traspasa con un asiento de ajuste por tercero el saldo de sus subcuentas antiguas y la parte de 430/4300, 400/4000 y 410/4100 atribuida por sus documentos. Desactiva las subcuentas antiguas; no modifica asientos contabilizados; es repetible sin duplicar | Implantado; ejecutado en la base local | ThirdPartyAccountsTest. Producción: ejecutar primero sin `--apply` y revisar |
+| ACC-PGC-01.4 | Bloquear apuntes directos en 430/4300, 400/4000 y 410/4100 (hoy 111 cuentas con subcuentas admiten apuntes). Requiere decidir la subcuenta de «clientes/proveedores varios» para operaciones sin tercero | Pendiente de decisión | Aceptación: ninguna operación con tercero puede ir a la cuenta genérica |
+| ACC-PGC-01.5 | Empleados (460/465) con subcuentas de 12 dígitos: fuera de este alcance | Pendiente | Mismo criterio de 8 dígitos si se decide |
+
 ## ECOM-01 — Tienda «Suministros Arevantes» con Lunar, 15/12/2026
 
 Propuesta y decisiones en [ecommerce-lunar-plan.md](ecommerce-lunar-plan.md).

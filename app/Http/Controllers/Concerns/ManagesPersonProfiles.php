@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Models\Person;
+use App\Services\Accounting\ThirdPartyAccounts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -65,6 +66,7 @@ trait ManagesPersonProfiles
         $validated = $request->validate([
             'customer_type' => ['nullable', Rule::in(['residential', 'business', 'community', 'public_sector'])],
             'lifecycle_status' => ['nullable', Rule::in(['lead', 'active', 'inactive', 'former'])],
+            'account_number' => $category === 'customer' ? app(ThirdPartyAccounts::class)->rules('customer', $request->route('person') instanceof Person ? $request->route('person') : null) : ['prohibited'],
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['nullable', 'string', 'max:255'],
             'company_name' => [Rule::requiredIf($requiresLegalIdentity), 'nullable', 'string', 'max:255'],
@@ -110,6 +112,10 @@ trait ManagesPersonProfiles
         ]);
 
         $validated['category'] = $category;
+        if (($validated['account_number'] ?? null) === null) {
+            // An empty number keeps the current one, or lets a new customer take the next free number.
+            unset($validated['account_number']);
+        }
         $validated['lifecycle_status'] = $category === 'customer' ? ($validated['lifecycle_status'] ?? 'active') : null;
         $validated['do_not_contact'] = $category === 'customer' && (bool) ($validated['do_not_contact'] ?? false);
         $validated['service_interests'] = $this->parseLines($validated['service_interests'] ?? null);

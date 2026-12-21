@@ -10,11 +10,13 @@ type PeopleCreateProps = {
     createTitle?: string;
     createDescription?: string;
     staffRoles?: string[];
+    nextAccountNumber?: number;
 };
 
 export default function PeopleCreate({
     category,
     staffRoles,
+    nextAccountNumber,
     basePath = '/people',
     createTitle = 'Add customer',
     createDescription = 'Create a customer profile for solar, EV charging, climate, electrical or security work.',
@@ -46,6 +48,7 @@ export default function PeopleCreate({
                             action={basePath}
                             forcedCategory={category}
                             staffRoles={staffRoles}
+                            nextAccountNumber={nextAccountNumber}
                             submitLabel={createTitle}
                         />
                     </CardContent>

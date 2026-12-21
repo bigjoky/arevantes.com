@@ -689,5 +689,13 @@
     "Sumas y saldos": "Trial balance",
     "Reglas de cuentas": "Account rules",
     "Cuentas por categoría e IVA": "Accounts by category and VAT",
-    "Ejercicio y cierres": "Fiscal year and closings"
+    "Ejercicio y cierres": "Fiscal year and closings",
+    "The number must be between 1 and :max.": "The number must be between 1 and :max.",
+    "Another :kind already has this number.": "Another :kind already has this number.",
+    "customer": "customer",
+    "supplier": "supplier",
+    "The account :code already belongs to another third party.": "The account :code already belongs to another third party.",
+    "Third party": "Third party",
+    "The account :code exists but does not accept postings.": "The account :code exists but does not accept postings.",
+    "This third party already has postings on its accounts; its number can no longer change.": "This third party already has postings on its accounts; its number can no longer change."
 }

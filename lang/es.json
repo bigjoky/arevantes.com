@@ -2184,5 +2184,13 @@
     "Resumen": "Resumen",
     "Accounting review": "Revisión contable",
     "Accounting settings": "Reglas de cuentas",
-    "Accounting reclassification": "Reclasificación"
+    "Accounting reclassification": "Reclasificación",
+    "The number must be between 1 and :max.": "El número debe estar entre 1 y :max.",
+    "Another :kind already has this number.": "Otro :kind ya tiene este número.",
+    "customer": "cliente",
+    "supplier": "proveedor",
+    "The account :code already belongs to another third party.": "La cuenta :code ya pertenece a otro tercero.",
+    "Third party": "Tercero",
+    "The account :code exists but does not accept postings.": "La cuenta :code existe pero no admite apuntes.",
+    "This third party already has postings on its accounts; its number can no longer change.": "Este tercero ya tiene apuntes en sus cuentas; su número ya no se puede cambiar."
 }

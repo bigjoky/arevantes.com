@@ -7,9 +7,11 @@ use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
+use App\Models\Person;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
 use App\Models\SalesDocumentPayment;
+use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\TaxRate;
 use App\Services\Finance\ReceivedInvoiceIdentity;
@@ -386,6 +388,17 @@ class AccountingSynchronizer
                     return app(AccountingAccountPolicy::class)->valid($historical, $role)->code;
                 }
             }
+        }
+        // A customer or supplier without its subaccount gets it now, so the invoice is posted on
+        // the third party's own account instead of the generic 430/400/410.
+        $field = ['receivable' => 'receivable_account_code', 'supplier' => 'payable_account_code', 'creditor' => 'service_payable_account_code'][$role] ?? null;
+        if ($field && blank($legacy) && ($specific instanceof Person || $specific instanceof Supplier) && ThirdPartyAccounts::kind($specific)
+            && array_key_exists($field, ThirdPartyAccounts::ACCOUNTS[ThirdPartyAccounts::kind($specific)]) && blank($specific->$field)) {
+            app(ThirdPartyAccounts::class)->provision($specific);
+            $legacy = $specific->refresh()->$field;
+        }
+        if (in_array($role, ['customer_advance', 'supplier_advance'], true) && blank($legacy) && ($specific instanceof Person || $specific instanceof Supplier)) {
+            $legacy = app(ThirdPartyAccounts::class)->advance($specific);
         }
         if (! $category && ($operation instanceof SalesDocument || $operation instanceof PurchaseDocument)) {
             $category = $operation->accountingCategory;

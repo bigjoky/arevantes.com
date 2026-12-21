@@ -28858,5 +28858,37 @@
     "Borrador guardado": {
         "en": "Draft saved",
         "es": "Borrador guardado"
+    },
+    "Número de cliente": {
+        "en": "Customer number",
+        "es": "Número de cliente"
+    },
+    "Número de proveedor": {
+        "en": "Supplier number",
+        "es": "Número de proveedor"
+    },
+    "Cuenta contable:": {
+        "en": "Ledger account:",
+        "es": "Cuenta contable:"
+    },
+    "Se asignará el siguiente número libre.": {
+        "en": "The next free number will be assigned.",
+        "es": "Se asignará el siguiente número libre."
+    },
+    "Ya tiene apuntes contables: el número no se puede cambiar.": {
+        "en": "It already has postings: the number cannot change.",
+        "es": "Ya tiene apuntes contables: el número no se puede cambiar."
+    },
+    "Cambiar las cuentas de esta operación (opcional)": {
+        "en": "Change the accounts of this operation (optional)",
+        "es": "Cambiar las cuentas de esta operación (opcional)"
+    },
+    "No hace falta tocar nada: se contabiliza sola con la subcuenta del cliente o proveedor y las cuentas del producto y del IVA. Una cuenta indicada aquí tiene prioridad solo en esta operación. El cobro de una factura contabilizada conserva su cuenta de cliente.": {
+        "en": "Nothing needs to be changed: it is posted automatically with the customer's or supplier's subaccount and the product and VAT accounts. An account entered here takes priority only for this operation. Collecting a posted invoice keeps its customer account.",
+        "es": "No hace falta tocar nada: se contabiliza sola con la subcuenta del cliente o proveedor y las cuentas del producto y del IVA. Una cuenta indicada aquí tiene prioridad solo en esta operación. El cobro de una factura contabilizada conserva su cuenta de cliente."
+    },
+    "poor_concepts": {
+        "en": "poor_concepts",
+        "es": "poor_concepts"
     }
 }
