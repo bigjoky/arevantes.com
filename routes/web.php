@@ -629,6 +629,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('banking/transactions/{transaction}/reconcile', [BankingController::class, 'reconcile'])->middleware('can:manage-treasury')->name('banking.reconcile');
     Route::delete('banking/reconciliations/{reconciliation}', [BankingController::class, 'undo'])->middleware('can:manage-treasury')->whereNumber('reconciliation')->middleware('can:correct-bank-reconciliations')->name('banking.reconciliations.undo');
     Route::post('banking/transactions/{transaction}/post', [BankingController::class, 'postTransaction'])->middleware('can:manage-accounting')->name('banking.transactions.post');
+    Route::get('banking/accounts/{account}/movement-groups', \App\Http\Controllers\BankMovementGroupController::class)->middleware(['can:view-finance', 'can:manage-accounting'])->name('banking.movement-groups');
     Route::post('banking/accounts/{account}/transactions/bulk-post', [BankingController::class, 'bulkPostTransactions'])->middleware('can:manage-accounting')->name('banking.transactions.bulk-post');
     Route::post('banking/postings/{posting}/reverse', [BankingController::class, 'reversePosting'])->middleware('can:manage-accounting')->name('banking.postings.reverse');
     Route::post('banking/transfers/{transfer}/reverse', [BankingController::class, 'reverseTransfer'])->middleware('can:manage-treasury')->name('banking.transfers.reverse');
