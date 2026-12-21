@@ -212,3 +212,30 @@ móvil). Ninguna fase se considera publicada por estar probada en local.
 - Sigue en «Herramientas bancarias avanzadas» (fase 3): deshacer una
   contabilización y editar o aplicar reglas.
 
+## 8. Fase 3 implantada (20/12/2026, en rama)
+
+- **Pantallas antiguas retiradas.** `finance/index.tsx` (4.173 líneas) y
+  `banking/legacy-index.tsx` se eliminan. `view=manage` redirige al destino
+  nuevo en Finanzas y en Bancos.
+- **Presupuesto**, nuevo destino del menú de Finanzas, con cuatro secciones:
+  - Avisos.
+  - Presupuesto anual.
+  - Remesas de pago: pagos pendientes y remesas.
+  - Categorías.
+- **Bancos.**
+  - Cuentas muestra tarjetas y pólizas.
+  - Importación permite revertir.
+  - Movimientos permite deshacer una contabilización o un traspaso.
+- **Facturación.** La ficha de cada factura emitida lleva el seguimiento del
+  cobro: estado, responsable, promesa e historial.
+- **Previsiones.** Una previsión se liquida con su importe y fecha reales.
+- **Fuera de Finanzas.** IVA, margen, vencidos y escenario de suministro se
+  consultan en Fiscal, Proyectos, Facturación y la torre de control de
+  suministro.
+- **Sin pantalla por ahora (FIN-SIMPLE-05c).** Antigüedad por tramos, riesgo de
+  cobro por cliente, resumen de compromisos de compra y acierto agregado de las
+  previsiones. El diagnóstico daba por hecho que ya vivían en otro módulo y no
+  es así.
+- **Deuda registrada (FIN-SIMPLE-05b).** El servidor del Presupuesto sigue
+  calculando esos datos hasta que sus pruebas se trasladen.
+

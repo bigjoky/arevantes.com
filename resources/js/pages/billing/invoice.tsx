@@ -13,6 +13,8 @@ import { useState } from 'react';
 import { AccountingOperationFields } from '@/components/accounting/operation-fields';
 import type { CustomerReceipt } from '@/components/billing/cancel-customer-receipt';
 import { CancelCustomerReceipt } from '@/components/billing/cancel-customer-receipt';
+import type { CollectionFollowUpProps } from '@/components/billing/collection-follow-up';
+import { CollectionFollowUp } from '@/components/billing/collection-follow-up';
 import {
     Panel,
     Empty,
@@ -310,6 +312,7 @@ export default function InvoiceDetail({
     auditEvents = [],
     voidedPayments = [],
     canCancelReceipts = false,
+    collection = null,
     custodyStatus,
     reconstructionHref,
 }: {
@@ -331,6 +334,7 @@ export default function InvoiceDetail({
         user: string | null;
     }[];
     canCancelReceipts?: boolean;
+    collection?: CollectionFollowUpProps | null;
     voidedPayments?: {
         id: number;
         paid_at: string;
@@ -684,6 +688,16 @@ export default function InvoiceDetail({
                                         : ''}
                                 </p>
                             </Panel>
+                            {collection &&
+                                (Number(invoice.balance) > 0 ||
+                                    collection.action) && (
+                                    <Panel title="Seguimiento del cobro">
+                                        <CollectionFollowUp
+                                            invoiceId={invoice.id}
+                                            collection={collection}
+                                        />
+                                    </Panel>
+                                )}
                         </div>
                     </div>
                     {customer &&

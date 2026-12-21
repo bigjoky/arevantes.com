@@ -92,7 +92,7 @@ class ActionReminderTest extends TestCase
 
             return $data['category'] === 'financial_alerts'
                 && $data['count'] === 1
-                && str_ends_with($data['url'], '/finance?year=2026#financial-alerts');
+                && str_ends_with($data['url'], '/finance?area=budget&year=2026#financial-alerts');
         });
         $this->assertDatabaseHas('action_reminders', [
             'user_id' => $admin->id,

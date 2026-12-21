@@ -120,7 +120,7 @@ class FinanceRedesignTest extends TestCase
         $m = collect(app(WorkspaceNavigation::class)->for($u))->firstWhere('id', 'finance');
         $this->assertSame('/finance', $m['href']);
         $this->assertTrue($m['navigable']);
-        $this->assertSame(['Tesorería', 'Bancos y conciliación', 'Previsiones'], array_column($m['children'], 'title'));
+        $this->assertSame(['Tesorería', 'Bancos y conciliación', 'Previsiones', 'Presupuesto'], array_column($m['children'], 'title'));
     }
 
     public function test_financial_viewer_cannot_write_and_sensitive_bank_data_is_masked(): void
@@ -232,5 +232,50 @@ class FinanceRedesignTest extends TestCase
         $this->get('/banking?account='.$account->id.'&tab=movements')->assertInertia(fn (Assert $p) => $p
             ->where('transactions.data.0.rule_suggestion.rule_name', 'Comisiones bancarias')
             ->where('transactions.data.0.rule_suggestion.ledger_account.code', $ledger->code));
+    }
+
+    public function test_former_management_screens_redirect_to_their_new_destinations(): void
+    {
+        $account = $this->account();
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $this->get('/finance?view=manage')->assertRedirect('/finance?area=budget');
+        $this->get('/finance?view=manage&year=2026')->assertRedirect('/finance?year=2026&area=budget');
+        $this->get('/banking?view=manage&account='.$account->id)->assertRedirectContains('/banking?account='.$account->id);
+        $this->get('/finance?area=budget')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->component('finance/budget')
+            ->has('budgetPeriod')
+            ->has('paymentBatches')
+            ->has('budgetAlerts')
+            ->has('financialTaxonomy'));
+        // Cards and credit lines now live in Bancos › Cuentas, with the IBAN always masked.
+        $this->get('/banking?account='.$account->id)->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->component('banking/index')
+            ->has('products')
+            ->has('productSummary')
+            ->where('accounts.0.iban', '•••• 9012'));
+    }
+
+    public function test_issued_invoice_detail_carries_its_collection_follow_up(): void
+    {
+        $invoice = $this->invoice();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->put('/finance/collections/'.$invoice->id, ['status' => 'promised', 'promised_on' => today()->addDays(3)->toDateString(), 'promised_amount' => '121.00', 'assigned_to' => $admin->id, 'notes' => 'Pagará el viernes'])->assertSessionHasNoErrors();
+
+        $this->get('/sales/'.$invoice->id)->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->component('billing/invoice')
+            ->where('collection.action.status', 'promised')
+            ->where('collection.action.promised_amount', 121)
+            ->where('collection.action.assignee', $admin->name)
+            ->where('collection.action.events.0.event_type', 'promise')
+            ->where('collection.canManage', true)
+            ->has('collection.users'));
+    }
+
+    public function test_budget_of_a_closed_year_returns_to_the_summary_instead_of_failing(): void
+    {
+        $year = now()->year - 1;
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/finance?area=budget&year='.$year)->assertRedirect('/finance?year='.$year);
+        $this->get('/finance?year='.$year)->assertOk()->assertInertia(fn (Assert $p) => $p->component('finance/workspace'));
     }
 }

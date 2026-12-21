@@ -64,7 +64,7 @@ class FinancialTaxonomyComparison
                 'forecastVariance' => round($actual - $forecast, 2),
                 'actualHref' => in_array($category->reporting_group, ['revenue', 'costs'], true)
                     ? '/accounting?year='.$year.'&financial_category='.$category->id
-                    : '/finance?year='.$year.'&taxonomy='.$category->id.'#taxonomy-evidence',
+                    : '/finance?area=budget&year='.$year.'&taxonomy='.$category->id.'#taxonomy-evidence',
             ];
         })->filter(fn (array $row) => $row['isActive'] || $row['budget'] != 0 || $row['forecast'] != 0 || $row['actual'] != 0)->values();
         $selected = $selectedCategoryId ? $categories->firstWhere('id', $selectedCategoryId) : null;

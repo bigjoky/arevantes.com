@@ -202,7 +202,7 @@ class FinanceTest extends TestCase
         FinancialBudget::create(['year' => 2026, 'month' => 7, 'category' => 'cash_out', 'amount' => 30, 'created_by' => $user->id]);
 
         $this->actingAs($user)->get(route('finance.index', ['year' => 2026]))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('finance/index')
+            ->component('finance/budget')
             ->where('summary.cashIn', 60)
             ->where('summary.cashOut', 20)
             ->where('summary.netCash', 40)
@@ -924,7 +924,9 @@ class FinanceTest extends TestCase
         $batch = PaymentBatch::firstOrFail();
         $this->assertSame('PAY-'.now()->year.'-00001', $batch->number);
         $this->assertSame('121.00', $batch->items()->firstOrFail()->amount);
-        $this->get(route('finance.index', ['view' => 'manage']))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->get(route('finance.index', ['view' => 'manage']))->assertRedirect('/finance?area=budget');
+        $this->get(route('finance.index', ['area' => 'budget']))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('finance/budget')
             ->where('payables.0.payment_batch.number', $batch->number)
             ->where('paymentBatches.0.item_count', 1)
             ->where('paymentBatches.0.items.0.number', 'SUP-100')
