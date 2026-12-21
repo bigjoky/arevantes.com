@@ -263,7 +263,7 @@ export function MovementGroupsDialog({
                             >
                                 <strong>{group.title}</strong>
                                 <span>
-                                    {`${group.count} movimientos · ${money(group.total)}`}
+                                    {`${group.count} ${group.count === 1 ? 'movimiento' : 'movimientos'} · ${money(group.total)}`}
                                 </span>
                                 <span>
                                     {group.account_code
