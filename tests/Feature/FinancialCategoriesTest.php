@@ -113,7 +113,8 @@ class FinancialCategoriesTest extends TestCase
         $cardAccount = $this->account('52010001');
         BankFinancialProduct::create(['bank_account_id' => $this->bank()->id, 'name' => 'Visa', 'type' => 'credit_card', 'credit_limit' => 1000, 'currency' => 'EUR', 'ledger_account_id' => $cardAccount->id, 'is_active' => true]);
         foreach ([[80, 'bank_account', $this->account('57200001')], [40, 'card', $cardAccount], [25, 'employee', $this->account('46500001')]] as [$amount, $source, $account]) {
-            SupplierPayment::create(['expense_id' => Expense::create(['number' => 'G-'.$amount, 'type' => 'other', 'status' => 'pending', 'expense_date' => $day, 'subtotal' => $amount, 'tax_amount' => 0, 'amount' => $amount, 'expense_category_id' => ExpenseCategory::firstOrFail()->id])->id, 'paid_at' => $day, 'amount' => $amount, 'method' => 'other', 'funding_source_type' => $source, 'ledger_account_id' => $account->id, 'created_by' => $user->id]);
+            $expense = Expense::create(['number' => 'EXP-'.$source, 'expense_category_id' => ExpenseCategory::firstOrFail()->id, 'type' => 'receipt', 'merchant_name' => 'Proveedor', 'expense_date' => $day, 'subtotal' => $amount, 'tax_amount' => 0, 'amount' => $amount, 'paid_amount' => $amount, 'status' => 'paid']);
+            SupplierPayment::create(['expense_id' => $expense->id, 'paid_at' => $day, 'amount' => $amount, 'method' => 'other', 'funding_source_type' => $source, 'ledger_account_id' => $account->id, 'created_by' => $user->id]);
         }
         $return = TaxReturn::create(['tax_type' => 'vat', 'year' => now()->year, 'quarter' => 1, 'period_from' => $day, 'period_to' => $day, 'status' => 'filed', 'output_vat' => 60, 'input_vat' => 0, 'result' => 60, 'snapshot' => [], 'prepared_at' => now()]);
         TaxReturnPayment::create(['tax_return_id' => $return->id, 'created_by' => $user->id, 'paid_on' => $day, 'amount' => 60, 'method' => 'bank_transfer']);
