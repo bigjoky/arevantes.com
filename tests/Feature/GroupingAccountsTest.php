@@ -12,6 +12,7 @@ use App\Services\Accounting\AccountingAccountPolicy;
 use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\JournalPoster;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -110,6 +111,24 @@ class GroupingAccountsTest extends TestCase
         $new = $account->fresh()->ledgerAccount;
         $this->assertSame(['57200001', 'Synthetic bank'], [$new->code, $new->name]);
         $this->assertEqualsCanonicalizing([$bank->id, $new->id], GroupingAccounts::history($new)->all());
+    }
+
+    public function test_closing_every_account_keeps_what_is_in_use_and_needs_few_queries(): void
+    {
+        $bank = $this->account('5720001', 'Synthetic bank', 'asset');
+        $account = BankAccount::create(['name' => 'Synthetic bank', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true, 'ledger_account_id' => $bank->id]);
+        $template = AccountingTemplate::create(['name' => 'Synthetic', 'is_active' => true]);
+        $template->lines()->create(['account_code' => '627', 'side' => 'debit', 'percentage' => 100, 'position' => 0]);
+        LedgerAccount::whereRaw('length(code) >= 3')->update(['is_postable' => true]);
+        DB::enableQueryLog();
+
+        app(GroupingAccounts::class)->closeAll();
+
+        // Production needs 68 ms per query: closing the chart one account at a time exceeds the deployment limit.
+        $this->assertLessThan(1000, count(DB::getQueryLog()));
+        $this->assertSame(0, LedgerAccount::whereRaw('length(code) <> 8')->where('is_postable', true)->count());
+        $this->assertSame('62700000', $template->lines()->value('account_code'));
+        $this->assertSame('57200001', $account->fresh()->ledgerAccount->code);
     }
 
     public function test_remaining_balances_move_once_and_conflicts_are_only_reported(): void
