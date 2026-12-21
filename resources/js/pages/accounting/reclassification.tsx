@@ -7,6 +7,7 @@ import { PageHeader, PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { entryNumber } from '@/lib/accounting/entry-number';
 type Line = {
     id: number;
     journal_entry_id: number;
@@ -133,11 +134,11 @@ function ReclassificationScreen(p: Props) {
 
     return (
         <>
-            <Head title="Reclasificación contable" />
+            <Head title="Reclasificación" />
             <PageShell className="accounting-mobile07">
                 <PageHeader
-                    title="Reclasificación contable"
-                    description="Selección supervisada. Los originales se conservan y cada ajuste utiliza su fecha contable real."
+                    title="Reclasificación"
+                    description="Mueve apuntes de una cuenta a otra. Los originales se conservan y cada ajuste usa su fecha contable."
                 />
                 <Panel title="Localizar apuntes">
                     <div className="space-y-3 p-4">
@@ -333,7 +334,7 @@ function ReclassificationScreen(p: Props) {
                                                     id={`line-${l.id}`}
                                                     href={`/accounting/entries/${l.journal_entry_id}`}
                                                 >
-                                                    {l.number}
+                                                    {entryNumber(l.number)}
                                                 </Link>
                                                 <small className="block">
                                                     {l.entry_date.slice(0, 10)}
@@ -380,7 +381,8 @@ function ReclassificationScreen(p: Props) {
                                         href={`/accounting/entries/${l.journal_entry_id}`}
                                         className="font-semibold"
                                     >
-                                        {l.number} · {l.entry_date.slice(0, 10)}
+                                        {entryNumber(l.number)} ·{' '}
+                                        {l.entry_date.slice(0, 10)}
                                     </Link>
                                     <span>
                                         {l.code} · {l.description}
@@ -487,7 +489,7 @@ function ReclassificationScreen(p: Props) {
                                     <Link
                                         href={`/accounting/entries/${g.entry_id}`}
                                     >
-                                        {g.number}
+                                        {entryNumber(g.number)}
                                     </Link>
                                     <p>
                                         {g.party?.name ??

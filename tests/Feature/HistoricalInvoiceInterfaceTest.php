@@ -2,14 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccountingPeriod;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\FiscalYear;
+use App\Models\LedgerAccount;
 use App\Models\Permission;
 use App\Models\User;
+use App\Services\HistoricalInvoices\CsvReader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Support\EconomicFixture;
 use Tests\TestCase;
 
@@ -75,7 +81,7 @@ class HistoricalInvoiceInterfaceTest extends TestCase
     {
         config(['fiscal.historical_invoice_2026' => true]);
         $user = $this->actor();
-        $csv = implode(',', \App\Services\HistoricalInvoices\CsvReader::COLUMNS)."\nB12345678,A-1,2026-01-02,,,,100,21,21,0,0,121\nB12345678,A-2,2025-01-02,,,,100,21,21,0,0,121\n";
+        $csv = implode(',', CsvReader::COLUMNS)."\nB12345678,A-1,2026-01-02,,,,100,21,21,0,0,121\nB12345678,A-2,2025-01-02,,,,100,21,21,0,0,121\n";
         $this->actingAs($user)->post('/billing/historical-invoices/import', ['csv' => UploadedFile::fake()->createWithContent('invoices.csv', $csv)])->assertSessionHasNoErrors();
         $rows = DB::table('historical_invoice_rows')->orderBy('row_number')->get();
         $this->assertCount(2, $rows);
@@ -89,6 +95,7 @@ class HistoricalInvoiceInterfaceTest extends TestCase
         $this->assertSame([], json_decode(DB::table('historical_invoice_rows')->where('id', $rows[1]->id)->value('errors'), true));
         $this->assertDatabaseCount('expenses', 0);
     }
+
     public function test_historical_payment_uses_treasury_dates_and_blocks_repeated_or_closed_period_payments(): void
     {
         config(['fiscal.historical_invoice_2026' => true]);
@@ -101,23 +108,23 @@ class HistoricalInvoiceInterfaceTest extends TestCase
         $row = DB::table('historical_invoice_rows')->first();
         $this->post('/billing/historical-invoices/'.$row->id.'/confirm', ['accounting_date' => '2026-03-15'])->assertSessionHasNoErrors();
         $expense = Expense::firstOrFail();
-        $payment = ['idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'paid_at' => '2026-03-20', 'amount' => '20.00',
-            'method' => 'cash', 'funding_source_type' => 'ledger_account', 'funding_source_id' => \App\Models\LedgerAccount::where('code', '570')->firstOrFail()->id,
+        $payment = ['idempotency_key' => (string) Str::uuid(), 'paid_at' => '2026-03-20', 'amount' => '20.00',
+            'method' => 'cash', 'funding_source_type' => 'ledger_account', 'funding_source_id' => LedgerAccount::where('code', '57000000')->firstOrFail()->id,
             'reference' => 'RECIBO-PRUEBA'];
         $url = route('expenses.payments.store', $expense);
         $this->post($url, $payment)->assertSessionHasNoErrors();
         $this->post($url, $payment)->assertSessionHasNoErrors();
-        $this->post($url, [...$payment, 'idempotency_key' => (string) \Illuminate\Support\Str::uuid()])->assertSessionHasErrors('reference');
+        $this->post($url, [...$payment, 'idempotency_key' => (string) Str::uuid()])->assertSessionHasErrors('reference');
         $this->assertSame(1, $expense->payments()->count());
         $this->assertSame('2026-03-20', $expense->payments()->firstOrFail()->accountingEntry->entry_date->toDateString());
-        \App\Models\AccountingPeriod::updateOrCreate(['year' => 2026, 'month' => 4], ['fiscal_year_id' => \App\Models\FiscalYear::where('year', 2026)->firstOrFail()->id, 'status' => 'closed']);
-        $this->post($url, [...$payment, 'paid_at' => '2026-04-20', 'idempotency_key' => (string) \Illuminate\Support\Str::uuid()])->assertSessionHasErrors();
+        AccountingPeriod::updateOrCreate(['year' => 2026, 'month' => 4], ['fiscal_year_id' => FiscalYear::where('year', 2026)->firstOrFail()->id, 'status' => 'closed']);
+        $this->post($url, [...$payment, 'paid_at' => '2026-04-20', 'idempotency_key' => (string) Str::uuid()])->assertSessionHasErrors();
         $this->assertSame(1, $expense->payments()->count());
     }
 
     public function test_2026_documents_after_old_cutoff_can_be_prepared(): void
     {
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-20'));
+        $this->travelTo(Carbon::parse('2026-12-20'));
         config(['fiscal.historical_invoice_2026' => true]);
         $user = $this->actor();
         $supplier = EconomicFixture::supplier(['legal_name' => 'December supplier', 'tax_id' => 'B12345678', 'country' => 'ES', 'is_active' => true]);
@@ -131,5 +138,4 @@ class HistoricalInvoiceInterfaceTest extends TestCase
         $this->post('/billing/historical-invoices/'.$row->id.'/confirm', ['accounting_date' => '2026-12-16'])->assertSessionHasNoErrors();
         $this->assertSame('2026-12-15', Expense::firstOrFail()->expense_date->toDateString());
     }
-
 }

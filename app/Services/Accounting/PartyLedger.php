@@ -32,6 +32,9 @@ class PartyLedger
             $roots->union(DB::table('journal_entries as e')->join($table.' as d', 'd.id', '=', 'e.source_id')->where('e.source_type', $class)->whereNotNull('d.supplier_id')->selectRaw("e.id entry_id, 'supplier' party_kind, d.supplier_id party_id"));
         }
         $roots->union(DB::table('journal_entries as e')->join('supplier_payments as p', 'p.id', '=', 'e.source_id')->leftJoin('purchase_documents as d', 'd.id', '=', 'p.purchase_document_id')->leftJoin('expenses as x', 'x.id', '=', 'p.expense_id')->where('e.source_type', SupplierPayment::class)->whereRaw('coalesce(d.supplier_id,x.supplier_id) is not null')->whereRaw('(d.supplier_id is null or x.supplier_id is null or d.supplier_id=x.supplier_id)')->selectRaw("e.id entry_id, 'supplier' party_kind, coalesce(d.supplier_id,x.supplier_id) party_id"));
+        // Entries recorded on the third party itself (moving its balance to its normalised subaccount).
+        $roots->union(DB::table('journal_entries as e')->where('e.source_type', (new Person)->getMorphClass())->selectRaw("e.id entry_id, 'customer' party_kind, e.source_id party_id"));
+        $roots->union(DB::table('journal_entries as e')->where('e.source_type', (new Supplier)->getMorphClass())->selectRaw("e.id entry_id, 'supplier' party_kind, e.source_id party_id"));
         // Identity edits invalidate account-only inference. Preserve all audited candidates;
         // contradictory identities remain outside the confirmed balance until resolved per entry.
         foreach ([['customer', SalesDocument::class, 'person_id'], ['supplier', PurchaseDocument::class, 'supplier_id'], ['supplier', Expense::class, 'supplier_id']] as [$kind,$class,$field]) {

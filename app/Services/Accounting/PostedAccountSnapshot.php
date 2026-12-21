@@ -58,7 +58,7 @@ class PostedAccountSnapshot
     public function historicalChoice(Model $source, string $role, ?Model $specific = null, ?string $asOf = null): ?string
     {
         $prefix = AccountingAccountPolicy::ROLES[$role][0];
-        $net = collect($this->lines($source, asOf: $asOf))->filter(fn ($l) => str_starts_with($l[0], $prefix) && ! ($role === 'purchase' && $l[0] === '624'))->pluck(0)->unique();
+        $net = collect($this->lines($source, asOf: $asOf))->filter(fn ($l) => str_starts_with($l[0], $prefix) && ! ($role === 'purchase' && in_array($l[0], ['624', '62400000'], true)))->pluck(0)->unique();
         if ($net->count() === 1) {
             return $net->first();
         }

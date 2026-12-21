@@ -65,10 +65,11 @@ class FiscalYearClosing
                 }
             }
             $result = round($resultCredit - $resultDebit, 2);
+            $profit = app(GroupingAccounts::class)->detail('129');
             if ($result > 0) {
-                $lines[] = $this->line('129', 0, $result);
+                $lines[] = $this->line($profit, 0, $result);
             } elseif ($result < 0) {
-                $lines[] = $this->line('129', abs($result), 0);
+                $lines[] = $this->line($profit, abs($result), 0);
             }
             if ($lines) {
                 $sequence = JournalEntry::whereMorphedTo('source', $year)->where('entry_kind', 'closing')->count() + 1;

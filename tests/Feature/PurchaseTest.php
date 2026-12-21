@@ -602,7 +602,7 @@ class PurchaseTest extends TestCase
     private function bankAccount(): BankAccount
     {
         $sequence = BankAccount::count() + 1;
-        $ledger = LedgerAccount::create(['code' => '572'.str_pad((string) $sequence, 6, '0', STR_PAD_LEFT), 'name' => 'Purchase bank '.$sequence, 'type' => 'asset', 'parent_code' => '572', 'level' => 9, 'is_postable' => true, 'is_active' => true]);
+        $ledger = LedgerAccount::create(['code' => '572'.str_pad((string) $sequence, 5, '0', STR_PAD_LEFT), 'name' => 'Purchase bank '.$sequence, 'type' => 'asset', 'parent_code' => '572', 'level' => 9, 'is_postable' => true, 'is_active' => true]);
 
         return BankAccount::create(['name' => 'Purchase account '.$sequence, 'currency' => 'EUR', 'ledger_account_id' => $ledger->id, 'opening_balance' => 0, 'is_active' => true]);
     }

@@ -4,6 +4,7 @@ import { PartyAccounting } from '@/components/accounting/party-accounting';
 import type { PartyAccountingSummary } from '@/components/accounting/party-accounting';
 import { Pagination, Panel, money } from '@/components/billing/workspace';
 import { PageHeader, PageShell } from '@/components/page-shell';
+import { entryNumber } from '@/lib/accounting/entry-number';
 type Line = {
     id: number;
     journal_entry_id: number;
@@ -67,7 +68,7 @@ export default function PartyLedger({
                                                 <Link
                                                     href={`/accounting/entries/${l.journal_entry_id}`}
                                                 >
-                                                    {l.number}
+                                                    {entryNumber(l.number)}
                                                 </Link>
                                             </td>
                                             <td>{l.code}</td>
@@ -89,7 +90,8 @@ export default function PartyLedger({
                                         className="min-h-11 font-semibold"
                                         href={`/accounting/entries/${l.journal_entry_id}`}
                                     >
-                                        {l.number} · {l.entry_date.slice(0, 10)}
+                                        {entryNumber(l.number)} ·{' '}
+                                        {l.entry_date.slice(0, 10)}
                                     </Link>
                                     <span>
                                         {l.code} · {l.description}

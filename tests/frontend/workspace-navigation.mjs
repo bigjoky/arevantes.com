@@ -169,11 +169,26 @@ assert.equal(
 );
 assert.equal(activeNavigation([], '/company/staff/5'), undefined);
 
-assert.equal(activeNavigation(items, '/accounting?area=overview&year=2026'), 'accounting');
-assert.equal(activeNavigation(items, '/accounting?view=mappings'), 'accounting');
-assert.equal(activeNavigation(items, '/accounting?view=mappings&area=overview'), 'accounting');
-assert.equal(activeNavigation(items, '/accounting/entries/42'), 'accounting.entries');
-assert.equal(activeNavigation(items, '/accounting?view=journal&area=entries'), 'accounting.entries');
+assert.equal(
+    activeNavigation(items, '/accounting?area=overview&year=2026'),
+    'accounting',
+);
+assert.equal(
+    activeNavigation(items, '/accounting?view=mappings'),
+    'accounting',
+);
+assert.equal(
+    activeNavigation(items, '/accounting?view=mappings&area=overview'),
+    'accounting',
+);
+assert.equal(
+    activeNavigation(items, '/accounting/entries/42'),
+    'accounting.entries',
+);
+assert.equal(
+    activeNavigation(items, '/accounting?view=journal&area=entries'),
+    'accounting.entries',
+);
 
 const storeItems = [
     {
@@ -186,15 +201,82 @@ const storeItems = [
                 id: 'supply.store',
                 href: '/store/web-orders',
                 links: [
-                    { title: 'Artículos de la tienda', href: '/store/products' },
-                    { title: 'Configuración de la tienda', href: '/store/admin/settings' },
+                    {
+                        title: 'Artículos de la tienda',
+                        href: '/store/products',
+                    },
+                    {
+                        title: 'Configuración de la tienda',
+                        href: '/store/admin/settings',
+                    },
                 ],
             },
         ],
     },
 ];
-assert.equal(activeNavigation(storeItems, '/store/admin/orders/7'), 'supply.store');
-assert.equal(activeNavigation(storeItems, '/store/admin/customer-groups'), 'supply.store');
-assert.equal(activeNavigation(items, '/store/admin/customer-groups'), undefined);
+assert.equal(
+    activeNavigation(storeItems, '/store/admin/orders/7'),
+    'supply.store',
+);
+assert.equal(
+    activeNavigation(storeItems, '/store/admin/customer-groups'),
+    'supply.store',
+);
+assert.equal(
+    activeNavigation(items, '/store/admin/customer-groups'),
+    undefined,
+);
+
+// «Contabilidad» itself is the summary; review sits under Asientos.
+const accountingItems = [
+    {
+        id: 'accounting',
+        href: '/accounting?area=overview',
+        navigable: true,
+        children: [
+            {
+                id: 'accounting.entries',
+                href: '/accounting?view=journal&area=entries',
+                links: [
+                    { href: '/accounting?view=journal&area=entries' },
+                    { href: '/accounting/review' },
+                ],
+            },
+            {
+                id: 'accounting.reports',
+                href: '/accounting?view=balance&area=reports',
+                links: [{ href: '/accounting?view=parties&area=reports' }],
+            },
+            {
+                id: 'accounting.settings',
+                href: '/accounting/control',
+                links: [
+                    { href: '/accounting/control' },
+                    { href: '/accounting/control?tab=mappings' },
+                ],
+            },
+        ],
+    },
+];
+assert.equal(
+    activeNavigation(accountingItems, '/accounting?area=overview&year=2026'),
+    'accounting',
+);
+assert.equal(
+    activeNavigation(accountingItems, '/accounting/review?issue=missing_party'),
+    'accounting.entries',
+);
+assert.equal(
+    activeNavigation(accountingItems, '/accounting/control?tab=mappings'),
+    'accounting.settings',
+);
+assert.equal(
+    activeNavigation(accountingItems, '/accounting?area=overview&month=3'),
+    'accounting',
+);
+assert.equal(
+    activeNavigation(accountingItems, '/accounting/parties/customer/4'),
+    'accounting.reports',
+);
 
 console.log('Workspace navigation assertions passed.');
