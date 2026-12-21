@@ -13,19 +13,27 @@ use App\Models\SalesDocumentPayment;
 use App\Models\StockReservation;
 use App\Models\Store\StoreOrderLink;
 use App\Models\Store\StoreProductLink;
+use App\Models\Store\StoreSetting;
 use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Notifications\Store\StoreOrderConfirmed;
+use App\Notifications\Store\StoreOrderProgress;
+use App\Notifications\StoreOrderNotification;
 use App\Services\Inventory\StockLedger;
 use App\Services\Store\Redsys\RedsysGateway;
 use App\Services\Store\Redsys\RedsysSignatureException;
 use App\Services\Store\StoreCatalogPublisher;
+use App\Services\Store\StoreInvoicing;
+use App\Services\Store\StoreSalesOrder;
 use App\Services\Store\StoreStockSync;
 use App\Services\Tax\VatReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
@@ -60,6 +68,7 @@ class StorePaymentTest extends TestCase
             'store.shipping.pickup' => '0',
             'store.redsys' => ['environment' => 'test', 'merchant_code' => '999008881', 'terminal' => '1', 'secret' => self::TEST_KEY, 'merchant_name' => 'Suministros Arevantes', 'bizum' => false],
         ]);
+        StoreSetting::current()->update(['terms_of_sale' => 'Condiciones de prueba.', 'terms_updated_at' => now(), 'withdrawal_policy' => 'Desistimiento de prueba.', 'withdrawal_updated_at' => now()]);
         $this->warehouse = Warehouse::create(['code' => 'BAE', 'name' => 'Baena', 'address' => 'Calle Mayor 1', 'postal_code' => '14850', 'city' => 'Baena', 'is_default' => true, 'is_usable' => true, 'is_active' => true]);
         $this->admin = User::factory()->create(['role' => 'admin']);
     }
@@ -87,7 +96,7 @@ class StorePaymentTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $page->component('store/pay')->where('endpoint', 'https://sis-t.redsys.es:25443/sis/realizarPago');
             $fields = $page->toArray()['props']['fields'];
         });
@@ -127,7 +136,7 @@ class StorePaymentTest extends TestCase
 
         config(['store.redsys.secret' => null]);
         $this->get('/tienda/pedido')->assertInertia(fn (Assert $page) => $page->where('payment.available', false));
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertSessionHasErrors('payment');
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertSessionHasErrors('payment');
         $this->assertSame(0, Order::count());
     }
 
@@ -136,8 +145,8 @@ class StorePaymentTest extends TestCase
         $link = $this->published();
         $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 1]);
 
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertSessionHasErrors('payment');
-        $this->post('/tienda/pedido/pago', ['method' => 'bizum'])->assertSessionHasErrors('payment');
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertSessionHasErrors('payment');
+        $this->post('/tienda/pedido/pago', ['method' => 'bizum', 'accept_terms' => true])->assertSessionHasErrors('payment');
     }
 
     public function test_a_signed_notification_confirms_the_order_once_and_creates_the_sales_order_with_a_reservation(): void
@@ -202,7 +211,7 @@ class StorePaymentTest extends TestCase
         $this->assertNull(Order::firstOrFail()->placed_at);
         $this->get('/tienda/carrito')->assertInertia(fn (Assert $page) => $page->has('cart.lines', 1));
 
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk();
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk();
         $this->assertSame(1, Order::count());
         $this->assertSame(2, Transaction::count());
         $this->assertSame(0, SalesDocument::count());
@@ -291,7 +300,7 @@ class StorePaymentTest extends TestCase
             'delivery' => 'pickup-BAE', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
         ])->assertSessionHasNoErrors();
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $fields = $page->toArray()['props']['fields'];
         });
         $request = json_decode(base64_decode($fields['Ds_MerchantParameters']), true);
@@ -332,6 +341,8 @@ class StorePaymentTest extends TestCase
         $this->assertTrue($capture->refund(1513)->success);
         $this->assertSame(0, SalesDocument::where('type', 'credit_note')->count());
         $this->assertStringContainsString($invoice->number, Order::firstOrFail()->meta['arevantes_refund_pending']);
+        $this->assertSame('payment-received', Order::firstOrFail()->status);
+        $this->assertSame(1, StockReservation::where('status', 'active')->count());
 
         $this->assertTrue($capture->refund(2117)->success);
         $credit = SalesDocument::where('type', 'credit_note')->sole();
@@ -342,6 +353,12 @@ class StorePaymentTest extends TestCase
         $meta = Order::firstOrFail()->meta;
         $this->assertSame($credit->number, $meta['arevantes_credit_note']);
         $this->assertArrayNotHasKey('arevantes_refund_pending', (array) $meta);
+        // Devuelto entero: el pedido pasa a «Devuelto», la reserva se libera y vuelve a la web.
+        $this->assertSame('refunded', Order::firstOrFail()->status);
+        $this->assertSame(0, StockReservation::where('status', 'active')->count());
+        $this->assertStringContainsString('Devolución total', StockReservation::where('status', 'released')->sole()->release_reason);
+        $this->assertSame(7, StoreProductLink::sole()->fresh()->synced_stock);
+        $this->actingAs($this->admin)->get('/store/web-orders?tab=to_prepare')->assertInertia(fn (Assert $page) => $page->where('orders', fn ($orders) => collect($orders)->isEmpty()));
     }
 
     public function test_staff_see_web_orders_and_dispatching_marks_the_web_order_as_sent(): void
@@ -500,7 +517,7 @@ class StorePaymentTest extends TestCase
             'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
         ])->assertSessionHasNoErrors();
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $fields = $page->toArray()['props']['fields'];
         });
         $this->post('/tienda/redsys/notificacion', $this->redsysResponse(json_decode(base64_decode($fields['Ds_MerchantParameters']), true)))->assertOk();
@@ -632,7 +649,7 @@ class StorePaymentTest extends TestCase
             'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
         ])->assertSessionHasNoErrors();
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $fields = $page->toArray()['props']['fields'];
         });
         $this->post('/tienda/redsys/notificacion', $this->redsysResponse(json_decode(base64_decode($fields['Ds_MerchantParameters']), true)))->assertOk();
@@ -675,7 +692,7 @@ class StorePaymentTest extends TestCase
             'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
         ])->assertSessionHasNoErrors();
         $fields = null;
-        $this->post('/tienda/pedido/pago', ['method' => 'card'])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
+        $this->post('/tienda/pedido/pago', ['method' => 'card', 'accept_terms' => true])->assertOk()->assertInertia(function (Assert $page) use (&$fields) {
             $fields = $page->toArray()['props']['fields'];
         });
         $this->post('/tienda/redsys/notificacion', $this->redsysResponse(json_decode(base64_decode($fields['Ds_MerchantParameters']), true)))->assertOk();
@@ -729,5 +746,270 @@ class StorePaymentTest extends TestCase
     {
         $this->expectException(RedsysSignatureException::class);
         app(RedsysGateway::class)->verify('HMAC_SHA256_V1', null, 'x');
+    }
+
+    /** Sesión de Checkout como la devolvería Stripe para la transacción pendiente. */
+    private function stripeSession(string $paymentStatus = 'paid', ?int $amount = null, string $status = 'complete'): array
+    {
+        $intent = Transaction::where('driver', 'stripe')->firstOrFail();
+
+        return [
+            'id' => $intent->reference, 'object' => 'checkout.session', 'status' => $status, 'payment_status' => $paymentStatus,
+            'amount_total' => $amount ?? $intent->amount->value, 'currency' => 'eur',
+            'payment_intent' => ['id' => 'pi_test_1', 'latest_charge' => ['id' => 'ch_test_1', 'payment_method_details' => ['card' => ['brand' => 'visa', 'last4' => '4242', 'country' => 'ES', 'wallet' => null]]]],
+        ];
+    }
+
+    /** Carrito con 2 unidades y salida a Stripe Checkout; devuelve la petición de sesión enviada. */
+    private function payWithStripe(array &$session): array
+    {
+        config(['store.stripe' => ['secret' => 'sk_test_arevantes', 'webhook_secret' => 'whsec_prueba']]);
+        Http::fake([
+            'api.stripe.com/v1/checkout/sessions/*' => function () use (&$session) {
+                return Http::response($session ?: $this->stripeSession());
+            },
+            'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_test_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1']),
+            'api.stripe.com/v1/refunds/*' => Http::response(['id' => 're_test_1', 'status' => 'failed', 'failure_reason' => 'expired_or_canceled_card']),
+            'api.stripe.com/v1/refunds' => Http::response(['id' => 're_test_1', 'status' => 'succeeded']),
+        ]);
+        $link = $this->published();
+        $this->post('/tienda/carrito/lineas', ['variant_id' => $link->lunar_variant_id, 'quantity' => 2])->assertSessionHasNoErrors();
+        $this->post('/tienda/pedido', [
+            'customer_type' => 'retail', 'name' => 'Ana Ruiz', 'company_name' => '', 'tax_identifier' => '', 'email' => 'ana@example.test',
+            'phone' => '600000000', 'delivery' => 'ship-peninsula', 'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena',
+        ])->assertSessionHasNoErrors();
+        $this->get('/tienda/pedido')->assertInertia(fn (Assert $page) => $page->where('payment.methods', ['card', 'stripe']));
+        $this->post('/tienda/pedido/pago', ['method' => 'stripe'])->assertSessionHasErrors('accept_terms');
+        $this->post('/tienda/pedido/pago', ['method' => 'stripe', 'accept_terms' => true])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
+
+        $sent = Http::recorded(fn ($request) => $request->method() === 'POST' && str_ends_with($request->url(), '/checkout/sessions'))->sole()[0];
+        $this->assertSame('Bearer sk_test_arevantes', $sent->header('Authorization')[0]);
+
+        return $sent->data();
+    }
+
+    public function test_stripe_checkout_charges_invoices_and_refunds_like_redsys(): void
+    {
+        $session = [];
+        $sent = $this->payWithStripe($session);
+        $this->assertSame('payment', $sent['mode']);
+        $this->assertSame('eur', $sent['line_items'][0]['price_data']['currency']);
+        $this->assertSame(3630, (int) $sent['line_items'][0]['price_data']['unit_amount']);
+        $this->assertSame('ana@example.test', $sent['customer_email']);
+        $this->assertStringContainsString('/tienda/pedido/pago/stripe?session_id={CHECKOUT_SESSION_ID}', $sent['success_url']);
+        $intent = Transaction::where('driver', 'stripe')->sole();
+        $this->assertSame(['intent', 'pending', 'cs_test_1'], [$intent->type, $intent->status, $intent->reference]);
+        $this->assertNull(Order::firstOrFail()->placed_at);
+
+        // Vuelta del comprador: la sesión se lee de la API de Stripe.
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1')->assertRedirect('/tienda/pedido/confirmado');
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1');
+        $capture = Transaction::where('type', 'capture')->sole();
+        $this->assertSame(['stripe', 'paid', '4242', 'pi_test_1'], [$capture->driver, $capture->status, $capture->last_four, $capture->meta['payment_intent']]);
+        $this->assertSame('payment-received', Order::firstOrFail()->status);
+        $this->get('/tienda/pedido/confirmado')->assertInertia(fn (Assert $page) => $page->where('order.status', 'paid'));
+
+        $invoice = SalesDocument::where('type', 'invoice')->sole();
+        $payment = SalesDocumentPayment::sole();
+        $this->assertSame(['36.30', 'card', 'Stripe pi_test_1'], [$payment->amount, $payment->method, $payment->reference]);
+        $this->assertStringContainsString('Pagado con Stripe', SalesDocument::where('type', 'order')->sole()->notes);
+
+        $this->assertTrue($capture->refund(3630, 'Devolución total')->success);
+        $refundCall = Http::recorded(fn ($request) => str_ends_with($request->url(), '/refunds'))->sole()[0];
+        $this->assertSame(['payment_intent' => 'pi_test_1', 'amount' => '3630'], array_map('strval', $refundCall->data()));
+        $this->assertNotEmpty($refundCall->header('Idempotency-Key')[0]);
+        $credit = SalesDocument::where('type', 'credit_note')->sole();
+        $this->assertSame($invoice->id, $credit->source_document_id);
+        $this->assertStringContainsString('Devolución por Stripe', $credit->notes);
+    }
+
+    public function test_stripe_webhook_needs_a_valid_signature_and_confirms_the_payment(): void
+    {
+        $session = [];
+        $this->payWithStripe($session);
+        $payload = json_encode(['id' => 'evt_1', 'type' => 'checkout.session.completed', 'data' => ['object' => ['id' => 'cs_test_1']]]);
+        $sign = fn (string $secret, int $time) => 't='.$time.',v1='.hash_hmac('sha256', $time.'.'.$payload, $secret);
+        $post = fn (string $header) => $this->call('POST', '/tienda/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => $header, 'CONTENT_TYPE' => 'application/json'], $payload);
+
+        $post($sign('otra_clave', time()))->assertStatus(400);
+        $post($sign('whsec_prueba', time() - 3600))->assertStatus(400);
+        $this->assertSame(0, Transaction::where('type', 'capture')->count());
+
+        $post($sign('whsec_prueba', time()))->assertOk();
+        $post($sign('whsec_prueba', time()))->assertOk();
+        $this->assertSame(1, Transaction::where('type', 'capture')->where('driver', 'stripe')->count());
+        $this->assertSame(1, SalesDocument::where('type', 'invoice')->count());
+    }
+
+    public function test_an_unpaid_expired_or_wrong_amount_stripe_session_never_places_the_order(): void
+    {
+        $session = [];
+        $this->payWithStripe($session);
+        $session = $this->stripeSession('unpaid', status: 'open');
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1');
+        $this->assertSame('pending', Transaction::where('driver', 'stripe')->sole()->status);
+        $this->get('/tienda/pedido/confirmado')->assertInertia(fn (Assert $page) => $page->where('order.status', 'pending'));
+
+        $session = $this->stripeSession(amount: 100);
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1');
+        $intent = Transaction::where('driver', 'stripe')->sole();
+        $this->assertSame(['intent', 'failed'], [$intent->type, $intent->status]);
+        $this->assertNull(Order::firstOrFail()->placed_at);
+        $this->assertSame(0, SalesDocument::count());
+
+        $this->get('/tienda/pedido/pago/stripe?session_id=../../v1/customers')->assertRedirect('/tienda/pedido/confirmado');
+    }
+
+    public function test_the_buyer_gets_one_confirmation_with_a_signed_invoice_link(): void
+    {
+        Notification::fake();
+        $this->paidOrder();
+        Notification::assertNothingSent(); // correos a clientes sin aprobar
+
+        Order::query()->update(['meta' => collect(Order::firstOrFail()->meta)->except('confirmation_sent_at')->all()]);
+        config(['automation.approved.store_customer_mail' => true]);
+        $order = Order::firstOrFail();
+        (new CreateStoreSalesOrder($order->id))->handle(app(StoreSalesOrder::class), app(StoreInvoicing::class));
+        (new CreateStoreSalesOrder($order->id))->handle(app(StoreSalesOrder::class), app(StoreInvoicing::class));
+
+        $invoice = SalesDocument::where('type', 'invoice')->sole();
+        Notification::assertSentOnDemandTimes(StoreOrderConfirmed::class, 1);
+        $mail = null;
+        Notification::assertSentOnDemand(StoreOrderConfirmed::class, function (StoreOrderConfirmed $notification, array $channels, object $notifiable) use (&$mail, $invoice) {
+            $mail = $notification->toMail($notifiable);
+
+            return strtolower($notifiable->routes['mail']) === 'ana@example.test' && $notification->invoiceNumber === $invoice->number;
+        });
+        $this->assertStringContainsString($order->reference, $mail->subject);
+        $this->assertStringContainsString('36,30 €', implode(' ', $mail->introLines));
+
+        $this->get('/tienda/pedido/'.$order->id.'/factura')->assertForbidden();
+        $download = $this->get($mail->actionUrl)->assertOk();
+        $this->assertSame('application/pdf', $download->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $download->getContent());
+    }
+
+    public function test_a_stripe_refund_that_fails_later_flags_the_order(): void
+    {
+        $session = [];
+        $this->payWithStripe($session);
+        $this->get('/tienda/pedido/pago/stripe?session_id=cs_test_1');
+        $capture = Transaction::where('type', 'capture')->sole();
+        $this->assertTrue($capture->refund(3630)->success);
+        $this->assertSame('refunded', Order::firstOrFail()->status);
+
+        Notification::fake();
+        $payload = json_encode(['id' => 'evt_2', 'type' => 'refund.updated', 'data' => ['object' => ['id' => 're_test_1', 'status' => 'succeeded']]]);
+        $time = time();
+        $headers = ['HTTP_STRIPE_SIGNATURE' => 't='.$time.',v1='.hash_hmac('sha256', $time.'.'.$payload, 'whsec_prueba'), 'CONTENT_TYPE' => 'application/json'];
+        // El estado se lee de la API, no del aviso: Stripe dice que ha fallado.
+        $this->call('POST', '/tienda/stripe/webhook', [], [], [], $headers, $payload)->assertOk();
+        $this->call('POST', '/tienda/stripe/webhook', [], [], [], $headers, $payload)->assertOk();
+
+        $refund = Transaction::where('type', 'refund')->sole();
+        $this->assertSame(['failed', false], [$refund->status, (bool) $refund->success]);
+        $this->assertStringContainsString('expired_or_canceled_card', Order::firstOrFail()->meta['arevantes_refund_failed']);
+        Notification::assertSentTimes(StoreOrderNotification::class, 1);
+        $this->actingAs($this->admin)->get('/store/web-orders?tab=attention')
+            ->assertInertia(fn (Assert $page) => $page->where('orders.0.refund_failed', true));
+    }
+
+    /** Correo que recibió el comprador de un tipo dado (enviado, listo, devuelto). */
+    private function progressMail(string $kind): MailMessage
+    {
+        $mail = null;
+        Notification::assertSentOnDemand(StoreOrderProgress::class, function (StoreOrderProgress $notification, array $channels, object $notifiable) use ($kind, &$mail) {
+            if ($notification->kind !== $kind) {
+                return false;
+            }
+            $mail = $notification->toMail($notifiable);
+
+            return strtolower($notifiable->routes['mail']) === 'ana@example.test';
+        });
+
+        return $mail;
+    }
+
+    public function test_pickup_orders_are_marked_ready_and_the_buyer_is_told_once(): void
+    {
+        config(['automation.approved.store_customer_mail' => true]);
+        Notification::fake();
+        $this->paidOrder(['pickup-BAE']);
+        $order = Order::firstOrFail();
+
+        $this->actingAs($this->admin)->post('/store/web-orders/'.$order->id.'/ready-for-pickup')->assertSessionHasNoErrors();
+        $this->assertSame('ready-for-pickup', $order->fresh()->status);
+        $this->post('/store/web-orders/'.$order->id.'/ready-for-pickup')->assertSessionHasErrors('status');
+        Notification::assertSentOnDemandTimes(StoreOrderProgress::class, 1);
+        $this->assertStringContainsString('Recogida en', implode(' ', $this->progressMail('ready')->introLines));
+
+        // Ya en manos del cliente: entregado y sin más correos.
+        SalesDocument::where('type', 'order')->sole()->update(['fulfillment_status' => 'complete']);
+        $this->assertSame('dispatched', $order->fresh()->status);
+        Notification::assertSentOnDemandTimes(StoreOrderProgress::class, 1);
+    }
+
+    public function test_shipped_orders_email_the_buyer_and_shipping_orders_cannot_be_ready_for_pickup(): void
+    {
+        config(['automation.approved.store_customer_mail' => true]);
+        Notification::fake();
+        $this->paidOrder();
+        $order = Order::firstOrFail();
+        $this->actingAs($this->admin)->post('/store/web-orders/'.$order->id.'/ready-for-pickup')->assertSessionHasErrors('status');
+
+        SalesDocument::where('type', 'order')->sole()->update(['fulfillment_status' => 'complete']);
+        $this->assertSame('dispatched', $order->fresh()->status);
+        $this->assertStringContainsString('Calle Real 3', implode(' ', $this->progressMail('shipped')->introLines));
+        Notification::assertSentOnDemandTimes(StoreOrderProgress::class, 1);
+    }
+
+    public function test_a_full_refund_emails_the_buyer_a_signed_credit_note(): void
+    {
+        $this->paidOrder();
+        config(['automation.approved.store_customer_mail' => true]);
+        Notification::fake();
+        Http::fake(function ($httpRequest) {
+            $sent = json_decode(base64_decode($httpRequest['Ds_MerchantParameters']), true);
+            $encoded = strtr(base64_encode(json_encode(['Ds_Order' => $sent['DS_MERCHANT_ORDER'], 'Ds_Amount' => $sent['DS_MERCHANT_AMOUNT'], 'Ds_Response' => '0900'])), '+/', '-_');
+
+            return Http::response(['Ds_SignatureVersion' => 'HMAC_SHA256_V1', 'Ds_MerchantParameters' => $encoded, 'Ds_Signature' => $this->signature($encoded, $sent['DS_MERCHANT_ORDER'])]);
+        });
+        $this->assertTrue(Transaction::where('type', 'capture')->sole()->refund(3630)->success);
+
+        $credit = SalesDocument::where('type', 'credit_note')->sole();
+        $mail = $this->progressMail('refunded');
+        $this->assertStringContainsString('36,30 €', implode(' ', $mail->introLines));
+        $this->assertStringContainsString($credit->number, $mail->actionText);
+        $this->get('/tienda/pedido/'.Order::firstOrFail()->id.'/rectificativa')->assertForbidden();
+        $download = $this->get($mail->actionUrl)->assertOk();
+        $this->assertStringContainsString($credit->number, $download->headers->get('Content-Disposition'));
+    }
+
+    public function test_a_buyer_sees_their_own_order_with_its_invoice_and_nobody_else_can(): void
+    {
+        $register = fn (string $email) => $this->post('/tienda/registro', [
+            'customer_type' => 'retail', 'name' => 'Ana Ruiz', 'company_name' => '', 'tax_identifier' => '', 'email' => $email,
+            'phone' => '600000000', 'password' => 'una-clave-larga-1', 'password_confirmation' => 'una-clave-larga-1',
+        ])->assertRedirect('/tienda/cuenta');
+        $register('ana@example.test');
+        $this->paidOrder();
+        $order = Order::firstOrFail();
+        $invoice = SalesDocument::where('type', 'invoice')->sole();
+
+        $this->get('/tienda/cuenta')->assertInertia(fn (Assert $page) => $page
+            ->where('orders.0.reference', $order->reference)->where('orders.0.invoice.number', $invoice->number));
+        $this->get('/tienda/cuenta/pedidos/'.$order->reference)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('store/order')
+            ->where('order.lines.0.quantity', 2)
+            ->where('order.totals.total', 36.3)
+            ->where('order.delivery.pickup', false)
+            ->where('order.delivery.address', 'Calle Real 3, 14850 Baena')
+            ->where('order.invoice.number', $invoice->number)
+            ->where('order.credit_note', null));
+
+        $this->post('/tienda/salir');
+        $this->get('/tienda/cuenta/pedidos/'.$order->reference)->assertRedirect('/tienda/entrar');
+        $register('otra@example.test');
+        $this->get('/tienda/cuenta/pedidos/'.$order->reference)->assertNotFound();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Store;
 
 use App\Models\SalesDocument;
 use App\Models\SalesDocumentPayment;
+use App\Models\StockReservation;
 use App\Models\Store\StoreOrderLink;
 use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Billing\SalesDocumentIssuer;
@@ -24,7 +25,7 @@ use RuntimeException;
  *   `store.simplified_invoice_limit`; por encima queda en borrador hasta tener NIF.
  *
  * Cada paso es idempotente: la factura cuelga del enlace del pedido, el cobro
- * lleva una clave derivada de la transacción de Redsys y la emisión solo actúa
+ * lleva una clave derivada de la transacción de la pasarela (Redsys o Stripe) y la emisión solo actúa
  * sobre borradores.
  */
 class StoreInvoicing
@@ -61,12 +62,13 @@ class StoreInvoicing
             if (! $paid->isEqualTo($invoice->amount)) {
                 throw new RuntimeException(sprintf('El cobro (%s €) no coincide con la factura (%s €).', $paid, $invoice->amount));
             }
-            $key = Uuid::uuid5(Uuid::NAMESPACE_URL, 'arevantes-store:redsys:'.$capture->id)->toString();
+            $stripe = $capture->driver === 'stripe';
+            $key = Uuid::uuid5(Uuid::NAMESPACE_URL, 'arevantes-store:'.($stripe ? 'stripe' : 'redsys').':'.$capture->id)->toString();
             if (! SalesDocumentPayment::withoutGlobalScope('active_customer_payment')->where('idempotency_key', $key)->exists()) {
                 $payment = $invoice->payments()->create([
                     'idempotency_key' => $key, 'paid_at' => $capture->created_at->timezone('Europe/Madrid')->toDateString(),
                     'amount' => (string) $paid, 'method' => $capture->card_type === 'bizum' ? 'other' : 'card',
-                    'reference' => 'Redsys '.$capture->reference, 'notes' => 'Pedido web '.$order->reference.'.',
+                    'reference' => $stripe ? 'Stripe '.($capture->meta['payment_intent'] ?? $capture->reference) : 'Redsys '.$capture->reference, 'notes' => 'Pedido web '.$order->reference.'.',
                 ]);
                 $this->accounting->syncCustomerPayment($payment);
             }
@@ -145,12 +147,38 @@ class StoreInvoicing
         }
         $credit = $this->issuer->creditNoteDraft($invoice, null);
         if (! $credit->locked_at) {
-            $credit->update(['notes' => trim($credit->notes."\nDevolución por Redsys del pedido web ".$order->reference.'.')]);
+            $gateway = $order->transactions->where('type', 'refund')->where('success', true)->contains('driver', 'stripe') ? 'Stripe' : 'Redsys';
+            $credit->update(['notes' => trim($credit->notes."\nDevolución por ".$gateway.' del pedido web '.$order->reference.'.')]);
             $credit = $this->issuer->issue($credit, ['issue_date' => today()->toDateString()], null);
         }
         unset($meta['arevantes_refund_pending']);
-        $order->forceFill(['meta' => [...$meta, 'arevantes_credit_note' => $credit->number]])->save();
+        $order->forceFill(['status' => 'refunded', 'meta' => [...$meta, 'arevantes_credit_note' => $credit->number]])->save();
+        $this->releaseReservations($order);
+        app(StoreBuyerMail::class)->send($order->refresh(), 'refunded', $credit->number);
 
         return $credit;
+    }
+
+    /**
+     * Devolución total: lo reservado y aún sin expedir vuelve a estar libre (y a la
+     * venta en la web). Lo ya expedido no se toca: la mercancía devuelta entra por
+     * almacén cuando llegue.
+     */
+    private function releaseReservations(Order $order): void
+    {
+        $documentId = StoreOrderLink::where('lunar_order_id', $order->id)->value('sales_document_id');
+        if (! $documentId) {
+            return;
+        }
+        DB::transaction(function () use ($documentId, $order): void {
+            StockReservation::query()->where('sales_document_id', $documentId)->where('status', 'active')->lockForUpdate()->get()
+                ->each(function (StockReservation $reservation) use ($order): void {
+                    $consumed = (float) $reservation->consumed_quantity;
+                    $reservation->update([
+                        ...($consumed > 0 ? ['quantity' => $consumed, 'status' => 'fulfilled'] : ['status' => 'released']),
+                        'release_reason' => 'Devolución total del pedido web '.$order->reference.'.',
+                    ]);
+                });
+        });
     }
 }

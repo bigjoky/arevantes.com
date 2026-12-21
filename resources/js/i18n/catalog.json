@@ -28334,5 +28334,13 @@
     "dentro de «:line»": {
         "en": "inside “:line”",
         "es": "dentro de «:line»"
+    },
+    "Condiciones de venta": {
+        "en": "Terms of sale",
+        "es": "Condiciones de venta"
+    },
+    "Desistimiento": {
+        "en": "Withdrawal",
+        "es": "Desistimiento"
     }
 }

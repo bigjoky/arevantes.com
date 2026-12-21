@@ -94,8 +94,9 @@ class StoreWebOrders
     private function filter(Collection $rows, string $tab): Collection
     {
         return match ($tab) {
-            'attention' => $rows->filter(fn (array $row) => $row['issues'] !== []),
-            'to_prepare' => $rows->filter(fn (array $row) => $row['issues'] === [] && $row['fulfillment'] !== 'complete'),
+            // Un pedido devuelto entero ya no se prepara ni pide atención: queda en «Todos».
+            'attention' => $rows->filter(fn (array $row) => $row['issues'] !== [] && ($row['status'] !== 'refunded' || $row['refund_failed'])),
+            'to_prepare' => $rows->filter(fn (array $row) => $row['issues'] === [] && $row['fulfillment'] !== 'complete' && $row['status'] !== 'refunded'),
             'dispatched' => $rows->where('fulfillment', 'complete'),
             default => $rows,
         };
@@ -119,6 +120,9 @@ class StoreWebOrders
         if ($link && $link->sales_document_id && ! $link->invoice?->locked_at && ! $link->last_error) {
             $issues[] = 'La factura no está emitida.';
         }
+        if ($failed = data_get($order->meta, 'arevantes_refund_failed')) {
+            $issues[] = $failed;
+        }
         if ($pending = data_get($order->meta, 'arevantes_refund_pending')) {
             $issues[] = 'Devolución parcial: '.$pending;
         }
@@ -141,6 +145,7 @@ class StoreWebOrders
             'sales_document' => $document ? ['id' => $document->id, 'number' => $document->number] : null,
             'invoice' => $link?->invoice ? ['id' => $link->invoice->id, 'number' => $link->invoice->number, 'issued' => $link->invoice->locked_at !== null, 'simplified' => $link->invoice->invoice_kind === 'simplified'] : null,
             'issues' => $issues,
+            'refund_failed' => $failed !== null,
         ];
     }
 }
