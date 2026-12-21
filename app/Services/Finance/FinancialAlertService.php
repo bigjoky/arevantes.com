@@ -8,8 +8,6 @@ use App\Models\FinancialAlertAction;
 use App\Models\FinancialBudget;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
-use App\Models\SalesDocumentPayment;
-use App\Models\SupplierPayment;
 use Illuminate\Support\Collection;
 
 class FinancialAlertService
@@ -17,6 +15,7 @@ class FinancialAlertService
     public function __construct(
         private TreasuryForecast $forecast,
         private ReceivableRiskAnalysis $receivableRisk,
+        private CashFlowActuals $cash,
     ) {}
 
     /** @return Collection<int, array<string, mixed>> */
@@ -32,8 +31,7 @@ class FinancialAlertService
             ->whereYear('issue_date', $year)
             ->get();
         $expenses = Expense::whereYear('expense_date', $year)->get();
-        $customerPayments = SalesDocumentPayment::whereYear('paid_at', $year)->get();
-        $supplierPayments = SupplierPayment::whereYear('paid_at', $year)->get();
+        $cashRows = $this->cash->forYear($year);
 
         $performance = collect(range(1, 12))->map(function (int $month) use ($sales, $purchases, $expenses, $budgets) {
             $revenue = (float) $sales->filter(fn ($document) => $document->issue_date->month === $month)->sum(fn ($document) => (float) $document->subtotal - (float) $document->discount_amount);
@@ -48,14 +46,12 @@ class FinancialAlertService
                 'budgetResult' => round($budgetRevenue - $budgetCosts, 2),
             ];
         });
-        $cashFlow = collect(range(1, 12))->map(function (int $month) use ($customerPayments, $supplierPayments, $budgets) {
-            $in = (float) $customerPayments->filter(fn ($payment) => $payment->paid_at->month === $month)->sum('amount');
-            $out = (float) $supplierPayments->filter(fn ($payment) => $payment->paid_at->month === $month)->sum('amount');
+        $cashFlow = collect(range(1, 12))->map(function (int $month) use ($cashRows, $budgets) {
             $budgetIn = (float) $budgets->where('month', $month)->where('category', 'cash_in')->sum('amount');
             $budgetOut = (float) $budgets->where('month', $month)->where('category', 'cash_out')->sum('amount');
 
             return [
-                'net' => round($in - $out, 2),
+                'net' => round($cashRows->where('month', $month)->sum('net'), 2),
                 'budgetNet' => round($budgetIn - $budgetOut, 2),
             ];
         });
@@ -110,7 +106,7 @@ class FinancialAlertService
                 'severity' => (float) $treasuryForecast['lowestBalance'] < 0 ? 'critical' : 'warning',
                 'variance' => round($shortfall, 2),
                 'variancePercent' => null,
-                'message' => __('Forecast minimum is :amount below the configured liquidity buffer.', ['amount' => number_format(abs($shortfall), 2)]),
+                'message' => __('Forecast minimum is :amount below the configured liquidity buffer.', ['amount' => $this->number(abs($shortfall), 2)]),
             ]);
         }
 
@@ -129,7 +125,7 @@ class FinancialAlertService
                 'variancePercent' => $customer['sharePercent'],
                 'message' => __(':customer represents :share% of accounts receivable.', [
                     'customer' => $customer['customer'],
-                    'share' => number_format($customer['sharePercent'], 1),
+                    'share' => $this->number($customer['sharePercent'], fmod((float) $customer['sharePercent'], 1.0) === 0.0 ? 0 : 1),
                 ]),
                 'href' => $customer['customerHref'],
             ]);
@@ -161,6 +157,11 @@ class FinancialAlertService
     }
 
     /** @return array<string, mixed> */
+    private function number(float $value, int $decimals): string
+    {
+        return app()->getLocale() === 'es' ? number_format($value, $decimals, ',', '.') : number_format($value, $decimals);
+    }
+
     private function budgetAlert(string $type, int $month, string $monthLabel, float $variance, float $variancePercent, float $threshold): array
     {
         return [

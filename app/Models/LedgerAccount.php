@@ -15,6 +15,7 @@ class LedgerAccount extends Model
     {
         static::creating(function (self $account) {
             $account->parent_code ??= GroupingAccounts::parentOf((string) $account->code);
+            $account->financial_category_id ??= $account->parent_code ? self::where('code', $account->parent_code)->value('financial_category_id') : null;
             // Only 8-digit accounts take postings.
             if (GroupingAccounts::groups((string) $account->code)) {
                 $account->is_postable = false;

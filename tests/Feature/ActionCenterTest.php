@@ -90,6 +90,6 @@ class ActionCenterTest extends TestCase
         $this->assertSame(1, $group['count']);
         $this->assertSame(now()->month(6)->translatedFormat('M').' · Operating result', $group['items'][0]['title']);
         $this->assertSame('critical', $group['items'][0]['severity']);
-        $this->assertSame('/finance?year=2026#budget-month-6', $group['items'][0]['href']);
+        $this->assertSame('/finance?area=budget&year=2026#budget-month-6', $group['items'][0]['href']);
     }
 }

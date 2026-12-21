@@ -27,6 +27,7 @@ use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\JournalPoster;
 use App\Services\Accounting\LedgerAccountResolver;
+use App\Services\Banking\BankConcept;
 use App\Services\Banking\BankFinancialProductManager;
 use App\Services\Banking\BankReconciliationRuleEngine;
 use App\Services\Banking\BankTransactionAnalyzer;
@@ -60,20 +61,28 @@ class BankingController extends Controller
         private BankReconciliationRuleEngine $ruleEngine,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
-        $request->validate(['account' => 'nullable|integer|exists:bank_accounts,id', 'from' => 'nullable|date', 'to' => ['nullable', 'date', Rule::when($request->filled('from'), 'after_or_equal:from')], 'amount_min' => 'nullable|numeric', 'amount_max' => ['nullable', 'numeric', Rule::when($request->filled('amount_min'), 'gte:amount_min')], 'erp_search' => 'nullable|string|max:100']);
+        // The former «advanced banking tools» screen was retired (FIN-SIMPLE-05); its tasks live in the tabs.
+        if ($request->input('view') === 'manage') {
+            return redirect()->route('banking.index', $request->except('view'));
+        }
+        $bankAccounts = BankAccount::withSum('transactions as transaction_total', 'amount')->orderByDesc('is_active')->orderBy('name')->get();
+        $knownAccount = fn (string $attribute, mixed $value, \Closure $fail) => $bankAccounts->contains('id', (int) $value) || $fail('validation.exists')->translate();
+        $request->validate(['account' => ['bail', 'nullable', 'integer', $knownAccount], 'from' => 'nullable|date', 'to' => ['nullable', 'date', Rule::when($request->filled('from'), 'after_or_equal:from')], 'amount_min' => 'nullable|numeric', 'amount_max' => ['nullable', 'numeric', Rule::when($request->filled('amount_min'), 'gte:amount_min')], 'erp_search' => 'nullable|string|max:100']);
         $from = $request->string('from')->toString();
         $to = $request->string('to')->toString();
         $filters = [
             'search' => trim($request->string('search')->toString()),
             'erp_search' => $request->input('erp_search', ''), 'amount_min' => $request->input('amount_min', ''), 'amount_max' => $request->input('amount_max', ''),
-            'status' => in_array($request->string('status')->toString(), ['pending', 'partial', 'reconciled', 'accounted'], true) ? $request->string('status')->toString() : '',
+            // The movements inbox opens on what still needs a decision; an explicit empty status shows everything.
+            'status' => in_array($request->string('status')->toString(), ['open', 'pending', 'partial', 'reconciled', 'accounted'], true)
+                ? $request->string('status')->toString()
+                : (! $request->has('status') && in_array($request->input('tab'), ['movements', 'reconciliation'], true) ? 'open' : ''),
             'from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) ? $from : '',
             'to' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) ? $to : '',
         ];
-        $bankAccounts = BankAccount::withSum('transactions as transaction_total', 'amount')->orderByDesc('is_active')->orderBy('name')->get();
-        $accounts = $bankAccounts->map(fn ($account) => [...$account->toArray(), 'iban' => ($request->input('view') === 'manage' && $request->user()->can('manage-treasury')) ? $account->iban : ($account->iban ? '•••• '.substr($account->iban, -4) : null), 'balance' => round((float) $account->opening_balance + (float) ($account->transaction_total ?? 0), 2)]);
+        $accounts = $bankAccounts->map(fn ($account) => [...$account->toArray(), 'iban' => $account->iban ? '•••• '.substr($account->iban, -4) : null, 'balance' => round((float) $account->opening_balance + (float) ($account->transaction_total ?? 0), 2)]);
         $account = $bankAccounts->find($request->integer('account'));
         if ($account) {
             $account = clone $account;
@@ -90,7 +99,7 @@ class BankingController extends Controller
             ? $account->transactions()->with('posting.counterpart:id,code,name')
             : BankTransaction::query()->whereRaw('1 = 0'))
             ->when($filters['search'], fn ($query, $search) => $query->where(fn ($query) => $query->where('description', 'like', "%{$search}%")->orWhere('reference', 'like', "%{$search}%")))
-            ->when($filters['status'], fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['status'], fn ($query, $status) => $status === 'open' ? $query->whereIn('status', ['pending', 'partial']) : $query->where('status', $status))
             ->when($filters['from'], fn ($query, $from) => $query->whereDate('booked_on', '>=', $from))
             ->when($filters['to'], fn ($query, $to) => $query->whereDate('booked_on', '<=', $to))
             ->when($request->filled('amount_min'), fn ($q) => $q->where('amount', '>=', $request->input('amount_min')))
@@ -105,8 +114,9 @@ class BankingController extends Controller
         $transactions->getCollection()->each->setRelation('account', $account?->withoutRelations());
         $reconciliationWorkspace = app(ReconciliationWorkspace::class);
         $reconciliationWorkspace->prepare($transactions->getCollection());
+        $concepts = app(BankConcept::class);
         $candidatePool = $this->candidatePool($transactions->getCollection(), $reconciliationWorkspace, $bankAccounts);
-        $transactions->through(function ($transaction) use ($medianAmount, $candidatePool, $activeRules, $reconciliationWorkspace) {
+        $transactions->through(function ($transaction) use ($medianAmount, $candidatePool, $activeRules, $reconciliationWorkspace, $concepts) {
             $candidates = $transaction->status === 'pending' ? $this->candidates($transaction, $candidatePool) : [];
 
             return [
@@ -117,6 +127,7 @@ class BankingController extends Controller
                 'candidates' => $candidates,
                 'reconciliation_details' => $reconciliationWorkspace->transaction($transaction),
                 'rule_suggestion' => $transaction->status === 'pending' ? $this->ruleEngine->suggest($transaction, $activeRules) : null,
+                'concept' => $concepts->describe($transaction),
                 ...$this->transactionAnalyzer->analyze($transaction, $candidates, $medianAmount),
             ];
         });
@@ -187,7 +198,11 @@ class BankingController extends Controller
 
         $ledgerAccounts = LedgerAccount::where('is_active', true)->where('is_postable', true)->orderBy('code')->get(['id', 'code', 'name', 'type']);
 
-        return Inertia::render('banking/index', ['unmatchedOperations' => $reconciliationWorkspace->unmatched($request, $account?->id), 'accounts' => $accounts, 'selectedAccount' => $account ? [...$account->toArray(), 'iban' => ($request->input('view') === 'manage' && $request->user()->can('manage-treasury')) ? $account->iban : ($account->iban ? '•••• '.substr($account->iban, -4) : null)] : null, 'transactions' => $transactions, 'imports' => $imports, 'control' => $account ? $this->bankControl($account) : null, 'ledgerAccounts' => $ledgerAccounts->whereNotIn('code', ['430', '400', '410', '43000000', '40000000', '41000000', '472', '477'])->values(), 'liabilityAccounts' => $ledgerAccounts->where('type', 'liability')->map->only(['id', 'code', 'name'])->values(), 'products' => $products, 'productSummary' => $productSummary, 'summary' => $summary, 'financeAccounts' => $request->input('view') === 'manage' ? null : app(FinanceWorkspace::class)->accounts(), 'capabilities' => ['manage' => $request->user()->can('manage-treasury'), 'accounting' => $request->user()->can('manage-accounting'), 'reconcile' => ControlledReconciliation::authorized($request->user()), 'correctReconciliation' => $request->user()->can('correct-bank-reconciliations'), 'automaticReconciliation' => false], 'bankTab' => in_array($request->input('tab'), ['accounts', 'reconciliation', 'import', 'rules'], true) ? $request->input('tab') : 'accounts', 'filters' => $filters, 'reconciliationRules' => $rules, 'rulePreview' => $account ? $this->ruleEngine->preview($account, $activeRules) : null, 'ruleRuns' => $ruleRuns]);
+        return Inertia::render('banking/index', ['unmatchedOperations' => $reconciliationWorkspace->unmatched($request, $account?->id), 'accounts' => $accounts, 'selectedAccount' => $account ? [...$account->toArray(), 'iban' => $account->iban ? '•••• '.substr($account->iban, -4) : null] : null, 'transactions' => $transactions, 'imports' => $imports, 'control' => $account ? $this->bankControl($account) : null, 'ledgerAccounts' => $ledgerAccounts->whereNotIn('code', ['430', '400', '410', '43000000', '40000000', '41000000', '472', '477'])->values(), 'liabilityAccounts' => $ledgerAccounts->where('type', 'liability')->map->only(['id', 'code', 'name'])->values(), 'products' => $products, 'productSummary' => $productSummary, 'summary' => $summary, 'financeAccounts' => app(FinanceWorkspace::class)->accounts(), 'capabilities' => ['manage' => $request->user()->can('manage-treasury'), 'accounting' => $request->user()->can('manage-accounting'), 'reconcile' => ControlledReconciliation::authorized($request->user()), 'correctReconciliation' => $request->user()->can('correct-bank-reconciliations'), 'automaticReconciliation' => false], 'bankTab' => match ($request->input('tab')) {
+            'movements', 'reconciliation' => 'movements',
+            'import', 'rules' => $request->input('tab'),
+            default => 'accounts',
+        }, 'filters' => $filters, 'reconciliationRules' => $rules, 'rulePreview' => $account ? $this->ruleEngine->preview($account, $activeRules) : null, 'ruleRuns' => $ruleRuns]);
     }
 
     /** Latest transfer of each movement, on either side. */
@@ -313,6 +328,23 @@ class BankingController extends Controller
         });
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Bank account updated.')]);
+    }
+
+    /** Aligns the account's opening balance with its earliest statement; audited, never touches movements or journal entries. */
+    public function alignOpeningBalance(Request $request, BankAccount $account, FinanceWorkspace $workspace): RedirectResponse
+    {
+        $data = $request->validate(['import_id' => ['required', 'integer'], 'amount' => ['required', 'numeric']]);
+        DB::transaction(function () use ($request, $account, $workspace, $data) {
+            $locked = BankAccount::lockForUpdate()->findOrFail($account->id);
+            $proposal = $workspace->openingProposal($locked);
+            if (! $proposal || $proposal['import_id'] !== (int) $data['import_id'] || ! BigDecimal::of((string) $data['amount'])->isEqualTo($proposal['amount'])) {
+                throw ValidationException::withMessages(['amount' => 'El saldo inicial propuesto ha cambiado. Revisa la cuenta antes de confirmarlo.']);
+            }
+            $locked->update(['opening_balance' => $proposal['amount']]);
+            AuditLog::create(['user_id' => $request->user()->id, 'event' => 'bank_opening_balance_aligned', 'auditable_type' => $locked->getMorphClass(), 'auditable_id' => $locked->id, 'old_values' => ['opening_balance' => $proposal['current']], 'new_values' => ['opening_balance' => $proposal['amount'], 'statement_import_id' => $proposal['import_id'], 'statement_from' => $proposal['statement_from']], 'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 255), 'route' => $request->route()?->getName(), 'method' => $request->method()]);
+        });
+
+        return back()->with('toast', ['type' => 'success', 'message' => 'Saldo inicial ajustado al primer extracto.']);
     }
 
     public function storeProduct(Request $request, BankFinancialProductManager $manager): RedirectResponse
