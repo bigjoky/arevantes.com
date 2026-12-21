@@ -1,7 +1,8 @@
 {{--
     Metadatos de la tienda en el HTML inicial (buscadores y vistas previas al
     compartir). Se indexan el catálogo, las fichas y los textos legales; carrito,
-    pedido, pago y cuenta no.
+    pedido, pago y cuenta no. Salvo el título, van sin `data-inertia`: Inertia
+    retira al arrancar las etiquetas marcadas que la página de React no declara.
 --}}
 @php
     $storeName = (string) data_get($page, 'props.store.name', config('store.name'));
@@ -40,23 +41,23 @@
     ]) : null;
 @endphp
 <title data-inertia="title">{{ $storeFullTitle }}</title>
-<meta data-inertia="robots" name="robots" content="{{ $storeIndexable ? 'index, follow' : 'noindex, follow' }}">
+<meta name="robots" content="{{ $storeIndexable ? 'index, follow' : 'noindex, follow' }}">
 @if ($storeIndexable)
-    <link data-inertia="canonical" rel="canonical" href="{{ $storeCanonical }}">
+    <link rel="canonical" href="{{ $storeCanonical }}">
 @endif
 @if ($storeDescription)
-    <meta data-inertia="description" name="description" content="{{ $storeDescription }}">
-    <meta data-inertia="og-description" property="og:description" content="{{ $storeDescription }}">
+    <meta name="description" content="{{ $storeDescription }}">
+    <meta property="og:description" content="{{ $storeDescription }}">
 @endif
-<meta data-inertia="og-type" property="og:type" content="{{ $storeProduct ? 'product' : 'website' }}">
-<meta data-inertia="og-locale" property="og:locale" content="es_ES">
-<meta data-inertia="og-site-name" property="og:site_name" content="{{ $storeName }}">
-<meta data-inertia="og-title" property="og:title" content="{{ $storeFullTitle }}">
-<meta data-inertia="og-url" property="og:url" content="{{ $storeCanonical }}">
+<meta property="og:type" content="{{ $storeProduct ? 'product' : 'website' }}">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="{{ $storeName }}">
+<meta property="og:title" content="{{ $storeFullTitle }}">
+<meta property="og:url" content="{{ $storeCanonical }}">
 @if ($storeImage)
-    <meta data-inertia="og-image" property="og:image" content="{{ $storeImage }}">
-    <meta data-inertia="twitter-card" name="twitter:card" content="summary_large_image">
+    <meta property="og:image" content="{{ $storeImage }}">
+    <meta name="twitter:card" content="summary_large_image">
 @endif
 @if ($storeStructuredData)
-    <script data-inertia="product-structured-data" type="application/ld+json">{!! json_encode($storeStructuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+    <script type="application/ld+json">{!! json_encode($storeStructuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 @endif

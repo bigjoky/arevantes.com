@@ -364,7 +364,9 @@ class StorefrontTest extends TestCase
         $this->assertStringContainsString('content="index, follow"', $html);
         $this->assertStringContainsString('rel="canonical" href="'.url('/tienda/productos/'.$link->lunar_product_id).'"', $html);
         $this->assertStringContainsString('property="og:type" content="product"', $html);
-        preg_match('/<script data-inertia="product-structured-data" type="application\/ld\+json">(.*?)<\/script>/s', $html, $match);
+        // Solo el título lo gestiona Inertia; lo demás marcado lo borraría el cliente al arrancar.
+        $this->assertSame(1, preg_match_all('/<(title|meta|link|script)[^>]*data-inertia=/', $html));
+        preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $html, $match);
         $data = json_decode($match[1], true);
         $this->assertSame(['Product', 'MT-16', 'EUR', '15.13', 'https://schema.org/InStock'], [$data['@type'], $data['sku'], $data['offers']['priceCurrency'], $data['offers']['price'], $data['offers']['availability']]);
 
