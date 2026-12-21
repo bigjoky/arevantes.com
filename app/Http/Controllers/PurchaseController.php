@@ -62,9 +62,9 @@ class PurchaseController extends Controller
         $query = PurchaseDocument::query()
             ->with(['supplier:id,legal_name,trade_name', 'salesOrder:id,number'])
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->where(fn ($query) => $query
-                ->where('number', 'like', "%{$search}%")
-                ->orWhere('supplier_number', 'like', "%{$search}%")
-                ->orWhereHas('supplier', fn ($query) => $query->where('legal_name', 'like', "%{$search}%")->orWhere('trade_name', 'like', "%{$search}%"))))
+                ->whereLike('number', "%{$search}%")
+                ->orWhereLike('supplier_number', "%{$search}%")
+                ->orWhereHas('supplier', fn ($query) => $query->whereLike('legal_name', "%{$search}%")->orWhereLike('trade_name', "%{$search}%"))))
             ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['planning_request'] ?? null, fn ($query, $planningRequest) => $query->where('planning_scenario_request_id', $planningRequest))

@@ -136,7 +136,7 @@ class BillingWorkspaceController extends Controller
 
         if ($request->filled('search')) {
             $term = '%'.$request->input('search').'%';
-            $query->where(fn ($q) => $q->where('number', 'like', $term)->orWhere('party', 'like', $term)->orWhere('project', 'like', $term)->orWhere('tax_id', 'like', $term));
+            $query->where(fn ($q) => $q->whereLike('number', $term)->orWhereLike('party', $term)->orWhereLike('project', $term)->orWhereLike('tax_id', $term));
         }
         if ($request->filled('state')) {
             $state = $request->input('state');
@@ -175,7 +175,7 @@ class BillingWorkspaceController extends Controller
         $q->whereBetween('paid_at', [$fiscalYear?->starts_on?->toDateString() ?? $year.'-01-01', $fiscalYear?->ends_on?->toDateString() ?? $year.'-12-31']);
         if ($request->filled('search')) {
             $term = '%'.$request->input('search').'%';
-            $q->where(fn ($q) => $q->where('number', 'like', $term)->orWhere('party', 'like', $term)->orWhere('reference', 'like', $term));
+            $q->where(fn ($q) => $q->whereLike('number', $term)->orWhereLike('party', $term)->orWhereLike('reference', $term));
         }
         if ($request->filled('kind')) {
             $q->where('kind', $request->input('kind'));
@@ -202,7 +202,7 @@ class BillingWorkspaceController extends Controller
             }
             if ($request->filled('search')) {
                 $term = '%'.$request->input('search').'%';
-                $due->where(fn ($q) => $q->where('number', 'like', $term)->orWhere('party', 'like', $term));
+                $due->where(fn ($q) => $q->whereLike('number', $term)->orWhereLike('party', $term));
             }
             if ($request->filled('kind')) {
                 $request->input('kind') === 'receipt' ? $due->where('kind', 'customer') : $due->where('kind', '<>', 'customer');

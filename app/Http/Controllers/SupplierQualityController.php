@@ -33,9 +33,9 @@ class SupplierQualityController extends Controller
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['severity'] ?? null, fn ($query, $severity) => $query->where('severity', $severity))
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->where(fn ($query) => $query
-                ->whereHas('purchaseDocument', fn ($query) => $query->where('number', 'like', "%{$search}%"))
-                ->orWhereHas('purchaseDocument.supplier', fn ($query) => $query->where('legal_name', 'like', "%{$search}%")->orWhere('trade_name', 'like', "%{$search}%"))
-                ->orWhereHas('product', fn ($query) => $query->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))));
+                ->whereHas('purchaseDocument', fn ($query) => $query->whereLike('number', "%{$search}%"))
+                ->orWhereHas('purchaseDocument.supplier', fn ($query) => $query->whereLike('legal_name', "%{$search}%")->orWhereLike('trade_name', "%{$search}%"))
+                ->orWhereHas('product', fn ($query) => $query->whereLike('name', "%{$search}%")->orWhereLike('sku', "%{$search}%"))));
 
         return Inertia::render('purchases/quality/index', [
             'incidents' => $query->latest()->paginate(25)->withQueryString(),

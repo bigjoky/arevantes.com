@@ -69,16 +69,16 @@ class AccountingWorkspaceController extends Controller
     private function filteredEntries(array $f): Builder
     {
         $entries = JournalEntry::query()->whereDate('entry_date', '>=', $f['from'])->whereDate('entry_date', '<=', $f['to'])
-            ->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('number', 'like', "%$s%")->orWhere('description', 'like', "%$s%")->orWhereHas('lines', fn ($l) => $l->where('description', 'like', "%$s%"))->orWhereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class], fn ($d) => $d->where('number', 'like', "%$s%"))))
+            ->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->whereLike('number', "%$s%")->orWhereLike('description', "%$s%")->orWhereHas('lines', fn ($l) => $l->whereLike('description', "%$s%"))->orWhereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class], fn ($d) => $d->whereLike('number', "%$s%"))))
             ->when($f['entry_status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($f['kind'] ?? null, fn ($q, $s) => $q->where('entry_kind', $s))
             ->when($f['account'] ?? null, fn ($q, $a) => $q->whereHas('lines.account', fn ($q) => $q->where('code', 'like', $a.'%')))
             ->when($f['financial_category'] ?? null, fn ($q, $c) => $q->whereHas('lines.account', fn ($q) => $q->where('financial_category_id', $c)));
-        $entries->when($f['concept'] ?? null, fn ($q, $v) => $q->where(fn ($q) => $q->where('description', 'like', "%$v%")->orWhereHas('lines', fn ($l) => $l->where('description', 'like', "%$v%"))))
+        $entries->when($f['concept'] ?? null, fn ($q, $v) => $q->where(fn ($q) => $q->whereLike('description', "%$v%")->orWhereHas('lines', fn ($l) => $l->whereLike('description', "%$v%"))))
             ->when($f['reference'] ?? null, fn ($q, $v) => $q->whereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class, SalesDocumentPayment::class, SupplierPayment::class], function ($s, $type) use ($v) {
-                $s->where($type === Expense::class ? 'document_number' : (in_array($type, [SalesDocumentPayment::class, SupplierPayment::class]) ? 'reference' : 'number'), 'like', "%$v%");
+                $s->whereLike($type === Expense::class ? 'document_number' : (in_array($type, [SalesDocumentPayment::class, SupplierPayment::class]) ? 'reference' : 'number'), "%$v%");
                 if ($type === PurchaseDocument::class) {
-                    $s->orWhere('supplier_number', 'like', "%$v%");
+                    $s->orWhereLike('supplier_number', "%$v%");
                 }
             }));
 
@@ -107,9 +107,9 @@ class AccountingWorkspaceController extends Controller
         $balanceFrom = FiscalYear::where('year', $f['year'])->first()?->starts_on->toDateString() ?? $f['year'].'-01-01';
         $allAccounts = $workspace->accounts($f['from'], $f['to'], $balanceFrom);
         $accounts = (clone $allAccounts)
-            ->when($area === 'accounts' && ($f['search'] ?? null), fn ($q) => $q->where(fn ($q) => $q->where('code', 'like', '%'.$f['search'].'%')->orWhere('name', 'like', '%'.$f['search'].'%')
-                ->orWhereIn('code', Person::where(fn ($p) => $p->where('company_name', 'like', '%'.$f['search'].'%')->orWhere('first_name', 'like', '%'.$f['search'].'%')->orWhere('last_name', 'like', '%'.$f['search'].'%'))->whereNotNull('receivable_account_code')->select('receivable_account_code'))
-                ->orWhereIn('code', Supplier::where(fn ($s) => $s->where('legal_name', 'like', '%'.$f['search'].'%')->orWhere('trade_name', 'like', '%'.$f['search'].'%'))->whereNotNull('payable_account_code')->select('payable_account_code'))))
+            ->when($area === 'accounts' && ($f['search'] ?? null), fn ($q) => $q->where(fn ($q) => $q->whereLike('code', '%'.$f['search'].'%')->orWhereLike('name', '%'.$f['search'].'%')
+                ->orWhereIn('code', Person::where(fn ($p) => $p->whereLike('company_name', '%'.$f['search'].'%')->orWhereLike('first_name', '%'.$f['search'].'%')->orWhereLike('last_name', '%'.$f['search'].'%'))->whereNotNull('receivable_account_code')->select('receivable_account_code'))
+                ->orWhereIn('code', Supplier::where(fn ($s) => $s->whereLike('legal_name', '%'.$f['search'].'%')->orWhereLike('trade_name', '%'.$f['search'].'%'))->whereNotNull('payable_account_code')->select('payable_account_code'))))
             ->when(($f['usage'] ?? null) === 'used', fn ($q) => $q->has('lines'))
             ->when(($f['usage'] ?? null) === 'unused', fn ($q) => $q->doesntHave('lines'))
             ->when($f['group'] ?? null, fn ($q, $g) => $q->where('code', 'like', $g.'%'))

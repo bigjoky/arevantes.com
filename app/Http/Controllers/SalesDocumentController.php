@@ -71,11 +71,11 @@ class SalesDocumentController extends Controller
         $documents = SalesDocument::with('customer:id,first_name,last_name,company_name')
             ->when($filters['search'] ?? null, function ($query, $search): void {
                 $query->where(function ($query) use ($search): void {
-                    $query->where('number', 'like', "%{$search}%")
+                    $query->whereLike('number', "%{$search}%")
                         ->orWhereHas('customer', fn ($query) => $query
-                            ->where('first_name', 'like', "%{$search}%")
-                            ->orWhere('last_name', 'like', "%{$search}%")
-                            ->orWhere('company_name', 'like', "%{$search}%"));
+                            ->whereLike('first_name', "%{$search}%")
+                            ->orWhereLike('last_name', "%{$search}%")
+                            ->orWhereLike('company_name', "%{$search}%"));
                 });
             })
             ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('type', $type))

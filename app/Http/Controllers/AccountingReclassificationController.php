@@ -57,15 +57,15 @@ class AccountingReclassificationController extends Controller
         // Derive current assignments from immutable correction evidence, without relabelling actual ledger rows.
         $json = DB::getDriverName() === 'pgsql' ? "SELECT c.journal_entry_id, (x.value->>'id')::bigint line_id, x.value->>'account_code' code, row_number() over(partition by c.journal_entry_id,(x.value->>'id')::bigint order by c.id desc) position FROM accounting_entry_corrections c CROSS JOIN LATERAL jsonb_array_elements(c.line_changes::jsonb) x(value)" : "SELECT c.journal_entry_id,json_extract(x.value,'$.id') line_id,json_extract(x.value,'$.account_code') code,row_number() over(partition by c.journal_entry_id,json_extract(x.value,'$.id') order by c.id desc) position FROM accounting_entry_corrections c,json_each(c.line_changes) x";
         $q->leftJoinSub(DB::query()->fromRaw('('.$json.') ranked')->where('position', 1), 'effective_assignment', fn ($j) => $j->on('effective_assignment.line_id', '=', 'l.id')->on('effective_assignment.journal_entry_id', '=', 'e.id'));
-        $q->when($d['account'] ?? null, fn ($q, $v) => $q->whereRaw('COALESCE(effective_assignment.code,a.code)=?', [$v]))->when($d['party_id'] ?? null, fn ($q, $id) => $q->where('p.party_kind', $d['party_kind'])->where('p.party_id', $id))->when($d['from'] ?? null, fn ($q, $v) => $q->whereDate('e.entry_date', '>=', $v))->when($d['to'] ?? null, fn ($q, $v) => $q->whereDate('e.entry_date', '<=', $v))->when($d['year'] ?? null, fn ($q, $v) => $q->whereYear('e.entry_date', $v))->when($d['kind'] ?? null, fn ($q, $v) => $q->where('e.entry_kind', $v))->where('e.status', $d['status'] ?? 'posted')->when($d['search'] ?? null, fn ($q, $v) => $q->where(fn ($q) => $q->where('e.description', 'like', "%$v%")->orWhere('e.number', 'like', "%$v%")->orWhere('l.description', 'like', "%$v%")));
+        $q->when($d['account'] ?? null, fn ($q, $v) => $q->whereRaw('COALESCE(effective_assignment.code,a.code)=?', [$v]))->when($d['party_id'] ?? null, fn ($q, $id) => $q->where('p.party_kind', $d['party_kind'])->where('p.party_id', $id))->when($d['from'] ?? null, fn ($q, $v) => $q->whereDate('e.entry_date', '>=', $v))->when($d['to'] ?? null, fn ($q, $v) => $q->whereDate('e.entry_date', '<=', $v))->when($d['year'] ?? null, fn ($q, $v) => $q->whereYear('e.entry_date', $v))->when($d['kind'] ?? null, fn ($q, $v) => $q->where('e.entry_kind', $v))->where('e.status', $d['status'] ?? 'posted')->when($d['search'] ?? null, fn ($q, $v) => $q->where(fn ($q) => $q->whereLike('e.description', "%$v%")->orWhereLike('e.number', "%$v%")->orWhereLike('l.description', "%$v%")));
         if (! empty($d['document'])) {
             $term = $d['document'];
             $q->whereIn('e.id', JournalEntry::whereHasMorph('source', [SalesDocument::class, PurchaseDocument::class, Expense::class], function ($s, $type) use ($term) {
-                $s->where('number', 'like', "%$term%");
+                $s->whereLike('number', "%$term%");
                 if ($type === PurchaseDocument::class) {
-                    $s->orWhere('supplier_number', 'like', "%$term%");
+                    $s->orWhereLike('supplier_number', "%$term%");
                 }if ($type === Expense::class) {
-                    $s->orWhere('document_number', 'like', "%$term%");
+                    $s->orWhereLike('document_number', "%$term%");
                 }
             })->select('id'));
         }
@@ -108,9 +108,9 @@ class AccountingReclassificationController extends Controller
             $parties->when($d['party_search'] ?? null, function ($q, $v) use ($d) {
                 $q->where(function ($q) use ($v, $d) {
                     if ($d['party_kind'] === 'customer') {
-                        $q->where('first_name', 'like', "%$v%")->orWhere('last_name', 'like', "%$v%")->orWhere('company_name', 'like', "%$v%");
+                        $q->whereLike('first_name', "%$v%")->orWhereLike('last_name', "%$v%")->orWhereLike('company_name', "%$v%");
                     } else {
-                        $q->where('legal_name', 'like', "%$v%");
+                        $q->whereLike('legal_name', "%$v%");
                     }
                 });
             });

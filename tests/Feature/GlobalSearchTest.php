@@ -22,9 +22,11 @@ class GlobalSearchTest extends TestCase
         SalesDocument::create(['type' => 'invoice', 'person_id' => $customer->id, 'number' => 'FAC-BUSCADOR-77', 'status' => 'issued', 'issue_date' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'customer_snapshot' => []]);
         Opportunity::create(['person_id' => $customer->id, 'code' => 'OPP-BUSCADOR-77', 'title' => 'Buscador opportunity', 'stage' => 'new', 'probability' => 10, 'estimated_value' => 5000]);
 
-        $response = $this->actingAs($user)->getJson(route('global-search', ['q' => 'BUSCADOR']));
-        $response->assertOk()->assertJsonCount(4, 'results');
-        $this->assertEqualsCanonicalizing(['Customers', 'Opportunities', 'Installations', 'Sales'], collect($response->json('results'))->pluck('group')->all());
+        foreach (['BUSCADOR', 'buscador', 'Buscador'] as $term) {
+            $response = $this->actingAs($user)->getJson(route('global-search', ['q' => $term]));
+            $response->assertOk()->assertJsonCount(4, 'results');
+            $this->assertEqualsCanonicalizing(['Customers', 'Opportunities', 'Installations', 'Sales'], collect($response->json('results'))->pluck('group')->all());
+        }
     }
 
     public function test_technician_search_does_not_expose_customer_or_financial_results(): void
