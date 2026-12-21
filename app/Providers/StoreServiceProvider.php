@@ -18,6 +18,7 @@ use App\Services\Store\StoreCheckoutPayment;
 use App\Services\Store\StoreFulfillmentSync;
 use App\Services\Store\StoreShipping;
 use App\Services\Store\StoreVariantGuard;
+use App\Services\Store\Stripe\StripePayment;
 use App\Support\CompanyBrand;
 use Closure;
 use Filament\Actions\Action;
@@ -110,7 +111,7 @@ class StoreServiceProvider extends ServiceProvider
 
         // Estados de pedido en castellano, como el resto de Arevantes.
         // Colores con el mismo significado que en facturación: pendiente ámbar, en curso azul, hecho verde.
-        foreach (['awaiting-payment' => ['Pendiente de pago', '#e58600'], 'payment-offline' => ['Pago fuera de línea', '#1682c4'], 'payment-received' => ['Pagado', '#008354'], 'dispatched' => ['Enviado', '#008354']] as $status => [$label, $color]) {
+        foreach (['awaiting-payment' => ['Pendiente de pago', '#e58600'], 'payment-offline' => ['Pago fuera de línea', '#1682c4'], 'payment-received' => ['Pagado', '#008354'], 'ready-for-pickup' => ['Listo para recoger', '#1682c4'], 'dispatched' => ['Enviado', '#008354'], 'refunded' => ['Devuelto', '#b42318']] as $status => [$label, $color]) {
             config()->set("lunar.orders.statuses.{$status}.label", $label);
             config()->set("lunar.orders.statuses.{$status}.color", $color);
         }
@@ -126,6 +127,7 @@ class StoreServiceProvider extends ServiceProvider
 
         $this->app->make(ShippingModifiers::class)->add(StoreShipping::class);
         Payments::extend(StoreCheckoutPayment::DRIVER, fn ($app) => $app->make(RedsysPayment::class));
+        Payments::extend(StoreCheckoutPayment::STRIPE, fn ($app) => $app->make(StripePayment::class));
         $this->registerStorefront();
     }
 
@@ -140,10 +142,14 @@ class StoreServiceProvider extends ServiceProvider
         ($domain ? $routes->domain($domain) : $routes->prefix(trim((string) config('store.path'), '/')))
             ->group(base_path('routes/store.php'));
 
-        // Notificación de Redsys: servidor a servidor, sin sesión ni CSRF; la valida su firma.
+        // Notificaciones de Redsys y de Stripe: servidor a servidor, sin sesión ni CSRF;
+        // las valida su firma.
         $notify = Route::middleware([EnsureStorefrontEnabled::class, 'throttle:120,1'])->name('storefront.');
         ($domain ? $notify->domain($domain) : $notify->prefix(trim((string) config('store.path'), '/')))
-            ->post('redsys/notificacion', [PaymentController::class, 'notify'])->name('payment.notify');
+            ->group(function () {
+                Route::post('redsys/notificacion', [PaymentController::class, 'notify'])->name('payment.notify');
+                Route::post('stripe/webhook', [PaymentController::class, 'stripeWebhook'])->name('payment.stripe-webhook');
+            });
     }
 
     /** El stock, la referencia y el IVA de lo publicado siguen a Arevantes. */

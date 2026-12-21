@@ -24,7 +24,13 @@ const appName = (import.meta.env.VITE_APP_NAME || 'Arevantes').replace(
 installCommercialHistoryProtection();
 
 createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    // La tienda ya lleva la marca en su título: no se repite.
+    title: (title) =>
+        !title
+            ? appName
+            : title.endsWith(appName)
+              ? title
+              : `${title} - ${appName}`,
     layout: (name) => {
         switch (true) {
             case name === 'welcome':

@@ -56,8 +56,11 @@ documentación) con aviso expreso de que no sustituye al impreso oficial.
 ## ECOM-01 — Tienda «Suministros Arevantes» con Lunar, 15/12/2026
 
 Propuesta y decisiones en [ecommerce-lunar-plan.md](ecommerce-lunar-plan.md).
-Estado: plan aprobado el 15/12/2026; fases 0, 1, 2 y 3 implantadas en local
-(sin publicar); fases 4–6 pendientes. Escaparate local en localhost:8000/tienda.
+Estado: plan aprobado el 15/12/2026; fases 0–5 publicadas en producción
+(PR #199). El 19/12/2026 se apagó el escaparate en producción
+(`STORE_ENABLED=false`: estaba encendido sin artículos, entrega ni pago) hasta
+la apertura; la fase 6 está en preparación. Escaparate local en
+localhost:8000/tienda.
 Fuente de verdad: Arevantes para artículo, stock, IVA, cliente (`Person`),
 documentos fiscales, cobros y contabilidad; Lunar para carrito, *merchandising*
 y precio web. Redsys, `ecommerce.arevantes.com`, panel de Lunar, B2C y B2B en
@@ -292,7 +295,121 @@ en la parte terminada y no se pierde ninguna función de Lunar.
   10 en el artículo de prueba: selector de formato, precio con IVA y «Sin
   stock» con 9 unidades; promoción nueva sin tipo ni destinatarios marcados).
 
+Preparación de la apertura (19/12/2026), solo con «Administrar la tienda
+online»:
+- «Preparar la apertura» (`/store/opening`, primera sección de «Configuración de
+  la tienda») y `store:opening-check` (sale con 1 si falta algo): datos de la
+  empresa, condiciones de venta, desistimiento, almacén de la web, artículos
+  publicados y con stock, envíos, TPV de Redsys (en pruebas cuenta como
+  pendiente), Bizum, límite de la factura simplificada, correo saliente, avisos
+  automáticos, subdominio y escaparate. Todo se calcula con la configuración
+  real; lo que depende de la gestoría solo cuenta cuando alguien lo marca.
+- «Envíos y recogida» (`/store/opening/shipping`): tarifas a península,
+  Baleares y recogida, con IVA, editables en Arevantes. Vacía, se usa la del
+  servidor (`STORE_SHIPPING_*`); sin ninguna, la opción no se ofrece.
+- «Textos legales de la tienda» (`/store/opening/legal`): condiciones de venta y
+  desistimiento en texto sin formato, publicados en `/condiciones` y
+  `/desistimiento` y enlazados en el pie de la tienda. Sin los dos no se puede
+  pagar; el comprador los acepta con una casilla y el pedido de Lunar guarda la
+  fecha y la versión aceptada (`legal_acceptance`). Cambiar el texto crea
+  versión nueva; guardarlo igual, no. Aviso legal, privacidad y cookies siguen
+  siendo los de la web principal.
+Verificación: 5 pruebas nuevas (`StoreOpeningTest`) y las de pago con la
+aceptación; suite completa (1.437 pruebas). Compra de principio a fin en
+localhost:8000 con el comercio de pruebas de Redsys y su tarjeta de prueba:
+casilla obligatoria, pago autorizado, pedido de venta y factura simplificada
+creados, aceptación guardada y devolución total por Redsys con rectificativa
+emitida. Los textos de prueba se borraron después; el pedido de prueba queda en
+la base local.
+
+Stripe junto a Redsys (19/12/2026): si hay clave de Stripe
+(`STORE_STRIPE_SECRET`, sk_test_… o sk_live_…), el checkout ofrece «Tarjeta,
+Apple Pay o Google Pay» con Stripe Checkout (página de pago alojada en Stripe),
+además de la tarjeta y Bizum de Redsys; con una sola pasarela solo se ofrece
+esa. El pedido se confirma al volver el comprador (la sesión se lee de la API de
+Stripe, nunca del navegador) y por el webhook firmado
+`/tienda/stripe/webhook` (`STORE_STRIPE_WEBHOOK_SECRET`), los dos idempotentes;
+importe o moneda distintos dejan el pago fallido y sin pedido. A partir del cobro
+todo es igual que con Redsys: pedido de venta, reserva, factura, cobro «Stripe
+pi_…» en la factura y devolución desde «Pedidos web» por la API de Stripe (con
+clave de idempotencia) y rectificativa. «Resumen del mes» separa lo cobrado por
+Stripe, que abona en sus propias remesas. La lista de apertura acepta Redsys o
+Stripe en real. Verificación: 3 pruebas nuevas en `StorePaymentTest` (cobro,
+factura y devolución; webhook con firma mala, caducada y repetida; sesión sin
+pagar o con importe distinto).
+
+Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
+pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
+sin expedir se libera (vuelve a la venta en la web); el pedido de venta de
+Arevantes se conserva con su rectificativa. (2) Correo de confirmación al
+comprador cuando el pedido pasa a Arevantes, una sola vez y solo con
+`STORE_CUSTOMER_MAIL_APPROVED`: artículos, entrega, total y botón para
+descargar la factura emitida (enlace firmado de 60 días, sin cuenta); si la
+factura queda pendiente, se dice. (3) «Mi cuenta» enlaza la factura de cada
+pedido. (4) Con `STORE_DOMAIN` el pie enlaza la web principal con URL absoluta.
+(5) Devolución de Stripe que falla después (webhook `refund.updated`,
+`refund.failed` o `charge.refund.updated`, estado leído de la API): la
+devolución deja de contar, el pedido vuelve a «Requiere atención» con el motivo
+y el personal recibe aviso; la rectificativa ya emitida no se anula sola.
+Verificación: pruebas nuevas o ampliadas en `StorePaymentTest` y
+`StoreOpeningTest` (reserva liberada y stock web repuesto; correo único con
+factura descargable y enlace sin firma rechazado; devolución fallida repetida
+avisando una vez; pie con subdominio).
+
+Avisos al comprador (20/12/2026), con los mismos límites que la confirmación
+(una vez cada uno y solo con `STORE_CUSTOMER_MAIL_APPROVED`): «va de camino»
+cuando el pedido de venta queda entregado en un envío (en una recogida,
+entregado es que ya se lo llevó y no se avisa); «listo para recoger» con el
+botón nuevo de «Pedidos web» en los pedidos de recogida pagados, que pasa el
+pedido a «Listo para recoger» aunque los correos estén desactivados (el aviso
+dice entonces que hay que llamar al cliente); y «devolución» tras una
+devolución total, con la rectificativa descargable por enlace firmado. «Mi
+cuenta» enlaza también la rectificativa. Verificación: 3 pruebas nuevas en
+`StorePaymentTest` (recogida avisada una vez y entregada sin más correos;
+envío avisado y botón rechazado si no es recogida; rectificativa en el correo,
+descargable y rechazada sin firma).
+
+Buscadores y «Mi cuenta» (20/12/2026): el HTML inicial de la tienda lleva
+título, descripción, URL canónica y vista previa para compartir; las fichas
+añaden datos de producto (schema.org `Product` con precio con IVA, moneda y
+disponibilidad según el stock). Catálogo, fichas y textos legales se indexan;
+carrito, pedido, pago, cuenta y búsquedas no (`noindex, follow`). Mapa del sitio
+propio en `{tienda}/sitemap.xml` (catálogo, fichas publicadas y textos legales
+publicados); con la tienda en el mismo dominio, el `sitemap.xml` de la web
+principal incluye también esas direcciones. «Mi cuenta» abre el detalle de cada
+pedido (artículos, entrega, totales, factura y rectificativa); solo lo ve su
+comprador. Verificación: 2 pruebas en `StorefrontTest` (metadatos, datos de
+producto e indexación; mapa sin artículos retirados) y 1 en `StorePaymentTest`
+(detalle propio con factura, ajeno 404, sin sesión a «Entrar»).
+
 Pendiente (dependencias → criterio de aceptación):
+- Textos de condiciones de venta y desistimiento (usuario o asesoría) → los dos
+  publicados en «Textos legales de la tienda» y el pago disponible.
+- Importes de envío y recogida (usuario) → al menos una tarifa en «Envíos y
+  recogida» y la entrega elegible en el checkout.
+- Cuenta de Stripe y claves (usuario, cuenta bloqueada hasta el 23/12/2026):
+  en Stripe, webhook a `https://<tienda>/stripe/webhook` con los eventos
+  `checkout.session.*` y `refund.updated` → pago
+  real con `sk_live_…` y su clave de webhook en el servidor.
+- Conciliación de las remesas de Stripe (abono neto de comisiones, con su propio
+  calendario) → la remesa se casa con sus cobros y la comisión de Stripe queda
+  como gasto.
+- Devolución fallida tras emitir la rectificativa (raro) → hoy se avisa y se
+  resuelve a mano; si se repite, flujo para anular la rectificativa o registrar
+  la devolución por otra vía desde «Pedidos web».
+- Compra de prueba con Stripe en localhost:8000 (falta una clave sk_test_… del
+  usuario) → pago, factura y devolución con la tarjeta de prueba de Stripe.
+- Mapa del sitio y `robots.txt` con `STORE_DOMAIN` (hoy `public/robots.txt` es
+  único y apunta al mapa de la web principal) → `robots.txt` por dominio que
+  anuncie `{tienda}/sitemap.xml`, y alta del subdominio en Search Console
+  (usuario).
+- Seguimiento del transportista en el correo de «va de camino» (Arevantes no
+  guarda número de seguimiento en el albarán) → campo en la expedición y
+  enlace en el aviso.
+- Aviso al comprador de una devolución parcial (hoy solo la total avisa, porque
+  la rectificativa parcial la prepara el personal) → correo al emitirla.
+- Horario y dirección de cada punto de recogida (no existen en Arevantes) →
+  datos del almacén mostrados en el checkout y en el aviso de «listo».
 - Portes por volumen o peso: decisión del usuario sobre tarifas → el checkout
   calcula el envío con el volumen y el peso de embalajes y packs (hoy los
   portes son fijos por zona y las medidas no intervienen).
@@ -324,8 +441,6 @@ Pendiente (dependencias → criterio de aceptación):
 - Registro en tesorería del dinero devuelto por Redsys (Arevantes no tiene pagos
   a clientes) → la rectificativa deja saldo a favor del cliente hasta poder
   registrar la salida.
-- Factura descargable desde «Mi cuenta» del comprador → el cliente obtiene el
-  PDF archivado sin pedirlo.
 - Contrato y claves reales de Redsys, y alta de Bizum (usuario) → pago real en
   producción con `STORE_REDSYS_ENV=live`.
 - Conciliación automática de las remesas de Redsys (depende de un extracto real
@@ -334,8 +449,7 @@ Pendiente (dependencias → criterio de aceptación):
   contabiliza como gasto.
 - Preparar y expedir desde la app (albarán, salida de almacén y lectura de
   códigos) → el móvil hace lo que hoy hace la oficina con «Pedidos web».
-- Tarifas de envío y recogida, plazos y condiciones de venta (usuario) → las
-  opciones de entrega se pueden elegir y el pie enlaza las condiciones.
+- Plazos de entrega (usuario) → se muestran junto a cada opción de entrega.
 - Recuperación de contraseña y verificación de correo del comprador → flujo
   probado con correo local.
 - Limitar `ecommerce.arevantes.com` al escaparate (DNS y despliegue, fase 6) →
@@ -349,6 +463,39 @@ Pendiente (dependencias → criterio de aceptación):
 - Actualizaciones masivas de reservas sin eventos → cubiertas por `store:sync`
   hasta que se emitan eventos; revisión de traducciones del panel; revisión
   visual en localhost:8000 tras integrar.
+
+## VEN-FF — Factura final de la instalación completa con anticipos descontados, 19/12/2026
+
+Cada cobro de un presupuesto aceptado sigue documentándose con su factura de
+anticipo, porque el IVA del anticipo se devenga al cobrarlo (art. 75.Dos LIVA).
+Al cerrar, el diálogo «Añadir hito de cobro» ofrece «Factura completa de la
+instalación» cuando el importe es todo lo pendiente y ya hay hitos: la factura
+recoge todas las líneas seleccionadas del presupuesto por su importe total y una
+línea negativa por cada anticipo emitido y tipo de IVA («Anticipo facturado en
+FAC-… del …»), enlazada con `sales_document_lines.deducted_document_id`. Base,
+IVA y total del documento son solo lo pendiente, así que el libro de IVA y el
+303 no duplican lo ya declarado. El PDF muestra total de la instalación,
+anticipos ya facturados y base pendiente.
+
+Contabilidad: la línea de descuento revierte los ingresos del anticipo con el
+mismo reparto de cuentas de ventas que sus líneas al mismo tipo; el neto por
+cuenta se asienta con su signo. La rectificativa de una factura final completa
+invierte cada línea exactamente y conserva el enlace.
+
+No se unifican facturas ya emitidas ni se registran cobros a cuenta sin factura
+(decisión del usuario del 19/12/2026, opción 1 tras advertir el devengo del IVA).
+
+| Elemento | Estado | Criterio de aceptación |
+| --- | --- | --- |
+| Generación, emisión, asiento y PDF | Implementado en rama; pendiente publicación y migración `2026_12_19_090000` en producción | `CompleteFinalInvoiceTest`: líneas completas más descuentos por anticipo, totales iguales a lo pendiente, asiento cuadrado (430 = 2.100, 700 = 1.735,54, 477 = 364,46), PDF con total de la instalación |
+| Bloqueos de coherencia | Implementado en rama | Sin anticipos emitidos, con borradores de hitos, con abonos sobre anticipos, importe distinto de lo pendiente o neto negativo por tipo de IVA no se crea; al emitir se revalidan los anticipos; no se cambia el importe del hito; la corrección administrativa en sitio no se ofrece para la factura final completa ni para sus anticipos; no se emite un abono de un anticipo ya descontado |
+| Abono de un anticipo después de la factura final completa | No disponible | Requiere rectificar primero la factura final completa (abono) y decidir con asesoría el tratamiento; hoy se bloquea con mensaje |
+| Hito anulado del todo por abono emitido | Implementado en rama, 19/12/2026 | Deja de contar como facturado y no se descuenta: su importe vuelve a estar pendiente y entra en la factura final completa. `CompleteFinalInvoiceTest::test_a_milestone_cancelled_by_a_credit_note_is_billed_again_in_the_complete_final_invoice`. Primer uso: PRE-2026-00002 (abono de FAC-2026-00006) |
+| Corrección de fecha de la factura final completa | Publicado, v2026.12.19.4 | Solo administradores; conserva líneas y descuentos, exige fecha ≥ anticipos y orden cronológico de la numeración, reasienta en la nueva fecha, archiva PDF nuevo y audita. `CompleteFinalInvoiceTest::test_an_admin_can_correct_only_the_date_of_a_complete_final_invoice`. Primer uso: FAC-2026-00007 → 05/12/2026 |
+| Corrección de fecha de abonos | Implementado en rama, 19/12/2026 | Misma acción y garantías; exige fecha ≥ la de la factura rectificada y orden cronológico de la serie de abonos; no cambia el estado. `CompleteFinalInvoiceTest::test_an_admin_can_correct_only_the_date_of_a_credit_note`. Primer uso: REC-2026-00001 → 05/12/2026 |
+| Anticipos con abono parcial | No disponible | Descontar el neto anticipo − abono con su trazabilidad; hoy se bloquea y se pide revisión |
+| Unificación de facturas ya emitidas en una sola | Descartado por defecto | Solo caso a caso con asesoría: rectificativas que mueven IVA entre periodos, incluidos trimestres presentados |
+| Cobros a cuenta sin factura | Descartado | Solo si asesoría confirma que no devengan IVA en el caso concreto (UI-BILL-09) |
 
 ## VEN-RC — Referencia catastral de la vivienda en instalaciones y facturas, 08/12/2026
 
@@ -3259,7 +3406,7 @@ Estado de trabajo **local**, rama `ai/sidebar-navigation-redesign`; no publicado
 | UI-BILL-06 | Parcial: numeración existente reutilizada | FiscalYear, series, locks y restricciones existentes | No numerar borradores ni duplicados; emisión repetida rechazada; validar carrera real PostgreSQL aislada con dos procesos antes de declarar concurrencia verificada. |
 | UI-BILL-07 | Parcial: PDF archivado para nuevas emisiones | DocumentPdf corporativo, disco privado y hash SHA256 | PDF emitido idéntico tras cambio de empresa; archivo ausente/alterado falla. Auditar archivo histórico de facturas antiguas sin reconstruirlas como originales; reconciliar posibles archivos huérfanos tras rollback. |
 | UI-BILL-08 | Parcial: rectificativa completa de cliente protegida | Relación source_document_id y serie de rectificativas existente | Reintentar reutiliza documento; agregado emitido no supera original. Rectificación parcial, causas fiscales, devolución/compensación y ciclo múltiple requieren reglas y pruebas específicas; compras conservan sus flujos existentes. |
-| UI-BILL-09 | Parcial: anticipo asociado a aceptación existente | AcceptancePayment y conversión existente de presupuesto | No tratar cualquier cobro como anticipo fiscal. Anticipos genéricos, aplicación entre facturas, devolución y exceso requieren asignación trazable e integración contable/fiscal. |
+| UI-BILL-09 | Parcial: anticipo asociado a aceptación existente; factura final completa con anticipos descontados (VEN-FF, 19/12/2026) | AcceptancePayment, conversión existente de presupuesto y `deducted_document_id` | No tratar cualquier cobro como anticipo fiscal. Anticipos genéricos, aplicación entre facturas, devolución y exceso requieren asignación trazable e integración contable/fiscal. |
 | UI-BILL-10 | Parcial: facturación parcial de presupuesto existente | QuoteBillingPlan y SalesDocumentConversion | Mantener porcentajes/secuencia/origen existentes. Hitos contractuales únicos, certificaciones y asignaciones pendientes; instalación terminada no genera factura automática. |
 | UI-BILL-11 | Pendiente: necesidades de facturación contractuales | Catálogo de hitos, condiciones contractuales y asignación de importes | Contrato capabilities.contractualNeeds=false y needs=null; mostrar no disponible. Tras implantar, necesidades sin doble facturación y navegación al origen real. |
 | UI-BILL-12 | Parcial: cálculo e impuestos originales preservados | TaxLines, retención Expense, revisiones fiscales y cálculos existentes | Mostrar neto, impuesto y retención real; no fijar IVA21 para todo. Migrar cálculos legacy restantes de float a decimal exacto con regresión de redondeos y rectificaciones. |
@@ -6384,7 +6531,7 @@ Estado de trabajo **local**, rama `ai/sidebar-navigation-redesign`; no publicado
 | UI-BILL-06 | Parcial: numeración existente reutilizada | FiscalYear, series, locks y restricciones existentes | No numerar borradores ni duplicados; emisión repetida rechazada; validar carrera real PostgreSQL aislada con dos procesos antes de declarar concurrencia verificada. |
 | UI-BILL-07 | Parcial: PDF archivado para nuevas emisiones | DocumentPdf corporativo, disco privado y hash SHA256 | PDF emitido idéntico tras cambio de empresa; archivo ausente/alterado falla. Auditar archivo histórico de facturas antiguas sin reconstruirlas como originales; reconciliar posibles archivos huérfanos tras rollback. |
 | UI-BILL-08 | Parcial: rectificativa completa de cliente protegida | Relación source_document_id y serie de rectificativas existente | Reintentar reutiliza documento; agregado emitido no supera original. Rectificación parcial, causas fiscales, devolución/compensación y ciclo múltiple requieren reglas y pruebas específicas; compras conservan sus flujos existentes. |
-| UI-BILL-09 | Parcial: anticipo asociado a aceptación existente | AcceptancePayment y conversión existente de presupuesto | No tratar cualquier cobro como anticipo fiscal. Anticipos genéricos, aplicación entre facturas, devolución y exceso requieren asignación trazable e integración contable/fiscal. |
+| UI-BILL-09 | Parcial: anticipo asociado a aceptación existente; factura final completa con anticipos descontados (VEN-FF, 19/12/2026) | AcceptancePayment, conversión existente de presupuesto y `deducted_document_id` | No tratar cualquier cobro como anticipo fiscal. Anticipos genéricos, aplicación entre facturas, devolución y exceso requieren asignación trazable e integración contable/fiscal. |
 | UI-BILL-10 | Parcial: facturación parcial de presupuesto existente | QuoteBillingPlan y SalesDocumentConversion | Mantener porcentajes/secuencia/origen existentes. Hitos contractuales únicos, certificaciones y asignaciones pendientes; instalación terminada no genera factura automática. |
 | UI-BILL-11 | Pendiente: necesidades de facturación contractuales | Catálogo de hitos, condiciones contractuales y asignación de importes | Contrato capabilities.contractualNeeds=false y needs=null; mostrar no disponible. Tras implantar, necesidades sin doble facturación y navegación al origen real. |
 | UI-BILL-12 | Parcial: cálculo e impuestos originales preservados | TaxLines, retención Expense, revisiones fiscales y cálculos existentes | Mostrar neto, impuesto y retención real; no fijar IVA21 para todo. Migrar cálculos legacy restantes de float a decimal exacto con regresión de redondeos y rectificaciones. |

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SalesDocumentLine extends Model
 {
-    protected $fillable = ['source_line_id', 'parent_line_id', 'depth', 'product_id', 'unit_id', 'position', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent', 'subtotal', 'discount_amount', 'tax_amount', 'total'];
+    protected $fillable = ['source_line_id', 'deducted_document_id', 'parent_line_id', 'depth', 'product_id', 'unit_id', 'position', 'description', 'quantity', 'unit_price', 'discount_percent', 'tax_percent', 'subtotal', 'discount_amount', 'tax_amount', 'total'];
 
     protected function casts(): array
     {
@@ -23,6 +23,11 @@ class SalesDocumentLine extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function deductedDocument(): BelongsTo
+    {
+        return $this->belongsTo(SalesDocument::class, 'deducted_document_id');
     }
 
     public function sourceLine(): BelongsTo

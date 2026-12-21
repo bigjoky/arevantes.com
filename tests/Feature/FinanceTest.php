@@ -893,6 +893,8 @@ class FinanceTest extends TestCase
 
     public function test_treasury_planning_collection_workflow_and_payment_batches_are_operational(): void
     {
+        // Pinned date: the batch is planned 12 days ahead and must stay inside the seeded fiscal year.
+        $this->travelTo('2026-08-10');
         Storage::fake('local');
         $commercial = User::factory()->create(['role' => 'commercial']);
         $admin = User::factory()->create(['role' => 'admin']);

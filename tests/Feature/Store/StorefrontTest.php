@@ -355,4 +355,38 @@ class StorefrontTest extends TestCase
             'line_one' => 'Calle Real 3', 'postcode' => '14850', 'city' => 'Baena', ...$overrides,
         ];
     }
+
+    public function test_product_pages_carry_search_and_share_metadata_and_private_pages_are_not_indexed(): void
+    {
+        $link = $this->published();
+        $html = $this->get('/tienda/productos/'.$link->lunar_product_id)->assertOk()->getContent();
+        $this->assertStringContainsString('<title data-inertia="title">Magnetotérmico 16 A · Suministros Arevantes</title>', $html);
+        $this->assertStringContainsString('content="index, follow"', $html);
+        $this->assertStringContainsString('rel="canonical" href="'.url('/tienda/productos/'.$link->lunar_product_id).'"', $html);
+        $this->assertStringContainsString('property="og:type" content="product"', $html);
+        // Solo el título lo gestiona Inertia; lo demás marcado lo borraría el cliente al arrancar.
+        $this->assertSame(1, preg_match_all('/<(title|meta|link|script)[^>]*data-inertia=/', $html));
+        preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $html, $match);
+        $data = json_decode($match[1], true);
+        $this->assertSame(['Product', 'MT-16', 'EUR', '15.13', 'https://schema.org/InStock'], [$data['@type'], $data['sku'], $data['offers']['priceCurrency'], $data['offers']['price'], $data['offers']['availability']]);
+
+        $this->assertStringContainsString('content="noindex, follow"', $this->get('/tienda/carrito')->getContent());
+        $this->assertStringContainsString('content="noindex, follow"', $this->get('/tienda?q=magneto')->getContent());
+        $this->assertStringContainsString('content="index, follow"', $this->get('/tienda')->getContent());
+    }
+
+    public function test_the_store_sitemap_lists_published_products_only(): void
+    {
+        $link = $this->published();
+        $withdrawn = $this->published('MT-20', 'Magnetotérmico 20 A');
+        $withdrawn->update(['withdrawn_at' => now()]);
+
+        $xml = $this->get('/tienda/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->getContent();
+        $this->assertStringContainsString('<loc>'.url('/tienda/productos/'.$link->lunar_product_id).'</loc>', $xml);
+        $this->assertStringNotContainsString('/tienda/productos/'.$withdrawn->lunar_product_id.'<', $xml);
+        $this->assertStringNotContainsString('/condiciones', $xml);
+
+        // En el mismo dominio, la web principal también los anuncia.
+        $this->assertStringContainsString('/tienda/productos/'.$link->lunar_product_id.'</loc>', $this->get('/sitemap.xml')->getContent());
+    }
 }

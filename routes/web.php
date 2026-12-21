@@ -123,6 +123,7 @@ use App\Http\Controllers\StockCountPlanController;
 use App\Http\Controllers\StockLossController;
 use App\Http\Controllers\Store\StoreCustomerController;
 use App\Http\Controllers\Store\StoreDiscountController;
+use App\Http\Controllers\Store\StoreOpeningController;
 use App\Http\Controllers\Store\StorePanelController;
 use App\Http\Controllers\Store\WebOrderController;
 use App\Http\Controllers\Store\StoreProductPublicationController;
@@ -428,12 +429,21 @@ Route::middleware(['auth'])->group(function () {
     Route::get('supply', [SupplyWorkspaceController::class, 'dashboard'])->name('supply.index');
     Route::get('catalog', [SupplyWorkspaceController::class, 'products'])->middleware('can:manage-catalog')->name('catalog.index');
     Route::get('store/panel', StorePanelController::class)->name('store.panel');
+    Route::middleware('can:manage-store-settings')->group(function () {
+        Route::get('store/opening', [StoreOpeningController::class, 'show'])->name('store.opening');
+        Route::post('store/opening/invoice-limit', [StoreOpeningController::class, 'confirmLimit'])->name('store.opening.invoice-limit');
+        Route::get('store/opening/shipping', [StoreOpeningController::class, 'shipping'])->name('store.opening.shipping');
+        Route::put('store/opening/shipping', [StoreOpeningController::class, 'updateShipping'])->name('store.opening.shipping.update');
+        Route::get('store/opening/legal', [StoreOpeningController::class, 'legal'])->name('store.opening.legal');
+        Route::put('store/opening/legal', [StoreOpeningController::class, 'updateLegal'])->name('store.opening.legal.update');
+    });
     Route::get('store/admin/settings', [StorePanelController::class, 'settings'])->middleware('can:manage-store-settings')->name('store.admin.settings');
     Route::get('store/admin/{path?}', [StorePanelController::class, 'show'])->where('path', '.*')->middleware('can:access-store-panel')->name('store.admin');
     Route::get('store/web-orders', [WebOrderController::class, 'index'])->middleware('can:manage-store-orders')->name('store.web-orders.index');
     Route::get('store/web-orders/summary', [WebOrderController::class, 'summary'])->middleware('can:manage-store-orders')->name('store.web-orders.summary');
     Route::get('store/web-orders/{order}', [WebOrderController::class, 'show'])->whereNumber('order')->middleware('can:manage-store-orders')->name('store.web-orders.show');
     Route::post('store/web-orders/{order}/status', [WebOrderController::class, 'updateStatus'])->whereNumber('order')->middleware('can:manage-store-orders')->name('store.web-orders.status');
+    Route::post('store/web-orders/{order}/ready-for-pickup', [WebOrderController::class, 'readyForPickup'])->whereNumber('order')->middleware('can:manage-store-orders')->name('store.web-orders.ready');
     Route::post('store/web-orders/{order}/refund', [WebOrderController::class, 'refund'])->whereNumber('order')->middleware(['can:manage-store-orders', 'throttle:10,1'])->name('store.web-orders.refund');
     Route::get('store/customers', [StoreCustomerController::class, 'index'])->middleware('can:manage-store-orders')->name('store.customers.index');
     Route::post('store/customers/{buyer}/business', [StoreCustomerController::class, 'grant'])->whereNumber('buyer')->middleware('can:manage-store-orders')->name('store.customers.grant');
@@ -779,6 +789,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('sales', [SalesDocumentController::class, 'store'])->middleware('can:manage-installations')->name('sales-documents.store');
     Route::get('sales/{salesDocument}/edit-issued', [SalesDocumentController::class, 'editIssued'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.edit-issued');
     Route::put('sales/{salesDocument}/issued', [SalesDocumentController::class, 'updateIssued'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.update-issued');
+    Route::put('sales/{salesDocument}/issued-date', [SalesDocumentController::class, 'updateIssuedDate'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.update-issued-date');
     Route::get('sales/{salesDocument}/edit', [SalesDocumentController::class, 'edit'])->middleware('can:manage-installations')->name('sales-documents.edit');
     Route::put('sales/{salesDocument}', [SalesDocumentController::class, 'update'])->middleware('can:manage-installations')->name('sales-documents.update');
     Route::get('sales/{salesDocument}', [SalesDocumentController::class, 'show'])->middleware('can:manage-installations')->name('sales-documents.show');
