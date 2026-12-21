@@ -86,11 +86,25 @@ class ThirdPartyAccountsTest extends TestCase
         $this->assertEquals(0, $balance('430'));
         $this->assertEquals(-50, $balance('40000711'));
         $this->assertEquals(0, $balance('400000000711'));
-        $this->assertFalse(LedgerAccount::where('code', '400000000711')->value('is_active'));
+        $this->assertTrue(LedgerAccount::where('code', '400000000711')->value('is_active'));
+        $this->assertLessThanOrEqual(26, strlen(ThirdPartyAccountNormalizer::EVENT));
         $this->assertSame(2, JournalEntry::where('event', ThirdPartyAccountNormalizer::EVENT)->count());
 
         $again = app(ThirdPartyAccountNormalizer::class)->run(true, '2026-12-01', $user->id);
         $this->assertSame([], $again['parties']);
         $this->assertSame(2, JournalEntry::where('event', ThirdPartyAccountNormalizer::EVENT)->count());
+
+        // Collecting the old invoice cancels the balance where it is now, not on the generic 430.
+        $payment = $invoice->payments()->create(['paid_at' => '2026-12-02', 'amount' => 121, 'method' => 'bank_transfer']);
+        app(AccountingSynchronizer::class)->syncCustomerPayment($payment, $user->id);
+        $this->assertEquals(0, $balance('43000001'));
+        $this->assertEquals(0, $balance('430'));
+
+        // A balance that later appears on the former subaccount is moved by a second entry.
+        app(JournalPoster::class)->post('2026-12-03', 'Late legacy purchase', [['account_code' => '600', 'debit' => 10, 'credit' => 0], ['account_code' => '400', 'debit' => 0, 'credit' => 10]], $user->id, 'automatic', $supplier->fresh(), 'late');
+        app(ThirdPartyAccountNormalizer::class)->run(true, '2026-12-04', $user->id);
+        $this->assertEquals(-60, $balance('40000711'));
+        $this->assertEquals(0, $balance('400'));
+        $this->assertSame(1, JournalEntry::where('event', ThirdPartyAccountNormalizer::EVENT.'_2')->count());
     }
 }
