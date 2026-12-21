@@ -8,6 +8,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -116,7 +117,7 @@ class GroupingAccounts
             return;
         }
         $code = $account->code;
-        $references = array_filter(self::REFERENCES, fn ($reference) => DB::table($reference[0])->where($reference[1], $code)->exists());
+        $references = array_filter(self::REFERENCES, fn ($reference) => Schema::hasColumn(...$reference) && DB::table($reference[0])->where($reference[1], $code)->exists());
         // A third party's own assignment follows its number, not the digits of the former account.
         $assigned = array_filter(self::ID_REFERENCES, fn ($table) => $this->references($table, $account)->exists());
         $drafts = fn () => DB::table('journal_lines')->where('ledger_account_id', $account->id)->whereIn('journal_entry_id', DB::table('journal_entries')->where('status', 'draft')->select('id'));

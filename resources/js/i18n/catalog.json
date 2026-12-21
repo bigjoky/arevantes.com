@@ -28891,6 +28891,10 @@
         "en": "poor_concepts",
         "es": "poor_concepts"
     },
+    "Con 8 dígitos admite apuntes; con menos, solo agrupa.": {
+        "en": "With 8 digits it accepts postings; with fewer, it only groups.",
+        "es": "Con 8 dígitos admite apuntes; con menos, solo agrupa."
+    },
     "Condiciones de venta": {
         "en": "Terms of sale",
         "es": "Condiciones de venta"

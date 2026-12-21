@@ -14,6 +14,8 @@ use Illuminate\Support\Collection;
 /** Ledger balance of each customer and supplier account against what is still pending, with ageing. */
 class ThirdPartyBalances
 {
+    public function __construct(private ThirdPartyAccounts $accounts) {}
+
     /** @return array{customers: Collection, suppliers: Collection} */
     public function for(int $year): array
     {
@@ -28,7 +30,9 @@ class ThirdPartyBalances
             $name = $supplier->trade_name ?: $supplier->legal_name;
             $documents = $purchases->get($supplier->id, collect());
             $supplierExpenses = $expenses->get($supplier->id, collect());
-            $goods = $supplierExpenses->filter(fn ($expense) => ! $expense->creditor_account_code || $expense->creditor_account_code === $supplier->payable_account_code);
+            // Expenses keep the code they were posted with; their balance may have moved since.
+            $code = fn ($expense) => $this->accounts->settlement($expense->creditor_account_code, $supplier);
+            $goods = $supplierExpenses->filter(fn ($expense) => ! $expense->creditor_account_code || $code($expense) === $supplier->payable_account_code);
             $rows = [$this->row($supplier->id, $name, $supplier->payable_account_code, (float) ($balances[$supplier->payable_account_code] ?? 0), $documents->concat($goods), 'supplier')];
             if ($supplier->service_payable_account_code) {
                 $rows[] = $this->row($supplier->id, $name, $supplier->service_payable_account_code, (float) ($balances[$supplier->service_payable_account_code] ?? 0),
