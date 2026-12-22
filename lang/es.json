@@ -2353,5 +2353,19 @@
     "The product has no purchase price, so its margin cannot be applied.": "El artículo no tiene precio de compra: no se puede aplicar un margen.",
     "Enter a margin: neither the brand nor the store has one.": "Escribe un margen: ni la marca ni la tienda tienen uno.",
     "private customer price": "precio de particular",
-    "business price": "precio de empresa"
+    "business price": "precio de empresa",
+    "This movement is not possible in the current state of the item.": "Este movimiento no es posible en el estado actual del artículo.",
+    "The movement cannot be earlier than the purchase.": "El movimiento no puede ser anterior a la compra.",
+    "There is not that much material left.": "No queda tanto material.",
+    "This item has movements: retire it instead of deleting it.": "Esta ficha ya tiene movimientos: dale de baja en lugar de borrarla.",
+    "The items add up to more than the invoice amount before VAT (:amount €).": "Lo registrado suma más que la base imponible de la factura (:amount €).",
+    "Tools and equipment are registered one by one: use a whole number up to 50.": "Cada herramienta o equipo tiene su ficha: indica un número entero de hasta 50 unidades.",
+    "A serial number belongs to a single unit: use one line per unit.": "Un número de serie es de una sola unidad: usa una línea por unidad.",
+    "{1} :count item registered.|[2,*] :count items registered.": "{1} :count ficha creada.|[2,*] :count fichas creadas.",
+    "Item updated.": "Ficha actualizada.",
+    "Item deleted.": "Ficha borrada.",
+    "Movement recorded.": "Movimiento registrado.",
+    "Expense removed from the pending list.": "Gasto quitado de la lista de pendientes.",
+    "The selected invoice does not exist.": "La factura elegida no existe.",
+    "Herramientas y equipos": "Herramientas y equipos"
 }
