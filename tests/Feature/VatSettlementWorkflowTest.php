@@ -105,7 +105,7 @@ class VatSettlementWorkflowTest extends TestCase
         $this->assertFalse($check['passed']);
         $this->assertSame(['47000000'], $check['details']);
         $this->actingAs($user)->get('/tax?year=2026&quarter=3')->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('settlementReadiness.ready', false));
+            ->assertInertia(fn (Assert $page) => $page->where('settlementPreview.ready', false));
         $this->actingAs($user)->post(route('tax.returns.review', $return), ['reason' => 'Checked'])->assertSessionHasErrors('review');
         $this->assertSame('draft', $return->fresh()->status);
         $this->assertSame($entries, JournalEntry::count());

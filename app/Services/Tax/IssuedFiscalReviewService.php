@@ -42,6 +42,20 @@ class IssuedFiscalReviewService
         return $review !== null && hash_equals($review->evidence_fingerprint, $this->fingerprint($document));
     }
 
+    /** An ordinary domestic invoice accrued in its own quarter; anything else needs its own review. */
+    public function ordinary(SalesDocument $document, CarbonImmutable $date): bool
+    {
+        $issue = $document->issue_date;
+
+        return $document->type === 'invoice' && $document->locked_at && $document->status !== 'cancelled' && $issue
+            && filled($document->number) && filled(data_get($document->customer_snapshot, 'tax_id'))
+            && filled(data_get($document->customer_snapshot, 'country'))
+            && ! $document->collect_before_invoice && ! $document->is_acceptance_invoice
+            && $date->year === $issue->year && $date->quarter === $issue->quarter && ! $date->isAfter(today())
+            && ! $document->payments->contains(fn ($payment) => $payment->paid_at->lt($date))
+            && $document->lines->isNotEmpty() && ! $document->lines->contains(fn ($line) => ! in_array((float) $line->tax_percent, [4.0, 10.0, 21.0], true));
+    }
+
     public function save(SalesDocument $document, array $data, int $userId): void
     {
         abort_if(CompanyProfile::count() > 1, 409);
@@ -58,18 +72,12 @@ class IssuedFiscalReviewService
             }
             $date = CarbonImmutable::parse($data['accrued_on']);
             $issue = CarbonImmutable::parse($issueDate);
-            if ($document->type !== 'invoice' || ! $document->locked_at || $document->status === 'cancelled'
-                || ! filled($document->number) || ! filled(data_get($document->customer_snapshot, 'tax_id'))
-                || ! filled(data_get($document->customer_snapshot, 'country'))
-                || $document->collect_before_invoice || $document->is_acceptance_invoice
-                || $date->year !== $issue->year || $date->quarter !== $issue->quarter || $date->isAfter(today())
-                || $document->payments->contains(fn ($payment) => $payment->paid_at->lt($date))
-                || $document->lines->isEmpty() || $document->lines->contains(fn ($line) => ! in_array((float) $line->tax_percent, [4.0, 10.0, 21.0], true))) {
+            if (! $this->ordinary($document, $date)) {
                 $this->fail('El documento requiere una revisión fiscal especializada fuera de este alcance.');
             }
             $start = $issue->startOfQuarter();
             $end = $issue->endOfQuarter();
-            if ($start->lt($year->starts_on) || $end->gt($year->ends_on)) {
+            if ($start->toDateString() < $year->starts_on->toDateString() || $end->toDateString() > $year->ends_on->toDateString()) {
                 $this->fail('El periodo no pertenece íntegramente al ejercicio abierto.');
             }
             if (AccountingPeriod::where('year', $issue->year)->whereBetween('month', [$start->month, $end->month])->where('status', 'closed')->exists()

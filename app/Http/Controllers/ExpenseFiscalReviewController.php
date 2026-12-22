@@ -24,7 +24,8 @@ class ExpenseFiscalReviewController extends Controller
             'classification' => $expense->fiscalClassification ? [...$expense->fiscalClassification->attributesToArray(),
                 'reviewed_by_name' => $expense->fiscalClassification->evidence_snapshot['reviewer']['name'] ?? $expense->fiscalClassification->reviewer?->name] : null,
             'revision' => $review->revision($expense), 'current' => $review->isCurrent($expense),
-            'issues' => array_values(array_unique([...$review->issues($expense), ...$protection])), 'canReview' => $protection === [],
+            'issues' => array_values(array_unique([...$review->reviewIssues($expense), ...$protection])),
+            'notDeductedIssues' => array_values(array_unique([...$review->reviewIssues($expense, ExpenseFiscalReview::NOT_DEDUCTED), ...$protection])), 'canReview' => $protection === [],
             'taxLines' => $expense->taxLines->map(fn ($line) => $line->only(['id', 'taxable_base', 'tax_rate', 'tax_amount', 'deductible_percent', 'deductible_amount'])),
             'history' => AuditLog::where('auditable_type', $expense->getMorphClass())->where('auditable_id', $expense->id)
                 ->where('event', 'expense_fiscal_classified')->with('user:id,name')->latest('id')->limit(30)->get()

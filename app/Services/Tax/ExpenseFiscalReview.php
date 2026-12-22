@@ -15,7 +15,12 @@ use Illuminate\Validation\ValidationException;
 
 class ExpenseFiscalReview
 {
-    public const CLASSES = ['pending', 'domestic_current', 'domestic_investment'];
+    public const CLASSES = ['pending', 'domestic_current', 'domestic_investment', self::NOT_DEDUCTED];
+
+    /** Reviewed and with no VAT to deduct: it does not reach any box of the 303. */
+    public const NOT_DEDUCTED = 'not_deducted';
+
+    private const ADOPT = 'Review and adopt documentary VAT evidence before fiscal classification.';
 
     public function evidence(Expense $expense): array
     {
@@ -62,7 +67,7 @@ class ExpenseFiscalReview
             || ($snapshot['adapter_version'] ?? null) !== ExpenseDocumentaryCalculation::MODE
             || ($snapshot['result']['calculation_version'] ?? null) !== SupplierInvoiceCalculator::VERSION
             || ! hash_equals($checksum, hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR)))) {
-            $issues[] = 'Review and adopt documentary VAT evidence before fiscal classification.';
+            $issues[] = self::ADOPT;
         }
         $lines = $expense->taxLines;
         if ($lines->isEmpty() || $lines->contains(fn ($line) => $line->kind !== 'vat'
@@ -88,16 +93,41 @@ class ExpenseFiscalReview
             }
         }
         if (! $matches) {
-            $issues[] = 'Review and adopt documentary VAT evidence before fiscal classification.';
+            $issues[] = self::ADOPT;
         }
 
         return array_values(array_unique($issues));
+    }
+
+    /** What the person must solve before saving; the documentary calculation is attached on saving when it matches. */
+    public function reviewIssues(Expense $expense, string $class = 'domestic_current'): array
+    {
+        if ($class === self::NOT_DEDUCTED) {
+            return $this->deductible($expense) !== 0 || in_array($expense->tax_regime, ['intra_community', 'reverse_charge', 'import'], true)
+                || $expense->currency_code !== 'EUR'
+                ? ['Only euro expenses without deductible VAT can be left out of the 303. Self-assessed and import VAT have their own review.'] : [];
+        }
+        $issues = $this->issues($expense);
+
+        return $expense->tax_calculation_version === null && app(ExpenseDocumentaryReview::class)->matches($expense)
+            ? array_values(array_diff($issues, [self::ADOPT])) : $issues;
+    }
+
+    /** Deductible VAT in cents, as the books count it. */
+    private function deductible(Expense $expense): int
+    {
+        $expense->loadMissing('taxLines');
+
+        return (int) round(100 * (float) ($expense->taxLines->isEmpty() ? $expense->tax_amount : $expense->taxLines->sum('deductible_amount')));
     }
 
     public function isCurrent(Expense $expense): bool
     {
         $expense->loadMissing('fiscalClassification');
         $review = $expense->fiscalClassification;
+        if ($review?->operation_class === self::NOT_DEDUCTED) {
+            return $this->reviewIssues($expense, self::NOT_DEDUCTED) === [] && hash_equals($review->evidence_fingerprint, $this->fingerprint($expense));
+        }
 
         return $review && in_array($review->operation_class, ['domestic_current', 'domestic_investment'], true)
             && app(FiscalDeductionPeriod::class)->explicit($review)
@@ -144,7 +174,7 @@ class ExpenseFiscalReview
                 $this->fail('A documentary review reference is required.');
             }
             $periods = app(FiscalDeductionPeriod::class);
-            $period = $data['operation_class'] === 'pending' ? null : $periods->validate($expense->expense_date, $data);
+            $period = in_array($data['operation_class'], ['pending', self::NOT_DEDUCTED], true) ? null : $periods->validate($expense->expense_date, $data);
             // Both supported years at most: the source year is already locked, so this keeps ascending order.
             $periods->lockTargetYear($period, $year);
             $periods->lockTargetYear($periods->stored($expense->fiscalClassification), $year);
@@ -160,17 +190,23 @@ class ExpenseFiscalReview
                 if (! ($data['confirmed'] ?? false)) {
                     $this->fail('Confirm fiscal territory, invoice class and deductible VAT before saving.');
                 }
-                if ($this->issues($expense) !== []) {
-                    $this->fail($this->issues($expense)[0]);
+                $issues = $this->reviewIssues($expense, $data['operation_class']);
+                if ($issues !== []) {
+                    $this->fail($issues[0]);
+                }
+                if ($data['operation_class'] !== self::NOT_DEDUCTED && $expense->tax_calculation_version === null) {
+                    app(ExpenseDocumentaryReview::class)->attach($expense, $data['reason'], $request);
+                    $expense->refresh()->load(['taxLines', 'fiscalClassification']);
                 }
             }
             $before = $expense->fiscalClassification?->attributesToArray();
             $review = ExpenseFiscalClassification::updateOrCreate(['expense_id' => $expense->id], [
                 'operation_class' => $data['operation_class'], 'evidence_fingerprint' => $this->fingerprint($expense),
                 'evidence_snapshot' => [...$this->evidence($expense), 'reviewer' => $request->user()->only(['id', 'name']), 'confirmation' => [
-                    'domestic_vat_without_cash_accounting' => $data['operation_class'] !== 'pending',
-                    'single_invoice_class' => $data['operation_class'] !== 'pending',
-                    'deduction_period_confirmed' => $data['operation_class'] !== 'pending',
+                    'domestic_vat_without_cash_accounting' => $period !== null,
+                    'single_invoice_class' => $period !== null,
+                    'deduction_period_confirmed' => $period !== null,
+                    ...($data['operation_class'] === self::NOT_DEDUCTED ? ['no_deductible_vat' => true] : []),
                 ]], 'reviewed_by' => $request->user()->id,
                 'reviewed_at' => now(), 'reason' => $data['reason'], 'source_reference' => $data['source_reference'],
                 'registered_on' => $period['registered_on'] ?? null,

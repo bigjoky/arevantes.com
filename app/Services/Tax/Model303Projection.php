@@ -71,7 +71,9 @@ class Model303Projection
     private function receivedAndPreview(array $books, array $originalBooks, array $documents, int $year, int $quarter): array
     {
         $bookExpenseIds = collect($books['received'])->where('source_type', 'expense')->pluck('source_id')->unique();
-        $expenses = Expense::where(fn ($query) => $query->whereIn('id', $bookExpenseIds)
+        // Expenses waiting for their exchange rate are not in the books, but the 303 cannot ignore them.
+        $foreignIds = $this->report->foreignExpenses($year, $quarter)->pluck('id');
+        $expenses = Expense::where(fn ($query) => $query->whereIn('id', $bookExpenseIds->concat($foreignIds))
             ->orWhereHas('fiscalClassification', fn ($classification) => $classification->where('deduction_year', $year)->where('deduction_quarter', $quarter)))
             ->with(['taxLines', 'fiscalClassification'])->get();
         $classifications = $expenses->mapWithKeys(fn ($expense) => ['expense:'.$expense->id => [
@@ -105,10 +107,10 @@ class Model303Projection
         $imports = app(ImportVat::class);
         $projection = $this->preview->make($books, $documents, $classifications, [
             'rows' => $selfAssessed->forQuarter($year, $quarter),
-            'reviewed_expense_ids' => $selfAssessed->reviewedExpenseIds($bookExpenseIds->all()),
+            'reviewed_expense_ids' => $selfAssessed->reviewedExpenseIds($bookExpenseIds->concat($foreignIds)->all()),
         ], [
             'rows' => $imports->forQuarter($year, $quarter),
-            'reviewed_expense_ids' => $imports->reviewedExpenseIds($bookExpenseIds->all()),
+            'reviewed_expense_ids' => $imports->reviewedExpenseIds($bookExpenseIds->concat($foreignIds)->all()),
         ]);
 
         return ['books' => $originalBooks, 'preview' => $projection];

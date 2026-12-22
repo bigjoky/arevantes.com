@@ -10,44 +10,24 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-/** Read projection of existing documents. These amounts are not declaration boxes. */
+/** Read projection of the saved declarations and their filing evidence. */
 class FiscalWorkspace
 {
-    public const VERSION = 'documentary-fiscal-summary-v1';
-
     public static function decimal(mixed $value): string
     {
         return (string) BigDecimal::of((string) ($value ?? '0'))->toScale(2, RoundingMode::HALF_UP);
     }
 
-    public function documents(string $from, string $to): Builder
+    /** Withholdings recorded in the year's EUR expense invoices. Their model (111, 115...) is not determined. */
+    public function withholding(int $year): string
     {
-        $sales = DB::table('sales_documents')->whereIn('type', ['invoice', 'credit_note'])->whereNotNull('locked_at')->whereNotIn('status', ['draft', 'cancelled'])->whereBetween('issue_date', [$from, $to])
-            ->selectRaw("id, 'sales' as source, issue_date as date, number, 'issued' as direction, case when type='credit_note' then -abs(subtotal) else subtotal end as base, case when type='credit_note' then -abs(tax_amount) else tax_amount end as vat, 0 as withholding");
-        $purchases = DB::table('purchase_documents')->whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNotIn('status', ['draft', 'review_required', 'cancelled'])->whereNull('cancelled_at')->whereBetween('issue_date', [$from, $to])
-            ->selectRaw("id, 'purchases' as source, issue_date as date, number, 'received' as direction, case when type='supplier_credit_note' then -abs(subtotal) else subtotal end as base, case when type='supplier_credit_note' then -abs(tax_amount) else tax_amount end as vat, 0 as withholding");
-        $expenses = DB::table('expenses')->where('type', 'invoice')->where('currency_code', 'EUR')->whereNotIn('status', ['draft', 'cancelled'])->whereBetween('expense_date', [$from, $to])
-            ->selectRaw("id, 'expenses' as source, expense_date as date, number, 'received' as direction, subtotal as base, tax_amount as vat, withholding_amount as withholding");
-
-        return DB::query()->fromSub($sales->unionAll($purchases)->unionAll($expenses), 'fiscal_documents');
-    }
-
-    public function totals(Builder $documents): array
-    {
-        $r = (clone $documents)->selectRaw("count(*) as documents, coalesce(sum(case when direction='issued' then vat else 0 end),0) as output_vat, coalesce(sum(case when direction='received' then vat else 0 end),0) as supported_vat, coalesce(sum(withholding),0) as withholding")->first();
-
-        return ['documents' => (int) $r->documents, 'outputVat' => self::decimal($r->output_vat), 'supportedVat' => self::decimal($r->supported_vat), 'withholding' => self::decimal($r->withholding), 'deductibleVat' => null, 'result' => null, 'nextDeadline' => null];
-    }
-
-    public function series(Builder $documents): array
-    {
-        return (clone $documents)->selectRaw("substr(cast(date as text),1,7) as month, sum(case when direction='issued' then vat else 0 end) as output_vat, sum(case when direction='received' then vat else 0 end) as supported_vat")
-            ->groupByRaw('substr(cast(date as text),1,7)')->orderBy('month')->get()->map(fn ($r) => ['month' => $r->month, 'outputVat' => self::decimal($r->output_vat), 'supportedVat' => self::decimal($r->supported_vat)])->all();
+        return self::decimal(DB::table('expenses')->where('type', 'invoice')->where('currency_code', 'EUR')->whereNotIn('status', ['draft', 'cancelled'])
+            ->whereBetween('expense_date', ["$year-01-01", "$year-12-31"])->sum('withholding_amount'));
     }
 
     public function declarations(int $year): Builder
     {
-        $vat = DB::table('tax_returns')->where('tax_type', 'vat')->where('year', $year)->selectRaw("id, '303' as model, year, quarter, status, period_from, period_to, result as amount, prepared_at, filed_on, filing_reference");
+        $vat = DB::table('tax_returns')->where('tax_type', 'vat')->where('year', $year)->selectRaw("id, '303' as model, year, quarter, status, period_from, period_to, ".TaxReturn::DUE_SQL.' as amount, prepared_at, filed_on, filing_reference');
         $corporate = DB::table('corporate_tax_returns as c')->join('fiscal_years as y', 'y.id', '=', 'c.fiscal_year_id')->where('y.year', $year)->selectRaw("c.id, '200' as model, y.year, null as quarter, c.status, y.starts_on as period_from, y.ends_on as period_to, c.net_tax as amount, c.prepared_at, c.filed_on, c.filing_reference");
 
         return DB::query()->fromSub($vat->unionAll($corporate), 'declarations');

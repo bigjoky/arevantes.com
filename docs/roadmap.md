@@ -48,6 +48,31 @@ implantadas en rama después, a petición del usuario (20 y 21/12/2026); nada pu
 | FIN-BANK-01 | Resolver por grupos los movimientos que el banco ya identifica (nóminas, Seguridad Social, tarjeta, comisiones y tributos) | Implementado en rama (21/12/2026) | Bancos › Movimientos › «Resolver por grupos» (`manage-accounting`). `BankMovementGroups` agrupa por el código de concepto del banco y propone cuenta; no contabiliza sin confirmación y usa la contabilización múltiple existente. Marca lo que coincide en importe y fecha con un pago o gasto registrado; las reglas tienen preferencia; transferencias y recibos quedan fuera. Con tarjetas en cuentas distintas, la cuenta la elige la persona. `BankMovementGroupsTest`. Pendiente: que la asesoría confirme las cuentas propuestas (465, 476, 626, 631). |
 | PERF-DB-01 | Un solo viaje por consulta a la base de datos | Implementado en rama (21/12/2026) | En producción cada consulta tardaba 63 ms porque el conector preparaba, ejecutaba y liberaba por separado (3 viajes de 21 ms entre eu-central-1 y eu-west-1). `config/database.php` activa `Pgsql::ATTR_DISABLE_PREPARES`: 21 ms por consulta, sin emular parámetros. Se desactiva con `DB_SINGLE_ROUND_TRIP=false`. Centro de acciones medido en producción: 4,7–5,6 s → 1,7 s, mismo contenido; además no se actualiza en pestañas ocultas. Batería completa en PostgreSQL 18 con ambos modos: mismos resultados. `DatabaseRoundTripTest`. Pendiente: aplicación (Fráncfort) y base de datos (Irlanda) siguen en regiones distintas; 51 pruebas no pasan en PostgreSQL en ninguno de los dos modos y hay que revisarlas. |
 
+## FISCAL-SIMPLE — Simplificación de Fiscal, 22/12/2026
+
+Diagnóstico y fases en [fiscal-simplification-review.md](fiscal-simplification-review.md).
+Decisión del usuario del 22/12/2026: ejecutar la fase 0, publicada ese día con el PR 222. Ese mismo día pidió completar las fases 1 a 4 en un único PR; su publicación requiere fusionar el PR 224. Integrado en la copia local (`local/integracion`) el 22/12/2026.
+
+| ID | Elemento | Estado | Criterio de aceptación |
+| --- | --- | --- | --- |
+| FISCAL-SIMPLE-01 | Fase 0, urgente: el libro de emitidas incluye todas las facturas del mismo tipo de IVA (`VatReport::issued`) | Publicado (22/12/2026, PR 222) | `TaxTest::test_issued_book_keeps_every_document_that_shares_a_vat_rate`: tres facturas y una rectificativa con tipos 21 y 10 % aparecen en libro y CSV y cuadran con contabilidad. Con los datos locales, el 4T 2026 pasa de 1 a 6 facturas y de 2,63 a 317,63 €, diferencia 0. Los borradores de liquidación afectados piden actualizarse. Pendiente: revisar en producción lo ya presentado o enviado a la asesoría |
+| FISCAL-SIMPLE-02 | El 303 no se genera si libros y contabilidad no cuadran | Publicado (22/12/2026, PR 220) | `DeclarationProposal` devuelve `books_do_not_match_accounting` con la misma regla que la liquidación (libros frente a 472/477), que impide confirmar y generar el fichero; el importe de la diferencia se ve en la vista previa del 303. `DeclarationReconciliationBlockerTest`, con libros y contabilidad reales. El 390 queda fuera: hoy está bloqueado por falta de instrucciones de 2026 |
+| FISCAL-SIMPLE-03 | Fase 0: Sociedades excluye la reversión del cierre y calcula el plazo del 25 de julio, trasladado al lunes si cae en fin de semana | Publicado (22/12/2026, PR 222) | `AccountingTest` comprueba el mismo resultado tras cerrar y tras reabrir; `CorporateTaxDeadlineTest`, ejercicios 2024 a 2029 y uno partido. No tiene en cuenta festivos |
+| FISCAL-SIMPLE-04 | Fase 1: menú Resumen, IVA, Facturas, Otros modelos y Ajustes; fuera pestañas vacías y bloques repetidos; español completo | Implementado en la rama `claude/fiscal-fase-1` (22/12/2026), sin publicar | El Resumen da, por trimestre, el mismo resultado que IVA y enumera los mismos bloqueos que el fichero del 303 (`FiscalRedesignTest`). `/fiscal/impuestos` y `/fiscal/periodos` redirigen. Sin textos fiscales visibles pendientes en el catálogo. Once pantallas revisadas a 1280 y 390 px con datos de prueba, sin errores ni desbordes. Pendiente: verlo con datos reales en `localhost:8000`. El plazo sale «No disponible» mientras no se cargue el calendario (FISCAL-SIMPLE-09) |
+| FISCAL-SIMPLE-05 | Fase 2: un solo cálculo de IVA para panel, libros, liquidación y modelos | Implementado en la rama `claude/fiscal-fase-1` (22/12/2026), sin publicar. Pendiente: criterio de la asesoría sobre tiques y simplificadas | Resumen, IVA, libros y 303 salen del mismo cálculo, con los ajustes de autorrepercusión, importación y diferimiento (`VatAdjustments`). `FiscalRedesignTest` y `TaxTest`. Los tiques y las simplificadas conservan la regla anterior y salen en «Necesitan revisión propia» hasta que la asesoría confirme si se deducen |
+| FISCAL-SIMPLE-06 | Fase 2: lo pendiente de compensar se aplica en el trimestre siguiente | Implementado en la rama `claude/fiscal-fase-1` (22/12/2026), sin publicar | `VatFilingFlowTest`: 1T −100 € y 2T 210 € dan 110 € en liquidación, asiento, pago y casilla 71. Solo se arrastra lo presentado; si no consta el trimestre anterior, se avisa. En el 4T se elige compensar o devolver |
+| FISCAL-SIMPLE-07 | Fase 2: 303 en una pantalla por pasos y un único registro de presentación | Implementado en la rama `claude/fiscal-fase-1` (22/12/2026), sin publicar | Migración `2026_12_22_170000`, solo añade columnas; ida y vuelta comprobada en PostgreSQL 18 desechable. Pantalla IVA con cinco pasos: facturas, cuadre, resultado, presentar y pagar. El justificante se registra una vez (`VatFiling`), protege el periodo, genera el asiento y permite el pago desde una cuenta bancaria. Si los libros no explican lo presentado, se guarda igual y el asiento queda pendiente con el motivo. Requiere rol de administrador. Límite: una complementaria o rectificativa se registra, pero no cambia la liquidación |
+| FISCAL-SIMPLE-08 | Fase 3: revisión de facturas en bloque; pantallas de inversión del sujeto pasivo e IVA de importación | Implementado en la rama `claude/fiscal-fase-1` (22/12/2026), sin publicar | `QuarterReviewTest`: las corrientes se confirman juntas, o todas o ninguna, con auditoría y hasta 200 por vez; las dudosas quedan aparte con su motivo. Los gastos sin IVA que deducir y las compras con portes de un solo tipo ya no bloquean. Pantalla de autorrepercusión e importación con su asiento, que se anula y rehace al corregir |
+| FISCAL-SIMPLE-09 | Fase 4: calendario visible y conectado a Tesorería; 390, 347 y 200 con plazo, estado y conciliación | Implementado en la rama `claude/fiscal-fase-1` (22/12/2026), sin publicar. Pendiente en producción: pulsar «Cargar plazos» en Ajustes | `VatFilingFlowTest`: con el calendario cargado y el censo revisado, cada 303 presentado entra en Tesorería con su plazo y lo que queda por pagar. 390, 347 y 200 muestran plazo, estado y diferencias con lo presentado; sin plazo oficial se indica «no disponible» (hoy, el 347 y las anuales de 2026) |
+| FISCAL-SIMPLE-10 | Retenciones (111/115/190), modelo 202 y bases negativas de Sociedades | Capacidad no disponible, sin planificar | Fuera del menú hasta tener backend |
+| FISCAL-SIMPLE-11 | El panel financiero (`FinancialDashboardSummary`) y la comparación por categorías (`FinancialTaxonomyComparison`) excluyen también la reversión del cierre | Publicado (22/12/2026, PR 222) | `AccountingTest::test_closing_regularizes_income_and_generates_next_year_opening`: tras reabrir, ambas mantienen los 100 € de ingresos en lugar de 200 € |
+| FISCAL-SIMPLE-12 | Las tablas `issued_fiscal_*` retiran el acceso de la API pública de Supabase, como el resto de tablas fiscales | Publicado (22/12/2026, PR 220) | Migración `2026_12_22_160000`, idempotente y sin cambios de datos. En PostgreSQL desechable con los permisos por defecto de Supabase, `anon` y `authenticated` pierden el acceso y la seguridad por filas queda activa; `BackendTableSecurityTest` incluye las cuatro tablas |
+| FISCAL-SIMPLE-13 | Los gastos en otra moneda entran en el libro de recibidas por su importe original, como si fueran euros (`VatReport::received`) | Implementado en la rama `claude/fiscal-fase-1` (22/12/2026), sin publicar | `VatFilingFlowTest`: un gasto en dólares sin tipo de cambio no suma y queda pendiente; al indicarlo entra en euros en libro, liquidación, contabilidad y 303. El tipo lo escribe la persona; no se consulta el del Banco de España |
+| FISCAL-SIMPLE-14 | Ventas exentas, al 0 % o a clientes de otro país: clasificación propia en el 303 | Capacidad no disponible; depende de definir con la asesoría las casillas 59, 60, 120, 122 y 150 | Hoy impiden generar el fichero, aunque la presentación se puede registrar. Hecho cuando se clasifiquen desde la revisión y el fichero salga con ellas |
+| FISCAL-SIMPLE-15 | Autorrepercusión en compras de almacén (`PurchaseDocument`) a proveedores de la UE | Capacidad no disponible; hoy solo existe para gastos | Una compra de la UE se revisa como un gasto y genera su asiento |
+| FISCAL-SIMPLE-16 | Autorrepercusión que se declara en un trimestre y se deduce en otro | Asiento manual; la pantalla lo avisa y el cuadre lo reclama | El asiento se genera repartido entre los dos trimestres |
+| FISCAL-SIMPLE-17 | Primera revisión del censo de un año con presentaciones ya registradas | Implementado en la rama `claude/fiscal-fase-1` (22/12/2026), sin publicar | `CompanyCensusTest`: la primera revisión se permite; desde entonces el año queda protegido |
+
 ## ACC-SIMPLE — Simplificación de Contabilidad, 19/12/2026
 
 Diagnóstico y fases en [accounting-simplification-review.md](accounting-simplification-review.md).
@@ -8153,3 +8178,110 @@ Pendiente:
   - `/tax/declarations` muestra la propuesta real del 1T, bloqueada por «documentos pendientes de revisión fiscal».
 - **111 y 190:** no se empiezan hasta que el usuario valide las importaciones de los ficheros 303, 390 y 347.
 - **Interfaz definitiva:** cuando haya diseño.
+
+### FIN-07 — presentación asistida del 303 4T y del 390 de 2026 y borrador PDF, incremento local 15/12/2026
+
+- **Estado:** implantado en local. Diseño y migración aprobados por el usuario el 15/12/2026, incluidas las casillas propuestas desde el fichero con confirmación expresa. Commit local en `feature/fin-fiscal-303-calendar`, sin push ni publicación.
+- **Objetivo:** presentar desde Arevantes el 303 del 4T de 2026 y el 390 de 2026, con un borrador PDF revisable antes de la presentación definitiva.
+
+**Comprobaciones en la Sede de la AEAT (15/12/2026):**
+- **No existe presentación directa por programa.** El 303 se presenta en el formulario web (importar fichero → «Firmar y enviar» con certificado, Cl@ve o eIDAS). El 390 se presenta por formulario o «Presentación (con fichero)». No hay servicio web, SOAP ni REST. La «Presentación por lotes» del 390 es otra página de la Sede con certificado.
+  - Arevantes prepara el fichero y registra el justificante; la firma y el envío son siempre del usuario en la Sede.
+- **Diseños:**
+  - 390: `dr390e2026.xlsx` sin cambios (SHA-256 `5ce04799…ec15`, igual al usado en FIN-06).
+  - 303: la Sede solo publica ya `DR303e27.xlsx` (SHA-256 `9070f275…0078`). Su Nota 4 dice que se usa «a partir del ejercicio 2027». Cambia la página 1 (campo nuevo de 1 posición en 1036) y la página 3 (casillas de resultado de anteriores autoliquidaciones, pago a cuenta de carburantes y rectificativa reordenados).
+  - El 4T de 2026 sigue con `DR303e26v101`. Que la AEAT lo acepte solo se confirma con la primera importación real.
+- **Borrador oficial:**
+  - 303: el botón «Vista previa» del formulario da un PDF con los datos ya cumplimentados, «no válido para presentar»; exige identificarse.
+  - 390: el formulario tiene «Vista previa» o «Borrador» en PDF. La vía con fichero solo muestra el contenido, sin PDF.
+  - El simulador 390 (sin identificación) solo carga sesiones `.ses`, no ficheros externos.
+- **Plazo del 390:** del 1 de enero al 1 de febrero de 2027, según la Sede. El del 303 4T no se ha localizado en las páginas leídas.
+- **Instrucciones del 390 de 2026:** no publicadas; la última versión es la de 2025. El bloqueo `instructions_not_published` se mantiene.
+
+**Propuesta:**
+1. **Borrador PDF de Arevantes** (dompdf, sin migración):
+   - Se genera para cualquier versión del borrador y para cada fichero exportado.
+   - Se construye leyendo los bytes del fichero AEAT con el diseño oficial, mediante un lector nuevo (`AeatRecordReader`) inverso del escritor. Así el PDF muestra exactamente lo que importará la AEAT. Una prueba exige que lectura y contenido guardado coincidan.
+   - Contenido:
+     - marca de agua «BORRADOR — NO VÁLIDO PARA PRESENTACIÓN»;
+     - NIF, ejercicio, periodo, tipo de presentación y versión;
+     - casillas agrupadas por apartado, con número y descripción oficiales, valor, origen y motivo de lo tecleado;
+     - comprobaciones y su estado;
+     - versión y SHA-256 del diseño y del fichero, autor y fecha.
+   - No imita el impreso de la AEAT: es un documento de revisión de Arevantes.
+2. **Revisión oficial:** la pantalla indica el paso «Importar en la AEAT → Vista previa» para obtener el borrador oficial antes de firmar. Arevantes no lo automatiza.
+3. **«Presentar en la AEAT»** (sin migración):
+   - Lista de pasos con estado: versión confirmada, fichero generado, PDF descargado, enlace oficial del formulario del modelo y ejercicio, y justificante registrado.
+   - Los enlaces oficiales se guardan en código con su fuente y fecha de consulta. Si el formulario del ejercicio no está publicado (390 de 2026 hoy), se muestra «No disponible».
+4. **Registro de presentaciones (pantalla y rutas para `FiledDeclarationRegistry`):**
+   - Datos: modelo, ejercicio, periodo, tipo, número de justificante, CSV, fecha, casillas del justificante, motivo y PDF.
+   - Sirve primero para los 303 del 1T al 3T de 2026 presentados fuera de Arevantes (casilla 110 del 4T y totales del 390), y después para el 4T y el 390.
+   - Al registrar desde un fichero exportado, las casillas se proponen con los valores del fichero y el usuario confirma expresamente que coinciden con el justificante. Cualquier diferencia queda marcada y bloquea la conciliación (decisión del usuario, 15/12/2026).
+5. **Vínculo fichero–presentación** (una migración aditiva):
+   - Columna nulable `tax_declaration_export_id` en `filed_tax_declarations`, con clave ajena, solo de anexión y sin relleno retroactivo.
+   - La conciliación compara justificante, fichero y ERP casilla a casilla.
+6. **Permisos:** administrador con `manage-tax`, como el resto del módulo fiscal.
+
+**Pruebas previstas:**
+- Lectura inversa de los tres modelos.
+- PDF con marca de agua y SHA-256.
+- Registro con justificante: duplicados, cadena de rectificativas y diferencias con el fichero.
+- Pantalla y rutas, y acceso denegado.
+- Concurrencia en PostgreSQL al registrar dos justificantes del mismo periodo.
+- Regresión fiscal y traducciones.
+
+**Dependencias para presentar en enero de 2027:**
+- revisión de los documentos pendientes;
+- justificantes del 303 del 1T al 3T de 2026;
+- instrucciones del 390 de 2026;
+- publicación en producción con sus migraciones (decisión del usuario);
+- primera importación real del fichero en la AEAT como criterio de aceptación.
+
+**Implantado (15/12/2026):**
+- **`AeatRecordReader`:** lee el fichero con el mismo diseño que lo escribió (sobre del 303 y del 390, registros del 347). Comprueba las constantes y la longitud de cada página o registro, y compara el fichero con la versión guardada (`differences`).
+- **`DeclarationDraftPdf`** con la vista `pdf.tax-declaration-draft`:
+  - borrador PDF con marca de agua, construido desde los bytes del fichero;
+  - indica si el fichero coincide con la versión guardada;
+  - rutas `tax/declarations/drafts/{draft}/pdf` y `tax/declarations/exports/{export}/pdf`.
+- **`AeatFilingLinks`:**
+  - 303 de 2026: enlace oficial a «Presentación y servicio de ayuda Pre303», con su fuente (G414) y fecha de consulta;
+  - 390 de 2026: «No disponible», porque la Sede (G412) solo ofrece 2025.
+- **`DeclarationFileBoxes`:**
+  - casillas del registro leídas del fichero (303 por casilla del diseño, 390 por casilla con el primer importe no nulo, 347 por resumen y declarados);
+  - comparación justificante–fichero: `matches`, `differs`, `not_declared`, `no_file` y `file_unreadable`;
+  - integrada como `file` en las conciliaciones del 303, el 390 y el 347.
+- **`FiledDeclarationRegistry`:**
+  - `tax_declaration_export_id` opcional; el fichero debe ser de una versión confirmada de la misma declaración, periodo y tipo;
+  - exige `matches_export`;
+  - un fichero, una presentación;
+  - en el 347, si no se teclean declarados, se toman del fichero.
+- **Migración `2026_12_15_100000_add_export_link_to_filed_tax_declarations`:**
+  - columna nulable y única, con clave ajena en PostgreSQL;
+  - en SQLite (solo pruebas) es una columna única sin clave ajena, para no reconstruir la tabla y perder el índice parcial de las originales.
+- **Pantalla `/tax/declarations`:**
+  - pasos de presentación;
+  - enlaces al borrador PDF por versión y por fichero;
+  - presentaciones registradas con su comparación;
+  - formulario de registro con casillas propuestas, confirmación y PDF del justificante;
+  - sin la migración muestra «No disponible».
+
+**Verificación (15/12/2026):**
+- `DeclarationFilingRegistrationTest`: 4 pruebas y 78 aserciones (lectura inversa del 303, el 390 y el 347; PDF; registro con y sin fichero; diferencias; 347 desde fichero).
+- Regresión fiscal: 102 pruebas y 1.694 aserciones. La regresión detectó la pérdida del índice parcial en SQLite, ya corregida.
+- PostgreSQL aislado (`FiscalConcurrencyTest` con dos registros simultáneos del mismo fichero, `BackendTableSecurityTest`, registro y ficheros): 40/40.
+- Pint (el aviso en `VatSettlement.php` es anterior), `types:check`, ESLint y Prettier en verde.
+- Traducciones: 30 textos en el catálogo y 4 mensajes de servidor en ES y EN.
+- PDF revisado visualmente con datos sintéticos.
+
+**Base local `arevantes` (15/12/2026):**
+- Migración aplicada con autorización del usuario, tras una copia `pg_dump` en `storage/app/private/backups/arevantes-antes-fin07-20261215-131430.dump`.
+- Se conservan el índice parcial de originales y la clave ajena del vínculo.
+- `/tax/declarations` muestra el registro de justificantes.
+
+**Pendiente (criterio de aceptación):**
+- Registrar los justificantes del 303 del 1T al 3T de 2026.
+- Revisar los documentos pendientes.
+- Instrucciones del 390 de 2026 y apertura de su formulario: actualizar `AeatFilingLinks` y retirar el bloqueo tras revisarlas.
+- Primera importación real en la AEAT.
+- Publicación en producción (decisión del usuario).
+- Registro manual de declarados del 347 sin fichero: no tiene pantalla (solo desde el fichero).

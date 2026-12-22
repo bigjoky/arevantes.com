@@ -24,10 +24,6 @@ class PurchaseFiscalEvidence
         if (strtoupper(trim((string) ($snapshot['country'] ?? ''))) !== 'ES') {
             $issues[] = 'purchase_territory_pending';
         }
-        if ($this->cents($document->shipping_cost) !== 0) {
-            $issues[] = 'purchase_shipping_pending';
-        }
-
         $document->loadMissing('lines');
         $base = $vat = $total = 0;
         $invalidLines = $document->lines->isEmpty();
@@ -44,16 +40,43 @@ class PurchaseFiscalEvidence
                 $invalidLines = true;
             }
         }
+        $shipping = $this->shipping($document, $base, $vat, $total);
+        if ($shipping) {
+            [$base, $vat, $total] = [$base + $shipping['base'], $vat + $shipping['vat'], $total + $shipping['base'] + $shipping['vat']];
+        } elseif ($this->cents($document->shipping_cost) !== 0) {
+            $issues[] = 'purchase_shipping_pending';
+        }
         if ($invalidLines) {
             $issues[] = 'purchase_lines_pending';
         }
-        // No reconstruction of residual bases, shipping VAT or supplier rounding.
+        // No reconstruction of residual bases or supplier rounding.
         if ($base !== $this->cents($document->subtotal) || $vat !== $this->cents($document->tax_amount)
             || $total !== $this->cents($document->amount)) {
             $issues[] = 'purchase_totals_mismatch';
         }
 
         return $issues;
+    }
+
+    /** Shipping cost and its VAT in cents, only when one legal rate explains every stored total to the cent. */
+    public function shipping(PurchaseDocument $document, ?int $base = null, ?int $vat = null, ?int $total = null): ?array
+    {
+        $cost = $this->cents($document->shipping_cost);
+        if ($cost <= 0) {
+            return null;
+        }
+        $base ??= $document->lines->sum(fn ($line) => $this->cents($line->subtotal));
+        $vat ??= $document->lines->sum(fn ($line) => $this->cents($line->tax_amount));
+        $total ??= $document->lines->sum(fn ($line) => $this->cents($line->total));
+        foreach ([21, 10, 4] as $rate) {
+            $tax = (int) round($cost * $rate / 100);
+            if ($base + $cost === $this->cents($document->subtotal) && $vat + $tax === $this->cents($document->tax_amount)
+                && $total + $cost + $tax === $this->cents($document->amount)) {
+                return ['base' => $cost, 'vat' => $tax, 'rate' => $rate];
+            }
+        }
+
+        return null;
     }
 
     private function cents(mixed $value): int

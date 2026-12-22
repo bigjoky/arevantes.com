@@ -13,10 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 class VatSettlement
 {
-    public function __construct(private VatReport $report, private JournalPoster $poster) {}
+    public function __construct(private VatReport $report, private JournalPoster $poster, private VatCarryForward $carry) {}
 
-    public function preview(array $data): array
+    /** @param  ?string  $applied  Box 78 of a receipt; null applies as much of the pending VAT as the result allows. */
+    public function preview(array $data, ?string $applied = null): array
     {
+        $carry = $data['carry'] ?? $this->carried($data);
         // Postings made before the 8-digit rule are settled on the equivalent account.
         $accounting = app(GroupingAccounts::class);
         $net = [];
@@ -32,12 +34,25 @@ class VatSettlement
                 $net[$code] = round(($net[$code] ?? 0) + $debit, 2);
             }
         }
+        // Invoices deducted in another quarter: their 472 is settled in that quarter, not where it was posted.
+        foreach ($data['deferrals'] ?? [] as $row) {
+            foreach ($row['accounts'] as $code => $amount) {
+                $code = $accounting->detail((string) $code);
+                $net[$code] = round(($net[$code] ?? 0) - $amount, 2);
+            }
+        }
         foreach (array_filter($net) as $code => $debit) {
             $lines[] = ['account_code' => (string) $code, 'debit' => max($debit, 0), 'credit' => max(-$debit, 0)];
         }
         $result = (float) $data['summary']['result'];
-        if ($result > 0) {
-            $lines[] = ['account_code' => $accounting->detail('4750'), 'debit' => 0, 'credit' => $result];
+        $used = $applied !== null ? (float) $applied : min((float) $carry['amount'], max($result, 0));
+        $due = round($result - $used, 2);
+        if ($used > 0) {
+            // The claim recorded in earlier quarters pays part of this one.
+            $lines[] = ['account_code' => $accounting->detail('4700'), 'debit' => 0, 'credit' => $used];
+        }
+        if ($due > 0) {
+            $lines[] = ['account_code' => $accounting->detail('4750'), 'debit' => 0, 'credit' => $due];
         } elseif ($result < 0) {
             $lines[] = ['account_code' => $accounting->detail('4700'), 'debit' => abs($result), 'credit' => 0];
         }
@@ -62,7 +77,24 @@ class VatSettlement
         ];
 
         return ['lines' => $lines, 'debit' => $debit, 'credit' => $credit,
+            'carry' => [...$carry, 'applied' => number_format($used, 2, '.', '')], 'due' => number_format($due, 2, '.', ''),
             'checks' => $checks, 'ready' => ! in_array(false, array_column($checks, 'passed'), true)];
+    }
+
+    private function carried(array $data): array
+    {
+        return $data['period']['quarter'] ?? null ? $this->carry->into((int) $data['period']['year'], (int) $data['period']['quarter'])
+            : ['amount' => '0.00', 'known' => false, 'year' => null, 'quarter' => null];
+    }
+
+    /** Columns of the settlement that follow from its entry. */
+    private function amounts(array $data, array $entry): array
+    {
+        $due = (float) $entry['due'];
+
+        return ['output_vat' => $data['summary']['outputVat'], 'input_vat' => $data['summary']['deductibleVat'], 'result' => $data['summary']['result'],
+            'carried_in' => $entry['carry']['amount'], 'carried_applied' => $entry['carry']['applied'],
+            'result_option' => $due > 0 ? 'payable' : ($due < 0 ? 'compensate' : 'none')];
     }
 
     public function readiness(TaxReturn $return, array $data): array
@@ -103,20 +135,24 @@ class VatSettlement
             }
             $output = (float) $data['summary']['outputVat'];
             $input = (float) $data['summary']['deductibleVat'];
-            $result = round($output - $input, 2);
             if ($output === 0.0 && $input === 0.0) {
                 throw ValidationException::withMessages(['quarter' => __('There are no VAT movements in this period.')]);
             }
-            $this->assertReady($this->preview($data), 'quarter');
-            $option = $result > 0 ? 'payable' : ($result < 0 ? 'compensate' : 'none');
-            $return = TaxReturn::create(['tax_type' => 'vat', 'year' => $year, 'quarter' => $quarter, 'period_from' => $data['period']['from'], 'period_to' => $data['period']['to'], 'status' => 'draft', 'settlement_status' => 'unposted', 'output_vat' => $output, 'input_vat' => $input, 'result' => $result, 'result_option' => $option, 'snapshot' => $this->evidence($data), 'prepared_by' => $userId, 'prepared_at' => now()]);
+            $evidence = $this->evidence($data);
+            $this->assertReady($evidence['entry'], 'quarter');
+            $return = TaxReturn::create(['tax_type' => 'vat', 'year' => $year, 'quarter' => $quarter, 'period_from' => $data['period']['from'], 'period_to' => $data['period']['to'], 'status' => 'draft', 'settlement_status' => 'unposted', ...$this->amounts($data, $evidence['entry']), 'snapshot' => $evidence, 'prepared_by' => $userId, 'prepared_at' => now()]);
 
             return $return;
         });
     }
 
-    private function evidence(array $data): array
+    public function evidence(array $data, ?string $applied = null): array
     {
+        $carry = $this->carried($data);
+        if ((float) $carry['amount'] > 0) {
+            // Part of the evidence only when it changes the entry: earlier drafts keep their fingerprint.
+            $data['carry'] = $carry;
+        }
         // Convert collections to stable, persisted JSON and preserve document identities.
         $data = json_decode(json_encode($data, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
         foreach (['issued', 'received'] as $book) {
@@ -126,7 +162,7 @@ class VatSettlement
         return ['version' => 'vat-settlement-v1', 'sources' => $data,
             'fingerprint' => hash('sha256', json_encode($data, JSON_THROW_ON_ERROR)),
             'summary' => $data['summary'], 'rates' => $data['rates'],
-            'vat_accounts' => $data['accountingCheck']['accounts'], 'entry' => $this->preview($data)];
+            'vat_accounts' => $data['accountingCheck']['accounts'], 'entry' => $this->preview([...$data, 'carry' => $carry], $applied)];
     }
 
     public function review(TaxReturn $return, int $userId, string $reason, bool $refresh = false): TaxReturn
@@ -148,9 +184,7 @@ class VatSettlement
                 $history[array_key_last($history)]['comparison'] = app(VatDraftComparison::class)->make($return->snapshot['sources'] ?? [], $evidence['sources']);
             }
             $return->update(['status' => $refresh ? 'draft' : 'approved',
-                'output_vat' => $data['summary']['outputVat'], 'input_vat' => $data['summary']['deductibleVat'],
-                'result_option' => $data['summary']['result'] > 0 ? 'payable' : ($data['summary']['result'] < 0 ? 'compensate' : 'none'),
-                'result' => $data['summary']['result'], 'snapshot' => [...$evidence, 'review_history' => $history]]);
+                ...$this->amounts($data, $evidence['entry']), 'snapshot' => [...$evidence, 'review_history' => $history]]);
 
             return $return;
         });
@@ -172,16 +206,21 @@ class VatSettlement
             if (($return->snapshot['fingerprint'] ?? null) !== $evidence['fingerprint']) {
                 throw ValidationException::withMessages(['review' => __('The VAT books have changed. Refresh and review the draft again.')]);
             }
-            $year = $return->year;
-            $quarter = $return->quarter;
-            $entry = $this->poster->post($return->period_to->toDateString(), __('VAT settlement :year Q:quarter', compact('year', 'quarter')), $evidence['entry']['lines'], $userId, 'tax_settlement', $return, 'vat_settlement');
-            $result = (float) $return->result;
-            $return->update(['status' => 'prepared', 'journal_entry_id' => $entry->id,
-                'result_option' => $result > 0 ? 'payable' : ($result < 0 ? 'compensate' : 'none'),
-                'settlement_status' => $result > 0 ? 'pending' : ($result < 0 ? 'awaiting_election' : 'settled'),
-                'snapshot' => [...$return->snapshot, 'posted_by' => $userId, 'posted_at' => now()->toISOString()]]);
+            $this->postEntry($return, $evidence, $userId);
+            $due = (float) $return->due();
+            $return->update(['status' => 'prepared', 'settlement_status' => $due > 0 ? 'pending' : ($due < 0 ? 'awaiting_election' : 'settled')]);
 
             return $return;
         });
+    }
+
+    /** Posts the entry of a settlement already locked and checked. */
+    public function postEntry(TaxReturn $return, array $evidence, int $userId): void
+    {
+        $entry = $this->poster->post($return->period_to->toDateString(), __('VAT settlement :year Q:quarter', ['year' => $return->year, 'quarter' => $return->quarter]),
+            $evidence['entry']['lines'], $userId, 'tax_settlement', $return, 'vat_settlement');
+        $return->update([...$this->amounts($evidence['sources'], $evidence['entry']), 'journal_entry_id' => $entry->id,
+            'snapshot' => [...$evidence, ...array_intersect_key($return->snapshot ?? [], ['review_history' => 1]),
+                'posted_by' => $userId, 'posted_at' => now()->toISOString()]]);
     }
 }

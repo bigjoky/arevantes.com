@@ -95,9 +95,16 @@ class PurchaseFiscalReview
                 'deductible_vat' => null, 'non_deductible_vat' => null]];
         }
 
-        return $document->lines->groupBy('tax_percent')->map(function ($lines, $rate) use ($document) {
-            $base = $lines->sum(fn ($line) => (int) round((float) $line->subtotal * 100)) / 100;
-            $vat = $lines->sum(fn ($line) => (int) round((float) $line->tax_amount * 100)) / 100;
+        $shipping = app(PurchaseFiscalEvidence::class)->shipping($document);
+        $groups = $document->lines->groupBy(fn ($line) => (string) (float) $line->tax_percent);
+        if ($shipping && ! $groups->has((string) $shipping['rate'])) {
+            $groups->put((string) $shipping['rate'], collect());
+        }
+
+        return $groups->map(function ($lines, $rate) use ($document, $shipping) {
+            $own = $shipping && (float) $shipping['rate'] === (float) $rate ? $shipping : ['base' => 0, 'vat' => 0];
+            $base = ($lines->sum(fn ($line) => (int) round((float) $line->subtotal * 100)) + $own['base']) / 100;
+            $vat = ($lines->sum(fn ($line) => (int) round((float) $line->tax_amount * 100)) + $own['vat']) / 100;
 
             return ['direction' => 'received', 'date' => $document->issue_date->toDateString(),
                 'number' => $document->supplier_number, 'party' => $document->supplier_snapshot['legal_name'],

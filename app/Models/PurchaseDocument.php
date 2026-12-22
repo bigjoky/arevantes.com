@@ -43,6 +43,20 @@ class PurchaseDocument extends Model
         return ['accounting_overrides' => 'array', 'supplier_snapshot' => 'array', 'issue_date' => 'date:Y-m-d', 'operation_date' => 'date:Y-m-d', 'accounting_date' => 'date:Y-m-d', 'registered_on' => 'date:Y-m-d', 'assigned_at' => 'datetime', 'quoted_at' => 'datetime', 'valid_until' => 'date:Y-m-d', 'due_date' => 'date:Y-m-d', 'expected_delivery_date' => 'date:Y-m-d', 'supplier_confirmed_delivery_date' => 'date:Y-m-d', 'supplier_confirmed_at' => 'datetime', 'last_followed_up_at' => 'datetime', 'next_follow_up_date' => 'date:Y-m-d', 'sent_at' => 'datetime', 'subtotal' => 'decimal:2', 'tax_amount' => 'decimal:2', 'shipping_cost' => 'decimal:2', 'amount' => 'decimal:2', 'match_variance_amount' => 'decimal:2', 'paid_amount' => 'decimal:2', 'is_selected' => 'boolean', 'locked_at' => 'datetime', 'approved_at' => 'datetime', 'cancelled_at' => 'datetime', 'closed_at' => 'datetime'];
     }
 
+    /** VAT rate of the transport cost, read from the document itself: its lines do not include that VAT. */
+    public function shippingTaxRate(): float
+    {
+        $cost = (float) $this->shipping_cost;
+        $vat = (float) $this->tax_amount - (float) $this->lines->sum('tax_amount');
+        foreach ([21.0, 10.0, 5.0, 4.0, 0.0] as $rate) {
+            if (abs($vat - $cost * $rate / 100) <= 0.015) {
+                return $rate;
+            }
+        }
+
+        return 21.0;
+    }
+
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);

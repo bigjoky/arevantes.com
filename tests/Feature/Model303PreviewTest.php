@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Expense;
 use App\Models\JournalEntry;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Services\Tax\VatReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 class Model303PreviewTest extends TestCase
@@ -19,7 +21,7 @@ class Model303PreviewTest extends TestCase
 
     public function test_admin_can_view_read_only_model_without_creating_returns_or_entries(): void
     {
-        $this->mock(VatReport::class)->shouldReceive('make')->once()->with(2026, 3)->andReturn([
+        $this->books()->shouldReceive('make')->once()->with(2026, 3)->andReturn([
             'period' => ['year' => 2026, 'quarter' => 3], 'issued' => [], 'received' => [],
         ]);
         $this->actingAs(User::factory()->create(['role' => 'admin']))
@@ -34,7 +36,7 @@ class Model303PreviewTest extends TestCase
 
     public function test_2027_shows_published_law_context_but_keeps_return_design_unavailable(): void
     {
-        $this->mock(VatReport::class)->shouldReceive('make')->once()->with(2027, 1)->andReturn([
+        $this->books()->shouldReceive('make')->once()->with(2027, 1)->andReturn([
             'period' => ['year' => 2027, 'quarter' => 1], 'issued' => [], 'received' => [],
         ]);
 
@@ -68,7 +70,7 @@ class Model303PreviewTest extends TestCase
     public function test_2026_period_versions_expose_box_112_as_unavailable_without_changing_returns_or_snapshots(): void
     {
         foreach ([1, 2, 3, 4] as $quarter) {
-            $this->mock(VatReport::class)->shouldReceive('make')->once()->with(2026, $quarter)->andReturn([
+            $this->books()->shouldReceive('make')->once()->with(2026, $quarter)->andReturn([
                 'period' => ['year' => 2026, 'quarter' => $quarter], 'issued' => [], 'received' => [],
             ]);
 
@@ -94,7 +96,7 @@ class Model303PreviewTest extends TestCase
     public function test_2024_and_2025_periods_use_their_own_official_versions_without_changing_returns(): void
     {
         foreach ([[2024, 1, '303-2024-1T-2T-v1'], [2024, 3, '303-2024-3T-v1'], [2024, 4, '303-2024-4T-v1'], [2025, 2, '303-2025-v1']] as [$year, $quarter, $version]) {
-            $this->mock(VatReport::class)->shouldReceive('make')->once()->with($year, $quarter)->andReturn([
+            $this->books()->shouldReceive('make')->once()->with($year, $quarter)->andReturn([
                 'period' => ['year' => $year, 'quarter' => $quarter], 'issued' => [], 'received' => [],
             ]);
             $this->actingAs(User::factory()->create(['role' => 'admin']))->get("/tax/models/303?year={$year}&quarter={$quarter}")
@@ -154,5 +156,14 @@ class Model303PreviewTest extends TestCase
         $this->assertSame($before, $purchase->fresh()->getAttributes());
         $this->assertSame(0, TaxReturn::count());
         $this->assertSame(0, JournalEntry::count());
+    }
+
+    /** Books without expenses waiting for their exchange rate. */
+    private function books(): MockInterface
+    {
+        $report = $this->mock(VatReport::class);
+        $report->shouldReceive('foreignExpenses')->andReturnUsing(fn () => Expense::whereRaw('1 = 0'));
+
+        return $report;
     }
 }

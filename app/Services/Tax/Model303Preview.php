@@ -120,6 +120,9 @@ class Model303Preview
             }
             $classification = $classifications[$row['source_type'].':'.$row['source_id']] ?? [];
             $class = $classification['operation_class'] ?? null;
+            if ($class === ExpenseFiscalReview::NOT_DEDUCTED && ($classification['current'] ?? false)) {
+                continue;
+            }
             $periodExplicit = filled($classification['registered_on'] ?? null) && app(FiscalDeductionPeriod::class)->supports((int) ($classification['deduction_year'] ?? 0), (int) ($classification['deduction_quarter'] ?? 0));
             if ($periodExplicit && in_array($row['source_type'], ['expense', 'purchase_document'], true) && ($classification['current'] ?? false)) {
                 $row = [...$row, 'registered_on' => $classification['registered_on'] ?? null,

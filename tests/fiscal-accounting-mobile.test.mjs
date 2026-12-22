@@ -5,7 +5,7 @@ import { test } from 'node:test';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const accounting = read('../resources/js/pages/accounting/workspace.tsx');
 const detail = read('../resources/js/pages/accounting/entry.tsx');
-const fiscal = read('../resources/js/pages/fiscal/workspace.tsx');
+const fiscal = read('../resources/js/components/fiscal/shared.tsx');
 
 test('mobile accounting retains both sides and account balances', () => {
     assert.match(accounting, /Debe:\s*\{money\(e\.debit\)\}/);
@@ -23,11 +23,13 @@ test('journal draft uses existing navigation and duplicate submission protection
     assert.match(detail, /ConfirmSubmit/);
 });
 
-test('mobile fiscal records retain source base, tax, retention and receipt status', () => {
-    assert.match(fiscal, /Base:\s*\{money\(r\.base\)\}/);
-    assert.match(fiscal, /money\(r\.vat\)/);
-    assert.match(fiscal, /money\(r\.withholding\)/);
-    assert.match(fiscal, /Sin evidencia verificada/);
+test('mobile fiscal records retain result, status, filing and receipt', () => {
+    const mobile = fiscal.slice(fiscal.indexOf('fiscal-mobile'));
+    assert.match(mobile, /money\(r\.amount\)/);
+    assert.match(mobile, /<State value=\{r\.status\}/);
+    assert.match(mobile, /r\.filedOn/);
+    assert.match(mobile, /r\.receiptHref/);
+    assert.match(mobile, /Sin justificante/);
 });
 
 test('account management keeps desktop rows and mobile actions', () => {

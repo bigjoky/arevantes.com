@@ -18,6 +18,7 @@ class Expense extends Model
         'deductible_expense_percent', 'amount', 'paid_amount', 'status', 'notes',
         'tax_calculation_version', 'tax_calculation_snapshot',
         'accounting_date', 'registered_on', 'document_reference', 'intake_source',
+        'original_currency_code', 'exchange_rate', 'original_amount',
     ];
 
     protected function casts(): array
@@ -27,7 +28,7 @@ class Expense extends Model
             'due_date' => 'date:Y-m-d', 'accounting_date' => 'date:Y-m-d', 'registered_on' => 'date:Y-m-d', 'subtotal' => 'decimal:2', 'tax_amount' => 'decimal:2',
             'withholding_rate' => 'decimal:3', 'withholding_amount' => 'decimal:2',
             'deductible_expense_percent' => 'decimal:2', 'amount' => 'decimal:2',
-            'paid_amount' => 'decimal:2',
+            'paid_amount' => 'decimal:2', 'exchange_rate' => 'decimal:6', 'original_amount' => 'decimal:2',
             'tax_calculation_snapshot' => 'array',
         ];
     }

@@ -9,7 +9,7 @@ class CorporateTaxCalculator
 {
     public function accountingResult(FiscalYear $year): float
     {
-        $rows = JournalLine::query()->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')->where('journal_entries.status', 'posted')->where('journal_entries.fiscal_year_id', $year->id)->where('journal_entries.entry_kind', '!=', 'closing')->whereIn('ledger_accounts.type', ['income', 'expense'])->where('ledger_accounts.code', 'not like', '630%')->selectRaw('ledger_accounts.type, sum(journal_lines.debit) debit, sum(journal_lines.credit) credit')->groupBy('ledger_accounts.type')->get()->keyBy('type');
+        $rows = JournalLine::query()->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')->where('journal_entries.status', 'posted')->where('journal_entries.fiscal_year_id', $year->id)->whereNotIn('journal_entries.entry_kind', ['closing', 'closing_reversal'])->whereIn('ledger_accounts.type', ['income', 'expense'])->where('ledger_accounts.code', 'not like', '630%')->selectRaw('ledger_accounts.type, sum(journal_lines.debit) debit, sum(journal_lines.credit) credit')->groupBy('ledger_accounts.type')->get()->keyBy('type');
         $income = (float) (($rows['income']->credit ?? 0) - ($rows['income']->debit ?? 0));
         $expense = (float) (($rows['expense']->debit ?? 0) - ($rows['expense']->credit ?? 0));
 
@@ -23,7 +23,15 @@ class CorporateTaxCalculator
         [$gross, $bands] = $this->grossTax($year->year, $data['regime'], $base);
         $net = round($gross - (float) $data['deductions'] - (float) $data['withholdings'] - (float) $data['instalment_payments'], 2);
 
-        return ['accounting_result' => $result, 'taxable_base' => round($base, 2), 'gross_tax' => $gross, 'net_tax' => $net, 'bands' => $bands, 'deadline' => $year->ends_on->copy()->addMonths(6)->addDays(25)->toDateString(), 'tax_rule_version' => 'aeat-transition-2025-2029'];
+        return ['accounting_result' => $result, 'taxable_base' => round($base, 2), 'gross_tax' => $gross, 'net_tax' => $net, 'bands' => $bands, 'deadline' => $this->deadline($year), 'tax_rule_version' => 'aeat-transition-2025-2029'];
+    }
+
+    /** 25 calendar days after the six months following year end; a weekend moves it to Monday. Public holidays are not considered. */
+    private function deadline(FiscalYear $year): string
+    {
+        $date = $year->ends_on->copy()->addDay()->addMonthsNoOverflow(6)->addDays(24);
+
+        return ($date->isWeekend() ? $date->nextWeekday() : $date)->toDateString();
     }
 
     private function grossTax(int $year, string $regime, float $base): array

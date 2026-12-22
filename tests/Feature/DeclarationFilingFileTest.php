@@ -51,7 +51,7 @@ class DeclarationFilingFileTest extends TestCase
             'deductions' => [['base_box' => '28', 'vat_box' => '29', 'base' => 400.0, 'vat' => 84.0]], 'pendingIssued' => [],
             'pendingReceived' => [], 'zero_rate' => ['documents' => 0], 'self_assessed' => ['accrued' => [], 'deductions' => []],
             'imports' => ['deductions' => []], ...$overrides];
-        $this->mock(Model303Projection::class)->shouldReceive('make')->andReturn(['books' => [], 'preview' => $preview]);
+        $this->mock(Model303Projection::class)->shouldReceive('make')->andReturn(['books' => ['accountingCheck' => ['matches' => true]], 'preview' => $preview]);
     }
 
     private function service(): DeclarationDraftService
@@ -167,6 +167,7 @@ class DeclarationFilingFileTest extends TestCase
         $this->actingAs($this->admin)->get('/tax/declarations?model=303&year=2026&period=1T')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('tax/declaration-drafts')
                 ->where('available', true)->where('draft', null)->where('revision', 'new')
+                ->where('filing.kinds', ['original', 'rectifying'])
                 ->where('rows', fn ($rows) => collect($rows)->firstWhere('key', 'DP30301#43')['origin'] === 'erp'
                     && collect($rows)->firstWhere('key', 'DP30301#43')['value'] === '210.00'
                     && collect($rows)->firstWhere('key', 'DP30303#20')['required'] === true));
