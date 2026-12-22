@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\ProductBrand;
+use App\Services\Store\StoreProductPricing;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -61,6 +62,8 @@ class ProductBrands
                 $this->discard($logo['logo_disk'], $logo['logo_path']);
             }
             $source->delete();
+            // Los artículos que siguen un margen pasan al de la marca que se queda.
+            app(StoreProductPricing::class)->recalculateAll($target->id);
         });
     }
 

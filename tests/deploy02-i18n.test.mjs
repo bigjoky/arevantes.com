@@ -113,6 +113,8 @@ const reviewedContract = {
     ],
     'resources/js/components/store/cart-totals.tsx': ['business'],
     'resources/js/components/supply/product-formats.tsx': [
+        'automatic',
+        'margin',
         'length_cm',
         'width_cm',
         'height_cm',

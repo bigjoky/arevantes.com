@@ -370,6 +370,19 @@ almacén privado). Los cambios se reflejan en la marca equivalente de la tienda 
 el logotipo se ve en la ficha del artículo del escaparate. Verificación:
 `ProductBrandTest`. Pendiente: filtrar por marca en el catálogo y en la tienda.
 
+Precios con margen (22/12/2026): «Tienda online → Precios y márgenes»
+(`/store/pricing`, permisos `manage-store-catalog` y `view-finance`). Precio de
+venta sin IVA = precio de compra × (1 + margen %), por separado para particular
+(cliente general) y empresa (instaladores). Manda el margen del artículo, después
+el de su marca y después el general. Los precios con margen se recalculan solos al
+cambiar el coste, la marca o un margen; los puestos a mano no se tocan, y lo ya
+publicado sigue a mano hasta pasarlo a margen. Cada pack puede tener margen o
+precio propio para particular y para empresa; si no, unidades × precio de la
+unidad. Sin precio de compra no se calcula nada y queda el precio anterior.
+Verificación: `StoreMarginsTest`. Pendiente: el precio de compra se mantiene a mano
+en la ficha; las recepciones de compra no lo actualizan (depende de decidir si vale
+el último precio o el medio; aceptado cuando una recepción recalcule la tienda).
+
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
 sin expedir se libera (vuelve a la venta en la web); el pedido de venta de
