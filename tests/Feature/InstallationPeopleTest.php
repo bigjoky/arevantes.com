@@ -47,10 +47,11 @@ class InstallationPeopleTest extends TestCase
             'is_primary' => false,
         ]);
 
-        $this->get(route('installations.show', [$installation, 'tab' => 'manage']))
+        $this->get(route('execution.projects.show', $installation))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('installations/show')
+                ->component('execution/show')
+                ->missing('customers')
                 ->has('installation.people', 2)
                 ->where('installation.people.0.id', $primary->id)
                 ->where('installation.people.1.id', $coOwner->id));

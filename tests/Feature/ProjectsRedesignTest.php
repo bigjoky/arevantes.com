@@ -104,7 +104,9 @@ class ProjectsRedesignTest extends TestCase
         $this->get('/execution/projects/'.$project->id.'?tab=quote')->assertForbidden();
         $this->get('/execution/projects/'.$project->id.'?tab=planning')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->has('records.data', 1)->where('records.data.0.assigned_user_id', $tech->id));
-        $this->get('/installations/'.$project->id.'?tab=manage')->assertOk()->assertInertia(fn (Assert $page) => $page->where('installation.estimated_budget', null));
+        $this->get('/installations/'.$project->id.'?tab=manage')->assertRedirect('/execution/projects/'.$project->id);
+        $this->get('/execution/projects/'.$project->id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->missing('installation.estimated_budget')->missing('advance')->where('customers', null)->where('deletionBlockers', null));
         $this->get('/after-sales?view=installations')->assertOk()->assertInertia(fn (Assert $page) => $page->where('items.0.open_tickets', 0)->has('tickets', 0));
     }
 

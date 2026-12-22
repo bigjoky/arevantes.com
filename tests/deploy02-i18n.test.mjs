@@ -81,10 +81,6 @@ const reviewedContract = {
     ],
     // UNI-FR: tab key passed as `name:` and read from ?tab=csv, never rendered.
     'resources/js/pages/billing/received-invoice.tsx': ['csv'],
-    'resources/js/components/project-journey.tsx': [
-        'set_required_tasks',
-        'close',
-    ],
     'resources/js/components/public/site-header.tsx': [
         '/empresa',
         '/proceso',
@@ -302,7 +298,7 @@ test('exclusion contract rejects unreviewed, duplicate, missing and unjustified 
     assert.throws(() =>
         validateExclusions(exclusions, sourceFile, {
             ...catalog,
-            close: { es: 'Cerrar', en: 'Close' },
+            [exclusions[0].value]: { es: 'Traducido', en: 'Translated' },
         }),
     );
 });
@@ -331,7 +327,7 @@ test('exclusion contract rejects obsolete and directly rendered identifiers', ()
             validateExclusions(
                 exclusions,
                 changedSource(
-                    "const element = <span>{'set_required_tasks'}</span>;",
+                    `const element = <span>{'${exclusions[0].value}'}</span>;`,
                 ),
             ),
         /outside a technical context/,
@@ -341,7 +337,7 @@ test('exclusion contract rejects obsolete and directly rendered identifiers', ()
             validateExclusions(
                 exclusions,
                 changedSource(
-                    'const element = <span>set_required_tasks</span>;',
+                    `const element = <span>${exclusions[0].value}</span>;`,
                 ),
             ),
         /rendered as JSX text/,

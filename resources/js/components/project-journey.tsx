@@ -1,7 +1,6 @@
-import { Link, useForm } from '@inertiajs/react';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { Link } from '@inertiajs/react';
+import ProjectClosure from '@/components/projects/project-closure';
+import type { Closure } from '@/components/projects/project-closure';
 
 export type JourneyBlock = {
     key: string;
@@ -25,21 +24,7 @@ export type Journey = {
     }[];
     blocks: JourneyBlock[];
     next: JourneyBlock | null;
-    closure: {
-        closed_at: string | null;
-        can_manage: boolean;
-        installation_id: number;
-        technical_required: boolean | null;
-        revision: number;
-        updated_at: string;
-        delivery_confirmed_at: string | null;
-        tasks: {
-            id: number;
-            title: string;
-            status: string;
-            required_for_closure: boolean;
-        }[];
-    } | null;
+    closure: Closure | null;
 };
 const labels: Record<string, string> = {
     complete: 'Comprobado',
@@ -98,25 +83,19 @@ function Block({ block }: { block: JourneyBlock }) {
 }
 
 export default function ProjectJourney({ journey }: { journey?: Journey }) {
-    const form = useForm({
-        action: journey?.closure?.closed_at ? 'reopen' : 'close',
-        reason: '',
-        economic_exception: false,
-        expected_updated_at: '',
-        required_activity_ids:
-            journey?.closure?.tasks
-                .filter((t) => t.required_for_closure)
-                .map((t) => t.id) || [],
-    });
-
     if (!journey) {
         return null;
     }
 
+    const closure = journey.closure;
     // Inside a project, the «Proyecto» block would only link to itself.
-    const blocks = journey.closure
-        ? journey.blocks.filter((block) => block.key !== 'project')
-        : journey.blocks;
+    // The checklist replaces the closure card for whoever can close it.
+    const hidden = closure
+        ? ['project', closure.can_manage && !closure.closed_at && 'closure']
+        : [];
+    const blocks = journey.blocks.filter(
+        (block) => !hidden.includes(block.key),
+    );
     const active = blocks.filter((b) => !quietStates.includes(b.state));
     const quiet = blocks.filter((b) => quietStates.includes(b.state));
     const cancelled = journey.status === 'cancelled';
@@ -239,156 +218,7 @@ export default function ProjectJourney({ journey }: { journey?: Journey }) {
                     </p>
                 </details>
             )}
-            {journey.closure?.can_manage && (
-                <details className="border-t pt-3">
-                    <summary className="cursor-pointer font-medium">
-                        Gestionar cierre y requisitos del expediente
-                    </summary>
-                    <form
-                        className="mt-3 grid gap-3"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            form.transform((data) => ({
-                                ...data,
-                                expected_updated_at:
-                                    journey.closure!.updated_at,
-                                expected_revision: journey.closure!.revision,
-                            }));
-                            form.post(
-                                `/installations/${journey.closure!.installation_id}/dossier`,
-                                { preserveScroll: true },
-                            );
-                        }}
-                    >
-                        <label className="grid gap-1 text-sm">
-                            Acción
-                            <select
-                                className="w-full min-w-0 rounded border bg-background p-2"
-                                value={form.data.action}
-                                onChange={(e) =>
-                                    form.setData('action', e.target.value)
-                                }
-                            >
-                                <option
-                                    value="close"
-                                    disabled={!!journey.closure.closed_at}
-                                >
-                                    Cerrar expediente
-                                </option>
-                                <option
-                                    value="reopen"
-                                    disabled={!journey.closure.closed_at}
-                                >
-                                    Reabrir expediente
-                                </option>
-                                <option value="confirm_delivery">
-                                    Confirmar entrega documental revisada
-                                </option>
-                                <option value="set_required_tasks">
-                                    Actualizar tareas obligatorias para el
-                                    cierre
-                                </option>
-                                <option value="require_technical">
-                                    Requerir visita o ingeniería antes de
-                                    ejecutar
-                                </option>
-                                <option value="waive_technical">
-                                    Marcar validación técnica como no necesaria
-                                </option>
-                            </select>
-                        </label>
-                        {form.data.action === 'set_required_tasks' && (
-                            <fieldset className="grid gap-2">
-                                <legend className="text-sm font-medium">
-                                    Selecciona únicamente las tareas que
-                                    condicionan la entrega
-                                </legend>
-                                {journey.closure.tasks.length ? (
-                                    journey.closure.tasks.map((task) => (
-                                        <label
-                                            className="flex items-start gap-2 text-sm"
-                                            key={task.id}
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={form.data.required_activity_ids.includes(
-                                                    task.id,
-                                                )}
-                                                onChange={(e) =>
-                                                    form.setData(
-                                                        'required_activity_ids',
-                                                        e.target.checked
-                                                            ? [
-                                                                  ...form.data
-                                                                      .required_activity_ids,
-                                                                  task.id,
-                                                              ]
-                                                            : form.data.required_activity_ids.filter(
-                                                                  (id) =>
-                                                                      id !==
-                                                                      task.id,
-                                                              ),
-                                                    )
-                                                }
-                                            />
-                                            {task.title}
-                                        </label>
-                                    ))
-                                ) : (
-                                    <p className="text-sm">
-                                        No hay tareas independientes
-                                        registradas.
-                                    </p>
-                                )}
-                            </fieldset>
-                        )}
-                        {form.data.action === 'close' && (
-                            <label className="flex items-start gap-2 text-sm">
-                                <input
-                                    type="checkbox"
-                                    checked={form.data.economic_exception}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'economic_exception',
-                                            e.target.checked,
-                                        )
-                                    }
-                                />
-                                Autorizar excepción económica como
-                                administrador: cerrar con cobros o facturas
-                                pendientes. El motivo quedará registrado; los
-                                pendientes se conservarán.
-                            </label>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                            El cierre requiere ejecución terminada, entrega
-                            confirmada y tareas obligatorias resueltas. Los
-                            pendientes económicos requieren una excepción
-                            expresa de administrador con motivo. Las tareas
-                            informativas no bloquean.
-                        </p>
-                        <label className="grid gap-1 text-sm">
-                            Motivo obligatorio
-                            <Textarea
-                                required
-                                value={form.data.reason}
-                                onChange={(e) =>
-                                    form.setData('reason', e.target.value)
-                                }
-                            />
-                        </label>
-                        {Object.entries(form.errors).map(([key, value]) => (
-                            <InputError key={key} message={value} />
-                        ))}
-                        <Button
-                            className="justify-self-start"
-                            disabled={form.processing}
-                        >
-                            Registrar decisión
-                        </Button>
-                    </form>
-                </details>
-            )}
+            {closure?.can_manage && <ProjectClosure closure={closure} />}
         </section>
     );
 }
