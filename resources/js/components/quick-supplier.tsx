@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ThirdPartyNumberField } from '@/components/accounting/third-party-number-field';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -67,6 +68,7 @@ export function QuickSupplier({
 }) {
     const [open, setOpen] = useState(false);
     const [values, setValues] = useState(initial);
+    const [accountNumber, setAccountNumber] = useState('');
     const [message, setMessage] = useState('');
     const [existing, setExisting] = useState<QuickSupplierValue | null>(null);
     const [busy, setBusy] = useState(false);
@@ -130,7 +132,10 @@ next[key] = data.fields[key];
         setExisting(null);
 
         try {
-            const data = await post('/catalog/suppliers/quick-create', values);
+            const data = await post('/catalog/suppliers/quick-create', {
+                ...values,
+                account_number: accountNumber || null,
+            });
 
             if (data.existing) {
                 setExisting(data.supplier);
@@ -141,6 +146,7 @@ next[key] = data.fields[key];
                 onSelect(data.supplier);
                 setOpen(false);
                 setValues(initial);
+                setAccountNumber('');
             }
         } catch (error) {
             setMessage(
@@ -198,6 +204,11 @@ next[key] = data.fields[key];
                                 />
                             </label>
                         ))}
+                        <ThirdPartyNumberField
+                            kind="supplier"
+                            taxId={values.tax_id}
+                            onValueChange={setAccountNumber}
+                        />
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Button

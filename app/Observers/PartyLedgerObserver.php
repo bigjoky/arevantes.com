@@ -54,6 +54,13 @@ class PartyLedgerObserver
 
             return;
         }
+        // Accounts chosen by hand that follow another free number: the number follows them.
+        if ($party->account_number !== null && $party->wasChanged($fields) && ($number = $accounts->numberOfAccounts($party))
+            && $number !== (int) $party->account_number && $accounts->available($kind, $number, $party->id)) {
+            $party->forceFill(['account_number' => $number])->saveQuietly();
+
+            return;
+        }
         $hasAccounts = collect($fields)->contains(fn ($field) => filled($party->$field));
         if ($party->account_number === null && $hasAccounts) {
             return;

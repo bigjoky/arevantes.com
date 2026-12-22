@@ -981,6 +981,7 @@ export function ProductDialog({
 
 export function SupplierDialog({ supplier }: { supplier?: Supplier }) {
     const [open, setOpen] = useState(false);
+    const [taxId, setTaxId] = useState('');
     const nextNumber = usePage().props.nextSupplierNumber as number | undefined;
 
     return (
@@ -1035,6 +1036,13 @@ export function SupplierDialog({ supplier }: { supplier?: Supplier }) {
                                         name="trade_name"
                                         value={supplier?.trade_name}
                                     />
+                                    <Field
+                                        label="Tax ID"
+                                        name="tax_id"
+                                        value={supplier?.tax_id}
+                                        error={errors.tax_id}
+                                        onValueChange={setTaxId}
+                                    />
                                     <ThirdPartyNumberField
                                         kind="supplier"
                                         defaultValue={
@@ -1043,12 +1051,7 @@ export function SupplierDialog({ supplier }: { supplier?: Supplier }) {
                                                 : nextNumber
                                         }
                                         error={errors.account_number}
-                                    />
-                                    <Field
-                                        label="Tax ID"
-                                        name="tax_id"
-                                        value={supplier?.tax_id}
-                                        error={errors.tax_id}
+                                        taxId={supplier ? undefined : taxId}
                                     />
                                     <Field
                                         label="Email"
@@ -1164,6 +1167,7 @@ function Field({
     min,
     max,
     className = '',
+    onValueChange,
 }: {
     label: string;
     name: string;
@@ -1175,6 +1179,7 @@ function Field({
     min?: string;
     max?: string;
     className?: string;
+    onValueChange?: (value: string) => void;
 }) {
     return (
         <div className={`grid gap-1.5 ${className}`}>
@@ -1188,6 +1193,7 @@ function Field({
                 min={min}
                 max={max}
                 defaultValue={value ?? ''}
+                onChange={(event) => onValueChange?.(event.target.value)}
             />
             <InputError message={error} />
         </div>

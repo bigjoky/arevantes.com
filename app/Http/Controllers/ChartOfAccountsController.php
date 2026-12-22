@@ -77,6 +77,9 @@ class ChartOfAccountsController extends Controller
     {
         return DB::transaction(function () use ($account) {
             $account = LedgerAccount::whereKey($account->id)->lockForUpdate()->firstOrFail();
+            if ($account->lines()->exists()) {
+                throw ValidationException::withMessages(['account' => __('The account :code has journal movements and cannot be deleted, because posted entries are kept. Once its balance is zero, deactivate it.', ['code' => $account->code])]);
+            }
             if (! in_array($account->source, ['custom', 'customized'], true) || app(AccountUsage::class)->forAccount($account) || LedgerAccount::where('parent_code', $account->code)->exists()) {
                 throw ValidationException::withMessages(['account' => __('Only unused custom accounts without child accounts can be deleted.')]);
             }
