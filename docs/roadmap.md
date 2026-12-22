@@ -16,6 +16,11 @@ Son diez migraciones aditivas, de `2026_11_27_200000` a `2026_12_15_100000`.
   - las diez migraciones aplicadas sobre una base vacía con el esquema de `main`;
   - compilación, tipos, 113 pruebas de interfaz y ESLint de las pantallas afectadas, correctos;
   - `i18n:check` mantiene los avisos que ya tiene `main`, sin añadir ninguno.
+- **Accesos (22/12/2026, petición del usuario):** Finanzas › Previsiones pierde la pestaña
+  Escenarios, que repetía Vista general; el selector de escenario y sus supuestos quedan en
+  Vista general y los enlaces antiguos siguen abriendo. Fiscal › Modelos enlaza con los ficheros
+  de presentación del 303, 390 y 347, solo para administradores con `manage-tax`.
+  Suite completa repetida: 1.695 pruebas, 1.610 correctas, 85 omitidas y ninguna fallida.
 - **Sin comprobar:** datos reales, revisión visual en localhost e importación en la AEAT.
 
 | Código | Carencia | Depende de | Criterio de aceptación |
