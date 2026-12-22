@@ -14,7 +14,7 @@ export function ProductImage({
             <img
                 src={src}
                 alt={alt}
-                className={`bg-[#e8efec] object-cover ${className}`}
+                className={`bg-white object-contain ${className}`}
             />
         );
     }

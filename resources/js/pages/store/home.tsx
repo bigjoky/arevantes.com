@@ -178,7 +178,7 @@ export default function StoreHome({
                                     <ProductImage
                                         src={product.image}
                                         alt={product.name}
-                                        className="aspect-[4/3] w-full"
+                                        className="aspect-square w-full"
                                     />
                                     <div className="flex flex-1 flex-col gap-1 px-3 pt-3 pb-3.5 sm:gap-1.5 sm:px-4 sm:pt-3.5 sm:pb-4">
                                         <span className="truncate text-xs text-[#62778b] sm:text-[13px]">

@@ -571,8 +571,8 @@ class StorePaymentTest extends TestCase
         $this->assertSame(config('filesystems.private'), $first->disk);
         $url = $first->getUrl();
         $this->assertStringContainsString('/imagenes-tienda/'.$first->id.'/'.$first->file_name, $url);
-        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('X-Content-Type-Options', 'nosniff');
-        $this->get($first->getUrl('small'))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get($first->getUrl('small'))->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->get('/imagenes-tienda/'.$first->id.'/otra.jpg')->assertNotFound();
         // Sin la miniatura todavía, se ve la original y no se guarda en caché.
         $first->forceFill(['generated_conversions' => []])->save();

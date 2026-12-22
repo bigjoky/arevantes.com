@@ -488,7 +488,7 @@ function StoreContentForm({
                                 <img
                                     src={image.url}
                                     alt=""
-                                    className="aspect-square w-full rounded object-cover"
+                                    className="aspect-square w-full rounded bg-white object-contain"
                                 />
                                 {image.primary ? (
                                     <span className="text-xs text-muted-foreground">
@@ -526,6 +526,12 @@ function StoreContentForm({
                         ))}
                     </ul>
                 )}
+                <p className="text-sm text-muted-foreground">
+                    JPG, PNG o WebP de hasta 15 MB. Al añadirla se comprime y se
+                    ajusta sola: cuadrada, con el artículo entero y centrado
+                    sobre blanco. Las fotos con fondo blanco quedan todas
+                    iguales.
+                </p>
                 <form
                     className="flex flex-wrap items-center gap-2"
                     onSubmit={(event) => {
@@ -554,7 +560,9 @@ function StoreContentForm({
                         variant="outline"
                         disabled={!upload.data.image || upload.processing}
                     >
-                        Añadir imagen
+                        {upload.processing
+                            ? 'Preparando imagen…'
+                            : 'Añadir imagen'}
                     </Button>
                     {upload.errors.image && (
                         <p className="w-full text-sm text-destructive">
