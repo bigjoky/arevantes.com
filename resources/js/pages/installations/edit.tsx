@@ -16,11 +16,13 @@ export default function InstallationEdit({
     customers,
     remoteStations,
     assignees,
+    editableDates,
 }: {
     installation: InstallationFormValue;
     customers: CustomerOption[];
     remoteStations: RemoteStationOption[];
     assignees: AssigneeOption[];
+    editableDates: string[];
 }) {
     const project =
         installation.project_reference ||
@@ -33,8 +35,8 @@ export default function InstallationEdit({
 
             <PageShell className="projects-workspace">
                 <PageHeader
-                    title="Edit installation"
-                    description="Update project status, site details, and the service-specific technical fields."
+                    title={'Editar ' + project}
+                    description="Abre solo las secciones que necesites; lo demás se conserva."
                     secondaryNavigation={null}
                     breadcrumbs={[
                         { title: 'Proyectos', href: '/execution/projects' },
@@ -52,7 +54,7 @@ export default function InstallationEdit({
                             <Link
                                 href={`/execution/projects/${installation.id}`}
                             >
-                                Cancel
+                                Cancelar
                             </Link>
                         </Button>
                     }
@@ -61,12 +63,11 @@ export default function InstallationEdit({
                     <CardContent>
                         <InstallationForm
                             action={`/installations/${installation.id}`}
-                            method="patch"
                             customers={customers}
                             remoteStations={remoteStations}
                             assignees={assignees}
                             installation={installation}
-                            submitLabel="Guardar cambios"
+                            editableDates={editableDates}
                         />
                     </CardContent>
                 </Card>

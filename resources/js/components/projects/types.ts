@@ -33,6 +33,7 @@ export type InstallationRow = {
     customer_company: string | null;
     technician_name: string | null;
     commercial_name?: string | null;
+    cancellation_reason?: string | null;
     site_address_line_1: string | null;
     site_city: string | null;
     site_province_state: string | null;
@@ -78,13 +79,12 @@ export const phaseLabels: Record<string, string> = {
     cancelled: 'Cancelados',
     other: 'Otros estados',
 };
-export const phaseColors: Record<string, string> = {
-    preparation: '#ffbb45',
-    execution: '#1683ff',
-    completed: '#009266',
-    after_sales: '#9141de',
-    cancelled: '#ed727c',
-    other: '#a5afbe',
+export const attentionLabels: Record<string, string> = {
+    blocked: 'Bloqueados',
+    overdue: 'Atrasados',
+    no_technician: 'Sin técnico',
+    uninvoiced: 'Terminados sin facturar',
+    no_reference: 'Sin referencia',
 };
 export const stateLabels: Record<string, string> = {
     lead: 'Pendiente',

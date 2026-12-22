@@ -4,9 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Installation;
 use App\Models\Quote;
+use App\Services\Projects\ProjectIntake;
+use App\Services\Projects\ProjectState;
 use App\Services\Projects\ProjectWorkspace;
 use App\Services\Security\AssignedRecordAccess;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,12 +31,27 @@ class ProjectAreaController extends Controller
         return Inertia::render('execution/show', $workspace->detail($request, $installation));
     }
 
-    public function create(Request $request): Response
+    /** The only form to register a project: from an accepted quote or without one. */
+    public function create(Request $request, ProjectIntake $intake, AssignedRecordAccess $access): Response|RedirectResponse
     {
-        return Inertia::render('execution/create', [
-            'quotes' => app(AssignedRecordAccess::class)->quotes(Quote::query(), $request->user())->with('customer:id,first_name,last_name,company_name')->where('status', 'accepted')->whereNull('installation_id')->latest('id')
-                ->when(! $request->user()->can('manage-quotes'), fn ($query) => $query->whereRaw('1 = 0'))
-                ->paginate(15, ['id', 'person_id', 'number', 'status', 'service_type'])->withQueryString(),
-        ]);
+        $quote = null;
+        if ($request->filled('quote')) {
+            $quote = Quote::findOrFail($request->integer('quote'));
+            abort_unless($request->user()->can('manage-quotes') && $access->ownsQuote($request->user(), $quote), 403);
+            if ($quote->installation_id) {
+                return to_route('execution.projects.show', $quote->installation_id);
+            }
+            abort_unless($quote->status === 'accepted', 422, __('Only accepted quotes can start a project.'));
+        }
+
+        return Inertia::render('execution/create', $intake->form($request, $quote));
+    }
+
+    public function state(Request $request, Installation $installation, ProjectState $state): RedirectResponse
+    {
+        $data = $request->validate(['action' => ['required', Rule::in(['cancel', 'reopen'])], 'reason' => ['required', 'string', 'min:5', 'max:2000']]);
+        $state->record($installation, $request->user(), $data['action'], $data['reason']);
+
+        return back()->with('toast', ['type' => 'success', 'message' => $data['action'] === 'cancel' ? 'Proyecto cancelado.' : 'Proyecto reabierto.']);
     }
 }
