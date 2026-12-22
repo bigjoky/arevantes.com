@@ -22,6 +22,10 @@ type Order = {
     totals: { shipping: number; tax: number; total: number };
     invoice: Document;
     credit_note: Document;
+    withdrawal: {
+        available: boolean;
+        submitted: { full: boolean; submitted_at: string }[];
+    };
 };
 
 export default function StoreOrder({
@@ -134,6 +138,40 @@ export default function StoreOrder({
                         )}
                     </section>
                 </div>
+
+                {(order.withdrawal.available ||
+                    order.withdrawal.submitted.length > 0) && (
+                    <section className="flex flex-col items-start gap-3 rounded-2xl border border-[#e6ebe8] bg-white p-4 sm:p-6">
+                        <h2 className="m-0 text-[19px] font-semibold">
+                            Desistimiento
+                        </h2>
+                        {order.withdrawal.submitted.map((withdrawal) => (
+                            <p
+                                key={withdrawal.submitted_at}
+                                className="m-0 text-[15px] text-[#3f4f4a]"
+                            >
+                                {withdrawal.full
+                                    ? 'Desististe de todo el pedido el'
+                                    : 'Desististe de parte del pedido el'}{' '}
+                                {withdrawal.submitted_at}.
+                            </p>
+                        ))}
+                        {order.withdrawal.available && (
+                            <>
+                                <p className="m-0 text-[15px] text-[#3f4f4a]">
+                                    Tienes 14 días naturales desde que recibes
+                                    el pedido, sin dar explicaciones.
+                                </p>
+                                <Link
+                                    href={`${store.base}/desistir?pedido=${order.reference}`}
+                                    className="flex h-12 items-center rounded-[10px] border border-[#003c32] bg-white px-6 font-semibold text-[#003c32] no-underline hover:bg-[#f1f8f5]"
+                                >
+                                    Desistir del contrato aquí
+                                </Link>
+                            </>
+                        )}
+                    </section>
+                )}
             </div>
         </StoreLayout>
     );

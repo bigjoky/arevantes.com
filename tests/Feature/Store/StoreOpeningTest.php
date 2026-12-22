@@ -53,7 +53,7 @@ class StoreOpeningTest extends TestCase
         $this->get('/store/opening')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('store-admin/opening')
             ->where('ready', false)
-            ->has('items', 16));
+            ->has('items', 17));
         $this->get('/store/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('groups.0.title', 'Apertura')
             ->where('groups.0.items.0.href', '/store/opening'));

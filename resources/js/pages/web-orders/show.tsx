@@ -24,6 +24,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { WithdrawalItem } from '@/components/web-orders/withdrawals';
+import type { Withdrawal } from '@/components/web-orders/withdrawals';
 
 type Transaction = {
     id: number;
@@ -60,6 +62,8 @@ type Order = {
         simplified: boolean;
     } | null;
     credit_note: string | null;
+    dispatched_at: string | null;
+    withdrawals: Withdrawal[];
     issues: string[];
     shipping_address: Record<string, string> | null;
     order_lines: {
@@ -223,6 +227,28 @@ export default function WebOrder({
 
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                     <div className="grid gap-6">
+                        {order.withdrawals.length > 0 && (
+                            <section className="divide-y rounded-md border bg-card">
+                                <div className="px-4 py-3 text-sm">
+                                    <h2 className="font-medium">
+                                        Desistimiento
+                                    </h2>
+                                    <p className="text-muted-foreground">
+                                        {order.dispatched_at
+                                            ? `Salida del almacén o recogida: ${date(order.dispatched_at)}. El plazo son 14 días naturales desde que el cliente recibe el pedido.`
+                                            : 'El pedido no consta como entregado: no lo envíes sin hablar con el cliente.'}
+                                        {order.customer_type === 'business' &&
+                                            ' Compra de empresa: no tiene derecho de desistimiento.'}
+                                    </p>
+                                </div>
+                                {order.withdrawals.map((withdrawal) => (
+                                    <WithdrawalItem
+                                        key={withdrawal.id}
+                                        withdrawal={withdrawal}
+                                    />
+                                ))}
+                            </section>
+                        )}
                         <section className="rounded-md border bg-card">
                             <h2 className="border-b px-4 py-3 text-sm font-medium">
                                 Artículos

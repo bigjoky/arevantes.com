@@ -5,6 +5,7 @@ namespace App\Services\Store;
 use App\Models\SalesDocument;
 use App\Models\StockReservation;
 use App\Models\Store\StoreOrderLink;
+use App\Models\Store\StoreWithdrawal;
 use Illuminate\Support\Collection;
 use Lunar\Models\Order;
 
@@ -19,6 +20,11 @@ class StoreWebOrders
     /** @var Collection<int, list<string>> */
     private Collection $reservedIn;
 
+    /** @var Collection<int, Collection<int, StoreWithdrawal>> */
+    private Collection $openWithdrawals;
+
+    public function __construct(private StoreWithdrawals $withdrawals) {}
+
     /** @return array{orders: list<array<string, mixed>>, counts: array<string, int>} */
     public function overview(string $tab): array
     {
@@ -26,6 +32,7 @@ class StoreWebOrders
         $links = StoreOrderLink::query()->whereIn('lunar_order_id', $rows->pluck('id'))
             ->with(['salesDocument:id,number,fulfillment_status,status', 'invoice:id,number,status,invoice_kind,locked_at', 'warehouse:id,name'])
             ->get()->keyBy('lunar_order_id');
+        $this->openWithdrawals = $this->withdrawals->openByOrder($rows->pluck('id'));
         // Almacenes donde está reservado cada pedido (puede repartirse entre varios).
         $this->reservedIn = StockReservation::query()->whereIn('sales_document_id', $links->pluck('sales_document_id')->filter())
             ->with('warehouse:id,name')->orderBy('id')->get()->groupBy('sales_document_id')
@@ -47,6 +54,7 @@ class StoreWebOrders
         $order = Order::query()->whereNotNull('placed_at')->with(['shippingLines', 'lines', 'transactions'])->findOrFail($orderId);
         $link = StoreOrderLink::query()->where('lunar_order_id', $order->id)
             ->with(['salesDocument:id,number,fulfillment_status,status', 'invoice:id,number,status,invoice_kind,locked_at', 'warehouse:id,name'])->first();
+        $this->openWithdrawals = $this->withdrawals->openByOrder(collect([$order->id]));
         $this->reservedIn = StockReservation::query()->where('sales_document_id', $link?->sales_document_id ?? 0)
             ->with('warehouse:id,name')->orderBy('id')->get()->groupBy('sales_document_id')
             ->map(fn ($rows) => $rows->pluck('warehouse.name')->filter()->unique()->values()->all());
@@ -77,6 +85,8 @@ class StoreWebOrders
                 'amount' => $transaction->amount->value / 100, 'notes' => $transaction->notes, 'created_at' => $transaction->created_at?->toIso8601String(),
                 'refundable' => $transaction->type === 'capture' && $transaction->success ? app(StoreOrderActions::class)->refundable($transaction) / 100 : null,
             ])->values()->all(),
+            'dispatched_at' => data_get($order->meta, 'dispatched_at'),
+            'withdrawals' => $this->withdrawals->forOrder($order->id),
             'credit_note' => data_get($order->meta, 'arevantes_credit_note'),
             'lines' => $document ? $document->lines->filter(fn ($line) => $line->product_id)->map(fn ($line) => [
                 'product_id' => $line->product_id,
@@ -125,6 +135,9 @@ class StoreWebOrders
         }
         if ($pending = data_get($order->meta, 'arevantes_refund_pending')) {
             $issues[] = 'Devolución parcial: '.$pending;
+        }
+        foreach ($this->openWithdrawals->get($order->id) ?? [] as $withdrawal) {
+            $issues[] = 'Desistimiento presentado el '.$withdrawal->submitted_at->format('d/m/Y H:i').($withdrawal->isFull() ? ': todo el pedido.' : ': parte del pedido.');
         }
         $document = $link?->salesDocument;
 

@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import StoreLayout from '@/layouts/store-layout';
 import type { StoreShared } from '@/types/store';
 
@@ -6,11 +7,13 @@ export default function StoreLegal({
     title,
     text,
     updatedAt,
+    withdraw = false,
 }: {
     store: StoreShared;
     title: string;
     text: string;
     updatedAt: string | null;
+    withdraw?: boolean;
 }) {
     const paragraphs = text
         .split(/\n\s*\n/)
@@ -27,6 +30,14 @@ export default function StoreLegal({
                     <p className="m-0 text-sm text-[#62778b]">
                         {`Versión del ${new Date(updatedAt).toLocaleDateString('es-ES')}`}
                     </p>
+                )}
+                {withdraw && (
+                    <Link
+                        href={`${store.base}/desistir`}
+                        className="flex h-12 items-center self-start rounded-[10px] bg-[#007e59] px-6 font-semibold text-white no-underline hover:bg-[#006a4b]"
+                    >
+                        Desistir del contrato aquí
+                    </Link>
                 )}
                 {paragraphs.map((paragraph, index) => (
                     <p

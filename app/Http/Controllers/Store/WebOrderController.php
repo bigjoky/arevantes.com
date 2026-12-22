@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
+use App\Models\Store\StoreWithdrawal;
 use App\Services\Store\StoreOrderActions;
 use App\Services\Store\StorePanelAccess;
 use App\Services\Store\StoreSalesSummary;
 use App\Services\Store\StoreWebOrders;
+use App\Services\Store\StoreWithdrawals;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +20,7 @@ use Lunar\Models\Order;
 /** Pedidos de la tienda online desde Arevantes: qué preparar y qué necesita atención. */
 class WebOrderController extends Controller
 {
-    public function index(Request $request, StoreWebOrders $orders): Response
+    public function index(Request $request, StoreWebOrders $orders, StoreWithdrawals $withdrawals): Response
     {
         $tab = $request->validate(['tab' => ['nullable', Rule::in(StoreWebOrders::TABS)]])['tab'] ?? 'attention';
         $overview = $orders->overview($tab);
@@ -27,7 +29,7 @@ class WebOrderController extends Controller
             $overview = $orders->overview($tab);
         }
 
-        return Inertia::render('web-orders/index', [...$overview, 'tab' => $tab, 'panelUrl' => StorePanelAccess::link('orders')]);
+        return Inertia::render('web-orders/index', [...$overview, 'tab' => $tab, 'withdrawals' => $withdrawals->unmatched(), 'panelUrl' => StorePanelAccess::link('orders')]);
     }
 
     public function show(int $order, StoreWebOrders $orders, StoreOrderActions $actions): Response
@@ -68,6 +70,15 @@ class WebOrderController extends Controller
         $actions->refund($this->order($order), (int) $data['transaction'], (int) round($data['amount'] * 100), $data['notes'] ?? null);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Devolución hecha. La factura rectificativa se prepara sola si se ha devuelto todo el pedido.']);
+
+        return back();
+    }
+
+    public function resolveWithdrawal(Request $request, StoreWithdrawal $withdrawal, StoreWithdrawals $withdrawals): RedirectResponse
+    {
+        $data = $request->validate(['resolution' => ['required', 'string', 'max:500']], [], ['resolution' => __('resolution')]);
+        $withdrawals->resolve($withdrawal, $request->user(), $data['resolution']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Withdrawal marked as resolved.')]);
 
         return back();
     }

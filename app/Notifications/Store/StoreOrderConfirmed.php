@@ -3,6 +3,7 @@
 namespace App\Notifications\Store;
 
 use App\Http\Controllers\Storefront\OrderInvoiceController;
+use App\Services\Store\Storefront;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -45,6 +46,10 @@ class StoreOrderConfirmed extends Notification implements ShouldQueue
             $mail->action(__('Download invoice :number', ['number' => $this->invoiceNumber]), OrderInvoiceController::url($order->id));
         } else {
             $mail->line(__('We will send you the invoice as soon as it is issued.'));
+        }
+
+        if (($checkout['customer_type'] ?? 'retail') !== 'business') {
+            $mail->line(__('If you buy as a consumer you can withdraw within 14 calendar days of receiving the order. Withdraw from the contract here: :url', ['url' => app(Storefront::class)->url('desistir').'?pedido='.$order->reference]));
         }
 
         return $mail->salutation($store);

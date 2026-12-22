@@ -149,6 +149,10 @@ export default function StoreLayout({
                                   },
                               ]
                             : []),
+                        {
+                            href: `${store.base}/desistir`,
+                            label: 'Desistir del contrato aquí',
+                        },
                     ]}
                 />
             </div>

@@ -9,6 +9,7 @@ export function StoreField({
     type = 'text',
     autoComplete,
     inputMode,
+    required,
 }: {
     label: string;
     value: string;
@@ -17,6 +18,7 @@ export function StoreField({
     type?: string;
     autoComplete?: string;
     inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
+    required?: boolean;
 }) {
     const id = useId();
 
@@ -31,6 +33,7 @@ export function StoreField({
                 value={value}
                 autoComplete={autoComplete}
                 inputMode={inputMode}
+                required={required}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${id}-error` : undefined}
                 onChange={(event) => onChange(event.target.value)}
