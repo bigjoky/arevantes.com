@@ -6,16 +6,17 @@ use App\Models\CompanyProfile;
 use App\Models\FiledTaxDeclaration;
 use App\Models\TaxDeclarationDraft;
 use App\Models\TaxDeclarationExport;
-use App\Services\Tax\FiledDeclarationRegistry;
 use App\Services\Tax\Filing\AeatFilingLinks;
 use App\Services\Tax\Filing\AeatLayout;
 use App\Services\Tax\Filing\DeclarationDraftPdf;
 use App\Services\Tax\Filing\DeclarationDraftService;
 use App\Services\Tax\Filing\DeclarationFileBoxes;
 use App\Services\Tax\Filing\DeclarationProposal;
+use App\Services\Tax\FiscalOverview;
 use App\Services\Tax\Model303Design;
 use App\Services\Tax\Model347Design;
 use App\Services\Tax\Model390Design;
+use App\Services\Tax\VatFiling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -35,8 +36,8 @@ class TaxDeclarationDraftController extends Controller
         abort_unless($request->user()->hasRole('admin'), 403);
         abort_if(CompanyProfile::count() > 1, 409);
         $model = in_array($request->query('model'), self::MODELS, true) ? $request->query('model') : '303';
-        $year = (int) ($request->query('year') ?: 2026);
-        $period = (string) ($request->query('period') ?: ($model === '303' ? '1T' : '0A'));
+        $year = (int) ($request->query('year') ?: today()->year);
+        $period = (string) ($request->query('period') ?: ($model === '303' ? FiscalOverview::defaultQuarter($year).'T' : '0A'));
         $kind = (string) ($request->query('filing_kind') ?: 'original');
         $corrected = $request->query('corrected_receipt_number');
         $target = ['model' => $model, 'year' => $year, 'period' => $period, 'filing_kind' => $kind, 'corrected_receipt_number' => $corrected];
@@ -114,17 +115,22 @@ class TaxDeclarationDraftController extends Controller
             'Content-Disposition' => 'inline; filename="'.$file['name'].'"']);
     }
 
-    public function storeFiling(Request $request, FiledDeclarationRegistry $registry)
+    public function storeFiling(Request $request, VatFiling $filing)
     {
         abort_unless(Schema::hasColumn('filed_tax_declarations', 'tax_declaration_export_id'), 503);
         $data = $request->validate(['model' => 'required|string', 'fiscal_year' => 'required|integer', 'period' => 'required|string',
             'filing_kind' => 'required|string', 'corrected_receipt_number' => 'nullable|string|max:32', 'receipt_number' => 'required|string|max:32',
             'csv' => 'required|string|max:64', 'filed_on' => 'required|string', 'boxes' => 'required|array', 'boxes.*' => 'nullable|string|max:32',
             'reason' => 'required|string|max:1000', 'tax_declaration_export_id' => 'nullable|integer', 'matches_export' => 'nullable|boolean',
-            'receipt' => 'required|file|max:10240']);
-        $registry->record($data, $request->file('receipt'), $request->user());
+            'receipt' => 'required|file|max:10240', 'negative_result_option' => 'nullable|in:compensate,refund']);
+        $result = $filing->record($data, $request->file('receipt'), $request->user());
+        $message = match (true) {
+            $result['issues'] !== [] => __('Filing recorded and period protected. The settlement entry is pending: :issues', ['issues' => implode(' ', $result['issues'])]),
+            $result['return'] !== null => __('Filing recorded: the period is protected and its settlement entry posted.'),
+            default => __('Filing recorded with its receipt.'),
+        };
 
-        return back()->with('toast', ['type' => 'success', 'message' => __('Filing recorded with its receipt.')]);
+        return back()->with('toast', ['type' => $result['issues'] === [] ? 'success' : 'warning', 'message' => $message]);
     }
 
     /** What the person needs to record a filing of this declaration: types, boxes and the files that can be linked. */

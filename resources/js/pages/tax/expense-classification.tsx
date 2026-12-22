@@ -7,6 +7,7 @@ const classes = {
     pending: 'Pending classification',
     domestic_current: 'Domestic current goods and services',
     domestic_investment: 'Domestic investment goods',
+    not_deducted: 'No VAT to deduct: left out of the 303',
 };
 type OperationClass = keyof typeof classes;
 type Props = {
@@ -30,6 +31,7 @@ type Props = {
     revision: string;
     current: boolean;
     issues: string[];
+    notDeductedIssues: string[];
     canReview: boolean;
     taxLines: {
         id: number;
@@ -57,7 +59,8 @@ export default function ExpenseClassification({
     classification,
     revision,
     current,
-    issues,
+    issues: deductedIssues,
+    notDeductedIssues,
     canReview,
     history,
     taxLines,
@@ -92,6 +95,8 @@ export default function ExpenseClassification({
         confirmed: false,
         revision,
     });
+    const excluded = form.data.operation_class === 'not_deducted';
+    const issues = excluded ? notDeductedIssues : deductedIssues;
     const date = new Date(`${expense.expense_date.slice(0, 10)}T12:00:00`);
     const quarter = Math.floor(date.getMonth() / 3) + 1;
 
@@ -276,7 +281,10 @@ export default function ExpenseClassification({
                             }
                         />
                     </label>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div
+                        className="grid gap-3 sm:grid-cols-3"
+                        hidden={excluded}
+                    >
                         <label className="grid gap-2">
                             {t('Fiscal registration date')}
                             <input

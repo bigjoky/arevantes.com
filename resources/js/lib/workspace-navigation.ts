@@ -29,6 +29,28 @@ export function navigationScore(href: string, currentUrl: string): number {
     return target.pathname.length + target.searchParams.size * 100;
 }
 
+function fiscalSection(target: URL): string | undefined {
+    const path = target.pathname;
+
+    if (path.startsWith('/fiscal/declaraciones/')) {
+        return path.startsWith('/fiscal/declaraciones/303/')
+            ? 'tax.vat'
+            : 'tax.models';
+    }
+
+    if (path === '/tax/declarations') {
+        return ['390', '347'].includes(target.searchParams.get('model') ?? '')
+            ? 'tax.models'
+            : 'tax.vat';
+    }
+
+    if (/^\/tax\/(issued|received|expenses|purchases)(\/|$)/.test(path)) {
+        return 'tax.invoices';
+    }
+
+    return path === '/company-fiscal/census' ? 'tax.settings' : undefined;
+}
+
 export function activeNavigation(
     items: WorkspaceNavItem[],
     url: string,
@@ -86,16 +108,16 @@ export function activeNavigation(
         return 'accounting.entries';
     }
 
-    // Fiscal declaration details and AEAT filing files belong to the Modelos subsection.
+    // Fiscal screens opened from a destination keep it selected.
+    const fiscal = fiscalSection(new URL(url, 'http://localhost'));
+
     if (
-        ['/fiscal/declaraciones/', '/tax/declarations'].some((path) =>
-            new URL(url, 'http://localhost').pathname.startsWith(path),
-        ) &&
+        fiscal &&
         items.some((module) =>
-            module.children?.some((child) => child.id === 'tax.models'),
+            module.children?.some((child) => child.id === fiscal),
         )
     ) {
-        return 'tax.models';
+        return fiscal;
     }
 
     // Legacy accounting deep links retain their destination without requiring new query keys.
@@ -156,9 +178,12 @@ export function contextualHref(href: string, year?: number): string {
                 '/tax/models/303',
                 '/finance',
                 '/fiscal',
-                '/fiscal/impuestos',
                 '/fiscal/modelos',
-                '/fiscal/periodos',
+                '/fiscal/ajustes',
+                '/tax',
+                '/tax/issued',
+                '/tax/received',
+                '/corporate-tax',
             ].includes(target.pathname)) ||
         (year && target.pathname.startsWith('/workspace/modules/'))
     ) {

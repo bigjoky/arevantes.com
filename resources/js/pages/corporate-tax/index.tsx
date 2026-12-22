@@ -1,6 +1,6 @@
 import '@/../css/fiscal.css';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, Download, FileCheck2, Landmark } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Download, FileCheck2, Landmark } from 'lucide-react';
 import ProjectDialog, {
     ProjectDialogContent,
 } from '@/components/projects/protected-dialog';
@@ -86,11 +86,6 @@ export default function CorporateTax({
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" asChild>
-                            <Link href="/accounting">
-                                <ArrowLeft /> Accounting
-                            </Link>
-                        </Button>
                         <Select
                             value={String(fiscalYear.year)}
                             onValueChange={(year) =>
@@ -116,9 +111,13 @@ export default function CorporateTax({
                 {taxReturn && (
                     <section className="flex flex-wrap items-center justify-between gap-3 border-y py-3">
                         <div className="flex items-center gap-3">
-                            <Badge variant="outline">{taxReturn.status}</Badge>
+                            <Badge variant="outline">
+                                {taxReturn.status === 'filed'
+                                    ? 'Filed'
+                                    : 'Prepared, not filed'}
+                            </Badge>
                             <span className="text-sm">
-                                Calculation for {fiscalYear.year}
+                                <span>Calculation for</span> {fiscalYear.year}
                             </span>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -233,7 +232,7 @@ export default function CorporateTax({
                             {preview.bands.map((b, i) => (
                                 <Row
                                     key={i}
-                                    label={`${b.rate}% on ${money(b.base)}`}
+                                    label={`${b.rate} % · ${money(b.base)}`}
                                     value={(b.base * b.rate) / 100}
                                 />
                             ))}
@@ -253,12 +252,15 @@ export default function CorporateTax({
                                 <Landmark /> Filing window
                             </div>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Deadline {date(preview.deadline)}. File Modelo
-                                200 electronically through AEAT Sociedades WEB
-                                and record its reference and receipt here.
+                                <span>Deadline</span> {date(preview.deadline)}.{' '}
+                                <span>
+                                    File model 200 on the AEAT site (Sociedades
+                                    WEB) and record its receipt here.
+                                </span>
                             </p>
                             <p className="mt-2 text-xs text-muted-foreground">
-                                Tax rule set: {preview.tax_rule_version}
+                                <span>Tax rule set:</span>{' '}
+                                {preview.tax_rule_version}
                             </p>
                         </div>
                     </aside>
@@ -383,7 +385,8 @@ function date(v: string) {
 }
 CorporateTax.layout = {
     breadcrumbs: [
-        { title: 'Finance', href: '/finance' },
+        { title: 'Fiscal', href: '/fiscal' },
+        { title: 'Otros modelos', href: '/fiscal/modelos' },
         { title: 'Corporate tax', href: '/corporate-tax' },
     ],
 };

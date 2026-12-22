@@ -217,7 +217,8 @@ class AccountingSynchronizer
             $taxes = $document->lines->groupBy(fn ($line) => (string) $line->tax_percent)->map(fn ($items) => round((float) $items->sum('tax_amount'), 2));
             $shippingTax = round((float) $document->tax_amount - (float) $document->lines->sum('tax_amount'), 2);
             if (abs($shippingTax) > 0.005) {
-                $taxes['21'] = round((float) ($taxes['21'] ?? 0) + $shippingTax, 2);
+                $shippingRate = (string) $document->shippingTaxRate();
+                $taxes[$shippingRate] = round((float) ($taxes[$shippingRate] ?? 0) + $shippingTax, 2);
             }
             if ($taxes->isEmpty() && abs((float) $document->tax_amount) > 0) {
                 $taxes = collect(['default' => abs((float) $document->tax_amount)]);
@@ -241,6 +242,10 @@ class AccountingSynchronizer
             if (JournalEntry::whereMorphedTo('source', $expense)->where('event', 'document')->exists()) {
                 return 0;
             }
+            // Amounts in another currency are not euros: the expense is posted once its exchange rate is known.
+            if (($expense->currency_code ?: 'EUR') !== 'EUR') {
+                return 0;
+            }
             $this->decisions = [];
             $this->taxAccounts = [];
 
@@ -254,6 +259,12 @@ class AccountingSynchronizer
 
             return $this->post($expense, 'document', $accountingDate ?? ($expense->accounting_date ?? $expense->expense_date)->toDateString(), $expense->number, $userId, $lines);
         });
+    }
+
+    /** Account that receives the VAT of a rate, with the same configuration as the documents. */
+    public function vatAccount(float $rate, string $direction): string
+    {
+        return $this->taxAccount($rate, $direction);
     }
 
     public function expenseLines(Expense $expense): array

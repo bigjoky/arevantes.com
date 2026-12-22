@@ -213,8 +213,12 @@ class TaxTest extends TestCase
         $this->assertDatabaseHas('journal_entries', ['id' => $return->journal_entry_id, 'entry_kind' => 'tax_settlement']);
         $this->get(route('tax.index', ['year' => 2026, 'quarter' => 3]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('accountingCheck.matches', true)->where('taxReturn.status', 'prepared'));
 
-        $this->post(route('tax.returns.file', $return), ['filing_reference' => 'AEAT-CSV-123', 'filed_on' => '2026-10-15', 'receipt' => UploadedFile::fake()->create('receipt.pdf', 10, 'application/pdf')])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertSame('filed', $return->fresh()->status);
+        $this->travelTo('2026-10-15');
+        $user->update(['role' => 'admin']);
+        $this->post(route('tax.declarations.filings.store'), ['model' => '303', 'fiscal_year' => 2026, 'period' => '3T', 'filing_kind' => 'original', 'receipt_number' => '3031111111111',
+            'csv' => 'AEATCSV123', 'filed_on' => '2026-10-15', 'reason' => 'Filed at the AEAT', 'boxes' => ['46' => '10.50', '71' => '10.50'],
+            'receipt' => UploadedFile::fake()->createWithContent('receipt.pdf', "%PDF-1.4\n%%EOF\n")])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(['filed', '3031111111111', '10.50'], [$return->fresh()->status, $return->fresh()->filing_reference, $return->fresh()->due()]);
         $this->get(route('tax.returns.receipt', $return))->assertOk()->assertDownload('vat-2026-Q3-receipt.pdf');
 
         $this->post(route('tax.returns.payments.store', $return), ['paid_on' => '2026-10-16', 'amount' => 10.5, 'method' => 'direct_debit', 'reference' => 'NRC-IVA-Q3'])->assertRedirect()->assertSessionHasNoErrors();
@@ -263,13 +267,13 @@ class TaxTest extends TestCase
         $this->assertSame('awaiting_election', $return->settlement_status);
 
         $filing = [
-            'filing_reference' => 'AEAT-Q1-NEG',
-            'filed_on' => '2026-04-20',
-            'receipt' => UploadedFile::fake()->create('modelo-303.pdf', 10, 'application/pdf'),
+            'model' => '303', 'fiscal_year' => 2026, 'period' => '1T', 'filing_kind' => 'original', 'receipt_number' => '3031111111112',
+            'csv' => 'AEATQ1NEG', 'filed_on' => '2026-04-20', 'reason' => 'Filed at the AEAT', 'boxes' => ['46' => '-21.00', '71' => '-21.00'],
+            'receipt' => UploadedFile::fake()->createWithContent('modelo-303.pdf', "%PDF-1.4\n%%EOF\n"),
         ];
-        $this->post(route('tax.returns.file', $return), [...$filing, 'negative_result_option' => 'refund'])
+        $this->post(route('tax.declarations.filings.store'), [...$filing, 'negative_result_option' => 'refund'])
             ->assertSessionHasErrors('negative_result_option');
-        $this->post(route('tax.returns.file', $return), [...$filing, 'negative_result_option' => 'compensate'])
+        $this->post(route('tax.declarations.filings.store'), [...$filing, 'negative_result_option' => 'compensate'])
             ->assertSessionHasNoErrors();
 
         $return->refresh();

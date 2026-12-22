@@ -2,7 +2,8 @@
 
 22/12/2026. Revisión de código, pruebas de reproducción en una copia aislada e interfaz
 servida en `http://localhost:8000` (copia `local/integracion`, datos locales). El diagnóstico
-se hizo sin modificar código ni datos; la fase 0 se implementó después en rama.
+se hizo sin modificar código ni datos; la fase 0 se publicó después (PR 222) y la fase 1
+está implementada en rama, sin publicar.
 
 Versión de referencia: la rama del PR `bigjoky/arevantes.com#220`
 (`claude/erp-fiscal-adaptation-6336ca`), abierta y sin fusionar, que es la más completa.

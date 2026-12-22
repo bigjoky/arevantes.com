@@ -126,8 +126,10 @@ class CompanyCensusTest extends TestCase
         FiscalYear::where('year', 2026)->update(['status' => 'open']);
         TaxReturn::create(['tax_type' => 'vat', 'year' => 2026, 'quarter' => 3, 'period_from' => '2026-07-01', 'period_to' => '2026-09-30',
             'status' => 'prepared', 'result' => 0, 'output_vat' => 0, 'input_vat' => 0, 'snapshot' => [], 'prepared_at' => now()]);
+        // A return recorded before any review does not lock the year out of its first one; from then on it is protected.
+        $this->post('/company-fiscal/census', $this->data($company))->assertSessionHasNoErrors();
         $this->post('/company-fiscal/census', $this->data($company))->assertSessionHasErrors('settings');
-        $this->assertSame(0, CompanyCensusVersion::count());
+        $this->assertSame(1, CompanyCensusVersion::count());
         $this->get('/company-fiscal/census?year=2026')->assertOk()->assertInertia(fn (Assert $page) => $page->has('protection', 1));
     }
 

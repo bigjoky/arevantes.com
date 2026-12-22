@@ -16,13 +16,13 @@ use App\Services\Accounting\AccountingOperationInput;
 use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\ExpenseCorrection;
 use App\Services\Accounting\ExpensePaymentCancellation;
-use App\Services\Accounting\ExpenseRegistration;
 use App\Services\Accounting\SupplierPaymentSourceResolver;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentNumber;
+use App\Services\Finance\ForeignCurrency;
 use App\Services\Finance\OutstandingBalanceCalculator;
-use App\Services\Finance\ReceivedInvoiceIntake;
 use App\Services\Finance\ReceivedInvoiceIdentity;
+use App\Services\Finance\ReceivedInvoiceIntake;
 use App\Services\Tax\ExpenseDocumentaryCalculation;
 use App\Services\Tax\ExpenseDocumentaryReview;
 use App\Services\Tax\SupplierInvoiceCalculator;
@@ -33,6 +33,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -52,6 +53,7 @@ class ExpenseController extends Controller
         if (request()->query('create') === '1') {
             return to_route('received-invoices.create');
         }
+
         return Inertia::render('expenses/index', [
             'expenses' => Expense::with(['category:id,name', 'supplier:id,legal_name,trade_name'])->latest('expense_date')->get(),
             'canUseGroupedCalculation' => config('fiscal.grouped_expense_calculation') && request()->user()->hasRole('admin') && request()->user()->can('manage-catalog'),
@@ -201,6 +203,8 @@ class ExpenseController extends Controller
             'operation_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:expense_date'],
             'currency_code' => ['required', 'string', 'size:3'],
+            // Units of the document currency per euro. Without it the expense waits outside books and accounting.
+            'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'max:1000000', 'decimal:0,6'],
             'tax_regime' => ['required', Rule::in(['standard', 'exempt', 'non_subject', 'reverse_charge', 'intra_community', 'import'])],
             'deductible_expense_percent' => ['required', 'numeric', 'between:0,100'],
             'withholding_rate' => ['nullable', 'numeric', 'between:0,100'],
@@ -290,6 +294,15 @@ class ExpenseController extends Controller
         $data['subtotal'] = $subtotal;
         $data['tax_amount'] = $taxAmount;
         $data['withholding_amount'] = $withholdingAmount;
+        $rate = $data['exchange_rate'] ?? null;
+        unset($data['exchange_rate']);
+        if ($data['currency_code'] !== 'EUR' && $rate !== null) {
+            [$data, $converted] = ForeignCurrency::toEuros($data, $taxLines->all(), (string) $rate);
+            $taxLines = collect($converted);
+        } elseif ($editing?->original_currency_code && round($subtotal + $taxAmount - $withholdingAmount, 2) !== (float) $editing->amount) {
+            // The amounts are now typed in euros: the earlier conversion no longer explains them.
+            $data = [...$data, 'original_currency_code' => null, 'exchange_rate' => null, 'original_amount' => null];
+        }
         if (! $editing) {
             $data = [...$data, ...AccountingOperationInput::validate($request, 'expense')];
         }
@@ -468,7 +481,7 @@ class ExpenseController extends Controller
                     return;
                 }
                 // A new form key must not silently create the same historical payment twice.
-                if ($lockedExpense && \Illuminate\Support\Facades\Schema::hasTable('historical_invoice_rows')
+                if ($lockedExpense && Schema::hasTable('historical_invoice_rows')
                     && DB::table('historical_invoice_rows')->where('expense_id', $lockedExpense->id)->exists()) {
                     $duplicate = SupplierPayment::where('expense_id', $lockedExpense->id)
                         ->whereDate('paid_at', $data['paid_at'])->where('amount', $data['amount'])
@@ -483,6 +496,9 @@ class ExpenseController extends Controller
                 abort_if($lockedInvoice?->matching_status === 'review_required', 422, __('Approve invoice variances before registering a payment.'));
 
                 $payable = $lockedInvoice ?? $lockedExpense;
+                if ($lockedExpense && ($lockedExpense->currency_code ?: 'EUR') !== 'EUR') {
+                    throw ValidationException::withMessages(['amount' => __('Enter the exchange rate of the expense before registering its payment.')]);
+                }
                 app(ReceivedInvoiceIdentity::class)->assertUsable($payable);
                 $credits = $lockedInvoice ? (string) $lockedInvoice->creditNotes()->sum('amount') : '0';
                 $outstanding = BigDecimal::of($payable->amount)->minus($payable->paid_amount)->minus(BigDecimal::of($credits)->abs());

@@ -123,9 +123,11 @@ class WorkspaceNavigation
                 ['budget', 'Presupuesto', ['/finance?area=budget' => 'Presupuesto'], 'view-finance', []],
             ], '/finance'],
             ['tax', 'Fiscal', 'file-text', [
-                ['taxes', 'Impuestos', ['/fiscal/impuestos' => 'Impuestos', '/tax' => 'Impuestos', '/tax/issued' => null, '/tax/received' => null], null, []],
-                ['models', 'Modelos', ['/fiscal/modelos' => 'Modelos', '/corporate-tax' => null, '/tax/models/303' => 'Modelo 303'], null, []],
-                ['periods', 'Periodos fiscales', ['/fiscal/periodos' => 'Periodos fiscales'], 'view-finance', []],
+                // «Fiscal» opens the summary; four destinations below it. Capabilities without backend stay in the roadmap.
+                ['vat', 'IVA', ['/tax' => 'Liquidación', '/tax/models/303' => 'Casillas del 303'], null, []],
+                ['invoices', 'Facturas', ['/tax/issued' => 'Emitidas', '/tax/received' => 'Recibidas'], null, []],
+                ['models', 'Otros modelos', ['/fiscal/modelos' => 'Otros modelos', '/corporate-tax' => 'Impuesto sobre Sociedades'], null, []],
+                ['settings', 'Ajustes', ['/fiscal/ajustes' => 'Ajustes fiscales'], null, []],
             ], '/fiscal'],
             ['company', 'Empresa', 'settings-2', [
                 ['staff', 'Personal', ['/company/staff' => 'Personal', '/my-human-resources' => 'Mi RR. HH.', '/expense-claims' => 'Gastos comunicados', '/human-resources' => null, '/human-resources/employees' => null, '/human-resources/leave' => null, '/human-resources/tasks' => null, '/human-resources/departments' => null, '/staff' => null], null, []],
@@ -235,9 +237,8 @@ class WorkspaceNavigation
                 $this->when($user, 'view-finance', fn () => $this->item('Accounting settings', route('accounting.control', absolute: false))),
                 $this->when($user, 'correct-journal-entries', fn () => $this->item('Accounting reclassification', route('accounting.reclassification', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Fiscal', '/fiscal')),
-                $this->when($user, 'view-finance', fn () => $this->item('Impuestos', '/fiscal/impuestos')),
-                $this->when($user, 'view-finance', fn () => $this->item('Modelos', '/fiscal/modelos')),
-                $this->when($user, 'view-finance', fn () => $this->item('Periodos fiscales', '/fiscal/periodos')),
+                $this->when($user, 'view-finance', fn () => $this->item('Otros modelos', '/fiscal/modelos')),
+                $this->when($user, 'view-finance', fn () => $this->item('Ajustes fiscales', '/fiscal/ajustes')),
                 $this->when($user, 'view-finance', fn () => $this->item('VAT', route('tax.index', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Issued invoice register', route('tax.issued', absolute: false))),
                 $this->when($user, 'view-finance', fn () => $this->item('Received invoice register', route('tax.received', absolute: false))),
