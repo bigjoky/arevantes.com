@@ -124,9 +124,9 @@ implantadas en rama después, a petición del usuario (20 y 21/12/2026); nada pu
 ## PRJ-SIMPLE — Simplificación de Proyectos, 22/12/2026
 
 Diagnóstico y fases en [projects-simplification-review.md](projects-simplification-review.md).
-Fases 0 y 1 aprobadas por el usuario el 22/12/2026 e implantadas con pruebas en la rama
+Fases 0, 1 y 2 aprobadas por el usuario el 22/12/2026 e implantadas con pruebas en la rama
 `claude/interesting-diffie-abad35` e integradas en la copia
-local; sin publicar. Fases 2 a 4 pendientes.
+local; sin publicar. Fases 3 y 4 pendientes.
 «Instalaciones» deja de ser un destino: `/installations` lleva a la lista única de proyectos.
 
 | ID | Elemento | Estado y dependencias | Criterio de aceptación |
@@ -137,8 +137,8 @@ local; sin publicar. Fases 2 a 4 pendientes.
 | PRJ-SIMPLE-04 | Fase 0: un solo cálculo de facturado y cobrado | Implantado con prueba en recorrido y cierre (`ProjectBilling`), con el mismo criterio que costes | Los abonos restan y las facturas anuladas no cuentan |
 | PRJ-SIMPLE-05 | Fase 0: proyectos sin referencia y situación del anticipo | Implantado con prueba; un alta manual recibe referencia | Ningún enlace de la ficha devuelve 404; la situación del anticipo solo aparece con permiso |
 | PRJ-SIMPLE-06 | Fase 1: menú, migas, siguiente paso y español | Implantado: menú Proyectos y Postventa, lista única, fases, siguiente paso según estado, textos revisados en ficha, lista, alta, edición y gestión | Un proyecto terminado no pide presupuesto; sin códigos internos en esas pantallas |
-| PRJ-SIMPLE-07 | Fase 2: ficha única de cinco pestañas y retirada de `legacy-show.tsx` | Propuesto; depende de integrar trámites municipales y permisos por comercial | Todas las funciones antiguas disponibles con sus permisos; las direcciones de `/installations` redirigen |
-| PRJ-SIMPLE-08 | Fase 2: cierre como lista de comprobación | Propuesto; conserva `ProjectDossierClosure` y sus permisos | Cada requisito muestra estado y acción; motivo obligatorio solo en excepciones |
+| PRJ-SIMPLE-07 | Fase 2: ficha única de cinco pestañas y retirada de `legacy-show.tsx` | Implantado con prueba: Resumen, Trabajo, Materiales y equipos, Documentos y Dinero. Personas, monitorización, garantías, Arevia y borrado están en la ficha; el historial se abre desde Resumen. Pendiente: acortar el formulario de edición | Todas las funciones antiguas disponibles con sus permisos; las direcciones de `/installations` redirigen |
+| PRJ-SIMPLE-08 | Fase 2: cierre como lista de comprobación | Implantado con prueba: la lista coincide con lo que el cierre acepta. Sigue reservado a `manage-admin`. Sin motivo en los pasos normales; obligatorio al cerrar con pendientes económicos, reabrir o no exigir validación técnica | Cada requisito muestra estado y acción; motivo obligatorio solo en excepciones |
 | PRJ-SIMPLE-09 | Fase 3: un solo formulario de alta | Parcial: lista única y referencia automática ya implantadas; el alta con y sin presupuesto sigue en dos pantallas | Una sola pantalla de alta; los proyectos antiguos sin referencia se listan para completar, sin inventarlas |
 | PRJ-SIMPLE-10 | Fase 3: Resumen de pendientes y estado gobernado por las órdenes de trabajo | Propuesto; coordinar con la revisión de Operaciones | Bloqueados, atrasados, sin técnico y terminados sin facturar enlazan a su proyecto; a mano solo cancelar o reabrir con motivo |
 | PRJ-SIMPLE-11 | Fase 4: Postventa en un solo espacio | Propuesto | Incidencias, mantenimiento, equipos, contratos y calidad con navegación común y listas paginadas |

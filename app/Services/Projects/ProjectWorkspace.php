@@ -2,10 +2,12 @@
 
 namespace App\Services\Projects;
 
+use App\Http\Controllers\InstallationAiController;
 use App\Models\AuditLog;
 use App\Models\Installation;
 use App\Models\MaintenancePlan;
 use App\Models\Person;
+use App\Models\SerialNumber;
 use App\Models\ServiceTicket;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 class ProjectWorkspace
 {
@@ -123,7 +126,8 @@ class ProjectWorkspace
     {
         return ['catalog' => Gate::allows('manage-catalog'), 'manage' => Gate::allows('manage-installations'), 'quotes' => Gate::allows('manage-quotes'),
             'customer' => Gate::allows('manage-customers'), 'planning' => Gate::allows('manage-operations'),
-            'finance' => request()->user()->hasRole('admin') && Gate::allows('manage-quotes') && Gate::allows('view-finance')];
+            'finance' => request()->user()->hasRole('admin') && Gate::allows('manage-quotes') && Gate::allows('view-finance'),
+            'assets' => Gate::allows('manage-installation-assets'), 'sync' => Gate::allows('sync-installations'), 'ai' => Gate::allows('use-ai')];
     }
 
     private function row(Installation $record): array
@@ -197,7 +201,7 @@ class ProjectWorkspace
         if ($tab === 'quote') {
             abort_unless($canSeeQuotes, 403);
         }
-        if (in_array($tab, ['planning', 'equipment'], true)) {
+        if ($tab === 'planning') {
             abort_unless(Gate::allows('manage-operations'), 403);
         }
         if ($tab === 'costs') {
@@ -207,7 +211,7 @@ class ProjectWorkspace
         if (in_array($tab, ['quote', 'installations'], true)) {
             $tab = 'summary';
         }
-        $installation->load(['customer:id,first_name,last_name,company_name', 'technician:id,name', 'commercial:id,name', 'people:id,first_name,last_name,company_name']);
+        $installation->load(['customer:id,first_name,last_name,company_name', 'technician:id,name', 'commercial:id,name', 'people:id,first_name,last_name,company_name,email,phone']);
         $record = $this->row($installation);
         $record['site_notes'] = $installation->site_notes;
         $record['cadastral_reference'] = $installation->cadastral_reference;
@@ -218,7 +222,9 @@ class ProjectWorkspace
         ];
         $record['technical_notes'] = $installation->technical_notes;
         $record['commercial_name'] = $installation->commercial?->name;
-        $record['people'] = $installation->people->map(fn ($p) => ['id' => $p->id, 'name' => trim($p->first_name.' '.$p->last_name), 'role' => $p->pivot->role, 'is_primary' => (bool) $p->pivot->is_primary])->all();
+        $record['address'] = $this->address($installation);
+        $record['coordinates'] = $installation->site_latitude !== null && $installation->site_longitude !== null ? $installation->site_latitude.','.$installation->site_longitude : null;
+        $record['people'] = $installation->people->map(fn ($p) => ['id' => $p->id, 'name' => $p->company_name ?: trim($p->first_name.' '.$p->last_name), 'email' => $p->email, 'phone' => $p->phone, 'role' => $p->pivot->role, 'ownership_percentage' => $p->pivot->ownership_percentage, 'is_primary' => (bool) $p->pivot->is_primary])->all();
         $quoteFields = ['id', 'number', 'status', 'accepted_at', 'person_id', 'opportunity_id'];
         if (Gate::allows('view-finance') && Gate::allows('manage-quotes')) {
             $quoteFields[] = 'amount';
@@ -229,8 +235,10 @@ class ProjectWorkspace
         if ($tab === 'planning') {
             $records = $this->assigned($installation->workOrders())->with('assignedUser:id,name')->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'status', 'scheduled_start', 'scheduled_end'])->latest('scheduled_start')->paginate(15, ['*'], 'section_page')->withQueryString();
         } elseif ($tab === 'equipment') {
-            $records = $installation->assets()->with(['product:id,name,sku', 'serial:id,serial_number,warranty_starts_on,warranty_ends_on'])->latest()->paginate(15, ['*'], 'section_page')->withQueryString()
-                ->through(fn ($asset) => [...$asset->only(['id', 'asset_tag', 'name', 'category', 'status', 'commissioned_at']), 'product' => $asset->product,
+            $records = $installation->assets()->with(['product:id,name,sku', 'serial:id,serial_number,warranty_starts_on,warranty_ends_on', 'replacement:id,asset_tag,name', 'events', 'rmas.workOrder:id,number,title', 'rmas.serviceTicket:id,number,title'])->latest()->paginate(15, ['*'], 'section_page')->withQueryString()
+                ->through(fn ($asset) => [...$asset->only(['id', 'asset_tag', 'name', 'category', 'manufacturer', 'model', 'status', 'commissioned_at']), 'product' => $asset->product,
+                    'replacement' => $asset->replacement?->only(['asset_tag', 'name']), 'rmas' => $asset->rmas,
+                    'last_event' => $asset->events->sortByDesc('occurred_at')->first()?->only(['summary', 'occurred_at']),
                     'serial_number' => $asset->serial_number ?: $asset->serial?->serial_number,
                     'warranty_ends_on' => ($asset->warranty_ends_on ?: $asset->serial?->warranty_ends_on)?->toDateString()]);
         } elseif ($tab === 'documents' && Gate::allows('manage-operations')) {
@@ -251,12 +259,84 @@ class ProjectWorkspace
             'hvac' => ['hvac_system_type' => 'Sistema de climatización'],
             default => [],
         };
-        $technical = collect($technicalFields)->map(fn ($label, $field) => ['label' => $label, 'value' => $installation->$field])->values()->all();
+        $codes = ['electrical_phase', 'security_monitoring_mode', 'security_grade'];
+        $technical = collect($technicalFields)->map(fn ($label, $field) => ['label' => $label, 'value' => in_array($field, $codes, true) && $installation->$field ? str_replace('_', ' ', $installation->$field) : $installation->$field])->values()->all();
+        $permissions = [...$this->permissions(), 'quotes' => $canSeeQuotes];
 
         return ['technical' => $technical, 'journey' => app(ProjectJourney::class)->for($request->user(), $installation), 'installation' => $record, 'quote' => $quote, 'opportunity' => $opportunity, 'tab' => $tab,
-            'records' => $records, 'dossiers' => $dossiers, 'permissions' => $this->permissions(),
+            'records' => $records, 'dossiers' => $dossiers, 'permissions' => $permissions,
+            ...$this->tabData($installation, $tab, $permissions, $quoteFields),
             'costs' => $tab === 'costs' ? app(ProjectProfitability::class)->for($installation) : null,
-            'milestones' => ['created' => $installation->created_at?->toISOString(), 'accepted' => $quote?->accepted_at?->toISOString(), 'materials' => $materialRequested, 'scheduled' => $installation->scheduled_date?->toDateString(), 'completed' => $installation->status === 'completed' ? $installation->completed_date?->toDateString() : null]];
+            'milestones' => ['created' => $installation->created_at?->toISOString(), 'survey' => $installation->survey_date?->toDateString(), 'accepted' => $quote?->accepted_at?->toISOString(), 'materials' => $materialRequested, 'scheduled' => $installation->scheduled_date?->toDateString(), 'completed' => $installation->status === 'completed' ? $installation->completed_date?->toDateString() : null]];
+    }
+
+    /**
+     * What each tab needs besides its records. Lists that only an open dialog uses are loaded on demand.
+     *
+     * @param  array<string, bool>  $permissions
+     * @param  list<string>  $quoteFields
+     * @return array<string, mixed>
+     */
+    private function tabData(Installation $installation, string $tab, array $permissions, array $quoteFields): array
+    {
+        return match ($tab) {
+            'summary' => [
+                'quotes' => $permissions['quotes'] ? $installation->quotes()->latest('id')->limit(15)->get($quoteFields) : [],
+                'latestAiGeneration' => $permissions['ai'] ? InstallationAiController::payload($installation->aiGenerations()->latest()->first()) : null,
+                'customers' => $permissions['manage'] ? Inertia::optional(fn () => Person::query()->where('category', 'customer')->orderBy('first_name')->orderBy('last_name')
+                    ->get(['id', 'first_name', 'last_name', 'company_name'])->map(fn (Person $person) => ['id' => $person->id, 'name' => $person->company_name ?: trim($person->first_name.' '.$person->last_name)])->all()) : null,
+                'deletionBlockers' => $permissions['manage'] ? Inertia::optional(fn () => app(ProjectDeletion::class)->blockers($installation)) : null,
+            ],
+            'planning' => [
+                'activities' => $installation->activities()->whereNull('work_order_id')->with('assignedUser:id,name')->latest()->limit(20)->get(['id', 'installation_id', 'assigned_user_id', 'type', 'title', 'status', 'due_at']),
+            ],
+            'equipment' => [
+                'monitoring' => $this->monitoring($installation),
+                'assetOptions' => $permissions['assets'] ? [
+                    'serials' => SerialNumber::with('product:id,name,sku')->where('installation_id', $installation->id)->whereDoesntHave('installationAsset')->get(),
+                    'workOrders' => $installation->workOrders()->latest()->get(['id', 'number', 'title']),
+                    'tickets' => $installation->serviceTickets()->latest()->get(['id', 'number', 'title']),
+                    'purchases' => $installation->purchaseDocuments()->latest()->get(['id', 'number']),
+                ] : null,
+            ],
+            'costs' => [
+                'advance' => ['estimated_budget' => $installation->estimated_budget, 'status' => $installation->financial_status, 'cleared_at' => $installation->financially_cleared_at?->toIso8601String()],
+            ],
+            default => [],
+        };
+    }
+
+    /** @return array{stations: list<array<string, mixed>>, history: mixed, alerts: mixed} */
+    private function monitoring(Installation $installation): array
+    {
+        $stations = [];
+        foreach (['deye' => 'deye_station_id', 'huawei' => 'huawei_station_code'] as $provider => $code) {
+            if ($installation->$code) {
+                $stations[] = [
+                    'provider' => $provider, 'code' => $installation->$code, 'name' => $installation->{$provider.'_station_name'},
+                    'status' => $installation->{$provider.'_status'}, 'message' => $installation->{$provider.'_status_message'},
+                    'current_power_kw' => $installation->{$provider.'_current_power_kw'}, 'today_energy_kwh' => $installation->{$provider.'_today_energy_kwh'},
+                    'synced_at' => $installation->{$provider.'_synced_at'}?->toIso8601String(),
+                ];
+            }
+        }
+
+        return [
+            'stations' => $stations,
+            'history' => $stations ? $installation->monitoringReadings()->latest('recorded_at')->limit(288)->get()->reverse()->values()->map(fn ($reading) => [
+                ...$reading->only(['provider', 'status', 'current_power_kw', 'today_energy_kwh']), 'recorded_at' => $reading->recorded_at->toIso8601String(),
+            ]) : [],
+            'alerts' => $installation->monitoringAlerts()->latest('started_at')->limit(20)->get(),
+        ];
+    }
+
+    private function address(Installation $installation): ?string
+    {
+        $street = trim($installation->site_address_line_1.' '.$installation->site_street_number);
+        $town = trim($installation->site_postal_code.' '.($installation->site_locality ?: $installation->site_city));
+        $city = $installation->site_locality && $installation->site_locality !== $installation->site_city ? $installation->site_city : null;
+
+        return implode(', ', array_filter([$street, $installation->site_address_line_2, $town, $city, $installation->site_province_state, $installation->site_country])) ?: null;
     }
 
     public function afterSales(Request $request): array

@@ -10,6 +10,9 @@ export type Permissions = {
     customer: boolean;
     planning: boolean;
     finance: boolean;
+    assets?: boolean;
+    sync?: boolean;
+    ai?: boolean;
 };
 export type Pagination = {
     total: number;
@@ -52,7 +55,17 @@ export type InstallationRow = {
     has_plan?: boolean;
     next_review?: string | null;
     last_review?: string | null;
-    people?: { id: number; name: string; role: string; is_primary: boolean }[];
+    address?: string | null;
+    coordinates?: string | null;
+    people?: {
+        id: number;
+        name: string;
+        email: string | null;
+        phone: string | null;
+        role: string;
+        ownership_percentage: string | null;
+        is_primary: boolean;
+    }[];
 };
 export const projectName = (
     row: Pick<InstallationRow, 'id' | 'project_reference' | 'site_name'>,

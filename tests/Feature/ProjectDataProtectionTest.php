@@ -71,13 +71,14 @@ class ProjectDataProtectionTest extends TestCase
         $quote = Quote::create(['installation_id' => $project->id, 'number' => 'PRE-1', 'status' => 'draft', 'service_type' => 'solar', 'amount' => 100]);
         $order = WorkOrder::create(['installation_id' => $project->id, 'number' => 'OT-1', 'title' => 'Montaje', 'kind' => 'installation', 'status' => 'planned']);
 
-        $this->withExceptionHandling()->actingAs($user)->from('/installations/'.$project->id.'?tab=manage')
+        $this->withExceptionHandling()->actingAs($user)->from('/execution/projects/'.$project->id)
             ->delete(route('installations.destroy', $project))->assertSessionHasErrors('project');
         $this->assertModelExists($project);
         $this->assertModelExists($quote);
         $this->assertModelExists($order);
-        $this->get('/installations/'.$project->id.'?tab=manage')->assertInertia(fn (Assert $page) => $page
-            ->where('deletionBlockers', ['presupuestos', 'órdenes de trabajo']));
+        $this->get('/execution/projects/'.$project->id)->assertInertia(fn (Assert $page) => $page
+            ->missing('deletionBlockers')
+            ->reloadOnly('deletionBlockers', fn (Assert $reload) => $reload->where('deletionBlockers', ['presupuestos', 'órdenes de trabajo'])));
 
         $empty = $this->project(['project_reference' => 'PRJ-EMPTY']);
         $this->delete(route('installations.destroy', $empty))->assertRedirect(route('execution.projects.index'));
@@ -125,7 +126,7 @@ class ProjectDataProtectionTest extends TestCase
             ->assertRedirect(route('execution.projects.show', $project));
         $this->assertEquals(4321, $project->fresh()->estimated_budget);
         $this->assertSame('Nave nueva', $project->fresh()->site_name);
-        $this->get('/installations/'.$project->id.'?tab=manage')->assertInertia(fn (Assert $page) => $page->where('installation.financial_status', null));
+        $this->get('/execution/projects/'.$project->id)->assertInertia(fn (Assert $page) => $page->missing('installation.financial_status')->missing('installation.estimated_budget')->missing('advance'));
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))->put(route('installations.update', $project), [...$data, 'estimated_budget' => 5000])->assertSessionHasNoErrors();
         $this->assertEquals(5000, $project->fresh()->estimated_budget);

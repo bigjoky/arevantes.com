@@ -5,12 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Installation;
 use App\Models\Person;
 use App\Models\RemoteStation;
-use App\Models\SerialNumber;
 use App\Models\User;
 use App\Rules\ValidCadastralReference;
 use App\Rules\ValidSupplyPointCode;
 use App\Services\MunicipalProcedures\MunicipalProcedureWorkflow;
-use App\Services\Operations\ProjectProfitability;
 use App\Services\Projects\ProjectDeletion;
 use App\Support\BusinessLineCatalog;
 use Illuminate\Http\RedirectResponse;
@@ -65,40 +63,13 @@ class InstallationController extends Controller
     }
 
     /**
-     * Advanced management of a project; any other tab lives in the project page.
+     * Saved links open the project page; the former management screen is part of it.
      */
-    public function show(Request $request, Installation $installation, ProjectProfitability $profitability, ProjectDeletion $deletion): Response|RedirectResponse
+    public function show(Request $request, Installation $installation): RedirectResponse
     {
-        if ($request->query('tab') !== 'manage') {
-            return to_route('execution.projects.show', [...$request->query(), 'installation' => $installation->id]);
-        }
-        $installation->load(['customer', 'people', 'remoteStation', 'assets.product:id,name,sku', 'assets.serial:id,serial_number', 'assets.sourcePurchase:id,number', 'assets.replacement:id,asset_tag,name', 'assets.events', 'assets.rmas.workOrder:id,number,title', 'assets.rmas.serviceTicket:id,number,title']);
+        $query = $request->query('tab') === 'manage' ? $request->except('tab') : $request->query();
 
-        return Inertia::render('installations/show', [
-            'installation' => $this->installationPayload($installation),
-            'monitoringHistory' => $installation->monitoringReadings()->latest('recorded_at')->limit(288)->get()->reverse()->values()->map(fn ($reading) => [
-                'provider' => $reading->provider,
-                'status' => $reading->status,
-                'current_power_kw' => $reading->current_power_kw,
-                'today_energy_kwh' => $reading->today_energy_kwh,
-                'recorded_at' => $reading->recorded_at->toIso8601String(),
-            ]),
-            'monitoringAlerts' => $installation->monitoringAlerts()->latest('started_at')->limit(20)->get(),
-            'activities' => $installation->activities()->with('assignedUser:id,name')->latest()->limit(20)->get(),
-            'quotes' => $request->user()->can('manage-quotes') ? $installation->quotes()->latest()->limit(15)->get() : [],
-            'assets' => $installation->assets,
-            'assetOptions' => [
-                'serials' => SerialNumber::with('product:id,name,sku')->where('installation_id', $installation->id)->whereDoesntHave('installationAsset')->get(),
-                'workOrders' => $installation->workOrders()->latest()->get(['id', 'number', 'title']),
-                'tickets' => $installation->serviceTickets()->latest()->get(['id', 'number', 'title']),
-                'purchases' => $installation->purchaseDocuments()->latest()->get(['id', 'number']),
-            ],
-            'profitability' => $request->user()->can('view-finance') ? $profitability->for($installation) : null,
-            'canManageAssets' => $request->user()->can('manage-installation-assets'),
-            'latestAiGeneration' => InstallationAiController::payload($installation->aiGenerations()->latest()->first()),
-            'customers' => $this->customerOptions(),
-            'deletionBlockers' => $request->user()->can('manage-installations') ? $deletion->blockers($installation) : null,
-        ]);
+        return to_route('execution.projects.show', [...$query, 'installation' => $installation->id]);
     }
 
     /**

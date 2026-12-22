@@ -5,9 +5,10 @@ import {
     CheckCircle2,
     Landmark,
     Pencil,
-    Settings2,
 } from 'lucide-react';
 import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
+import AreviaBriefing from '@/components/installations/arevia-briefing';
+import type { AiGeneration } from '@/components/installations/arevia-briefing';
 import { statuses } from '@/components/operations/workspace';
 import { PageHeader, PageShell, PaginationBar } from '@/components/page-shell';
 import ProjectJourney from '@/components/project-journey';
@@ -20,6 +21,14 @@ import { serviceLabel } from '@/lib/business-lines';
 import { formatCadastralReference } from '@/lib/cadastral-reference';
 import { operationsOrderUrl } from '@/lib/operations/navigation';
 import { projectEntityUrl, projectReturnUrl } from '@/lib/projects/navigation';
+import { AssetCard, AssetDialog } from './project-assets';
+import type { AssetOptions, AssetRow } from './project-assets';
+import ProjectCosts from './project-costs';
+import type { Advance, Costs } from './project-costs';
+import ProjectDelete from './project-delete';
+import ProjectMonitoring from './project-monitoring';
+import type { Monitoring } from './project-monitoring';
+import ProjectPeople from './project-people';
 import {
     customerName,
     date,
@@ -35,7 +44,6 @@ type RecordRow = {
     number?: string;
     title?: string;
     name?: string;
-    asset_tag?: string;
     status?: string;
     scheduled_start?: string;
     scheduled_end?: string;
@@ -46,19 +54,10 @@ type RecordRow = {
     created_at?: string;
     event?: string;
     user?: { name: string } | null;
-    commissioned_at?: string;
-    warranty_ends_on?: string;
-    serial_number?: string;
 };
 const booleanType = 'boolean';
 const recordStates: Record<string, string> = {
     ...statuses,
-    installed: 'Instalado',
-    active: 'En servicio',
-    faulty: 'Averiado',
-    removed: 'Retirado',
-    replaced: 'Sustituido',
-    rma: 'En garantía',
     draft: 'Borrador',
     in_review: 'En revisión',
     approved: 'Aprobado',
@@ -67,6 +66,27 @@ const recordStates: Record<string, string> = {
 };
 const recordStatus = (status?: string) =>
     recordStates[status || ''] || status || '—';
+const quoteStates: Record<string, string> = {
+    draft: 'Borrador',
+    sent: 'Enviado',
+    accepted: 'Aceptado',
+    rejected: 'Rechazado',
+    expired: 'Caducado',
+};
+const activityStates: Record<string, string> = {
+    pending: 'Pendiente',
+    in_progress: 'En curso',
+    completed: 'Terminada',
+    cancelled: 'Cancelada',
+};
+const activityTypes: Record<string, string> = {
+    task: 'Tarea',
+    visit: 'Visita',
+    reminder: 'Recordatorio',
+    call: 'Llamada',
+    meeting: 'Reunión',
+    email: 'Correo',
+};
 const attachmentKinds: Record<string, string> = {
     photo: 'Foto',
     document: 'Documento',
@@ -98,42 +118,45 @@ export type DetailProps = {
     records: (Pagination & { data: RecordRow[] }) | null;
     dossiers: { id: number; code: string; title: string; status: string }[];
     permissions: Permissions;
-    costs:
-        | (Record<string, unknown> & {
-              has_actuals?: boolean;
-              quality?: { score: number; issues: string[] };
-          })
-        | null;
+    costs: Costs | null;
+    advance?: Advance;
+    quotes?: { id: number; number: string; status: string; amount?: string }[];
+    activities?: {
+        id: number;
+        type: string;
+        title: string;
+        status: string;
+        due_at: string | null;
+        assigned_user: { name: string } | null;
+    }[];
+    monitoring?: Monitoring;
+    assetOptions?: AssetOptions | null;
+    latestAiGeneration?: AiGeneration | null;
+    customers?: { id: number; name: string }[] | null;
+    deletionBlockers?: string[] | null;
     technical?: { label: string; value: string | number | boolean | null }[];
     milestones: Record<string, string | null>;
 };
 const allTabs: [string, string][] = [
     ['summary', 'Resumen'],
     ['planning', 'Trabajo'],
-    ['equipment', 'Equipos'],
+    ['equipment', 'Materiales y equipos'],
     ['documents', 'Documentos'],
-    ['costs', 'Costes'],
-    ['activity', 'Actividad'],
+    ['costs', 'Dinero'],
 ];
 const milestoneLabels: Record<string, string> = {
     created: 'Proyecto registrado',
+    survey: 'Fecha de visita',
     accepted: 'Presupuesto aceptado',
     materials: 'Material solicitado',
     scheduled: 'Inicio programado',
     completed: 'Instalación finalizada',
 };
-const costLabels: [string, string][] = [
-    ['planned_revenue', 'Ingreso previsto'],
-    ['planned_cost', 'Coste previsto'],
-    ['actual_material_cost', 'Material consumido'],
-    ['actual_labour_cost', 'Mano de obra registrada'],
-    ['supplier_service_cost', 'Servicios de proveedores'],
-    ['direct_expenses', 'Gastos directos'],
-    ['actual_cost', 'Coste real'],
-    ['actual_revenue', 'Ingreso facturado'],
-    ['actual_margin', 'Margen real'],
-    ['committed_purchase_cost', 'Compras comprometidas'],
-];
+const sectionTitles: Record<string, string> = {
+    planning: 'Órdenes de trabajo',
+    documents: 'Documentos',
+    activity: 'Historial de cambios',
+};
 const tabKeys = {
     summary: 'summary',
     costs: 'costs',
@@ -142,10 +165,9 @@ const tabKeys = {
     documents: 'documents',
     activity: 'activity',
 };
-const scheduledMilestone = 'scheduled';
+const plannedMilestones = ['survey', 'scheduled'];
 export default function ProjectDetail({
     installation: i,
-    quote,
     opportunity,
     tab,
     records,
@@ -155,6 +177,14 @@ export default function ProjectDetail({
     milestones,
     journey,
     technical = [],
+    advance,
+    quotes = [],
+    activities = [],
+    monitoring,
+    assetOptions,
+    latestAiGeneration = null,
+    customers,
+    deletionBlockers,
 }: DetailProps) {
     const page = usePage();
     const filters = Object.fromEntries(
@@ -165,8 +195,7 @@ export default function ProjectDetail({
     const reference = projectName(i);
     const tabs = allTabs.filter(
         ([key]) =>
-            (!['planning', 'equipment'].includes(key) ||
-                permissions.planning) &&
+            (key !== 'planning' || permissions.planning) &&
             (key !== 'costs' || permissions.finance),
     );
     const info = (label: string, value: string | null | undefined) => (
@@ -246,16 +275,6 @@ export default function ProjectDetail({
                                     Trámites municipales
                                 </Link>
                             </Button>
-                            <Button variant="outline" asChild>
-                                <Link
-                                    href={
-                                        '/installations/' + i.id + '?tab=manage'
-                                    }
-                                >
-                                    <Settings2 />
-                                    Más gestiones
-                                </Link>
-                            </Button>
                         </>
                     }
                 />
@@ -301,16 +320,7 @@ export default function ProjectDetail({
                                         </dd>
                                     </div>
                                 ))}
-                                {info(
-                                    'Dirección',
-                                    [
-                                        i.site_address_line_1,
-                                        i.site_city,
-                                        i.site_province_state,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(', '),
-                                )}
+                                {info('Dirección', i.address)}
                                 {info(
                                     'Referencia catastral',
                                     formatCadastralReference(
@@ -352,26 +362,30 @@ export default function ProjectDetail({
                                     Ver cliente
                                 </Link>
                             )}
-                            {permissions.quotes && quote && (
-                                <Link href={'/quotes/' + quote.id}>
-                                    {quote.number}
-                                    {quote.amount !== undefined &&
-                                        ' · ' + money(quote.amount)}{' '}
-                                    · Ver presupuesto
-                                </Link>
+                            {i.coordinates && (
+                                <a
+                                    href={
+                                        'https://www.google.com/maps/search/?api=1&query=' +
+                                        i.coordinates
+                                    }
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    Ver en el mapa
+                                </a>
                             )}
+                            {quotes.map((item) => (
+                                <Link key={item.id} href={'/quotes/' + item.id}>
+                                    {item.number} ·{' '}
+                                    {quoteStates[item.status] || item.status}
+                                    {item.amount !== undefined &&
+                                        ' · ' + money(item.amount)}
+                                </Link>
+                            ))}
                             {permissions.customer && opportunity && (
                                 <Link href={'/opportunities/' + opportunity.id}>
                                     {opportunity.code} · Ver oportunidad
                                 </Link>
-                            )}
-                            {i.people && i.people.length > 1 && (
-                                <div>
-                                    <h3>Personas vinculadas</h3>
-                                    {i.people.map((p) => (
-                                        <p key={p.id}>{p.name}</p>
-                                    ))}
-                                </div>
                             )}
                         </section>
                         <section className="projects-panel">
@@ -383,7 +397,7 @@ export default function ProjectDetail({
                                         className="projects-milestone"
                                         key={key}
                                     >
-                                        {key === scheduledMilestone ? (
+                                        {plannedMilestones.includes(key) ? (
                                             <CalendarDays size={15} />
                                         ) : (
                                             <CheckCircle2 size={15} />
@@ -413,7 +427,17 @@ export default function ProjectDetail({
                                     Ver postventa
                                 </Link>
                             )}
+                            <Link href={projectUrl(filters, i.id, 'activity')}>
+                                Ver historial de cambios
+                            </Link>
                         </section>
+                        <ProjectPeople
+                            projectId={i.id}
+                            people={i.people || []}
+                            customers={customers}
+                            canManage={permissions.manage}
+                            canOpen={permissions.customer}
+                        />
                         {(i.site_notes || i.technical_notes) && (
                             <section className="projects-panel">
                                 {i.site_notes && (
@@ -436,43 +460,87 @@ export default function ProjectDetail({
                         )}
                     </div>
                 )}
+                {tab === tabKeys.summary && permissions.ai && (
+                    <AreviaBriefing
+                        projectId={i.id}
+                        latest={latestAiGeneration}
+                        canCreateTasks={permissions.planning}
+                    />
+                )}
+                {tab === tabKeys.summary && permissions.manage && (
+                    <ProjectDelete
+                        projectId={i.id}
+                        name={reference}
+                        blockers={deletionBlockers}
+                    />
+                )}
                 {tab === tabKeys.costs && costs && (
-                    <section className="projects-panel">
-                        <h2>Costes del proyecto</h2>
-                        <dl className="projects-costs">
-                            {costLabels.map(([key, label]) => (
-                                <div key={key}>
-                                    <dt>{label}</dt>
-                                    <dd>{money(Number(costs[key] ?? 0))}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                        {costs.quality?.issues.length ? (
-                            <ul className="projects-cost-quality">
-                                {costs.quality.issues.map((issue) => (
-                                    <li key={issue}>
-                                        {translate(issue, locale)}
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : null}
-                        {!costs.has_actuals && (
-                            <p>No hay costes reales registrados.</p>
+                    <ProjectCosts costs={costs} advance={advance} />
+                )}
+                {tab === tabKeys.equipment && (
+                    <div className="grid min-w-0 gap-3">
+                        <section className="projects-panel">
+                            <header>
+                                <h2>Equipos instalados</h2>
+                                {permissions.assets && assetOptions && (
+                                    <AssetDialog
+                                        projectId={i.id}
+                                        options={assetOptions}
+                                    />
+                                )}
+                            </header>
+                            {(records?.data as unknown as AssetRow[])?.map(
+                                (asset) => (
+                                    <AssetCard
+                                        key={asset.id}
+                                        projectId={i.id}
+                                        asset={asset}
+                                        options={assetOptions || null}
+                                        canManage={!!permissions.assets}
+                                        canRecord={permissions.planning}
+                                    />
+                                ),
+                            )}
+                            {!records?.data.length && (
+                                <p className="projects-empty">
+                                    No hay equipos registrados.
+                                </p>
+                            )}
+                            {records && (
+                                <PaginationBar
+                                    links={records.links}
+                                    total={records.total}
+                                    noun="registros"
+                                />
+                            )}
+                            {permissions.catalog && (
+                                <Link
+                                    href={projectEntityUrl(
+                                        '/inventory?view=needs&installation=' +
+                                            i.id,
+                                        page.url,
+                                    )}
+                                >
+                                    Ver material necesario
+                                </Link>
+                            )}
+                        </section>
+                        {monitoring && (
+                            <ProjectMonitoring
+                                projectId={i.id}
+                                monitoring={monitoring}
+                                canSync={!!permissions.sync}
+                            />
                         )}
-                        <p className="projects-source">
-                            Fuentes: presupuesto, consumos, horas, compras,
-                            facturación y gastos registrados.
-                        </p>
-                    </section>
+                    </div>
                 )}
                 {[
                     tabKeys.planning,
-                    tabKeys.equipment,
                     tabKeys.documents,
                     tabKeys.activity,
                 ].includes(tab) && (
                     <section className="projects-panel">
-                        <h2>{allTabs.find(([key]) => key === tab)?.[1]}</h2>
+                        <h2>{sectionTitles[tab]}</h2>
                         {tab === tabKeys.documents && (
                             <>
                                 <h3>Expedientes técnicos</h3>
@@ -517,22 +585,6 @@ export default function ProjectDetail({
                                                 {date(row.scheduled_end)}
                                             </time>
                                         </>
-                                    ) : tab === tabKeys.equipment ? (
-                                        <>
-                                            <strong>
-                                                {row.asset_tag} · {row.name}
-                                            </strong>
-                                            <span>
-                                                {recordStatus(row.status)} ·{' '}
-                                                {row.serial_number || '—'}
-                                            </span>
-                                            <small>
-                                                Puesta en marcha:{' '}
-                                                {date(row.commissioned_at)} ·
-                                                Garantía:{' '}
-                                                {date(row.warranty_ends_on)}
-                                            </small>
-                                        </>
                                     ) : tab === tabKeys.documents ? (
                                         <>
                                             <a
@@ -575,11 +627,9 @@ export default function ProjectDetail({
                             <p className="projects-empty">
                                 {tab === tabKeys.planning
                                     ? 'No hay órdenes de trabajo registradas.'
-                                    : tab === tabKeys.equipment
-                                      ? 'No hay equipos registrados.'
-                                      : tab === tabKeys.documents
-                                        ? 'No hay archivos adjuntos.'
-                                        : 'No hay actividad registrada.'}
+                                    : tab === tabKeys.documents
+                                      ? 'No hay archivos adjuntos.'
+                                      : 'No hay actividad registrada.'}
                             </p>
                         )}
                         {records && (
@@ -601,11 +651,40 @@ export default function ProjectDetail({
                                 Abrir planificación de Operaciones
                             </Link>
                         )}
-                        {tab === tabKeys.equipment && (
+                        {tab === tabKeys.planning && activities.length > 0 && (
+                            <>
+                                <h3>Tareas y visitas</h3>
+                                {activities.map((activity) => (
+                                    <article
+                                        className="projects-event"
+                                        key={activity.id}
+                                    >
+                                        <strong>{activity.title}</strong>
+                                        <span>
+                                            {activityTypes[activity.type] ||
+                                                activity.type}{' '}
+                                            ·{' '}
+                                            {activityStates[activity.status] ||
+                                                activity.status}{' '}
+                                            ·{' '}
+                                            {activity.assigned_user?.name ||
+                                                'Sin asignar'}
+                                        </span>
+                                        {activity.due_at && (
+                                            <time>{date(activity.due_at)}</time>
+                                        )}
+                                    </article>
+                                ))}
+                            </>
+                        )}
+                        {tab === tabKeys.planning && (
                             <Link
-                                href={'/installations/' + i.id + '?tab=manage'}
+                                href={
+                                    '/operations/activities?installation=' +
+                                    i.id
+                                }
                             >
-                                Gestionar equipos y materiales
+                                Gestionar tareas y visitas
                             </Link>
                         )}
                     </section>

@@ -12,9 +12,43 @@ use Illuminate\Validation\ValidationException;
 
 class ProjectDossierClosure
 {
+    /**
+     * The checks of record() for the close action, readable before deciding. Only «economic» admits an exception.
+     *
+     * @return list<array{key: string, label: string, done: bool, detail: string, href: string|null, action: string|null}>
+     */
+    public function requirements(Installation $installation, User $user): array
+    {
+        $orders = $installation->workOrders()->whereIn('kind', ['installation', 'commissioning'])->get(['id', 'status']);
+        $completed = $orders->where('status', 'completed')->count();
+        $open = $orders->whereNotIn('status', ['completed', 'cancelled'])->count();
+        $quote = $installation->quotes()->where('status', 'accepted')->latest('id')->first();
+        $pendingTasks = $installation->activities()->where('required_for_closure', true)->where('status', '!=', 'completed')->count();
+        ['invoiced' => $invoiced, 'collected' => $collected, 'drafts' => $drafts] = app(ProjectBilling::class)->for($installation);
+        $amount = round((float) $quote?->amount, 2);
+        $euros = fn (float $value) => number_format($value, 2, ',', '.').' €';
+        $quotes = $user->can('manage-quotes');
+
+        return [
+            ['key' => 'execution', 'label' => 'Trabajos terminados', 'done' => $completed > 0 && $open === 0,
+                'detail' => $orders->isEmpty() ? 'Todavía no hay órdenes de instalación o puesta en marcha.' : $completed.' terminadas · '.$open.' pendientes.',
+                'href' => $user->can('manage-operations') ? '/work-orders?installation='.$installation->id : null, 'action' => 'Ver órdenes'],
+            ['key' => 'quote', 'label' => 'Presupuesto aceptado', 'done' => (bool) $quote, 'detail' => $quote ? $quote->number : 'No hay ningún presupuesto aceptado.',
+                'href' => $quotes ? '/quotes'.($quote ? '/'.$quote->id : '') : null, 'action' => $quote ? 'Ver presupuesto' : 'Ver presupuestos'],
+            ['key' => 'tasks', 'label' => 'Tareas obligatorias resueltas', 'done' => $pendingTasks === 0, 'detail' => $pendingTasks ? $pendingTasks.' pendientes.' : 'No queda ninguna pendiente.',
+                'href' => $user->can('manage-operations') ? '/operations/activities?installation='.$installation->id : null, 'action' => 'Ver tareas'],
+            ['key' => 'delivery', 'label' => 'Entrega de documentación confirmada', 'done' => (bool) $installation->dossier_delivery_confirmed_at,
+                'detail' => $installation->dossier_delivery_confirmed_at ? 'Confirmada el '.$installation->dossier_delivery_confirmed_at->format('d/m/Y').'.' : 'Confírmala cuando hayas revisado y entregado la documentación.', 'href' => null, 'action' => null],
+            ['key' => 'economic', 'label' => 'Facturado y cobrado', 'done' => $quote && $invoiced >= $amount && $collected >= $amount && $drafts->isEmpty(),
+                'detail' => $user->can('view-finance') ? 'Facturado '.$euros($invoiced).' y cobrado '.$euros($collected).($quote ? ' de '.$euros($amount) : '').($drafts->isNotEmpty() ? ' · '.$drafts->count().' facturas en borrador' : '').'.' : 'Sin permiso para consultar importes.',
+                'href' => $quote && $quotes ? '/quotes/'.$quote->id.'?tab=billing' : null, 'action' => 'Ver cobros y facturas'],
+        ];
+    }
+
     public function record(Installation $installation, User $actor, array $data): void
     {
         abort_unless($actor->can('manage-admin'), 403);
+        $data['reason'] ??= null;
         DB::transaction(function () use ($installation, $actor, $data) {
             Quote::where('installation_id', $installation->id)->orderBy('id')->lockForUpdate()->get(['id']);
             $locked = Installation::lockForUpdate()->findOrFail($installation->id);

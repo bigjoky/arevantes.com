@@ -9,7 +9,7 @@ Límite: en local solo hay 3 proyectos (1 finalizado y 2 de demostración), sin 
 trabajo, equipos, contratos ni incidencias. Las pantallas de esas funciones se han visto
 vacías; su comportamiento con datos se ha leído en el código. No se ha consultado producción.
 
-**Actualización del 22/12/2026:** las fases 0 y 1 se implantaron después de este diagnóstico, que
+**Actualización del 22/12/2026:** las fases 0, 1 y 2 se implantaron después de este diagnóstico, que
 describe la situación anterior. El estado vigente está en PRJ-SIMPLE del [roadmap](roadmap.md).
 
 ## 1. Conclusión

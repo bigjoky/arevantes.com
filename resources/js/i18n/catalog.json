@@ -11381,7 +11381,7 @@
     },
     "Open RMA": {
         "en": "Open RMA",
-        "es": "Open RMA"
+        "es": "Abrir RMA"
     },
     "Open activities": {
         "en": "Open activities",
@@ -33610,5 +33610,321 @@
     "Cancelado": {
         "en": "Canceled",
         "es": "Cancelado"
+    },
+    "Análisis privado con los datos del CRM y la documentación indexada.": {
+        "en": "Private analysis using CRM data and indexed knowledge.",
+        "es": "Análisis privado con los datos del CRM y la documentación indexada."
+    },
+    "Resumen rápido": {
+        "en": "Quick project summary",
+        "es": "Resumen rápido"
+    },
+    "Plan de trabajo": {
+        "en": "Plan work order",
+        "es": "Plan de trabajo"
+    },
+    "Preparando el resumen…": {
+        "en": "Preparing the briefing…",
+        "es": "Preparando el resumen…"
+    },
+    "Pide un resumen rápido o un plan de trabajo con tareas.": {
+        "en": "Use a quick summary for daily checks or an operational plan to create CRM tasks.",
+        "es": "Pide un resumen rápido o un plan de trabajo con tareas."
+    },
+    "Salud": {
+        "en": "Health",
+        "es": "Salud"
+    },
+    "Enfoque comercial": {
+        "en": "Commercial angle",
+        "es": "Enfoque comercial"
+    },
+    "Tareas propuestas": {
+        "en": "CRM action items",
+        "es": "Tareas propuestas"
+    },
+    "Revisar tareas": {
+        "en": "Review tasks",
+        "es": "Revisar tareas"
+    },
+    "Fuentes": {
+        "en": "Sources",
+        "es": "Fuentes"
+    },
+    "¿Es correcto este análisis?": {
+        "en": "Is this analysis correct?",
+        "es": "¿Es correcto este análisis?"
+    },
+    "Útil": {
+        "en": "Useful",
+        "es": "Útil"
+    },
+    "Resumen corregido": {
+        "en": "Corrected summary",
+        "es": "Resumen corregido"
+    },
+    "Riesgos, uno por línea": {
+        "en": "Risks, one per line",
+        "es": "Riesgos, uno por línea"
+    },
+    "Acciones, una por línea": {
+        "en": "Actions, one per line",
+        "es": "Acciones, una por línea"
+    },
+    "Nota para revisión": {
+        "en": "Reviewer note",
+        "es": "Nota para revisión"
+    },
+    "Enviar corrección": {
+        "en": "Send correction",
+        "es": "Enviar corrección"
+    },
+    "Confirmar tareas": {
+        "en": "Confirm CRM changes",
+        "es": "Confirmar tareas"
+    },
+    "Selecciona las tareas que quieres crear. Quedará registrado en la auditoría.": {
+        "en": "Select the tasks to create. This action will write to CRM and will be fully audited.",
+        "es": "Selecciona las tareas que quieres crear. Quedará registrado en la auditoría."
+    },
+    "Crear tareas": {
+        "en": "Create tasks",
+        "es": "Crear tareas"
+    },
+    "Añadir equipo": {
+        "en": "Add asset",
+        "es": "Añadir equipo"
+    },
+    "Registrar equipo instalado": {
+        "en": "Register installed asset",
+        "es": "Registrar equipo instalado"
+    },
+    "Inversor, batería, cargador…": {
+        "en": "Inverter, battery, charger…",
+        "es": "Inversor, batería, cargador…"
+    },
+    "Fabricante": {
+        "en": "Equipment manufacturer",
+        "es": "Fabricante"
+    },
+    "Número de serie de almacén": {
+        "en": "Inventory serial",
+        "es": "Número de serie de almacén"
+    },
+    "Manual o sin número de serie": {
+        "en": "Manual / no serial",
+        "es": "Manual o sin número de serie"
+    },
+    "Compra de origen": {
+        "en": "Source purchase",
+        "es": "Compra de origen"
+    },
+    "Puesta en marcha": {
+        "en": "Commissioned",
+        "es": "Puesta en marcha"
+    },
+    "Fin de garantía": {
+        "en": "Warranty ends",
+        "es": "Fin de garantía"
+    },
+    "Registrar equipo": {
+        "en": "Register asset",
+        "es": "Registrar equipo"
+    },
+    "Sustituido por": {
+        "en": "Replaced by",
+        "es": "Sustituido por"
+    },
+    "Último evento:": {
+        "en": "Latest event:",
+        "es": "Último evento:"
+    },
+    "Añadir evento técnico": {
+        "en": "Add technical event",
+        "es": "Añadir evento técnico"
+    },
+    "Resumen del evento": {
+        "en": "Event summary",
+        "es": "Resumen del evento"
+    },
+    "Guardar evento": {
+        "en": "Save event",
+        "es": "Guardar evento"
+    },
+    "Registrar sustitución": {
+        "en": "Register replacement",
+        "es": "Registrar sustitución"
+    },
+    "Número de serie del equipo nuevo": {
+        "en": "Serial number of the new equipment",
+        "es": "Número de serie del equipo nuevo"
+    },
+    "Sustituir equipo": {
+        "en": "Replace asset",
+        "es": "Sustituir equipo"
+    },
+    "Cierre del expediente": {
+        "en": "Project file closure",
+        "es": "Cierre del expediente"
+    },
+    "Habrá que confirmar de nuevo la entrega de la documentación.": {
+        "en": "The documentation delivery will have to be confirmed again.",
+        "es": "Habrá que confirmar de nuevo la entrega de la documentación."
+    },
+    "Cumplido": {
+        "en": "Requirement met",
+        "es": "Cumplido"
+    },
+    "Elegir tareas obligatorias": {
+        "en": "Choose mandatory tasks",
+        "es": "Elegir tareas obligatorias"
+    },
+    "Tareas obligatorias para el cierre": {
+        "en": "Tasks mandatory for closure",
+        "es": "Tareas obligatorias para el cierre"
+    },
+    "Al cambiarlas habrá que confirmar de nuevo la entrega.": {
+        "en": "Changing them requires confirming the delivery again.",
+        "es": "Al cambiarlas habrá que confirmar de nuevo la entrega."
+    },
+    "Guardar tareas obligatorias": {
+        "en": "Save mandatory tasks",
+        "es": "Guardar tareas obligatorias"
+    },
+    "Confirmar entrega": {
+        "en": "Confirm documentation delivery",
+        "es": "Confirmar entrega"
+    },
+    "Queda dinero por facturar o cobrar. Puedes cerrar como excepción si explicas el motivo; los pendientes se conservan.": {
+        "en": "There is money left to invoice or collect. You can close as an exception if you explain why; pending amounts are kept.",
+        "es": "Queda dinero por facturar o cobrar. Puedes cerrar como excepción si explicas el motivo; los pendientes se conservan."
+    },
+    "Cerrar con excepción": {
+        "en": "Close with an exception",
+        "es": "Cerrar con excepción"
+    },
+    "Validación técnica previa:": {
+        "en": "Prior technical validation:",
+        "es": "Validación técnica previa:"
+    },
+    "sin definir": {
+        "en": "not defined yet",
+        "es": "sin definir"
+    },
+    "obligatoria": {
+        "en": "mandatory for this project",
+        "es": "obligatoria"
+    },
+    "no necesaria": {
+        "en": "not needed for this project",
+        "es": "no necesaria"
+    },
+    "Si es obligatoria, no se puede ejecutar el trabajo sin una visita técnica terminada o una ingeniería aprobada.": {
+        "en": "If mandatory, the work cannot be carried out without a finished technical visit or an approved engineering file.",
+        "es": "Si es obligatoria, no se puede ejecutar el trabajo sin una visita técnica terminada o una ingeniería aprobada."
+    },
+    "Exigir validación técnica": {
+        "en": "Require technical validation",
+        "es": "Exigir validación técnica"
+    },
+    "Motivo para no exigirla": {
+        "en": "Reason for not requiring it",
+        "es": "Motivo para no exigirla"
+    },
+    "No exigir validación técnica": {
+        "en": "Do not require technical validation",
+        "es": "No exigir validación técnica"
+    },
+    "Facturas y cobros": {
+        "en": "Invoices and collections",
+        "es": "Facturas y cobros"
+    },
+    "Ver presupuesto": {
+        "en": "View project quote",
+        "es": "Ver presupuesto"
+    },
+    "Margen": {
+        "en": "Project margin",
+        "es": "Margen"
+    },
+    "Costes reales": {
+        "en": "Actual project costs",
+        "es": "Costes reales"
+    },
+    "Comprobando si tiene datos vinculados…": {
+        "en": "Checking for linked data…",
+        "es": "Comprobando si tiene datos vinculados…"
+    },
+    "Ver en el mapa": {
+        "en": "View on the map",
+        "es": "Ver en el mapa"
+    },
+    "Ver historial de cambios": {
+        "en": "View change history",
+        "es": "Ver historial de cambios"
+    },
+    "Equipos instalados": {
+        "en": "Installed assets",
+        "es": "Equipos instalados"
+    },
+    "Tareas y visitas": {
+        "en": "Tasks and visits",
+        "es": "Tareas y visitas"
+    },
+    "Gestionar tareas y visitas": {
+        "en": "Manage tasks and visits",
+        "es": "Gestionar tareas y visitas"
+    },
+    "Sincronizar ahora": {
+        "en": "Sync now",
+        "es": "Sincronizar ahora"
+    },
+    "Historial de producción": {
+        "en": "Production history",
+        "es": "Historial de producción"
+    },
+    "Avisos de monitorización": {
+        "en": "Monitoring incidents",
+        "es": "Avisos de monitorización"
+    },
+    "Personas": {
+        "en": "People",
+        "es": "Personas"
+    },
+    "Copropietarios, inquilinos y contactos autorizados que ya están dados de alta como clientes.": {
+        "en": "Co-owners, tenants and authorised contacts already registered as customers.",
+        "es": "Copropietarios, inquilinos y contactos autorizados que ya están dados de alta como clientes."
+    },
+    "Dinero": {
+        "en": "Project money",
+        "es": "Dinero"
+    },
+    "Materiales y equipos": {
+        "en": "Materials and equipment",
+        "es": "Materiales y equipos"
+    },
+    "Trabajos terminados": {
+        "en": "Work finished",
+        "es": "Trabajos terminados"
+    },
+    "Tareas obligatorias resueltas": {
+        "en": "Mandatory tasks resolved",
+        "es": "Tareas obligatorias resueltas"
+    },
+    "Entrega de documentación confirmada": {
+        "en": "Documentation delivery confirmed",
+        "es": "Entrega de documentación confirmada"
+    },
+    "Facturado y cobrado": {
+        "en": "Invoiced and collected",
+        "es": "Facturado y cobrado"
+    },
+    "Tarea creada": {
+        "en": "Task created",
+        "es": "Tarea creada"
+    },
+    "No se pudo crear": {
+        "en": "Could not be created",
+        "es": "No se pudo crear"
     }
 }
