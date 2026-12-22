@@ -4,7 +4,6 @@ namespace App\Services\Tax\Filing;
 
 use App\Models\CompanyProfile;
 use App\Services\Tax\CompanyCensus;
-use App\Services\Tax\FiledDeclarationRegistry;
 use App\Services\Tax\Model303Preview;
 use App\Services\Tax\Model303Projection;
 use App\Services\Tax\Model347Design;
@@ -13,6 +12,7 @@ use App\Services\Tax\Model347Projection;
 use App\Services\Tax\Model390Design;
 use App\Services\Tax\Model390Obligation;
 use App\Services\Tax\Model390Projection;
+use App\Services\Tax\VatCarryForward;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 
@@ -109,16 +109,13 @@ final class DeclarationProposal
         $box('65', '100.00', 'census');
 
         // Compensation pending from earlier periods: 87 of the previous filed 303 of the year plus a negative result
-        // of that period, which outside the last period can only be compensated. 1T depends on the choice made in
-        // the previous year's 4T (compensation or refund), so it is typed.
-        if ($quarter > 1 && $company) {
-            $previous = FiledDeclarationRegistry::current($company->id, $year, ($quarter - 1).'T');
-            if ($previous && isset($previous->boxes['71'])) {
-                $carry = BigDecimal::of($previous->boxes['87'] ?? '0')->plus(BigDecimal::max(BigDecimal::zero(), BigDecimal::of($previous->boxes['71'])->negated()));
-                $box('110', (string) $carry->toScale(2), 'previous_filing');
-            } else {
-                $blockers[] = 'previous_period_not_recorded';
-            }
+        // of that period, unless its refund was requested. Without a recorded filing 1T is typed (the previous year may
+        // have been filed elsewhere); in the other quarters the previous one must be recorded first.
+        $carry = app(VatCarryForward::class)->into($year, $quarter);
+        if ($carry['known']) {
+            $box('110', $carry['amount'], 'previous_filing');
+        } elseif ($quarter > 1) {
+            $blockers[] = 'previous_period_not_recorded';
         } else {
             $required[] = AeatLayout::boxKey($layout, '110');
         }

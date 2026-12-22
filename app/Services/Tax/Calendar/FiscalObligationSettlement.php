@@ -55,9 +55,9 @@ final class FiscalObligationSettlement
         if (! $return) {
             return ['state' => 'no_declaration', 'tax_return_id' => null, 'outstanding' => null];
         }
-        $result = BigDecimal::of($return->result);
+        $result = BigDecimal::of($return->due());
         $paid = BigDecimal::of($return->paid_amount);
-        $base = ['tax_return_id' => $return->id, 'status' => $return->status, 'result' => (string) $return->result,
+        $base = ['tax_return_id' => $return->id, 'status' => $return->status, 'result' => $return->due(),
             'result_option' => $return->result_option, 'paid' => (string) $return->paid_amount, 'outstanding' => null];
         $evidence = $this->fiscal->hasEvidence((object) ['status' => $return->status, 'filed_on' => $return->filed_on?->toDateString(),
             'filing_reference' => $return->filing_reference, 'period_to' => $return->period_to->toDateString()], $return);

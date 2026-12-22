@@ -135,7 +135,23 @@ class ExpenseDocumentaryReview
             if (! hash_equals(ExpenseCorrection::revision($expense), $request->string('revision')->toString())) {
                 throw ValidationException::withMessages(['documentary_evidence_reason' => __('The expense has changed. Reload it before reviewing.')]);
             }
-            $calculation = $this->calculation($expense, $request->string('documentary_evidence_reason')->toString());
+            $this->attach($expense, $request->string('documentary_evidence_reason')->toString(), $request);
+        });
+    }
+
+    /** Whether the stored amounts match the documentary calculation to the cent. */
+    public function matches(Expense $expense): bool
+    {
+        $calculation = $expense->tax_calculation_version === null ? $this->calculation($expense) : null;
+
+        return $calculation !== null && $this->matchesStoredDocument($expense, $calculation);
+    }
+
+    /** Attaches the calculation to an expense already locked by the caller; no amount changes. */
+    public function attach(Expense $expense, string $reason, Request $request): void
+    {
+        DB::transaction(function () use ($expense, $reason, $request): void {
+            $calculation = $this->calculation($expense, $reason);
             if ($calculation === null || ! $this->matchesStoredDocument($expense, $calculation)) {
                 throw ValidationException::withMessages(['documentary_evidence_reason' => __('Evidence can only be attached when every stored amount and tax line matches exactly.')]);
             }
@@ -150,7 +166,7 @@ class ExpenseDocumentaryReview
                 'auditable_type' => $expense->getMorphClass(),
                 'auditable_id' => $expense->id,
                 'old_values' => $before,
-                'new_values' => [...ExpenseCorrection::snapshot($expense->fresh()), 'review_reason' => $request->input('documentary_evidence_reason')],
+                'new_values' => [...ExpenseCorrection::snapshot($expense->fresh()), 'review_reason' => $reason],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
                 'route' => $request->route()?->getName(),

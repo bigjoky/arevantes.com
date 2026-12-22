@@ -85,6 +85,9 @@ class ExpenseCorrection
                 $this->fail('Review the manual journal correction before changing this fiscal document.');
             }
             $posted = $expense->accountingEntry()->exists();
+            if ($posted && $data['currency_code'] !== 'EUR') {
+                $this->fail('Enter the exchange rate: accounting only takes euros.');
+            }
             if ($posted) {
                 $actual = [];
                 foreach (JournalEntry::whereMorphedTo('source', $expense)->with('lines.account')->get() as $entry) {

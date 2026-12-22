@@ -2,7 +2,9 @@
 
 22/12/2026. Revisión de código, pruebas de reproducción en una copia aislada e interfaz
 servida en `http://localhost:8000` (copia `local/integracion`, datos locales). El diagnóstico
-se hizo sin modificar código ni datos; la fase 0 se implementó después en rama.
+se hizo sin modificar código ni datos; la fase 0 se publicó después (PR 222) y las fases 1 a 4
+están implementadas en la rama `claude/fiscal-fase-1`, sin publicar. Lo que sigue describe
+cómo estaba antes; el estado actual y los límites están en FISCAL-SIMPLE de `roadmap.md`.
 
 Versión de referencia: la rama del PR `bigjoky/arevantes.com#220`
 (`claude/erp-fiscal-adaptation-6336ca`), abierta y sin fusionar, que es la más completa.
@@ -190,11 +192,11 @@ Reglas:
 
 | Fase | Contenido | Riesgo |
 | --- | --- | --- |
-| 0. Corregir cálculos (hecha en rama) | 3.1 y Sociedades (3.4: reapertura y plazo). El bloqueo del 303 por descuadre queda para el PR 220, donde está ese código | Bajo: pocos cambios, con pruebas |
-| 1. Orden y limpieza | Menú de 5 destinos, fuera pestañas vacías y repetidas, español completo, Resumen con resultado y bloqueos | Bajo: sin cambios de datos |
-| 2. Pantalla única de IVA | Pasos, un solo cálculo (3.2), compensación (3.3) y registro único de presentación | Alto: migración y asientos |
-| 3. Revisión en bloque | Propuesta automática y confirmación múltiple; pantallas de inversión del sujeto pasivo e importación | Medio |
-| 4. Plazos y otros modelos | Calendario visible y conectado a Tesorería; 390, 347 y 200 en una lista con su conciliación | Medio |
+| 0. Corregir cálculos (publicada) | 3.1 y Sociedades (3.4: reapertura y plazo). El bloqueo del 303 por descuadre queda para el PR 220, donde está ese código | Bajo: pocos cambios, con pruebas |
+| 1. Orden y limpieza (hecha en rama) | Menú de 5 destinos, fuera pestañas vacías y repetidas, español completo, Resumen con resultado y bloqueos | Bajo: sin cambios de datos |
+| 2. Pantalla única de IVA (hecha en rama) | Pasos, un solo cálculo (3.2), compensación (3.3) y registro único de presentación | Alto: migración y asientos |
+| 3. Revisión en bloque (hecha en rama) | Propuesta automática y confirmación múltiple; pantallas de inversión del sujeto pasivo e importación | Medio |
+| 4. Plazos y otros modelos (hecha en rama) | Calendario visible y conectado a Tesorería; 390, 347 y 200 en una lista con su conciliación | Medio |
 
 Dependencias: el PR 220 toca los mismos ficheros. La fase 0 no depende de él; las fases 1 a 4
 deben partir de `main` con el PR 220 ya fusionado. La fase 2 necesita el criterio de la
@@ -208,4 +210,9 @@ asesoría sobre tiques y simplificadas.
   probable es que las ejecuciones simultáneas compartieran la carpeta temporal de ficheros.
 - Los tests usan SQLite, donde una factura del día 1 del trimestre queda fuera del libro.
   Comprobado que en PostgreSQL ese día sí entra: afecta a los tests, no a la aplicación.
+- Fases 1 a 4, sobre el código final con `main` incorporado: batería completa en SQLite, 1.642
+  correctas, 85 omitidas y 0 fallos; 95 pruebas fiscales en PostgreSQL 18 desechable, todas
+  correctas; migración aplicada, revertida y vuelta a aplicar. Pantallas revisadas en escritorio
+  y móvil con datos de prueba.
+- No revisado en las fases 1 a 4: datos reales en `localhost:8000`.
 - No revisado: producción, presentación real en la AEAT y validez de los ficheros generados.

@@ -1,7 +1,9 @@
 import '@/../css/fiscal.css';
 import { Head, Link, router } from '@inertiajs/react';
+import { ReviewList } from '@/components/fiscal/review-list';
+import type { ReviewRow } from '@/components/fiscal/review-list';
+import { VatTabs } from '@/components/fiscal/shared';
 import { purchaseIssueLabels } from '@/components/tax/purchase-issue-labels';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
@@ -91,17 +93,6 @@ const issuedIssueLabels: Record<string, string> = {
         'An evidence-only event case is linked; it does not validate treatment or assign a tax period',
 };
 
-const deductionBoxes = [
-    '32 / 33',
-    '34 / 35',
-    '36 / 37',
-    '38 / 39',
-    '40 / 41',
-    '42',
-    '43',
-    '44',
-];
-
 const deductionLabels: Record<string, string> = {
     domestic_current: 'Domestic current goods and services',
     domestic_investment: 'Domestic investment goods',
@@ -179,7 +170,11 @@ export default function Model303({
     census,
     reconciliation,
     savedComparison,
+    canFile,
+    review,
 }: {
+    canFile: boolean;
+    review: ReviewRow[];
     preview: Preview;
     reconciliation: Reconciliation;
     savedComparison: SavedComparison | null;
@@ -205,17 +200,19 @@ export default function Model303({
     return (
         <>
             <Head title={t('Model 303')} />
-            <main className="fiscal-mobile07 flex flex-col gap-6 p-4 md:p-6">
+            <main className="fiscal-workspace fiscal-mobile07 flex flex-col gap-6 p-4 md:p-6">
                 <header className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-xl font-semibold">{t('Model 303')}</h1>
-                    <Button variant="outline" asChild>
-                        <Link
-                            href={`/tax?year=${preview.period.year}&quarter=${preview.period.quarter}`}
-                        >
-                            {t('VAT')}
-                        </Link>
-                    </Button>
+                    <h1 className="text-xl font-semibold">
+                        {t('Model 303 boxes and review')}
+                    </h1>
                 </header>
+                <VatTabs
+                    current="boxes"
+                    year={preview.period.year}
+                    quarter={preview.period.quarter}
+                    canManage
+                    canFile={canFile}
+                />
                 <div className="flex flex-wrap items-end gap-3">
                     <label className="grid gap-1 text-sm">
                         {t('Year')}
@@ -266,214 +263,147 @@ export default function Model303({
                             rel="noreferrer"
                             className="text-sm underline"
                         >
-                            {t('AEAT instructions for 2026')}
+                            {t('AEAT instructions')}
                         </a>
                     ) : null}
                 </div>
-                <section className="rounded-lg border border-amber-500 p-4 text-sm">
-                    <h2 className="font-semibold">
-                        {t('Read-only fiscal working paper')}
-                    </h2>
-                    <p>
+                <p className="text-sm text-muted-foreground">
+                    {t(
+                        'Amounts calculated from the reviewed invoices. The final result and the amount carried forward are completed in the filing step.',
+                    )}
+                </p>
+                {(!census.current || !census.supported) && (
+                    <p className="fiscal-alert">
                         {t(
-                            'Candidates only: confirm fiscal territory, tax regime, accrual and rectification treatment. This is not a declaration and cannot be submitted.',
-                        )}
+                            census.current
+                                ? 'The reviewed census data is outside what the application can prepare.'
+                                : 'The census data must be reviewed before preparing the 303.',
+                        )}{' '}
+                        <Link
+                            className="underline"
+                            href={`/company-fiscal/census?year=${preview.period.year}`}
+                        >
+                            {t('Review census data')}
+                        </Link>
                     </p>
-                    {!preview.supported ? (
-                        <p className="mt-2 font-semibold">
-                            {t(
-                                'The 2027 law includes published changes, but its 303 boxes are not available in this preview.',
-                            )}
-                        </p>
-                    ) : null}
-                    {preview.period.year === 2027 ? (
-                        <p className="mt-2">
-                            {t(
-                                'RDL 43/2026 defines an optional annual VAT regime for qualifying small businesses. Eligibility and option are not confirmed for this company; no 2026 boxes or calculations are reused.',
-                            )}
-                        </p>
-                    ) : null}
-                    {preview.period.year === 2026 &&
-                    preview.period.quarter >= 2 &&
-                    preview.regulatory_context.changes.some(
-                        (change) => !change.calculable,
-                    ) ? (
-                        <p className="mt-2">
-                            {t(
-                                'The specific HAC/27/2026 guaranteed advance-payment deduction is not calculated: the ERP lacks the qualifying payment and guarantee evidence.',
-                            )}
-                        </p>
-                    ) : null}
-                    {preview.special_payment_deduction ? (
-                        <p className="mt-2">
-                            {t('Box')} [{preview.special_payment_deduction.box}
-                            ]:{' '}
-                            {t(
-                                'Unavailable: required qualifying payment and delivery evidence is not recorded. No amount is included.',
-                            )}
-                        </p>
-                    ) : null}
-                    <p className="mt-2">
-                        {t(
-                            'Fiscal profile, deduction periods and carried-forward credits still require validation. Pending amounts are not zero.',
-                        )}
-                    </p>
-                    <p className="mt-2 font-mono">{preview.version}</p>
-                </section>
-                <section className="rounded-lg border p-4 text-sm">
-                    <h2 className="font-semibold">
-                        {t('Saved VAT settlement comparison')}
-                    </h2>
-                    <p className="my-2">
-                        {t(
-                            'This is an accounting settlement, not a saved official 303. Provisional balance excludes carried-forward credits and other result adjustments.',
-                        )}
-                    </p>
-                    {savedComparison ? (
-                        <>
-                            <p className="font-mono">
-                                #{savedComparison.id} ·{' '}
-                                {t(savedComparison.status)}
-                            </p>
-                            <p className="my-2">
-                                {savedComparison.books_unchanged
-                                    ? t(
-                                          'Saved VAT book evidence matches the current books.',
-                                      )
-                                    : savedComparison.evidence_available
-                                      ? t(
-                                            'The VAT books have changed since this settlement was saved.',
-                                        )
-                                      : t(
-                                            'Complete saved book evidence is unavailable; equivalence cannot be confirmed.',
-                                        )}
-                            </p>
-                            {savedComparison.protected ? (
-                                <p className="my-2">
-                                    {t(
-                                        'Prepared or filed settlement: read-only comparison, no automatic correction.',
-                                    )}
-                                </p>
-                            ) : null}
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left">
-                                    <caption className="sr-only">
-                                        {t('Saved VAT settlement comparison')}
-                                    </caption>
-                                    <thead className="sr-only lg:not-sr-only">
-                                        <tr>
-                                            {[
-                                                'VAT',
-                                                'Saved settlement',
-                                                '303 candidate',
-                                                'Difference',
-                                            ].map((label) => (
-                                                <th
-                                                    scope="col"
-                                                    key={label}
-                                                    className="p-2"
-                                                >
-                                                    {t(label)}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {savedComparison.totals.map((row) => (
-                                            <tr
-                                                className="mb-3 grid rounded-lg border p-2 lg:mb-0 lg:table-row lg:rounded-none lg:border-x-0 lg:border-b-0 lg:p-0"
-                                                key={row.key}
-                                            >
-                                                <th scope="row" className="p-2">
-                                                    {t(
-                                                        savedTotalLabels[
-                                                            row.key
-                                                        ],
-                                                    )}
-                                                </th>
-                                                {[
-                                                    row.saved,
-                                                    row.candidate,
-                                                    row.difference,
-                                                ].map((value, index) => (
-                                                    <td
-                                                        key={index}
-                                                        className="p-2 whitespace-nowrap tabular-nums"
-                                                    >
-                                                        <span className="mr-1 font-medium after:content-[':'] lg:hidden">
-                                                            {t(
-                                                                [
-                                                                    'Saved settlement',
-                                                                    '303 candidate',
-                                                                    'Difference',
-                                                                ][index],
-                                                            )}
-                                                        </span>
-                                                        {value === null
-                                                            ? '—'
-                                                            : amount(value)}
-                                                    </td>
-                                                ))}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <ul className="my-3 space-y-1">
-                                {savedComparison.book_changes?.documents.map(
-                                    (change) => (
-                                        <li key={change.key}>
-                                            {t(savedChangeLabels[change.kind])}{' '}
-                                            ·{' '}
-                                            {change.after?.number ??
-                                                change.before?.number ??
-                                                change.key}
-                                        </li>
-                                    ),
-                                )}
-                            </ul>
-                            {savedComparison.book_changes?.truncated ? (
-                                <p>
-                                    {t(
-                                        'Only the first 50 document changes are shown.',
-                                    )}
-                                </p>
-                            ) : null}
-                        </>
+                )}
+                <section className="grid gap-3 rounded-lg border p-4">
+                    <h2 className="font-semibold">{t('Invoices to review')}</h2>
+                    {preview.supported ? (
+                        <ReviewList
+                            rows={review}
+                            year={preview.period.year}
+                            quarter={preview.period.quarter}
+                            canReview={canFile}
+                        />
                     ) : (
-                        <p>
+                        <p className="text-sm">
                             {t(
-                                'No VAT settlement has been saved for this period.',
+                                'The 303 of this period is not available in the application yet.',
                             )}
                         </p>
                     )}
-                    <Link
-                        className="mt-2 inline-block underline"
-                        href={`/tax?year=${preview.period.year}&quarter=${preview.period.quarter}`}
-                    >
-                        {t('VAT')}
-                    </Link>
+                </section>
+                <section className="grid gap-3">
+                    <h2 className="font-semibold">{t('Output VAT boxes')}</h2>
+                    {preview.groups.map((group) => (
+                        <article
+                            key={group.base_box}
+                            className="rounded-lg border p-4"
+                        >
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <p>
+                                    {t('Taxable base')} [{group.base_box}]<br />
+                                    <strong>{amount(group.base)}</strong>
+                                </p>
+                                <p>
+                                    {group.rate_box
+                                        ? `${t('Rate')} [${group.rate_box}]`
+                                        : t(
+                                              'Modifications of taxable bases and VAT',
+                                          )}
+                                    <br />
+                                    <strong>
+                                        {group.rate === null
+                                            ? '—'
+                                            : `${group.rate}%`}
+                                    </strong>
+                                </p>
+                                <p>
+                                    {t('VAT')} [{group.vat_box}]<br />
+                                    <strong>{amount(group.vat)}</strong>
+                                </p>
+                            </div>
+                            {group.documents.length > 0 && (
+                                <EvidenceList rows={group.documents} />
+                            )}
+                        </article>
+                    ))}
+                </section>
+                <section className="grid gap-3 rounded-lg border p-4">
+                    <h2 className="font-semibold">
+                        {t('Deductible VAT boxes')}
+                    </h2>
+                    {preview.deductions.length === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                            {t(
+                                'No received invoice reviewed for this period yet.',
+                            )}
+                        </p>
+                    )}
+                    {preview.deductions.map((group) => (
+                        <article
+                            className="rounded border p-3"
+                            key={group.base_box}
+                        >
+                            <h3 className="font-medium">
+                                {t(deductionLabels[group.operation_class])}
+                            </h3>
+                            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                                <p>
+                                    {t('Taxable base')} [{group.base_box}]:{' '}
+                                    <strong>{amount(group.base)}</strong>
+                                </p>
+                                <p>
+                                    {t('Deductible VAT')} [{group.vat_box}]:{' '}
+                                    <strong>{amount(group.vat)}</strong>
+                                </p>
+                            </div>
+                            {group.documents.length > 0 && (
+                                <EvidenceList rows={group.documents} />
+                            )}
+                        </article>
+                    ))}
+                    {preview.deferredReceived.length > 0 && (
+                        <>
+                            <h3 className="mt-3 font-medium">
+                                {t(
+                                    'Received invoices assigned to another deduction period',
+                                )}
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                                {t(
+                                    'These reviewed received invoices do not contribute to this period. Their invoice dates remain unchanged in the accounting books.',
+                                )}
+                            </p>
+                            <EvidenceList rows={preview.deferredReceived} />
+                        </>
+                    )}
                 </section>
                 <section className="rounded-lg border p-4 text-sm">
-                    <h2 className="font-semibold">{t('303 reconciliation')}</h2>
-                    <p className="my-2">
-                        {t(
-                            'Comparison with invoice-date VAT books and VAT ledger balances. Existing settlements still use the books, not this projection. No entries or invoices are changed.',
-                        )}
-                    </p>
+                    <h2 className="font-semibold">
+                        {t('Check against books and accounting')}
+                    </h2>
+
                     <p className="my-2 font-medium">
                         {reconciliation.matches
-                            ? t(
-                                  'Amounts match; official filing remains unavailable.',
-                              )
-                            : t(
-                                  'Differences or pending evidence require review. This is not filing readiness.',
-                              )}
+                            ? t('Amounts match.')
+                            : t('There are differences or invoices to review.')}
                     </p>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
                             <caption className="sr-only">
-                                {t('303 reconciliation')}
+                                {t('Check against books and accounting')}
                             </caption>
                             <thead className="sr-only lg:not-sr-only">
                                 <tr>
@@ -572,177 +502,245 @@ export default function Model303({
                         </ul>
                     ) : null}
                 </section>
-                <section className="rounded-lg border p-4 text-sm">
-                    <h2 className="font-semibold">
-                        {t('Company census profile')}
-                    </h2>
-                    <p>
-                        {census.current
-                            ? t('Census profile reviewed and current.')
-                            : t(
-                                  'Census profile unreviewed or company identity changed.',
-                              )}
-                    </p>
-                    <p>
-                        {census.supported
-                            ? t(
-                                  'Profile within the current quarterly general-regime scope.',
-                              )
-                            : t(
-                                  'Profile not yet within the supported model scope.',
-                              )}
-                    </p>
-                    <p>
-                        {census.author ?? '—'} · {census.version_id ?? '—'}
-                    </p>
-                    <Link
-                        className="mt-2 inline-block underline"
-                        href={`/company-fiscal/census?year=${preview.period.year}`}
-                    >
-                        {t('Review census profile')}
-                    </Link>
-                    <p className="mt-2 text-muted-foreground">
-                        {t(
-                            'Even with a reviewed profile, this projection is not ready for filing: operation classification, deduction periods and carried-forward credits remain incomplete.',
-                        )}
-                    </p>
-                </section>
-                <section className="grid gap-3">
-                    <h2 className="font-semibold">
-                        {t('Output VAT: candidate boxes')}
-                    </h2>
-                    {preview.groups.map((group) => (
-                        <article
-                            key={group.base_box}
-                            className="rounded-lg border p-4"
-                        >
-                            <div className="grid gap-3 sm:grid-cols-3">
-                                <p>
-                                    {t('Taxable base')} [{group.base_box}]<br />
-                                    <strong>{amount(group.base)}</strong>
+                <details className="rounded-lg border p-4 text-sm">
+                    <summary className="cursor-pointer font-semibold">
+                        {t('Technical detail')}
+                    </summary>
+                    <div className="mt-3 grid gap-5">
+                        <section className="text-sm">
+                            <h2 className="font-semibold">
+                                {t('Scope and limits')}
+                            </h2>
+
+                            {!preview.supported ? (
+                                <p className="mt-2 font-semibold">
+                                    {t(
+                                        'The 2027 law includes published changes, but its 303 boxes are not available in this preview.',
+                                    )}
                                 </p>
-                                <p>
-                                    {group.rate_box
-                                        ? `${t('Rate')} [${group.rate_box}]`
-                                        : t(
-                                              'Modifications of taxable bases and VAT',
-                                          )}
-                                    <br />
-                                    <strong>
-                                        {group.rate === null
-                                            ? '—'
-                                            : `${group.rate}%`}
-                                    </strong>
+                            ) : null}
+                            {preview.period.year === 2027 ? (
+                                <p className="mt-2">
+                                    {t(
+                                        'RDL 43/2026 defines an optional annual VAT regime for qualifying small businesses. Eligibility and option are not confirmed for this company; no 2026 boxes or calculations are reused.',
+                                    )}
                                 </p>
-                                <p>
-                                    {t('VAT')} [{group.vat_box}]<br />
-                                    <strong>{amount(group.vat)}</strong>
+                            ) : null}
+                            {preview.period.year === 2026 &&
+                            preview.period.quarter >= 2 &&
+                            preview.regulatory_context.changes.some(
+                                (change) => !change.calculable,
+                            ) ? (
+                                <p className="mt-2">
+                                    {t(
+                                        'The specific HAC/27/2026 guaranteed advance-payment deduction is not calculated: the ERP lacks the qualifying payment and guarantee evidence.',
+                                    )}
                                 </p>
-                            </div>
-                            <EvidenceList rows={group.documents} />
-                        </article>
-                    ))}
-                </section>
-                <section className="grid gap-3 rounded-lg border p-4">
-                    <h2 className="font-semibold">
-                        {t('Input VAT: classification required')}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                        {t(
-                            'Separate domestic purchases, imports and intra-community acquisitions; current goods, investment goods and deduction adjustments.',
-                        )}
-                    </p>
-                    {preview.deductions.map((group) => (
-                        <article
-                            className="rounded border p-3"
-                            key={group.base_box}
-                        >
-                            <h3 className="font-medium">
-                                {t(deductionLabels[group.operation_class])}
-                            </h3>
-                            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                                <p>
-                                    {t('Taxable base')} [{group.base_box}]:{' '}
-                                    <strong>{amount(group.base)}</strong>
+                            ) : null}
+                            {preview.special_payment_deduction ? (
+                                <p className="mt-2">
+                                    {t('Box')} [
+                                    {preview.special_payment_deduction.box}
+                                    ]:{' '}
+                                    {t(
+                                        'Unavailable: required qualifying payment and delivery evidence is not recorded. No amount is included.',
+                                    )}
                                 </p>
+                            ) : null}
+
+                            <p className="mt-2 font-mono">{preview.version}</p>
+                        </section>
+                        <section className="text-sm">
+                            <h2 className="font-semibold">
+                                {t('Saved VAT settlement comparison')}
+                            </h2>
+                            <p className="my-2">
+                                {t(
+                                    'This is an accounting settlement, not a saved official 303. Provisional balance excludes carried-forward credits and other result adjustments.',
+                                )}
+                            </p>
+                            {savedComparison ? (
+                                <>
+                                    <p className="font-mono">
+                                        #{savedComparison.id} ·{' '}
+                                        {t(savedComparison.status)}
+                                    </p>
+                                    <p className="my-2">
+                                        {savedComparison.books_unchanged
+                                            ? t(
+                                                  'Saved VAT book evidence matches the current books.',
+                                              )
+                                            : savedComparison.evidence_available
+                                              ? t(
+                                                    'The VAT books have changed since this settlement was saved.',
+                                                )
+                                              : t(
+                                                    'Complete saved book evidence is unavailable; equivalence cannot be confirmed.',
+                                                )}
+                                    </p>
+                                    {savedComparison.protected ? (
+                                        <p className="my-2">
+                                            {t(
+                                                'Prepared or filed settlement: read-only comparison, no automatic correction.',
+                                            )}
+                                        </p>
+                                    ) : null}
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left">
+                                            <caption className="sr-only">
+                                                {t(
+                                                    'Saved VAT settlement comparison',
+                                                )}
+                                            </caption>
+                                            <thead className="sr-only lg:not-sr-only">
+                                                <tr>
+                                                    {[
+                                                        'VAT',
+                                                        'Saved settlement',
+                                                        '303 candidate',
+                                                        'Difference',
+                                                    ].map((label) => (
+                                                        <th
+                                                            scope="col"
+                                                            key={label}
+                                                            className="p-2"
+                                                        >
+                                                            {t(label)}
+                                                        </th>
+                                                    ))}
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {savedComparison.totals.map(
+                                                    (row) => (
+                                                        <tr
+                                                            className="mb-3 grid rounded-lg border p-2 lg:mb-0 lg:table-row lg:rounded-none lg:border-x-0 lg:border-b-0 lg:p-0"
+                                                            key={row.key}
+                                                        >
+                                                            <th
+                                                                scope="row"
+                                                                className="p-2"
+                                                            >
+                                                                {t(
+                                                                    savedTotalLabels[
+                                                                        row.key
+                                                                    ],
+                                                                )}
+                                                            </th>
+                                                            {[
+                                                                row.saved,
+                                                                row.candidate,
+                                                                row.difference,
+                                                            ].map(
+                                                                (
+                                                                    value,
+                                                                    index,
+                                                                ) => (
+                                                                    <td
+                                                                        key={
+                                                                            index
+                                                                        }
+                                                                        className="p-2 whitespace-nowrap tabular-nums"
+                                                                    >
+                                                                        <span className="mr-1 font-medium after:content-[':'] lg:hidden">
+                                                                            {t(
+                                                                                [
+                                                                                    'Saved settlement',
+                                                                                    '303 candidate',
+                                                                                    'Difference',
+                                                                                ][
+                                                                                    index
+                                                                                ],
+                                                                            )}
+                                                                        </span>
+                                                                        {value ===
+                                                                        null
+                                                                            ? '—'
+                                                                            : amount(
+                                                                                  value,
+                                                                              )}
+                                                                    </td>
+                                                                ),
+                                                            )}
+                                                        </tr>
+                                                    ),
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <ul className="my-3 space-y-1">
+                                        {savedComparison.book_changes?.documents.map(
+                                            (change) => (
+                                                <li key={change.key}>
+                                                    {t(
+                                                        savedChangeLabels[
+                                                            change.kind
+                                                        ],
+                                                    )}{' '}
+                                                    ·{' '}
+                                                    {change.after?.number ??
+                                                        change.before?.number ??
+                                                        change.key}
+                                                </li>
+                                            ),
+                                        )}
+                                    </ul>
+                                    {savedComparison.book_changes?.truncated ? (
+                                        <p>
+                                            {t(
+                                                'Only the first 50 document changes are shown.',
+                                            )}
+                                        </p>
+                                    ) : null}
+                                </>
+                            ) : (
                                 <p>
-                                    {t('Deductible VAT')} [{group.vat_box}]:{' '}
-                                    <strong>{amount(group.vat)}</strong>
+                                    {t(
+                                        'No VAT settlement has been saved for this period.',
+                                    )}
                                 </p>
-                            </div>
-                            <EvidenceList rows={group.documents} />
-                        </article>
-                    ))}
-                    <div className="flex flex-wrap gap-2">
-                        {deductionBoxes.map((box) => (
-                            <span
-                                className="rounded border p-2 text-sm"
-                                key={box}
+                            )}
+                            <Link
+                                className="mt-2 inline-block underline"
+                                href={`/tax?year=${preview.period.year}&quarter=${preview.period.quarter}`}
                             >
-                                [{box}] {t('Pending classification')}
-                            </span>
-                        ))}
+                                {t('VAT')}
+                            </Link>
+                        </section>
+                        <section className="text-sm">
+                            <h2 className="font-semibold">
+                                {t('Issued VAT review diagnostics')}
+                            </h2>
+                            <p className="text-sm">
+                                {t(
+                                    'Candidates are not verified fiscal classifications. Customer country does not establish where VAT is due. Advance indicators do not determine accrual.',
+                                )}
+                            </p>
+                            <EvidenceList rows={preview.issuedDiagnostics} />
+                        </section>
                     </div>
-                    <EvidenceList rows={preview.pendingReceived} />
-                    <h3 className="mt-3 font-medium">
-                        {t(
-                            'Received invoices assigned to another deduction period',
-                        )}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                        {t(
-                            'These reviewed received invoices do not contribute to this period. Their invoice dates remain unchanged in the accounting books.',
-                        )}
-                    </p>
-                    <EvidenceList rows={preview.deferredReceived} />
-                </section>
-                <section className="rounded-lg border p-4">
-                    <h2 className="font-semibold">
-                        {t('Output transactions awaiting classification')}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                        {t(
-                            'Zero-rate, exempt, foreign or unidentified transactions are not automatically assigned to domestic boxes.',
-                        )}
-                    </p>
-                    <EvidenceList rows={preview.pendingIssued} />
-                </section>
-                <section className="rounded-lg border p-4">
-                    <h2 className="font-semibold">
-                        {t('Issued VAT review diagnostics')}
-                    </h2>
-                    <p className="text-sm">
-                        {t(
-                            'Candidates are not verified fiscal classifications. Customer country does not establish where VAT is due. Advance indicators do not determine accrual.',
-                        )}
-                    </p>
-                    <EvidenceList rows={preview.issuedDiagnostics} />
-                </section>
-                <section className="rounded-lg border p-4">
-                    <h2 className="font-semibold">
-                        {t('Final result and carried-forward credits')}
-                    </h2>
-                    <p className="text-sm">
-                        {t(
-                            'Boxes 110, 78, 87 and 71 remain pending. The accounting settlement does not determine the official return result.',
-                        )}
-                    </p>
-                </section>
+                </details>
             </main>
         </>
     );
 }
 
-function EvidenceList({ rows }: { rows: Evidence[] }) {
+function EvidenceList({
+    rows,
+    open = false,
+}: {
+    rows: Evidence[];
+    open?: boolean;
+}) {
     const { locale } = useLocale();
     const t = (key: string) => translate(key, locale);
 
     return (
-        <details className="mt-3 text-sm">
+        <details className="mt-3 text-sm" open={open}>
             <summary className="cursor-pointer">
                 {t('Source evidence')} ({rows.length})
             </summary>
-            <div className="mt-2 max-h-80 overflow-auto">
+            <div className="mt-2 max-h-[32rem] overflow-auto">
                 <table className="w-full text-left">
                     <caption className="sr-only">
                         {t('Source evidence')}

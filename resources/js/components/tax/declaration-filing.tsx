@@ -64,6 +64,18 @@ const comparisonLabels: Record<string, string> = {
     file_unreadable: 'The exported file cannot be read or has changed',
 };
 
+/** Boxes that decide the result; the rest are shown on demand. */
+const summaryBoxes = ['27', '45', '46', '110', '78', '87', '71'];
+
+/** Accepts the amount as the receipt prints it: 1.234,56 */
+const plainAmount = (value: string) => {
+    const text = value.trim();
+
+    return /^-?[\d.]*,\d{1,2}$/.test(text)
+        ? text.replaceAll('.', '').replace(',', '.')
+        : text;
+};
+
 export default function DeclarationFiling({
     t,
     target,
@@ -88,6 +100,7 @@ export default function DeclarationFiling({
         reason: string;
         matches_export: boolean;
         boxes: Record<string, string>;
+        negative_result_option: string;
         receipt: File | null;
     }>({
         model: target.model,
@@ -99,9 +112,10 @@ export default function DeclarationFiling({
         receipt_number: '',
         csv: '',
         filed_on: '',
-        reason: '',
+        reason: t('Filing recorded with its AEAT receipt'),
         matches_export: false,
         boxes: {},
+        negative_result_option: '',
         receipt: null,
     });
     const selectedExport = filingForm?.exports.find(
@@ -112,6 +126,8 @@ export default function DeclarationFiling({
             (filingForm?.boxes[form.data.filing_kind] ?? []).filter(
                 (item) =>
                     allBoxes ||
+                    (target.model === '303' &&
+                        summaryBoxes.includes(item.box)) ||
                     (form.data.boxes[item.box] ?? '') !== '' ||
                     target.model === '347',
             ),
@@ -123,6 +139,12 @@ export default function DeclarationFiling({
             target.model,
         ],
     );
+    // The last quarter is the only one that can ask for the money back.
+    const asksRefund =
+        target.model === '303' &&
+        target.period === '4T' &&
+        form.data.filing_kind === 'original' &&
+        (form.data.boxes['71'] ?? '').trim().startsWith('-');
     const errors = form.errors as Record<string, string>;
     const recorded = filings.some((filing) => filing.file_name !== null);
 
@@ -440,6 +462,37 @@ export default function DeclarationFiling({
                         </table>
                     </div>
 
+                    {target.model === '303' &&
+                        form.data.filing_kind === 'original' && (
+                            <p className="text-sm">
+                                {t(
+                                    'Box 71 is the amount to pay or to compensate. It protects the quarter, posts its entry and enables the payment.',
+                                )}
+                            </p>
+                        )}
+                    {asksRefund && (
+                        <label className="flex flex-col text-sm">
+                            {t('Negative result of the year')}
+                            <select
+                                className="rounded border p-1"
+                                value={form.data.negative_result_option}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'negative_result_option',
+                                        event.target.value,
+                                    )
+                                }
+                            >
+                                <option value="">{t('Choose one')}</option>
+                                <option value="compensate">
+                                    {t('Compensate it next year')}
+                                </option>
+                                <option value="refund">
+                                    {t('Ask for the refund')}
+                                </option>
+                            </select>
+                        </label>
+                    )}
                     <textarea
                         className="rounded border p-2 text-sm"
                         placeholder={t('Reason for recording this filing')}
@@ -475,13 +528,27 @@ export default function DeclarationFiling({
                             type="button"
                             className="rounded border px-3 py-1"
                             disabled={form.processing}
-                            onClick={() =>
+                            onClick={() => {
+                                form.transform((data) => ({
+                                    ...data,
+                                    negative_result_option: asksRefund
+                                        ? data.negative_result_option
+                                        : '',
+                                    boxes: Object.fromEntries(
+                                        Object.entries(data.boxes).map(
+                                            ([box, value]) => [
+                                                box,
+                                                plainAmount(value),
+                                            ],
+                                        ),
+                                    ),
+                                }));
                                 form.post('/tax/declarations/filings', {
                                     forceFormData: true,
                                     preserveScroll: true,
                                     onSuccess: () => form.reset(),
-                                })
-                            }
+                                });
+                            }}
                         >
                             {t('Record filing')}
                         </button>

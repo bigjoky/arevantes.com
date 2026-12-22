@@ -21,6 +21,9 @@ type Expense = {
     operation_date: string | null;
     due_date: string | null;
     currency_code: string;
+    original_currency_code: string | null;
+    original_amount: string | null;
+    exchange_rate: string | null;
     tax_regime: string;
     subtotal: string;
     tax_amount: string;
@@ -234,6 +237,12 @@ export default function ExpenseShow({
                         value={fiscalLabel(expense.tax_regime)}
                     />
                     <Info label="Currency" value={expense.currency_code} />
+                    {expense.original_currency_code && (
+                        <Info
+                            label="Original amount and exchange rate"
+                            value={`${expense.original_amount} ${expense.original_currency_code} · ${Number(expense.exchange_rate)}`}
+                        />
+                    )}
                     <Info
                         label="Deductible expense"
                         value={percentage(expense.deductible_expense_percent)}

@@ -108,7 +108,7 @@ export default function StoreProducts({
                                                 <img
                                                     src={product.image}
                                                     alt=""
-                                                    className="size-9 rounded object-cover"
+                                                    className="size-9 rounded bg-white object-contain"
                                                 />
                                             ) : (
                                                 <span className="flex size-9 items-center justify-center rounded bg-muted">

@@ -2061,7 +2061,7 @@
     },
     "Saved VAT settlement comparison": {
         "en": "Saved VAT settlement comparison",
-        "es": "Comparación con la liquidación de IVA guardada"
+        "es": "Comparación con la liquidación guardada"
     },
     "This is an accounting settlement, not a saved official 303. Provisional balance excludes carried-forward credits and other result adjustments.": {
         "en": "This is an accounting settlement, not a saved official 303. Provisional balance excludes carried-forward credits and other result adjustments.",
@@ -2129,7 +2129,7 @@
     },
     "303 candidate": {
         "en": "303 candidate",
-        "es": "Candidato del 303"
+        "es": "Casillas del 303"
     },
     "VAT books": {
         "en": "VAT books",
@@ -2137,7 +2137,7 @@
     },
     "VAT ledger": {
         "en": "VAT ledger",
-        "es": "Contabilidad de IVA"
+        "es": "Contabilidad"
     },
     "Difference vs books": {
         "en": "Difference vs books",
@@ -4721,7 +4721,7 @@
     },
     "Accounting check": {
         "en": "Accounting check",
-        "es": "Cheque contable"
+        "es": "Cuadre con contabilidad"
     },
     "Accounting difference": {
         "en": "Accounting difference",
@@ -4733,7 +4733,7 @@
     },
     "Accounting matches registers": {
         "en": "Accounting matches registers",
-        "es": "Registros de cerillas de contabilidad"
+        "es": "Las facturas cuadran con contabilidad"
     },
     "Accounting notes": {
         "en": "Accounting notes",
@@ -4757,7 +4757,7 @@
     },
     "Accounting verification": {
         "en": "Accounting verification",
-        "es": "Verificación contable"
+        "es": "Cuadre con contabilidad"
     },
     "Accounting views": {
         "en": "Accounting views",
@@ -5761,7 +5761,7 @@
     },
     "Bank / NRC reference": {
         "en": "Bank / NRC reference",
-        "es": "Referencia del Banco/CNRC"
+        "es": "Referencia bancaria o NRC"
     },
     "Bank / issuer": {
         "en": "Bank / issuer",
@@ -6017,7 +6017,7 @@
     },
     "Calculate and prepare": {
         "en": "Calculate and prepare",
-        "es": "Cálculo y preparación"
+        "es": "Calcular y guardar"
     },
     "Calculation": {
         "en": "Calculation",
@@ -6025,11 +6025,11 @@
     },
     "Calculation for": {
         "en": "Calculation for",
-        "es": "Cálculo para"
+        "es": "Cálculo de"
     },
     "Calculation workspace and Modelo 200 filing record.": {
         "en": "Calculation workspace and Modelo 200 filing record.",
-        "es": "Espacio de trabajo de cálculo y expediente Modelo 200."
+        "es": "Cálculo y presentación del modelo 200."
     },
     "Calidad": {
         "en": "Quality",
@@ -6105,7 +6105,7 @@
     },
     "Carry forward to future periods": {
         "en": "Carry forward to future periods",
-        "es": "Seguir adelante con futuros períodos"
+        "es": "Compensar en los trimestres siguientes"
     },
     "Cash": {
         "en": "Cash",
@@ -6873,7 +6873,7 @@
     },
     "Corporate tax": {
         "en": "Corporate tax",
-        "es": "Impuestos corporativos"
+        "es": "Impuesto sobre Sociedades"
     },
     "Correct": {
         "en": "Correct",
@@ -7497,7 +7497,7 @@
     },
     "Debit": {
         "en": "Debit",
-        "es": "Debito"
+        "es": "Debe"
     },
     "Debit account": {
         "en": "Debit account",
@@ -7749,11 +7749,11 @@
     },
     "Differences require review": {
         "en": "Differences require review",
-        "es": "Las diferencias requieren revisión"
+        "es": "Hay diferencias por revisar"
     },
     "Direct debit": {
         "en": "Direct debit",
-        "es": "Debito directo"
+        "es": "Domiciliación bancaria"
     },
     "Direct expenses": {
         "en": "Direct expenses",
@@ -7909,11 +7909,11 @@
     },
     "Documents input VAT": {
         "en": "Documents input VAT",
-        "es": "Documentos de entrada IVA"
+        "es": "IVA deducible en facturas"
     },
     "Documents output VAT": {
         "en": "Documents output VAT",
-        "es": "Salida de documentos IVA"
+        "es": "IVA repercutido en facturas"
     },
     "Domicilio": {
         "en": "Domicile",
@@ -8797,7 +8797,7 @@
     },
     "Filed on": {
         "en": "Filed on",
-        "es": "Filed on"
+        "es": "Presentado el"
     },
     "Filing receipt": {
         "en": "Filing receipt",
@@ -8805,11 +8805,11 @@
     },
     "Filing reference": {
         "en": "Filing reference",
-        "es": "Referencia de presentación"
+        "es": "Número de justificante"
     },
     "Filing window": {
         "en": "Filing window",
-        "es": "Ventana de relleno"
+        "es": "Plazo de presentación"
     },
     "Filter": {
         "en": "Filter",
@@ -9085,7 +9085,7 @@
     },
     "General · 25%": {
         "en": "General · 25%",
-        "es": "General · 25%"
+        "es": "General · 25 %"
     },
     "Generar apertura": {
         "en": "Generate openness",
@@ -9137,7 +9137,7 @@
     },
     "Gross tax": {
         "en": "Gross tax",
-        "es": "Tasa bruta"
+        "es": "Cuota íntegra"
     },
     "Group": {
         "en": "Group",
@@ -9485,11 +9485,11 @@
     },
     "Input VAT": {
         "en": "Input VAT",
-        "es": "Entrada IVA"
+        "es": "IVA deducible"
     },
     "Input difference": {
         "en": "Input difference",
-        "es": "Diferencia de entrada"
+        "es": "Diferencia"
     },
     "Inquilino": {
         "en": "Inquilino",
@@ -9629,7 +9629,7 @@
     },
     "Invoices to review": {
         "en": "Invoices to review",
-        "es": "Facturas para revisar"
+        "es": "Facturas por revisar"
     },
     "Ir al panel": {
         "en": "Ir al panel",
@@ -9669,7 +9669,7 @@
     },
     "Issued base": {
         "en": "Issued base",
-        "es": "Base expedida"
+        "es": "Base emitida"
     },
     "Issued invoice register": {
         "en": "Issued invoice register",
@@ -10157,7 +10157,7 @@
     },
     "Mark as filed": {
         "en": "Mark as filed",
-        "es": "Mark as filed"
+        "es": "Marcar como presentada"
     },
     "Mark as verified": {
         "en": "Mark as verified",
@@ -10189,7 +10189,7 @@
     },
     "Matched": {
         "en": "Matched",
-        "es": "Partido"
+        "es": "Conciliado"
     },
     "Matching": {
         "en": "Matching",
@@ -10289,7 +10289,7 @@
     },
     "Micro company · revenue under €1m": {
         "en": "Micro company · revenue under €1m",
-        "es": "Microempresa · ingresos inferiores a 1 m"
+        "es": "Microempresa · ingresos inferiores a 1 M€"
     },
     "Migas de pan": {
         "en": "Loaves of bread",
@@ -10509,7 +10509,7 @@
     },
     "Negative result treatment": {
         "en": "Negative result treatment",
-        "es": "Tratamiento del resultado negativo"
+        "es": "Qué hacer con el resultado a tu favor"
     },
     "Negociación": {
         "en": "Negotiation",
@@ -10581,7 +10581,7 @@
     },
     "New entity · 15%": {
         "en": "New entity · 15%",
-        "es": "Nueva entidad · 15%"
+        "es": "Empresa de nueva creación · 15 %"
     },
     "New entry": {
         "en": "New entry",
@@ -10913,7 +10913,7 @@
     },
     "No invoices in this period.": {
         "en": "No invoices in this period.",
-        "es": "No hay facturas en este período."
+        "es": "No hay facturas en este periodo."
     },
     "No linked ticket": {
         "en": "No linked ticket",
@@ -11329,7 +11329,7 @@
     },
     "Official receipt (PDF)": {
         "en": "Official receipt (PDF)",
-        "es": "Recibimiento oficial (PDF)"
+        "es": "Justificante oficial (PDF)"
     },
     "On hand": {
         "en": "On hand",
@@ -11673,7 +11673,7 @@
     },
     "Output VAT": {
         "en": "Output VAT",
-        "es": "Producto IVA"
+        "es": "IVA repercutido"
     },
     "Output and input VAT accounts used by automatic tax postings.": {
         "en": "Output and input VAT accounts used by automatic tax postings.",
@@ -11681,7 +11681,7 @@
     },
     "Output difference": {
         "en": "Output difference",
-        "es": "Diferencia de producción"
+        "es": "Diferencia"
     },
     "Outstanding": {
         "en": "Outstanding",
@@ -11813,7 +11813,7 @@
     },
     "Party": {
         "en": "Party",
-        "es": "Partido"
+        "es": "Cliente o proveedor"
     },
     "Passkey name": {
         "en": "Passkey name",
@@ -11893,7 +11893,7 @@
     },
     "Payment to tax authority": {
         "en": "Payment to tax authority",
-        "es": "Pago a la autoridad fiscal"
+        "es": "Pago a Hacienda"
     },
     "Payroll, VAT, expected grant…": {
         "en": "Payroll, VAT, expected grant…",
@@ -11965,7 +11965,7 @@
     },
     "Period": {
         "en": "Period",
-        "es": "Período"
+        "es": "Periodo"
     },
     "Period spend plus uninvoiced commitments.": {
         "en": "Period spend plus uninvoiced commitments.",
@@ -12493,7 +12493,7 @@
     },
     "Prior-year net revenue": {
         "en": "Prior-year net revenue",
-        "es": "Ingresos netos del año anterior"
+        "es": "Cifra de negocios del año anterior"
     },
     "Prioridad": {
         "en": "Priority",
@@ -12877,7 +12877,7 @@
     },
     "Quarter not prepared": {
         "en": "Quarter not prepared",
-        "es": "Trimestre no preparado"
+        "es": "Trimestre sin preparar"
     },
     "Quarterly": {
         "en": "Quarterly",
@@ -12933,7 +12933,7 @@
     },
     "Rate": {
         "en": "Rate",
-        "es": "Tasa"
+        "es": "Tipo"
     },
     "Ratings are saved for evaluation. Only reviewed information becomes training knowledge.": {
         "en": "Ratings are saved for evaluation. Only reviewed information becomes training knowledge.",
@@ -13017,7 +13017,7 @@
     },
     "Receipt": {
         "en": "Receipt",
-        "es": "Receipt"
+        "es": "Justificante"
     },
     "Receipt charge day": {
         "en": "Receipt charge day",
@@ -13137,11 +13137,11 @@
     },
     "Record Modelo 200 filing": {
         "en": "Record Modelo 200 filing",
-        "es": "Grabación de Modelo 200"
+        "es": "Registrar la presentación del modelo 200"
     },
     "Record VAT filing": {
         "en": "Record VAT filing",
-        "es": "Grabación del IVA"
+        "es": "Registrar la presentación del IVA"
     },
     "Record an interaction or schedule a follow-up for this customer.": {
         "en": "Record an interaction or schedule a follow-up for this customer.",
@@ -13157,7 +13157,7 @@
     },
     "Record filing": {
         "en": "Record filing",
-        "es": "Registro"
+        "es": "Registrar presentación"
     },
     "Record supplier confirmation": {
         "en": "Record supplier confirmation",
@@ -13229,7 +13229,7 @@
     },
     "Reduced-size company": {
         "en": "Reduced-size company",
-        "es": "Empresa de tamaño reducido"
+        "es": "Empresa de reducida dimensión"
     },
     "Reference": {
         "en": "Reference",
@@ -13257,11 +13257,11 @@
     },
     "Refund from tax authority": {
         "en": "Refund from tax authority",
-        "es": "Reembolso de la autoridad fiscal"
+        "es": "Devolución de Hacienda"
     },
     "Refunds outside Q4 require monthly REDEME configuration and are not enabled here.": {
         "en": "Refunds outside Q4 require monthly REDEME configuration and are not enabled here.",
-        "es": "Los reembolsos fuera de Q4 requieren la configuración mensual de REDEME y no están habilitados aquí."
+        "es": "Fuera del 4T solo se puede pedir la devolución con el registro mensual REDEME, que la aplicación no cubre."
     },
     "Regenerate codes": {
         "en": "Regenerate codes",
@@ -13293,7 +13293,7 @@
     },
     "Register movement": {
         "en": "Register movement",
-        "es": "Movimiento de registro"
+        "es": "Registrar"
     },
     "Register passkey": {
         "en": "Register passkey",
@@ -13573,7 +13573,7 @@
     },
     "Request year-end refund": {
         "en": "Request year-end refund",
-        "es": "Solicitud de reembolso de fin de año"
+        "es": "Pedir la devolución de fin de año"
     },
     "Requested": {
         "en": "Requested",
@@ -13881,7 +13881,7 @@
     },
     "Review the registers and accounting differences before locking the settlement.": {
         "en": "Review the registers and accounting differences before locking the settlement.",
-        "es": "Revise los registros y las diferencias contables antes de bloquear el acuerdo."
+        "es": "Comprueba las facturas y el cuadre con contabilidad antes de crear la liquidación."
     },
     "Reviewer note": {
         "en": "Reviewer note",
@@ -14553,7 +14553,7 @@
     },
     "Settled": {
         "en": "Settled",
-        "es": "Separados"
+        "es": "Saldado"
     },
     "Settled on": {
         "en": "Settled on",
@@ -14573,7 +14573,7 @@
     },
     "Settlement entry": {
         "en": "Settlement entry",
-        "es": "Entrada de liquidación"
+        "es": "Asiento de liquidación"
     },
     "Settlement note": {
         "en": "Settlement note",
@@ -14581,7 +14581,7 @@
     },
     "Settlement preview": {
         "en": "Settlement preview",
-        "es": "Previsto de liquidación"
+        "es": "Resultado por tipo de IVA"
     },
     "Settlement result": {
         "en": "Settlement result",
@@ -15225,7 +15225,7 @@
     },
     "Tax ID": {
         "en": "Tax ID",
-        "es": "Número de identificación fiscal"
+        "es": "NIF"
     },
     "Tax accounts reviewed": {
         "en": "Tax accounts reviewed",
@@ -15249,11 +15249,11 @@
     },
     "Tax rule set:": {
         "en": "Tax rule set:",
-        "es": "Regla de impuestos:"
+        "es": "Reglas de cálculo:"
     },
     "Taxable base": {
         "en": "Taxable base",
-        "es": "Base fiscal"
+        "es": "Base imponible"
     },
     "Team & access": {
         "en": "Team & access",
@@ -15393,7 +15393,7 @@
     },
     "This filed return is immutable. Any correction must be recorded as a corrective filing.": {
         "en": "This filed return is immutable. Any correction must be recorded as a corrective filing.",
-        "es": "Esta devolución presentada es inmutable. Cualquier corrección debe ser registrada como una presentación correctiva."
+        "es": "Esta declaración ya está presentada y no se puede cambiar. Para corregirla, registra una rectificativa."
     },
     "This freezes capacity and planned economics for": {
         "en": "This freezes capacity and planned economics for",
@@ -15969,7 +15969,7 @@
     },
     "VAT rate": {
         "en": "VAT rate",
-        "es": "Tasa de IVA"
+        "es": "Tipo de IVA"
     },
     "VAT rates": {
         "en": "VAT rates",
@@ -16285,7 +16285,7 @@
     },
     "Yes": {
         "en": "Yes",
-        "es": "Sí."
+        "es": "Sí"
     },
     "You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.": {
         "en": "You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.",
@@ -20181,7 +20181,7 @@
     },
     "quarter": {
         "en": "Quarter",
-        "es": "quarter"
+        "es": "Trimestre"
     },
     "year": {
         "en": "Year",
@@ -31335,6 +31335,850 @@
         "en": "from the brand",
         "es": "de la marca"
     },
+    "Customer or supplier": {
+        "en": "Customer or supplier",
+        "es": "Cliente o proveedor"
+    },
+    "Posted, not filed": {
+        "en": "Posted, not filed",
+        "es": "Contabilizada, sin presentar"
+    },
+    "Payment pending": {
+        "en": "Payment pending",
+        "es": "Pendiente de pago"
+    },
+    "Partially settled": {
+        "en": "Partially settled",
+        "es": "Pagada en parte"
+    },
+    "Carried forward": {
+        "en": "Carried forward",
+        "es": "A compensar"
+    },
+    "Refund pending": {
+        "en": "Refund pending",
+        "es": "Pendiente de devolución"
+    },
+    "Outstanding amount": {
+        "en": "Outstanding amount",
+        "es": "Pendiente"
+    },
+    "Record tax payment": {
+        "en": "Record tax payment",
+        "es": "Registrar pago"
+    },
+    "Record tax refund": {
+        "en": "Record tax refund",
+        "es": "Registrar devolución de Hacienda"
+    },
+    "Books match": {
+        "en": "Books match",
+        "es": "Cuadra"
+    },
+    "Books do not match": {
+        "en": "Books do not match",
+        "es": "Descuadre"
+    },
+    "Quarter result, settlement entry, filing and payment.": {
+        "en": "Quarter result, settlement entry, filing and payment.",
+        "es": "Resultado del trimestre, asiento, presentación y pago."
+    },
+    "Invoices counted in the VAT of the period.": {
+        "en": "Invoices counted in the VAT of the period.",
+        "es": "Facturas que cuentan en el IVA del periodo."
+    },
+    "Amount payable": {
+        "en": "Amount payable",
+        "es": "A pagar"
+    },
+    "Amount creditable": {
+        "en": "Amount creditable",
+        "es": "A tu favor"
+    },
+    "Amount refundable": {
+        "en": "Amount refundable",
+        "es": "A devolver"
+    },
+    "Prepared, not filed": {
+        "en": "Prepared, not filed",
+        "es": "Preparado, sin presentar"
+    },
+    "Permanent positive adjustments": {
+        "en": "Permanent positive adjustments",
+        "es": "Diferencias permanentes positivas"
+    },
+    "Permanent negative adjustments": {
+        "en": "Permanent negative adjustments",
+        "es": "Diferencias permanentes negativas"
+    },
+    "Temporary positive adjustments": {
+        "en": "Temporary positive adjustments",
+        "es": "Diferencias temporarias positivas"
+    },
+    "Temporary negative adjustments": {
+        "en": "Temporary negative adjustments",
+        "es": "Diferencias temporarias negativas"
+    },
+    "Tax losses offset": {
+        "en": "Tax losses offset",
+        "es": "Bases negativas compensadas"
+    },
+    "Deductions and allowances": {
+        "en": "Deductions and allowances",
+        "es": "Deducciones y bonificaciones"
+    },
+    "Withholdings": {
+        "en": "Withholdings",
+        "es": "Retenciones"
+    },
+    "Instalment payments": {
+        "en": "Instalment payments",
+        "es": "Pagos fraccionados"
+    },
+    "File model 200 on the AEAT site (Sociedades WEB) and record its receipt here.": {
+        "en": "File model 200 on the AEAT site (Sociedades WEB) and record its receipt here.",
+        "es": "Presenta el modelo 200 en la web de la AEAT (Sociedades WEB) y registra aquí su justificante."
+    },
+    "Model 303 boxes and review": {
+        "en": "Model 303 boxes and review",
+        "es": "Facturas y casillas del 303"
+    },
+    "Amounts calculated from the reviewed invoices. The final result and the amount carried forward are completed in the filing step.": {
+        "en": "Amounts calculated from the reviewed invoices. The final result and the amount carried forward are completed in the filing step.",
+        "es": "Importes calculados con las facturas revisadas. El resultado final y lo pendiente de compensar se completan en «Fichero y presentación»."
+    },
+    "The reviewed census data is outside what the application can prepare.": {
+        "en": "The reviewed census data is outside what the application can prepare.",
+        "es": "La aplicación no prepara el 303 con estos datos censales."
+    },
+    "The census data must be reviewed before preparing the 303.": {
+        "en": "The census data must be reviewed before preparing the 303.",
+        "es": "Revisa los datos censales antes de preparar el 303."
+    },
+    "Review census data": {
+        "en": "Review census data",
+        "es": "Revisar datos censales"
+    },
+    "The 303 of this period is not available in the application yet.": {
+        "en": "The 303 of this period is not available in the application yet.",
+        "es": "El 303 de este periodo todavía no está disponible en la aplicación."
+    },
+    "No invoices left to review in this period.": {
+        "en": "No invoices left to review in this period.",
+        "es": "No quedan facturas por revisar en este periodo."
+    },
+    "Deductible VAT boxes": {
+        "en": "Deductible VAT boxes",
+        "es": "Casillas de IVA deducible"
+    },
+    "Output VAT boxes": {
+        "en": "Output VAT boxes",
+        "es": "Casillas de IVA repercutido"
+    },
+    "No received invoice reviewed for this period yet.": {
+        "en": "No received invoice reviewed for this period yet.",
+        "es": "Todavía no hay facturas recibidas revisadas en este periodo."
+    },
+    "Amounts match.": {
+        "en": "Amounts match.",
+        "es": "Los importes coinciden."
+    },
+    "There are differences or invoices to review.": {
+        "en": "There are differences or invoices to review.",
+        "es": "Hay diferencias o facturas por revisar."
+    },
+    "Check against books and accounting": {
+        "en": "Check against books and accounting",
+        "es": "Cuadre con libros y contabilidad"
+    },
+    "Technical detail": {
+        "en": "Technical detail",
+        "es": "Detalle técnico"
+    },
+    "Scope and limits": {
+        "en": "Scope and limits",
+        "es": "Alcance y límites"
+    },
+    "File and filing": {
+        "en": "File and filing",
+        "es": "Fichero y presentación"
+    },
+    "Fiscal review evidence has changed": {
+        "en": "Fiscal review evidence has changed",
+        "es": "La factura ha cambiado desde su revisión"
+    },
+    "Fiscal classification has not been verified": {
+        "en": "Fiscal classification has not been verified",
+        "es": "Falta revisar la clasificación fiscal"
+    },
+    "Accrual date and treatment require review": {
+        "en": "Accrual date and treatment require review",
+        "es": "Falta revisar la fecha de devengo"
+    },
+    "No validated box design exists for this period": {
+        "en": "No validated box design exists for this period",
+        "es": "No hay casillas validadas para este periodo"
+    },
+    "Document type or source is unavailable": {
+        "en": "Document type or source is unavailable",
+        "es": "No se identifica el documento"
+    },
+    "Customer country is missing": {
+        "en": "Customer country is missing",
+        "es": "Falta el país del cliente"
+    },
+    "Customer country is not Spain": {
+        "en": "Customer country is not Spain",
+        "es": "El cliente no es de España"
+    },
+    "VAT rate is outside the preliminary candidate scope": {
+        "en": "VAT rate is outside the preliminary candidate scope",
+        "es": "El tipo de IVA no está entre los que la aplicación asigna"
+    },
+    "0 % rate: zero-rated or exempt supply not verified (boxes 150-152 not calculated)": {
+        "en": "0 % rate: zero-rated or exempt supply not verified (boxes 150-152 not calculated)",
+        "es": "Tipo 0 %: falta comprobar si es exenta o a tipo cero (casillas 150 a 152 sin calcular)"
+    },
+    "Rectification cause and treatment require review": {
+        "en": "Rectification cause and treatment require review",
+        "es": "Falta revisar el motivo y el tratamiento de la rectificativa"
+    },
+    "Advance indicator: review payment and accrual dates": {
+        "en": "Advance indicator: review payment and accrual dates",
+        "es": "Puede ser un anticipo: revisa las fechas de cobro y devengo"
+    },
+    "Linked event evidence has changed; review its latest version": {
+        "en": "Linked event evidence has changed; review its latest version",
+        "es": "El expediente vinculado ha cambiado: revisa su última versión"
+    },
+    "An evidence-only event case is linked; it does not validate treatment or assign a tax period": {
+        "en": "An evidence-only event case is linked; it does not validate treatment or assign a tax period",
+        "es": "Tiene un expediente vinculado, que por sí solo no valida la factura"
+    },
+    "The 2027 law includes published changes, but its 303 boxes are not available in this preview.": {
+        "en": "The 2027 law includes published changes, but its 303 boxes are not available in this preview.",
+        "es": "La normativa de 2027 trae cambios publicados, pero sus casillas del 303 todavía no están disponibles."
+    },
+    "RDL 43/2026 defines an optional annual VAT regime for qualifying small businesses. Eligibility and option are not confirmed for this company; no 2026 boxes or calculations are reused.": {
+        "en": "RDL 43/2026 defines an optional annual VAT regime for qualifying small businesses. Eligibility and option are not confirmed for this company; no 2026 boxes or calculations are reused.",
+        "es": "El RDL 43/2026 crea un régimen anual de IVA opcional para pequeñas empresas. No está confirmado si esta empresa puede acogerse; no se reutilizan casillas ni cálculos de 2026."
+    },
+    "The specific HAC/27/2026 guaranteed advance-payment deduction is not calculated: the ERP lacks the qualifying payment and guarantee evidence.": {
+        "en": "The specific HAC/27/2026 guaranteed advance-payment deduction is not calculated: the ERP lacks the qualifying payment and guarantee evidence.",
+        "es": "No se calcula la deducción por pago anticipado garantizado de la orden HAC/27/2026: faltan los datos del pago y de la garantía."
+    },
+    "Unavailable: required qualifying payment and delivery evidence is not recorded. No amount is included.": {
+        "en": "Unavailable: required qualifying payment and delivery evidence is not recorded. No amount is included.",
+        "es": "No disponible: faltan los datos del pago y de la entrega. No se incluye ningún importe."
+    },
+    "Issued VAT review diagnostics": {
+        "en": "Issued VAT review diagnostics",
+        "es": "Diagnóstico de facturas emitidas"
+    },
+    "Candidates are not verified fiscal classifications. Customer country does not establish where VAT is due. Advance indicators do not determine accrual.": {
+        "en": "Candidates are not verified fiscal classifications. Customer country does not establish where VAT is due. Advance indicators do not determine accrual.",
+        "es": "Una propuesta no es una clasificación revisada. El país del cliente no determina dónde tributa el IVA, ni un posible anticipo determina el devengo."
+    },
+    "View issued document": {
+        "en": "View issued document",
+        "es": "Ver factura"
+    },
+    "Open advance and rectification evidence": {
+        "en": "Open advance and rectification evidence",
+        "es": "Expedientes de anticipos y rectificativas"
+    },
+    "Advance evidence case": {
+        "en": "Advance evidence case",
+        "es": "Expediente de anticipo"
+    },
+    "Rectification evidence case": {
+        "en": "Rectification evidence case",
+        "es": "Expediente de rectificativa"
+    },
+    "Fiscal review recorded and evidence unchanged": {
+        "en": "Fiscal review recorded and evidence unchanged",
+        "es": "Revisada y sin cambios"
+    },
+    "Preliminary candidate": {
+        "en": "Preliminary candidate",
+        "es": "Propuesta de casilla"
+    },
+    "Not assigned to a candidate box": {
+        "en": "Not assigned to a candidate box",
+        "es": "Sin casilla asignada"
+    },
+    "The deduction period must not precede registration. It may belong to a later fiscal year when the invoice is received after year-end, provided that year is open. Supported periods are 2026 Q1–Q4 and 2027 Q1–Q4; the 2027 model boxes are not yet validated.": {
+        "en": "The deduction period must not precede registration. It may belong to a later fiscal year when the invoice is received after year-end, provided that year is open. Supported periods are 2026 Q1–Q4 and 2027 Q1–Q4; the 2027 model boxes are not yet validated.",
+        "es": "El periodo de deducción no puede ser anterior al registro. Puede ser de un ejercicio posterior si la factura llega después de fin de año y ese ejercicio está abierto. Se admiten los trimestres de 2026 y 2027; las casillas de 2027 aún no están validadas."
+    },
+    "Todavía no hay declaraciones en este ejercicio.": {
+        "en": "There are no returns in this fiscal year yet.",
+        "es": "Todavía no hay declaraciones en este ejercicio."
+    },
+    "Presentado el": {
+        "en": "Filed on",
+        "es": "Presentado el"
+    },
+    "Sin justificante": {
+        "en": "No receipt",
+        "es": "Sin justificante"
+    },
+    "Facturas": {
+        "en": "Invoices",
+        "es": "Facturas"
+    },
+    "Otros modelos": {
+        "en": "Other returns",
+        "es": "Otros modelos"
+    },
+    "Resultado guardado, presentación y justificante.": {
+        "en": "Saved result, filing and receipt.",
+        "es": "Resultado guardado, presentación y justificante."
+    },
+    "Abrir y gestionar": {
+        "en": "Open and manage",
+        "es": "Abrir y gestionar"
+    },
+    "Preparado el": {
+        "en": "Prepared on",
+        "es": "Preparado el"
+    },
+    "IVA deducible": {
+        "en": "Deductible VAT",
+        "es": "IVA deducible"
+    },
+    "Pagado": {
+        "en": "Paid",
+        "es": "Pagado"
+    },
+    "Guardado y sin cambios": {
+        "en": "Stored and unchanged",
+        "es": "Guardado y sin cambios"
+    },
+    "Falta o ha cambiado": {
+        "en": "Missing or changed",
+        "es": "Falta o ha cambiado"
+    },
+    "Detalle técnico": {
+        "en": "Technical detail",
+        "es": "Detalle técnico"
+    },
+    "Versión del cálculo:": {
+        "en": "Calculation version:",
+        "es": "Versión del cálculo:"
+    },
+    "no registrada": {
+        "en": "not recorded",
+        "es": "no registrada"
+    },
+    "· Copia del cálculo:": {
+        "en": "· Calculation copy:",
+        "es": "· Copia del cálculo:"
+    },
+    "guardada": {
+        "en": "stored",
+        "es": "guardada"
+    },
+    "no disponible": {
+        "en": "not available",
+        "es": "no disponible"
+    },
+    "Declaraciones anuales. El 303 está en IVA.": {
+        "en": "Annual returns. The 303 is under VAT.",
+        "es": "Declaraciones anuales. El 303 está en IVA."
+    },
+    "No se sabe si te aplica": {
+        "en": "Not known whether it applies to you",
+        "es": "No se sabe si te aplica"
+    },
+    "Resultado guardado:": {
+        "en": "Saved result:",
+        "es": "Resultado guardado:"
+    },
+    "Abrir el modelo": {
+        "en": "Open model",
+        "es": "Abrir el modelo"
+    },
+    "Tus gastos de": {
+        "en": "Your expenses for",
+        "es": "Tus gastos de"
+    },
+    "incluyen": {
+        "en": "include",
+        "es": "incluyen"
+    },
+    "de retenciones. La aplicación no prepara los modelos 111 y 115: gestiónalos con tu asesoría.": {
+        "en": "in withholdings. The application does not prepare models 111 and 115: handle them with your tax adviser.",
+        "es": "de retenciones. La aplicación no prepara los modelos 111 y 115: gestiónalos con tu asesoría."
+    },
+    "Datos censales, tipos de IVA, ejercicios y calendario.": {
+        "en": "Census data, VAT rates, fiscal years and calendar.",
+        "es": "Datos censales, tipos de IVA, ejercicios y calendario."
+    },
+    "Pendientes de revisar. Sin ellos no se puede preparar el 303.": {
+        "en": "Not reviewed yet. The 303 cannot be prepared without them.",
+        "es": "Pendientes de revisar. Sin ellos no se puede preparar el 303."
+    },
+    "Revisados y vigentes.": {
+        "en": "Reviewed and current.",
+        "es": "Revisados y vigentes."
+    },
+    "Revisados, pero la aplicación no prepara el 303 con esta configuración.": {
+        "en": "Reviewed, but the application does not prepare the 303 with these settings.",
+        "es": "Revisados, pero la aplicación no prepara el 303 con esta configuración."
+    },
+    "Última revisión:": {
+        "en": "Last review:",
+        "es": "Última revisión:"
+    },
+    "Tipos de impuesto": {
+        "en": "Tax rates",
+        "es": "Tipos de impuesto"
+    },
+    "· Predeterminado": {
+        "en": "· Default",
+        "es": "· Predeterminado"
+    },
+    "· Inactivo": {
+        "en": "· Inactive",
+        "es": "· Inactivo"
+    },
+    "No hay tipos configurados.": {
+        "en": "No rates configured.",
+        "es": "No hay tipos configurados."
+    },
+    "Gestionar": {
+        "en": "Manage",
+        "es": "Gestionar"
+    },
+    "Los plazos oficiales de este año están cargados.": {
+        "en": "The official deadlines for this year are loaded.",
+        "es": "Los plazos oficiales de este año están cargados."
+    },
+    "Los plazos oficiales de este año no están cargados. Consulta las fechas en la AEAT.": {
+        "en": "The official deadlines for this year are not loaded. Check the dates with the AEAT.",
+        "es": "Los plazos oficiales de este año no están cargados. Consulta las fechas en la AEAT."
+    },
+    "Calendario de la AEAT ↗": {
+        "en": "AEAT calendar ↗",
+        "es": "Calendario de la AEAT ↗"
+    },
+    "Nuevo tipo de IVA": {
+        "en": "New VAT rate",
+        "es": "Nuevo tipo de IVA"
+    },
+    "Las facturas ya registradas no cambian.": {
+        "en": "Invoices already recorded do not change.",
+        "es": "Las facturas ya registradas no cambian."
+    },
+    "Datos censales revisados": {
+        "en": "Census data reviewed",
+        "es": "Datos censales revisados"
+    },
+    "Faltan por revisar los datos censales": {
+        "en": "Census data still to review",
+        "es": "Faltan por revisar los datos censales"
+    },
+    "Facturas emitidas revisadas": {
+        "en": "Issued invoices reviewed",
+        "es": "Facturas emitidas revisadas"
+    },
+    "factura emitida por revisar": {
+        "en": "issued invoice to review",
+        "es": "factura emitida por revisar"
+    },
+    "facturas emitidas por revisar": {
+        "en": "issued invoices to review",
+        "es": "facturas emitidas por revisar"
+    },
+    "Facturas recibidas revisadas": {
+        "en": "Received invoices reviewed",
+        "es": "Facturas recibidas revisadas"
+    },
+    "factura recibida por revisar": {
+        "en": "received invoice to review",
+        "es": "factura recibida por revisar"
+    },
+    "facturas recibidas por revisar": {
+        "en": "received invoices to review",
+        "es": "facturas recibidas por revisar"
+    },
+    "Los libros de IVA cuadran con contabilidad": {
+        "en": "VAT books match accounting",
+        "es": "Los libros de IVA cuadran con contabilidad"
+    },
+    "Cuánto sale el trimestre, cuándo vence y qué falta.": {
+        "en": "Quarter result, deadline and what is missing.",
+        "es": "Cuánto sale el trimestre, cuándo vence y qué falta."
+    },
+    "El 4T": {
+        "en": "Q4",
+        "es": "El 4T"
+    },
+    "se presenta en enero y todavía no consta como presentado.": {
+        "en": "is filed in January and is not recorded as filed yet.",
+        "es": "se presenta en enero y todavía no consta como presentado."
+    },
+    "Abrir el 4T": {
+        "en": "Open Q4",
+        "es": "Abrir el 4T"
+    },
+    "Trimestres": {
+        "en": "Quarters",
+        "es": "Trimestres"
+    },
+    "Sin facturas": {
+        "en": "No invoices",
+        "es": "Sin facturas"
+    },
+    "A pagar": {
+        "en": "To pay",
+        "es": "A pagar"
+    },
+    "A tu favor": {
+        "en": "In your favour",
+        "es": "A tu favor"
+    },
+    "Importe de la liquidación guardada.": {
+        "en": "Amount of the saved settlement.",
+        "es": "Importe de la liquidación guardada."
+    },
+    "Importe provisional con las facturas registradas hoy.": {
+        "en": "Provisional amount with the invoices recorded today.",
+        "es": "Importe provisional con las facturas registradas hoy."
+    },
+    "No disponible ·": {
+        "en": "Not available ·",
+        "es": "No disponible ·"
+    },
+    "El trimestre anterior quedó a compensar. Este importe todavía no lo descuenta.": {
+        "en": "The previous quarter was carried forward. This amount does not deduct it yet.",
+        "es": "El trimestre anterior quedó a compensar. Este importe todavía no lo descuenta."
+    },
+    "Hay": {
+        "en": "There are",
+        "es": "Hay"
+    },
+    "gasto en otra moneda": {
+        "en": "expense in another currency",
+        "es": "gasto en otra moneda"
+    },
+    "gastos en otra moneda": {
+        "en": "expenses in another currency",
+        "es": "gastos en otra moneda"
+    },
+    "sin convertir a euros. Revísalo antes de dar por bueno el importe.": {
+        "en": "not converted to euros. Check this before relying on the amount.",
+        "es": "sin convertir a euros. Revísalo antes de dar por bueno el importe."
+    },
+    "Abrir el IVA del": {
+        "en": "Open VAT for quarter",
+        "es": "Abrir el IVA del"
+    },
+    "El modelo 303 de este periodo todavía no está disponible en la aplicación.": {
+        "en": "The 303 for this period is not available in the application yet.",
+        "es": "El modelo 303 de este periodo todavía no está disponible en la aplicación."
+    },
+    "Hecho": {
+        "en": "Done",
+        "es": "Hecho"
+    },
+    "No queda nada por revisar.": {
+        "en": "Nothing left to review.",
+        "es": "No queda nada por revisar."
+    },
+    "Preparar el fichero del 303": {
+        "en": "Prepare the 303 file",
+        "es": "Preparar el fichero del 303"
+    },
+    "Justificante de la AEAT registrado con sus casillas": {
+        "en": "AEAT receipt recorded with its boxes",
+        "es": "Justificante de la AEAT registrado con sus casillas"
+    },
+    "Falta registrar el justificante de la AEAT con sus casillas: lo necesita el trimestre siguiente": {
+        "en": "The AEAT receipt and its boxes are still to record: the next quarter needs them",
+        "es": "Falta registrar el justificante de la AEAT con sus casillas: lo necesita el trimestre siguiente"
+    },
+    "Liquidación marcada como presentada": {
+        "en": "Settlement marked as filed",
+        "es": "Liquidación marcada como presentada"
+    },
+    "Falta marcar la liquidación como presentada: protege el periodo y permite registrar el pago": {
+        "en": "The settlement is still to be marked as filed: it protects the period and allows the payment to be recorded",
+        "es": "Falta marcar la liquidación como presentada: protege el periodo y permite registrar el pago"
+    },
+    "Revisión fiscal de factura emitida": {
+        "en": "Issued invoice fiscal review",
+        "es": "Revisión fiscal de factura emitida"
+    },
+    "Revisión limitada a factura ordinaria interior sujeta a IVA, sin anticipos ni rectificaciones y con devengo en el trimestre de emisión. La persona revisora debe verificar el lugar de tributación, el devengo y la documentación; esta revisión no prepara una declaración.": {
+        "en": "Review limited to ordinary domestic invoices subject to VAT, without advances or rectifications and accrued in the quarter of issue. The reviewer must check the place of supply, the accrual and the documents; this review does not prepare a return.",
+        "es": "Revisión limitada a factura ordinaria interior sujeta a IVA, sin anticipos ni rectificaciones y con devengo en el trimestre de emisión. La persona revisora debe verificar el lugar de tributación, el devengo y la documentación; esta revisión no prepara una declaración."
+    },
+    "evidencia vigente": {
+        "en": "evidence current",
+        "es": "evidencia vigente"
+    },
+    "evidencia modificada, revisión pendiente": {
+        "en": "evidence changed, review pending",
+        "es": "evidencia modificada, revisión pendiente"
+    },
+    "· Devengo": {
+        "en": "· Accrual",
+        "es": "· Devengo"
+    },
+    "Historial de revisiones": {
+        "en": "Review history",
+        "es": "Historial de revisiones"
+    },
+    "evidencia obsoleta": {
+        "en": "evidence outdated",
+        "es": "evidencia obsoleta"
+    },
+    "Clasificación": {
+        "en": "Classification",
+        "es": "Clasificación"
+    },
+    "Confirmaciones": {
+        "en": "Confirmations",
+        "es": "Confirmaciones"
+    },
+    "Huella SHA-256": {
+        "en": "SHA-256 fingerprint",
+        "es": "Huella SHA-256"
+    },
+    "La revisión aún no está disponible: falta preparar su almacenamiento local.": {
+        "en": "The review is not available yet: its storage has not been prepared.",
+        "es": "La revisión aún no está disponible: falta preparar su almacenamiento local."
+    },
+    "Fecha de devengo acreditada": {
+        "en": "Evidenced accrual date",
+        "es": "Fecha de devengo acreditada"
+    },
+    "Motivo y comprobaciones": {
+        "en": "Reason and checks",
+        "es": "Motivo y comprobaciones"
+    },
+    "Confirmo haber revisado la operación, su localización, devengo y ausencia de anticipos o rectificación.": {
+        "en": "I confirm that I reviewed the transaction, its place of supply, its accrual and the absence of advances or rectifications.",
+        "es": "Confirmo haber revisado la operación, su localización, devengo y ausencia de anticipos o rectificación."
+    },
+    "Factura, borrador, pedido o entrega": {
+        "en": "Invoice, draft, order or delivery",
+        "es": "Factura, borrador, pedido o entrega"
+    },
+    "Cobro registrado (activo o anulado)": {
+        "en": "Recorded payment (active or voided)",
+        "es": "Cobro registrado (activo o anulado)"
+    },
+    "Presupuesto / contrato ERP": {
+        "en": "ERP quote / contract",
+        "es": "Presupuesto / contrato ERP"
+    },
+    "Línea relacionada con la asignación": {
+        "en": "Line related to the allocation",
+        "es": "Línea relacionada con la asignación"
+    },
+    "Registro de entrega o envío": {
+        "en": "Delivery or shipment record",
+        "es": "Registro de entrega o envío"
+    },
+    "Factura origen": {
+        "en": "Source invoice",
+        "es": "Factura origen"
+    },
+    "Registro de envío al destinatario": {
+        "en": "Record of dispatch to the recipient",
+        "es": "Registro de envío al destinatario"
+    },
+    "Evidencia fiscal de anticipos y rectificativas": {
+        "en": "Fiscal evidence for advances and rectifications",
+        "es": "Evidencia fiscal de anticipos y rectificativas"
+    },
+    "Volver al diagnóstico del 303": {
+        "en": "Back to the 303 boxes",
+        "es": "Volver al diagnóstico del 303"
+    },
+    "Expediente de evidencia de operaciones emitidas": {
+        "en": "Evidence case for issued transactions",
+        "es": "Expediente de evidencia de operaciones emitidas"
+    },
+    "Este expediente conserva referencias y vínculos del ERP. No determina territorio, devengo, clasificación ni periodo del 303, y no cambia facturas, cobros, asientos o declaraciones.": {
+        "en": "This case keeps ERP references and links. It does not determine territory, accrual, classification or 303 period, and does not change invoices, payments, entries or returns.",
+        "es": "Este expediente conserva referencias y vínculos del ERP. No determina territorio, devengo, clasificación ni periodo del 303, y no cambia facturas, cobros, asientos o declaraciones."
+    },
+    "Expedientes recientes": {
+        "en": "Recent cases",
+        "es": "Expedientes recientes"
+    },
+    "No hay expedientes de evidencia registrados.": {
+        "en": "No evidence cases recorded.",
+        "es": "No hay expedientes de evidencia registrados."
+    },
+    "Crear otro expediente": {
+        "en": "Create another case",
+        "es": "Crear otro expediente"
+    },
+    "Historial del expediente #": {
+        "en": "History of case #",
+        "es": "Historial del expediente #"
+    },
+    "Estado de evidencia:": {
+        "en": "Evidence status:",
+        "es": "Estado de evidencia:"
+    },
+    "Datos pendientes:": {
+        "en": "Missing data:",
+        "es": "Datos pendientes:"
+    },
+    "Añadir versión inmutable": {
+        "en": "Add immutable version",
+        "es": "Añadir versión inmutable"
+    },
+    "Nuevo expediente": {
+        "en": "New case",
+        "es": "Nuevo expediente"
+    },
+    "Los importes y diferencias son evidencia declarada por quien revisa. El sistema no los suma, valida como tratamiento fiscal ni los usa en casillas.": {
+        "en": "Amounts and differences are evidence stated by the reviewer. The system does not add them up, validate them as fiscal treatment or use them in boxes.",
+        "es": "Los importes y diferencias son evidencia declarada por quien revisa. El sistema no los suma, valida como tratamiento fiscal ni los usa en casillas."
+    },
+    "Tipo de expediente": {
+        "en": "Case type",
+        "es": "Tipo de expediente"
+    },
+    "Cobro/posible anticipo": {
+        "en": "Payment/possible advance",
+        "es": "Cobro/posible anticipo"
+    },
+    "Fecha que consta en la evidencia (no es fecha de devengo)": {
+        "en": "Date shown in the evidence (not the accrual date)",
+        "es": "Fecha que consta en la evidencia (no es fecha de devengo)"
+    },
+    "Referencia principal": {
+        "en": "Main reference",
+        "es": "Referencia principal"
+    },
+    "Vínculos con registros del ERP": {
+        "en": "Links to ERP records",
+        "es": "Vínculos con registros del ERP"
+    },
+    "Añadir vínculo": {
+        "en": "Add link",
+        "es": "Añadir vínculo"
+    },
+    "Motivo de esta versión y datos que faltan": {
+        "en": "Reason for this version and missing data",
+        "es": "Motivo de esta versión y datos que faltan"
+    },
+    "Referencias documentales (JSON; identificador, clase, descripción y fecha si consta)": {
+        "en": "Document references (JSON; identifier, class, description and date if known)",
+        "es": "Referencias documentales (JSON; identificador, clase, descripción y fecha si consta)"
+    },
+    "Detalle de evidencia (JSON)": {
+        "en": "Evidence detail (JSON)",
+        "es": "Detalle de evidencia (JSON)"
+    },
+    "Confirmo que he comprobado los vínculos y referencias documentales. Esta confirmación no valida tratamiento ni periodo fiscal.": {
+        "en": "I confirm that I checked the links and document references. This confirmation does not validate treatment or fiscal period.",
+        "es": "Confirmo que he comprobado los vínculos y referencias documentales. Esta confirmación no valida tratamiento ni periodo fiscal."
+    },
+    "Guardar nueva versión": {
+        "en": "Save new version",
+        "es": "Guardar nueva versión"
+    },
+    "Crear expediente": {
+        "en": "Create case",
+        "es": "Crear expediente"
+    },
+    "Falta saber si hay que presentar el modelo 390": {
+        "en": "Whether the 390 must be filed is not known yet",
+        "es": "Falta saber si hay que presentar el modelo 390"
+    },
+    "Registrar": {
+        "en": "Register",
+        "es": "Registrar"
+    },
+    "Selecciona un registro": {
+        "en": "Choose a record",
+        "es": "Selecciona un registro"
+    },
+    "Ajustes de Fiscal": {
+        "en": "Tax settings",
+        "es": "Ajustes de Fiscal"
+    },
+    "Issued in the period": {
+        "en": "Issued in the period",
+        "es": "Emitidas"
+    },
+    "Received in the period": {
+        "en": "Received in the period",
+        "es": "Recibidas"
+    },
+    "Revisar": {
+        "en": "Revise",
+        "es": "Revisar"
+    },
+    "Falta el NIF o la razón social de la empresa": {
+        "en": "Company NIF or legal name is missing",
+        "es": "Falta el NIF o la razón social de la empresa"
+    },
+    "From the invoices of the quarter to its payment.": {
+        "en": "From the invoices of the quarter to its payment.",
+        "es": "De las facturas del trimestre a su pago."
+    },
+    "Filing recorded with its AEAT receipt": {
+        "en": "Filing recorded with its AEAT receipt",
+        "es": "Presentación registrada con su justificante de la AEAT"
+    },
+    "Box 71 is the amount to pay or to compensate. It protects the quarter, posts its entry and enables the payment.": {
+        "en": "Box 71 is the amount to pay or to compensate. It protects the quarter, posts its entry and enables the payment.",
+        "es": "La casilla 71 es lo que se paga o se compensa. Al registrarla, el trimestre queda protegido, se genera su asiento y se puede registrar el pago."
+    },
+    "Negative result of the year": {
+        "en": "Negative result of the year",
+        "es": "Resultado negativo del año"
+    },
+    "Choose one": {
+        "en": "Choose one",
+        "es": "Elige una opción"
+    },
+    "Compensate it next year": {
+        "en": "Compensate it next year",
+        "es": "Compensarlo el año siguiente"
+    },
+    "Ask for the refund": {
+        "en": "Ask for the refund",
+        "es": "Pedir la devolución"
+    },
+    "No VAT to deduct: left out of the 303": {
+        "en": "No VAT to deduct: left out of the 303",
+        "es": "Sin IVA que deducir: queda fuera del 303"
+    },
+    "Only euro expenses without deductible VAT can be left out of the 303. Self-assessed and import VAT have their own review.": {
+        "en": "Only euro expenses without deductible VAT can be left out of the 303. Self-assessed and import VAT have their own review.",
+        "es": "Solo se pueden dejar fuera del 303 los gastos en euros sin IVA deducible. La autorrepercusión y las importaciones tienen su propia revisión."
+    },
+    "Exchange rate: units per euro (other currencies only)": {
+        "en": "Exchange rate: units per euro (other currencies only)",
+        "es": "Tipo de cambio: unidades por euro (solo otras divisas)"
+    },
+    "Exchange rate: units per euro": {
+        "en": "Exchange rate: units per euro",
+        "es": "Tipo de cambio: unidades por euro"
+    },
+    "Invoice currency": {
+        "en": "Invoice currency",
+        "es": "Divisa de la factura"
+    },
+    "Original amount and exchange rate": {
+        "en": "Original amount and exchange rate",
+        "es": "Importe original y tipo de cambio"
+    },
+    "Type the amounts of the invoice in its currency: they are saved in euros. Without the rate the expense waits outside VAT and accounting.": {
+        "en": "Type the amounts of the invoice in its currency: they are saved in euros. Without the rate the expense waits outside VAT and accounting.",
+        "es": "Escribe los importes de la factura en su divisa: se guardan en euros. Sin el tipo de cambio, el gasto espera fuera del IVA y de la contabilidad."
+    },
     "Herramientas y equipos": {
         "en": "Tools and equipment",
         "es": "Herramientas y equipos"
@@ -31746,6 +32590,14 @@
     "Continuar": {
         "en": "Continue",
         "es": "Continuar"
+    },
+    "JPG, PNG o WebP de hasta 15 MB. Al añadirla se comprime y se ajusta sola: cuadrada, con el artículo entero y centrado sobre blanco. Las fotos con fondo blanco quedan todas iguales.": {
+        "en": "JPG, PNG or WebP up to 15 MB. When added, it is compressed and adjusted automatically: square, with the whole product centred on white. Photos with a white background all end up looking the same.",
+        "es": "JPG, PNG o WebP de hasta 15 MB. Al añadirla se comprime y se ajusta sola: cuadrada, con el artículo entero y centrado sobre blanco. Las fotos con fondo blanco quedan todas iguales."
+    },
+    "Preparando imagen…": {
+        "en": "Preparing image…",
+        "es": "Preparando imagen…"
     },
     "Trámites municipales": {
         "en": "Municipal procedures",
@@ -32298,10 +33150,6 @@
     "Con plazo próximo o vencido": {
         "en": "With a deadline approaching or overdue",
         "es": "Con plazo próximo o vencido"
-    },
-    "Datos pendientes:": {
-        "en": "Missing data:",
-        "es": "Datos pendientes:"
     },
     "Documentos por aportar:": {
         "en": "Documents to provide:",

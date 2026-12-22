@@ -21,7 +21,7 @@ class FiscalTreasuryPlanning
             ->get()->keyBy('tax_return_id');
         $rows = $returns->map(function (TaxReturn $return) use ($links) {
             $obligation = $links->get($return->id)?->obligation;
-            $result = BigDecimal::of($return->result);
+            $result = BigDecimal::of($return->due());
             $paid = BigDecimal::of($return->paid_amount);
             $option = $return->result_option;
             $cashKind = $result->isGreaterThan('0') && $option === 'payable' ? 'payment'
@@ -36,7 +36,7 @@ class FiscalTreasuryPlanning
             return [
                 'id' => $return->id, 'period' => $return->quarter.'T '.$return->year,
                 'status' => $return->status === 'filed' && ! $evidence ? 'evidence_pending' : $return->status,
-                'result' => $return->result, 'resultOption' => $option, 'paid' => $return->paid_amount,
+                'result' => $return->due(), 'resultOption' => $option, 'paid' => $return->paid_amount,
                 'cashKind' => $cashKind, 'outstanding' => $valid ? (string) $result->abs()->minus($paid)->toScale(2, RoundingMode::HalfUp) : null,
                 'href' => '/fiscal/declaraciones/303/'.$return->id,
                 // Additive contract for the pending design: obligation, verified date and settlement state.

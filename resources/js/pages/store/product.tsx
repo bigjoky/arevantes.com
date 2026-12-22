@@ -63,7 +63,7 @@ export default function StoreProductPage({
                         <ProductImage
                             src={images[current] ?? null}
                             alt={product.name}
-                            className="aspect-[4/3] w-full rounded-2xl md:aspect-square"
+                            className="aspect-square w-full rounded-2xl"
                         />
                         {images.length > 1 && (
                             <div className="flex flex-wrap gap-2">
@@ -79,7 +79,7 @@ export default function StoreProductPage({
                                         <img
                                             src={image}
                                             alt=""
-                                            className="size-full object-cover"
+                                            className="size-full bg-white object-contain"
                                         />
                                     </button>
                                 ))}
