@@ -156,6 +156,20 @@ class StoreMarginsTest extends TestCase
         $this->assertSame([30000, null], $this->prices($free->lunar_variant_id));
     }
 
+    public function test_a_product_priced_at_zero_can_switch_to_a_margin_from_its_form(): void
+    {
+        $link = $this->published();
+        Price::where('priceable_id', $link->lunar_variant_id)->update(['price' => 0]);
+        $url = '/catalog/products/'.$link->product_id.'/store-prices';
+
+        // El formulario envía también el precio anterior, que con margen no se usa.
+        $this->put($url, ['base' => '0.00', 'business' => '0.00', 'retail_mode' => 'margin', 'margin_retail' => '25', 'business_mode' => 'margin', 'margin_business' => '10'])->assertSessionHasNoErrors();
+        $this->assertSame([12500, 11000], $this->prices($link->lunar_variant_id));
+
+        // A mano sigue sin admitirse 0 €.
+        $this->put($url, ['base' => '0.00', 'retail_mode' => 'manual'])->assertSessionHasErrors('base');
+    }
+
     public function test_packs_have_their_own_retail_and_business_price(): void
     {
         $this->general('30', '20');
