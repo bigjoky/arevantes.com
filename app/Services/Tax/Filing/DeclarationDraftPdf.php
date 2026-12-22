@@ -29,6 +29,7 @@ final class DeclarationDraftPdf
         'previous_period_not_recorded' => 'No está registrada la presentación del periodo anterior',
         'instructions_not_published' => 'La AEAT aún no ha publicado las instrucciones de este ejercicio',
         'year_not_finished' => 'El ejercicio no ha terminado',
+        'books_do_not_match_accounting' => 'Los libros de IVA no cuadran con la contabilidad (cuentas 472 y 477)',
         'documents_pending_review' => 'Hay documentos pendientes de revisión fiscal',
         'province_unknown' => 'Se desconoce la provincia de un declarado',
         'erp_changed_since_saved' => 'Los datos del ERP han cambiado después de guardar esta versión',

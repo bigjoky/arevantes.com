@@ -51,7 +51,7 @@ class DeclarationFilingFileTest extends TestCase
             'deductions' => [['base_box' => '28', 'vat_box' => '29', 'base' => 400.0, 'vat' => 84.0]], 'pendingIssued' => [],
             'pendingReceived' => [], 'zero_rate' => ['documents' => 0], 'self_assessed' => ['accrued' => [], 'deductions' => []],
             'imports' => ['deductions' => []], ...$overrides];
-        $this->mock(Model303Projection::class)->shouldReceive('make')->andReturn(['books' => [], 'preview' => $preview]);
+        $this->mock(Model303Projection::class)->shouldReceive('make')->andReturn(['books' => ['accountingCheck' => ['matches' => true]], 'preview' => $preview]);
     }
 
     private function service(): DeclarationDraftService

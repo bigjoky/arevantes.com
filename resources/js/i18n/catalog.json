@@ -30991,6 +30991,10 @@
         "en": "The province of a declared party is unknown",
         "es": "Se desconoce la provincia de un declarado"
     },
+    "VAT books do not match accounting (accounts 472 and 477)": {
+        "en": "VAT books do not match accounting (accounts 472 and 477)",
+        "es": "Los libros de IVA no cuadran con la contabilidad (cuentas 472 y 477)"
+    },
     "There are documents pending fiscal review": {
         "en": "There are documents pending fiscal review",
         "es": "Hay documentos pendientes de revisión fiscal"

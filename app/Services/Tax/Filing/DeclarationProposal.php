@@ -89,7 +89,11 @@ final class DeclarationProposal
             $set('DP30301', $n, $value, 'census');
         }
 
-        $preview = app(Model303Projection::class)->make($year, $quarter)['preview'];
+        ['books' => $books, 'preview' => $preview] = app(Model303Projection::class)->make($year, $quarter);
+        // Same rule as the settlement: books that do not match accounts 472/477 may be missing documents.
+        if (($books['accountingCheck']['matches'] ?? false) !== true) {
+            $blockers[] = 'books_do_not_match_accounting';
+        }
         if (! ($preview['supported'] ?? false)) {
             $blockers[] = 'erp_period_not_supported';
         }

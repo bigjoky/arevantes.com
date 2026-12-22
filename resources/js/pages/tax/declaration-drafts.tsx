@@ -96,6 +96,8 @@ const checkLabels: Record<string, string> = {
     instructions_not_published:
         'The AEAT has not yet published the instructions for this year',
     year_not_finished: 'The fiscal year has not finished',
+    books_do_not_match_accounting:
+        'VAT books do not match accounting (accounts 472 and 477)',
     documents_pending_review: 'There are documents pending fiscal review',
     province_unknown: 'The province of a declared party is unknown',
     erp_changed_since_saved:
