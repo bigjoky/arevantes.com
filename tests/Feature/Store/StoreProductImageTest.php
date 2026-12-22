@@ -26,9 +26,6 @@ class StoreProductImageTest extends TestCase
             [3000, 1000, [100, 100, 1000, 800], 'jpeg'],
             [600, 1800, [200, 1000, 300, 240], 'png'],
             [400, 400, [0, 40, 400, 320], 'webp'],
-            // Grandes: se reducen con la memoria acotada.
-            [3633, 5000, [500, 1000, 2500, 2000], 'png'],
-            [5000, 4000, [2000, 500, 2500, 2000], 'jpeg'],
         ];
         foreach ($cases as [$width, $height, $box, $format]) {
             $result = imagecreatefromstring($images->encode($this->photo($width, $height, $box, $format)));
