@@ -86,10 +86,10 @@ export function activeNavigation(
         return 'accounting.entries';
     }
 
-    // Fiscal declaration details belong to the Modelos subsection.
+    // Fiscal declaration details and AEAT filing files belong to the Modelos subsection.
     if (
-        new URL(url, 'http://localhost').pathname.startsWith(
-            '/fiscal/declaraciones/',
+        ['/fiscal/declaraciones/', '/tax/declarations'].some((path) =>
+            new URL(url, 'http://localhost').pathname.startsWith(path),
         ) &&
         items.some((module) =>
             module.children?.some((child) => child.id === 'tax.models'),

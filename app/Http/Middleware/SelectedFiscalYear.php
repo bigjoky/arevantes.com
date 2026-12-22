@@ -2,8 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\FiscalYear;
+use App\Models\JournalEntry;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class SelectedFiscalYear
@@ -34,8 +38,8 @@ class SelectedFiscalYear
         }
         if (! $request->isMethod('GET') && $field) {
             $date = match ($routeName) {
-                'accounting.drafts.post' => ($request->route('entry') instanceof \App\Models\JournalEntry
-                    ? $request->route('entry') : \App\Models\JournalEntry::find($request->route('entry')))?->entry_date?->toDateString(),
+                'accounting.drafts.post' => ($request->route('entry') instanceof JournalEntry
+                    ? $request->route('entry') : JournalEntry::find($request->route('entry')))?->entry_date?->toDateString(),
                 'sales-documents.credit-note' => today()->toDateString(),
                 default => $request->input($field),
             };
@@ -43,18 +47,18 @@ class SelectedFiscalYear
             $operationDate = null;
             if (is_string($date)) {
                 try {
-                    $operationDate = \Carbon\CarbonImmutable::parse($date);
+                    $operationDate = CarbonImmutable::parse($date);
                     $operationYear = $operationDate->year;
                 } catch (\Throwable) {
                     // The operation's own validator reports invalid dates.
                 }
             }
-            $fiscalYear = $operationDate ? \App\Models\FiscalYear::where('year', $year)->first(['starts_on', 'ends_on']) : null;
+            $fiscalYear = $operationDate ? FiscalYear::where('year', $year)->first(['starts_on', 'ends_on']) : null;
             $outsideYear = $operationDate && ($fiscalYear
                 ? ($operationDate->toDateString() < $fiscalYear->starts_on->toDateString() || $operationDate->toDateString() > $fiscalYear->ends_on->toDateString())
                 : $operationYear !== $year);
             if ($outsideYear && ! $request->boolean('confirm_other_year')) {
-                throw \Illuminate\Validation\ValidationException::withMessages([$field => "La fecha pertenece a {$operationYear} y el ejercicio seleccionado es {$year}. Confirma expresamente antes de continuar."]);
+                throw ValidationException::withMessages([$field => "La fecha pertenece a {$operationYear} y el ejercicio seleccionado es {$year}. Confirma expresamente antes de continuar."]);
             }
         }
         if ($request->isMethod('GET') && ! $request->query->has('year')

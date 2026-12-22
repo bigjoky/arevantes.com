@@ -130,6 +130,7 @@ type Props = {
     excludedForeignExpenses: number;
     calculationVersion: string;
     officialCalendar: string;
+    filingFiles: { model: string; period: string; href: string }[] | null;
     capabilities: {
         manageTax: boolean;
         manageCensus: boolean;
@@ -1088,6 +1089,36 @@ export default function FiscalWorkspace(p: Props) {
                                     modelos por defecto.
                                 </Empty>
                             )}
+                        </Panel>
+                    )}
+                    {p.filingFiles && (
+                        <Panel title="Ficheros de presentación AEAT">
+                            <p className="fiscal-note">
+                                Revisa las casillas, genera el fichero y el
+                                borrador PDF, y registra el justificante. La
+                                presentación se hace en la Sede de la AEAT.
+                            </p>
+                            <div className="fiscal-two">
+                                {p.filingFiles.map((file) => (
+                                    <article
+                                        className="fiscal-model"
+                                        key={file.model}
+                                    >
+                                        <FileText aria-hidden />
+                                        <div>
+                                            <strong>Modelo {file.model}</strong>
+                                            <small>
+                                                {file.period === '0A'
+                                                    ? `Anual ${p.filters.year}`
+                                                    : `${file.period} ${p.filters.year}`}
+                                            </small>
+                                            <Link href={file.href}>
+                                                Abrir ficheros →
+                                            </Link>
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
                         </Panel>
                     )}
                     <Panel

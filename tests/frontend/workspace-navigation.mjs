@@ -124,6 +124,10 @@ assert.equal(
     'tax.models',
 );
 assert.equal(
+    activeNavigation(fiscalItems, '/tax/declarations?model=347&year=2026'),
+    'tax.models',
+);
+assert.equal(
     activeNavigation(fiscalItems, '/tax/models/303?year=2026'),
     'tax.models',
 );

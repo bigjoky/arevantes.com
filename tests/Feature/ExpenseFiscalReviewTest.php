@@ -24,7 +24,7 @@ class ExpenseFiscalReviewTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function expense(): Expense
+    private function expense(array $overrides = []): Expense
     {
         $calculation = app(ExpenseDocumentaryCalculation::class)->calculate([
             'currency_code' => 'EUR', 'tax_regime' => 'standard', 'withholding_rate' => '0', 'withholding_amount' => '0',
@@ -35,7 +35,7 @@ class ExpenseFiscalReviewTest extends TestCase
         $expense = EconomicFixture::expense([...$calculation, 'expense_category_id' => ExpenseCategory::firstOrFail()->id,
             'number' => 'EXP-FISCAL-1', 'type' => 'invoice', 'document_number' => 'SUP-123',
             'issuer_legal_name' => 'Supplier SA', 'issuer_tax_id' => 'A12345678', 'issuer_country' => 'ES',
-            'expense_date' => '2026-09-15', 'currency_code' => 'EUR', 'tax_regime' => 'standard', 'status' => 'pending']);
+            'expense_date' => '2026-09-15', 'currency_code' => 'EUR', 'tax_regime' => 'standard', 'status' => 'pending', ...$overrides]);
         $expense->taxLines()->createMany($lines);
         FiscalYear::updateOrCreate(['year' => 2026], ['starts_on' => '2026-01-01', 'ends_on' => '2026-12-31', 'status' => 'open']);
         $this->actingAs(User::factory()->create(['role' => 'admin']));
@@ -48,6 +48,50 @@ class ExpenseFiscalReviewTest extends TestCase
         return ['revision' => app(ExpenseFiscalReview::class)->revision($expense->fresh()),
             'operation_class' => $class, 'reason' => 'Invoice, VAT territory and deduction period checked', 'confirmed' => true,
             'source_reference' => 'Supplier invoice SUP-123', 'registered_on' => '2026-09-15', 'deduction_year' => 2026, 'deduction_quarter' => 3];
+    }
+
+    public function test_2026_first_quarter_review_is_preliminary_and_protects_saved_evidence(): void
+    {
+        $expense = $this->expense();
+        $expense->update(['expense_date' => '2026-02-01']);
+        $data = [...$this->payload($expense), 'registered_on' => '2026-02-02', 'deduction_year' => 2026, 'deduction_quarter' => 1];
+        $before = $expense->fresh()->attributesToArray();
+        $this->post(route('tax.expenses.classification.update', $expense), $data)->assertSessionHasNoErrors();
+        $this->assertSame($before, $expense->fresh()->attributesToArray());
+        $snapshot = $expense->fresh()->fiscalClassification->evidence_snapshot;
+        $this->get('/tax/models/303?year=2026&quarter=1')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.supported', true)->where('preview.version', '303-2026-1T-v2')
+            ->where('preview.deductions.0.base', 100)->where('preview.deductions.0.vat', 10.5)->where('preview.ready', false));
+        $this->assertSame($snapshot, $expense->fresh()->fiscalClassification->evidence_snapshot);
+        $this->assertSame(0, TaxReturn::count());
+        $this->assertSame(0, SupplierPayment::count());
+        TaxReturn::create(['tax_type' => 'vat', 'year' => 2026, 'quarter' => 1, 'period_from' => '2026-01-01', 'period_to' => '2026-03-31', 'status' => 'prepared', 'result' => 0, 'output_vat' => 0, 'input_vat' => 0, 'snapshot' => ['marker' => 'preserved'], 'prepared_at' => now()]);
+        $this->post(route('tax.expenses.classification.update', $expense), [...$this->payload($expense), 'registered_on' => '2026-02-02', 'deduction_year' => 2026, 'deduction_quarter' => 2])->assertSessionHasErrors('operation_class');
+        $this->assertSame(['marker' => 'preserved'], TaxReturn::firstOrFail()->snapshot);
+    }
+
+    public function test_2027_review_preserves_evidence_and_preview_remains_unavailable(): void
+    {
+        $this->travelTo(now()->setDate(2027, 5, 15));
+        $expense = $this->expense();
+        $expense->update(['expense_date' => '2027-02-01']);
+        FiscalYear::updateOrCreate(['year' => 2027], ['starts_on' => '2027-01-01', 'ends_on' => '2027-12-31', 'status' => 'open']);
+        $data = [...$this->payload($expense), 'registered_on' => '2027-02-01', 'deduction_year' => 2027, 'deduction_quarter' => 2];
+        $this->post(route('tax.expenses.classification.update', $expense), $data)->assertSessionHasNoErrors();
+        $this->assertTrue(app(ExpenseFiscalReview::class)->isCurrent($expense->fresh()));
+        $snapshot = $expense->fresh()->fiscalClassification->evidence_snapshot;
+        $this->get('/tax/models/303?year=2027&quarter=1')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.supported', false)->where('preview.ready', false)->has('preview.deferredReceived', 1)
+            ->where('reconciliation.rows.0.candidate_vat', null));
+        $this->get('/tax/models/303?year=2027&quarter=2')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.supported', false)->where('preview.deductions.0.vat', null)->has('preview.pendingReceived', 1));
+        $this->assertSame($snapshot, $expense->fresh()->fiscalClassification->evidence_snapshot);
+        $this->assertSame(0, TaxReturn::count());
+        $this->assertSame(0, SupplierPayment::count());
+        $this->post(route('tax.expenses.classification.update', $expense), [...$this->payload($expense), 'registered_on' => '2027-02-01', 'deduction_year' => 2026])->assertSessionHasErrors('operation_class');
+        TaxReturn::create(['tax_type' => 'vat', 'year' => 2027, 'quarter' => 2, 'period_from' => '2027-04-01', 'period_to' => '2027-06-30', 'status' => 'prepared', 'output_vat' => 0, 'input_vat' => 0, 'result' => 0, 'snapshot' => [], 'prepared_at' => now()]);
+        $this->post(route('tax.expenses.classification.update', $expense), [...$this->payload($expense), 'registered_on' => '2027-02-01', 'deduction_year' => 2027, 'deduction_quarter' => 3])->assertSessionHasErrors('operation_class');
+        $this->assertSame(2, $expense->fresh()->fiscalClassification->deduction_quarter);
     }
 
     public function test_saves_audited_review_without_mutating_paid_invoice_or_accounting(): void
@@ -210,5 +254,63 @@ class ExpenseFiscalReviewTest extends TestCase
         $this->get(route('tax.expenses.classification.show', $expense))->assertForbidden();
         $this->post(route('tax.expenses.classification.update', $expense), $payload)->assertForbidden();
         $this->assertSame(0, ExpenseFiscalClassification::count());
+    }
+
+    public function test_december_expense_received_in_january_is_deducted_in_the_next_open_fiscal_year(): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 20));
+        $expense = $this->expense();
+        $expense->update(['expense_date' => '2026-12-28']);
+        $crossYear = [...$this->payload($expense), 'registered_on' => '2027-01-10', 'deduction_year' => 2027, 'deduction_quarter' => 1];
+        $this->post(route('tax.expenses.classification.update', $expense), $crossYear)->assertSessionHasErrors('operation_class');
+        $this->assertSame(0, ExpenseFiscalClassification::count());
+        $next = FiscalYear::create(['year' => 2027, 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31', 'status' => 'open']);
+        $this->post(route('tax.expenses.classification.update', $expense), [...$crossYear, 'deduction_year' => 2026, 'deduction_quarter' => 4])
+            ->assertSessionHasErrors('operation_class');
+        $before = $expense->fresh()->attributesToArray();
+        $entries = JournalEntry::count();
+        $this->post(route('tax.expenses.classification.update', $expense), $crossYear)->assertSessionHasNoErrors();
+        $this->assertSame($before, $expense->fresh()->attributesToArray());
+        $this->assertTrue(app(ExpenseFiscalReview::class)->isCurrent($expense->fresh()));
+        $this->assertSame(2027, $expense->fresh()->fiscalClassification->deduction_year);
+        $this->get('/tax/models/303?year=2026&quarter=4')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.deductions.0.vat', null)->has('preview.deferredReceived', 1)
+            ->where('preview.deferredReceived.0.deduction_year', 2027));
+        $this->get('/tax/models/303?year=2027&quarter=1')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.supported', false)->has('preview.pendingReceived', 1)->where('preview.deductions.0.vat', null));
+        $this->assertSame(0, TaxReturn::count());
+        $this->assertSame($entries, JournalEntry::count());
+        $next->update(['status' => 'closed']);
+        $this->post(route('tax.expenses.classification.update', $expense), $this->payload($expense, 'pending'))->assertSessionHasErrors('operation_class');
+        $this->assertSame(1, $expense->fresh()->fiscalClassification->deduction_quarter);
+        $this->assertSame(1, AuditLog::where('event', 'expense_fiscal_classified')->count());
+    }
+
+    public function test_2025_expense_uses_the_2025_design_and_may_be_deducted_in_2026_but_not_in_a_closed_year(): void
+    {
+        $december = $this->expense(['number' => 'EXP-FISCAL-2', 'document_number' => 'SUP-124', 'expense_date' => '2025-12-29']);
+        $expense = $this->expense(['expense_date' => '2025-11-20']);
+        $year2025 = FiscalYear::create(['year' => 2025, 'starts_on' => '2025-01-01', 'ends_on' => '2025-12-31', 'status' => 'open']);
+        $before = $expense->fresh()->attributesToArray();
+        $this->post(route('tax.expenses.classification.update', $expense), [...$this->payload($expense),
+            'registered_on' => '2025-11-21', 'deduction_year' => 2025, 'deduction_quarter' => 4])->assertSessionHasNoErrors();
+        $this->assertSame($before, $expense->fresh()->attributesToArray());
+        $this->get('/tax/models/303?year=2025&quarter=4')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.supported', true)->where('preview.version', '303-2025-v1')
+            ->where('preview.regulatory_context.status', 'published_period_design')
+            ->where('preview.deductions.0.base', 100)->where('preview.deductions.0.vat', 10.5)
+            ->where('preview.special_payment_deduction', null)->where('preview.ready', false));
+
+        $crossYear = [...$this->payload($december), 'registered_on' => '2026-01-08', 'deduction_year' => 2026, 'deduction_quarter' => 1];
+        $this->post(route('tax.expenses.classification.update', $december), $crossYear)->assertSessionHasNoErrors();
+        $this->get('/tax/models/303?year=2026&quarter=1')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.version', '303-2026-1T-v2')->where('preview.deductions.0.vat', 10.5));
+        $this->get('/tax/models/303?year=2025&quarter=4')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->has('preview.deferredReceived', 1)->where('preview.deferredReceived.0.deduction_year', 2026));
+
+        $year2025->update(['status' => 'closed']);
+        $this->post(route('tax.expenses.classification.update', $expense), $this->payload($expense, 'pending'))->assertSessionHasErrors('operation_class');
+        $this->assertSame(4, $expense->fresh()->fiscalClassification->deduction_quarter);
+        $this->assertSame(0, TaxReturn::count());
     }
 }

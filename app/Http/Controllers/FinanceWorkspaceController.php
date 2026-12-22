@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CompanyProfile;
 use App\Models\FinancialCategory;
 use App\Models\FinancialForecastItem;
 use App\Models\FiscalYear;
 use App\Services\Billing\BillingWorkspace;
 use App\Services\Finance\FinanceWorkspace;
+use App\Services\Finance\FiscalTreasuryPlanning;
 use App\Services\Finance\ForecastAccuracy;
 use App\Services\Finance\TreasuryForecast;
 use Brick\Math\BigDecimal;
@@ -15,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,7 +39,7 @@ class FinanceWorkspaceController extends Controller
         }
         $month = CarbonImmutable::parse(($filters['month'] ?? $defaultMonth).'-01');
         if ($month->toDateString() > $fiscalEnd || $month->endOfMonth()->toDateString() < $fiscalStart) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['month' => 'El mes debe pertenecer al ejercicio seleccionado.']);
+            throw ValidationException::withMessages(['month' => 'El mes debe pertenecer al ejercicio seleccionado.']);
         }
         $filters['month'] = $month->format('Y-m');
         $asOf = $fiscalEnd < today()->toDateString() ? $fiscalEnd : null;
@@ -82,6 +85,13 @@ class FinanceWorkspaceController extends Controller
             ? app(ForecastAccuracy::class)->build(FinancialForecastItem::where('status', 'settled')->whereDate('settled_on', '>=', $fiscalStart)->whereDate('settled_on', '<=', $fiscalEnd)->get())
             : null;
         $props = ['forecastAccuracy' => $accuracy, 'historicalAsOf' => $asOf, 'balanceReviewRequired' => $customerReview + $supplierReview, 'operationKey' => (string) Str::uuid(), 'filters' => $filters, 'metrics' => $metrics, 'accounts' => $asOf ? [] : $accounts, 'allAccounts' => $asOf ? [] : $workspace->accounts(), 'totals' => $totals, 'movements' => $movements, 'series' => $workspace->series($request->integer('months', 12), $account, $asOf), 'receipts' => $upcoming('in'), 'payments' => $upcoming('out'), 'due' => $due, 'forecast' => [...$future, 'available' => $forecastAvailable, 'closing30' => $forecastAvailable ? $future['days']->get(30)['closing'] : null, 'closing90' => $forecastAvailable ? $future['days']->get(90)['closing'] : null, 'horizon' => $horizon, 'incoming' => BillingWorkspace::decimal($incoming), 'outgoing' => BillingWorkspace::decimal($outgoing), 'closing' => $forecastAvailable ? $horizonDays->last()['closing'] : null], 'manualForecasts' => FinancialForecastItem::with('financialCategory:id,name')->latest('due_on')->paginate(10, ['*'], 'manual_page')->withQueryString(), 'cashCategories' => $cashCategories, 'forecastPeriods' => $horizonDays->groupBy(fn ($d) => substr($d['date'], 0, 7))->map(fn ($days, $period) => ['period' => $period, 'in' => BillingWorkspace::decimal($days->reduce(fn ($sum, $d) => $sum->plus($d['in']), BigDecimal::zero())), 'out' => BillingWorkspace::decimal($days->reduce(fn ($sum, $d) => $sum->plus($d['out']), BigDecimal::zero())), 'closing' => $forecastAvailable ? $days->last()['closing'] : null])->values(), 'categories' => FinancialCategory::where('is_active', true)->whereIn('reporting_group', ['cash_in', 'cash_out'])->get(['id', 'name', 'code', 'reporting_group']), 'capabilities' => ['manage' => Gate::allows('manage-treasury'), 'multiCompany' => false, 'availableBalance' => false, 'historicalBalances' => false, 'manualMovement' => false]];
+
+        // Fiscal amounts are informational until dated obligations and carryovers are modelled.
+        $props['fiscalPlanning'] = ! $asOf && CompanyProfile::count() <= 1
+            ? app(FiscalTreasuryPlanning::class)->forYear($selectedYear) + [
+                'replacedForecasts' => count($future['fiscal']['replacedForecastItems'] ?? []),
+                'fiscalEvents' => $future['fiscal']['events'] ?? 0]
+            : null;
 
         return Inertia::render('finance/workspace', $props);
     }
