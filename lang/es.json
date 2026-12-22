@@ -2376,5 +2376,7 @@
     "Only euro expenses without deductible VAT can be left out of the 303. Self-assessed and import VAT have their own review.": "Solo se pueden dejar fuera del 303 los gastos en euros sin IVA deducible. La autorrepercusión y las importaciones tienen su propia revisión.",
     "Quarterly 303 filed and recorded with its receipt.": "303 trimestral presentado y registrado con su justificante.",
     "The official calendar of this year is not available in the application yet.": "La aplicación todavía no tiene el calendario oficial de este año.",
-    "Official calendar loaded.": "Calendario oficial cargado."
+    "Official calendar loaded.": "Calendario oficial cargado.",
+    "private customer price": "precio de particular",
+    "business price": "precio de empresa"
 }
