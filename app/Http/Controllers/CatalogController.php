@@ -231,7 +231,7 @@ class CatalogController extends Controller
             'is_active' => ['boolean'],
         ]);
 
-        // An empty number keeps the current one, or lets a new supplier take the next free number.
+        // An empty number keeps the current one, or lets a new supplier take the one of its tax ID.
         return array_filter($data, fn ($value, $key) => $key !== 'account_number' || $value !== null, ARRAY_FILTER_USE_BOTH);
     }
 }

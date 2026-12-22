@@ -62,11 +62,58 @@ class ThirdPartyAccounts
     public function next(string $kind): int
     {
         $number = (int) $this->query($kind)->max('account_number') + 1;
-        while (! $this->available($kind, $number)) {
+        while (! $this->unused($kind, $number)) {
             $number++;
         }
 
         return $number;
+    }
+
+    /**
+     * Number proposed for a new third party. Suppliers take the last three digits of their tax ID
+     * (B29796539 → 539), or the last four or five when that number is taken; without a usable tax
+     * ID, and for customers, the next free number.
+     *
+     * @return array{number: int, from_tax_id: bool, taken: ?int}
+     */
+    public function suggest(string $kind, ?string $taxId = null): array
+    {
+        $digits = $kind === 'supplier' ? preg_replace('/\D/', '', (string) $taxId) : '';
+        $first = null;
+        foreach (strlen($digits) >= 3 ? [3, 4, 5] : [] as $length) {
+            $number = (int) substr($digits, -$length);
+            if ($number < 1) {
+                continue;
+            }
+            $first ??= $number;
+            if ($this->unused($kind, $number)) {
+                return ['number' => $number, 'from_tax_id' => true, 'taken' => $first === $number ? null : $first];
+            }
+        }
+
+        return ['number' => $this->next($kind), 'from_tax_id' => false, 'taken' => $first];
+    }
+
+    /** Available, and without postings left on its accounts by a former owner. */
+    private function unused(string $kind, int $number): bool
+    {
+        return $this->available($kind, $number)
+            && ! DB::table('journal_lines')->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')
+                ->whereIn('ledger_accounts.code', self::codes($kind, $number))->exists();
+    }
+
+    /** The number its current accounts follow (40000495 and 41000495 → 495), or null. */
+    public function numberOfAccounts(Person|Supplier $party): ?int
+    {
+        $kind = self::kind($party);
+        $field = array_key_first(self::ACCOUNTS[$kind] ?? []);
+        $code = (string) ($field ? $party->$field : '');
+        if (strlen($code) !== self::LENGTH || ! ctype_digit($code)) {
+            return null;
+        }
+        $number = (int) substr($code, 3);
+
+        return $number > 0 && collect(self::codes($kind, $number))->every(fn ($expected, $field) => $expected === $party->$field) ? $number : null;
     }
 
     /** Why a number cannot be used, or null when it can. */
@@ -104,7 +151,7 @@ class ThirdPartyAccounts
 
                 return;
             }
-            if ($party?->account_number !== null && (int) $value !== (int) $party->account_number && $this->hasPostings($party)) {
+            if ($party?->account_number !== null && (int) $value !== (int) $party->account_number && (int) $value !== $this->numberOfAccounts($party) && $this->hasPostings($party)) {
                 $fail(__('This third party already has postings on its accounts; its number can no longer change.'));
             }
         }];
@@ -136,7 +183,7 @@ class ThirdPartyAccounts
         }
 
         DB::transaction(function () use ($party, $kind, $number, $replace) {
-            $number ??= $party->account_number ?? $this->next($kind);
+            $number ??= $party->account_number ?? $this->suggest($kind, $party->tax_id)['number'];
             if ($problem = $this->problem($kind, $number, $party->id)) {
                 throw ValidationException::withMessages(['account_number' => $problem]);
             }
