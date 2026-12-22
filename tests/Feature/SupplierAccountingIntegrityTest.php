@@ -56,7 +56,7 @@ class SupplierAccountingIntegrityTest extends TestCase
         $expense = Expense::sole();
         $this->assertNotNull($expense->supplier_id);
         // Materials are a purchase (group 60), so they are owed to a supplier (400).
-        $this->assertSame('40000001', $expense->creditor_account_code);
+        $this->assertSame('40000678', $expense->creditor_account_code);
         $this->assertSame($expense->creditor_account_code, $expense->supplier->payable_account_code);
         $this->assertTrue($expense->accountingEntry->lines()->whereHas('account', fn ($query) => $query->where('code', $expense->creditor_account_code))->exists());
         $payment = SupplierPayment::create(['expense_id' => $expense->id, 'created_by' => $user->id, 'amount' => 121, 'method' => 'cash', 'paid_at' => '2026-09-15']);

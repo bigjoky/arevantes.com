@@ -822,5 +822,19 @@
     "A filing is already recorded for this file.": "A filing is already recorded for this file.",
     "The file does not belong to this declaration, period and type of filing.": "The file does not belong to this declaration, period and type of filing.",
     "Confirm that the boxes match the receipt of the AEAT.": "Confirm that the boxes match the receipt of the AEAT.",
-    "Filing recorded with its receipt.": "Filing recorded with its receipt."
+    "Filing recorded with its receipt.": "Filing recorded with its receipt.",
+    "This movement is not possible in the current state of the item.": "This movement is not possible in the current state of the item.",
+    "The movement cannot be earlier than the purchase.": "The movement cannot be earlier than the purchase.",
+    "There is not that much material left.": "There is not that much material left.",
+    "This item has movements: retire it instead of deleting it.": "This item has movements: retire it instead of deleting it.",
+    "The items add up to more than the invoice amount before VAT (:amount €).": "The items add up to more than the invoice amount before VAT (:amount €).",
+    "Tools and equipment are registered one by one: use a whole number up to 50.": "Tools and equipment are registered one by one: use a whole number up to 50.",
+    "A serial number belongs to a single unit: use one line per unit.": "A serial number belongs to a single unit: use one line per unit.",
+    "{1} :count item registered.|[2,*] :count items registered.": "{1} :count item registered.|[2,*] :count items registered.",
+    "Item updated.": "Item updated.",
+    "Item deleted.": "Item deleted.",
+    "Movement recorded.": "Movement recorded.",
+    "Expense removed from the pending list.": "Expense removed from the pending list.",
+    "The selected invoice does not exist.": "The selected invoice does not exist.",
+    "Herramientas y equipos": "Tools and equipment"
 }

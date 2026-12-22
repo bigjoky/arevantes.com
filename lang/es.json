@@ -2199,6 +2199,7 @@
     "The account :code already belongs to another third party.": "La cuenta :code ya pertenece a otro tercero.",
     "Third party": "Tercero",
     "The account :code exists but does not accept postings.": "La cuenta :code existe pero no admite apuntes.",
+    "The account :code has journal movements and cannot be deleted, because posted entries are kept. Once its balance is zero, deactivate it.": "La cuenta :code tiene apuntes contables y no se puede eliminar, porque los asientos contabilizados se conservan. Cuando su saldo sea cero, desactívala.",
     "This third party already has postings on its accounts; its number can no longer change.": "Este tercero ya tiene apuntes en sus cuentas; su número ya no se puede cambiar.",
     "Lines and amounts stay unchanged; only the date is corrected, with a new journal date, a new archived PDF and an audit record.": "Las líneas y los importes no cambian; solo se corrige la fecha, con nueva fecha contable, nuevo PDF archivado y registro de auditoría.",
     "The credit note cannot be dated before the invoice it rectifies.": "El abono no puede tener fecha anterior a la factura que rectifica.",
@@ -2378,5 +2379,19 @@
     "The official calendar of this year is not available in the application yet.": "La aplicación todavía no tiene el calendario oficial de este año.",
     "Official calendar loaded.": "Calendario oficial cargado.",
     "private customer price": "precio de particular",
-    "business price": "precio de empresa"
+    "business price": "precio de empresa",
+    "This movement is not possible in the current state of the item.": "Este movimiento no es posible en el estado actual del artículo.",
+    "The movement cannot be earlier than the purchase.": "El movimiento no puede ser anterior a la compra.",
+    "There is not that much material left.": "No queda tanto material.",
+    "This item has movements: retire it instead of deleting it.": "Esta ficha ya tiene movimientos: dale de baja en lugar de borrarla.",
+    "The items add up to more than the invoice amount before VAT (:amount €).": "Lo registrado suma más que la base imponible de la factura (:amount €).",
+    "Tools and equipment are registered one by one: use a whole number up to 50.": "Cada herramienta o equipo tiene su ficha: indica un número entero de hasta 50 unidades.",
+    "A serial number belongs to a single unit: use one line per unit.": "Un número de serie es de una sola unidad: usa una línea por unidad.",
+    "{1} :count item registered.|[2,*] :count items registered.": "{1} :count ficha creada.|[2,*] :count fichas creadas.",
+    "Item updated.": "Ficha actualizada.",
+    "Item deleted.": "Ficha borrada.",
+    "Movement recorded.": "Movimiento registrado.",
+    "Expense removed from the pending list.": "Gasto quitado de la lista de pendientes.",
+    "The selected invoice does not exist.": "La factura elegida no existe.",
+    "Herramientas y equipos": "Herramientas y equipos"
 }
