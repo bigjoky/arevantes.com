@@ -1,13 +1,9 @@
 import { usePage } from '@inertiajs/react';
 import { Check, Loader2, MapPin, PlugZap, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
-import {
-    FormActions,
-    FormErrorSummary,
-    FormSection,
-} from '@/components/forms/form-layout';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { FormActions, FormSection } from '@/components/forms/form-layout';
 import InputError from '@/components/input-error';
-import LocationFields from '@/components/locations/location-fields';
 import Form from '@/components/projects/protected-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,6 +18,7 @@ import {
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
 import type { ServiceType } from '@/lib/business-lines';
+import { Field, SiteFields, TextareaField } from './form-fields';
 
 export type CustomerOption = {
     id: number;
@@ -129,14 +126,12 @@ type InstallationFormProps = {
     customers: CustomerOption[];
     remoteStations: RemoteStationOption[];
     assignees: AssigneeOption[];
-    installation?: InstallationFormValue;
-    method?: 'post' | 'patch';
-    submitLabel?: string;
+    installation: InstallationFormValue;
+    /** Dates that no work order gives yet. */
+    editableDates: string[];
 };
 
 const fieldClassName = 'grid gap-2';
-const textareaClassName =
-    'rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 export const statusLabels = {
     lead: 'Pendiente',
@@ -149,14 +144,64 @@ export const statusLabels = {
     cancelled: 'Cancelado',
 };
 
+const dateFields: [
+    'survey_date' | 'scheduled_date' | 'completed_date',
+    string,
+][] = [
+    ['survey_date', 'Fecha de visita'],
+    ['scheduled_date', 'Inicio programado'],
+    ['completed_date', 'Fecha de finalización'],
+];
+
+/** Closed by default; its fields are always sent, and it opens when one of them has an error. */
+function OptionalSection({
+    title,
+    description,
+    errors,
+    children,
+}: {
+    title: string;
+    description: string;
+    errors: Record<string, string | undefined>;
+    children: ReactNode;
+}) {
+    const box = useRef<HTMLDetailsElement>(null);
+    useEffect(() => {
+        const fields = Object.keys(errors);
+
+        if (
+            box.current &&
+            fields.some((name) =>
+                box.current?.querySelector(`[name="${CSS.escape(name)}"]`),
+            )
+        ) {
+            box.current.open = true;
+        }
+    }, [errors]);
+
+    return (
+        <details
+            ref={box}
+            className="min-w-0 rounded-lg border bg-card p-4 sm:p-5"
+        >
+            <summary className="cursor-pointer text-sm font-semibold">
+                {title}
+            </summary>
+            <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
+                {description}
+            </p>
+            <div className="mt-4 min-w-0 space-y-4">{children}</div>
+        </details>
+    );
+}
+
 export default function InstallationForm({
     action,
     customers,
     remoteStations,
     assignees,
     installation,
-    method = 'post',
-    submitLabel = 'Add installation',
+    editableDates,
 }: InstallationFormProps) {
     const { locale, t } = useLocale();
     // Without this permission the server hides the amount and keeps the stored one.
@@ -174,16 +219,6 @@ export default function InstallationForm({
         electrical: t.electricalInstallation,
         security: t.securityInstallation,
     };
-    const localizedStatusLabels = Object.fromEntries(
-        Object.entries(statusLabels).map(([value, label]) => [
-            value,
-            translate(label, locale),
-        ]),
-    );
-    const finalSubmitLabel =
-        submitLabel === 'Add installation'
-            ? t.addInstallation
-            : t.saveInstallation;
 
     return (
         <Form
@@ -194,21 +229,15 @@ export default function InstallationForm({
                 );
             }}
             action={action}
-            method={method}
+            method="patch"
             options={{ preserveScroll: true }}
-            resetOnSuccess={method === 'post'}
             className="space-y-6"
         >
             {({ processing, errors }) => (
                 <>
-                    <FormErrorSummary errors={errors} />
-
                     <FormSection
-                        title={translate('Installation overview', locale)}
-                        description={translate(
-                            'Identify the customer, service, workflow status and site reference.',
-                            locale,
-                        )}
+                        title="Datos del proyecto"
+                        description="El estado no se edita aquí: lo mueven las órdenes de trabajo."
                     >
                         <div className={fieldClassName}>
                             <Label htmlFor="person_id">{t.customer}</Label>
@@ -287,38 +316,6 @@ export default function InstallationForm({
                                 <InputError message={errors.service_type} />
                             </div>
 
-                            <div className={fieldClassName}>
-                                <Label htmlFor="status">{t.status}</Label>
-                                <Select
-                                    name="status"
-                                    defaultValue={
-                                        installation?.status ?? 'lead'
-                                    }
-                                >
-                                    <SelectTrigger
-                                        id="status"
-                                        className="w-full"
-                                    >
-                                        <SelectValue
-                                            placeholder={t.selectStatus}
-                                        />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {Object.entries(
-                                            localizedStatusLabels,
-                                        ).map(([value, label]) => (
-                                            <SelectItem
-                                                key={value}
-                                                value={value}
-                                            >
-                                                {label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <InputError message={errors.status} />
-                            </div>
-
                             <Field
                                 id="project_reference"
                                 label={t.projectReference}
@@ -337,15 +334,7 @@ export default function InstallationForm({
                                 error={errors.site_name}
                             />
                         </div>
-                    </FormSection>
 
-                    <FormSection
-                        title={translate('Responsible team', locale)}
-                        description={translate(
-                            'Assign commercial and technical ownership without changing access permissions.',
-                            locale,
-                        )}
-                    >
                         <div className="grid gap-4 md:grid-cols-2">
                             <div className={fieldClassName}>
                                 <Label htmlFor="commercial_user_id">
@@ -435,78 +424,7 @@ export default function InstallationForm({
                             locale,
                         )}
                     >
-                        <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(8rem,0.5fr)_minmax(0,1fr)]">
-                            <Field
-                                id="site_address_line_1"
-                                label={t.street}
-                                placeholder={translate('Street name', locale)}
-                                defaultValue={installation?.site_address_line_1}
-                                error={errors.site_address_line_1}
-                                required
-                            />
-                            <Field
-                                id="site_street_number"
-                                label={t.streetNumber}
-                                placeholder="10, 10B..."
-                                defaultValue={installation?.site_street_number}
-                                error={errors.site_street_number}
-                            />
-                            <Field
-                                id="site_address_line_2"
-                                label={t.address2}
-                                placeholder={translate(
-                                    'Garage, roof access or floor',
-                                    locale,
-                                )}
-                                defaultValue={installation?.site_address_line_2}
-                                error={errors.site_address_line_2}
-                            />
-                        </div>
-
-                        <LocationFields
-                            prefix="site_"
-                            errors={errors}
-                            defaults={{
-                                country: installation?.site_country,
-                                province: installation?.site_province_state,
-                                municipality: installation?.site_city,
-                                locality: installation?.site_locality,
-                                postalCode: installation?.site_postal_code,
-                            }}
-                        />
-
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <div className={fieldClassName}>
-                                <Label htmlFor="cadastral_reference">
-                                    {translate('Cadastral reference', locale)}
-                                </Label>
-                                <Input
-                                    id="cadastral_reference"
-                                    name="cadastral_reference"
-                                    maxLength={40}
-                                    autoComplete="off"
-                                    spellCheck={false}
-                                    className="font-mono uppercase"
-                                    placeholder="9872023VH5797S0001WX"
-                                    defaultValue={
-                                        installation?.cadastral_reference ?? ''
-                                    }
-                                    aria-describedby="cadastral_reference_hint"
-                                />
-                                <p
-                                    id="cadastral_reference_hint"
-                                    className="text-xs text-muted-foreground"
-                                >
-                                    {translate(
-                                        '20 characters of the dwelling where the work is done. It is printed on the invoices of this installation.',
-                                        locale,
-                                    )}
-                                </p>
-                                <InputError
-                                    message={errors.cadastral_reference}
-                                />
-                            </div>
-                        </div>
+                        <SiteFields site={installation} errors={errors} />
 
                         <GeocodingFields
                             installation={installation}
@@ -514,67 +432,23 @@ export default function InstallationForm({
                         />
                     </FormSection>
 
-                    <FormSection
-                        title={translate(
-                            'Planning and technical scope',
-                            locale,
-                        )}
-                        description={translate(
-                            'Schedule the work and complete only the technical fields for the selected service.',
-                            locale,
-                        )}
+                    <OptionalSection
+                        title="Ficha técnica"
+                        description="Datos propios del tipo de instalación y su monitorización."
+                        errors={errors}
                     >
-                        <div className="grid gap-4 md:grid-cols-4">
-                            <Field
-                                id="survey_date"
-                                label={t.surveyDate}
-                                type="date"
-                                defaultValue={installation?.survey_date}
-                                error={errors.survey_date}
-                            />
-                            <Field
-                                id="scheduled_date"
-                                label={t.scheduledDate}
-                                type="date"
-                                defaultValue={installation?.scheduled_date}
-                                error={errors.scheduled_date}
-                            />
-                            <Field
-                                id="completed_date"
-                                label={t.completedDate}
-                                type="date"
-                                defaultValue={installation?.completed_date}
-                                error={errors.completed_date}
-                            />
-                            {canSeeBudget && (
-                                <Field
-                                    id="estimated_budget"
-                                    label={t.budgetEstimate}
-                                    type="number"
-                                    step="0.01"
-                                    placeholder="0.00"
-                                    defaultValue={
-                                        installation?.estimated_budget
-                                    }
-                                    error={errors.estimated_budget}
-                                />
-                            )}
-                        </div>
-
                         <ServiceSpecificFields
                             serviceType={serviceType}
                             installation={installation}
                             remoteStations={remoteStations}
                             errors={errors}
                         />
-                    </FormSection>
+                    </OptionalSection>
 
-                    <FormSection
-                        title={translate('Legalización', locale)}
-                        description={translate(
-                            'Datos del suministro y de la legalización. Completan los trámites municipales abiertos que los tengan en blanco.',
-                            locale,
-                        )}
+                    <OptionalSection
+                        title="Legalización"
+                        description="Datos del suministro y de la legalización. Completan los trámites municipales abiertos que los tengan en blanco."
+                        errors={errors}
                     >
                         <div className="grid gap-4 md:grid-cols-2">
                             <Field
@@ -628,14 +502,50 @@ export default function InstallationForm({
                                 error={errors.commissioning_date}
                             />
                         </div>
-                    </FormSection>
+                    </OptionalSection>
 
-                    <FormSection
-                        title={translate('Operational notes', locale)}
-                        description={translate(
-                            'Keep access information separate from technical observations.',
-                            locale,
-                        )}
+                    {(editableDates.length > 0 || canSeeBudget) && (
+                        <OptionalSection
+                            title="Fechas y estimación"
+                            description="Solo aparecen las fechas que todavía no da ninguna orden de trabajo."
+                            errors={errors}
+                        >
+                            <div className="grid gap-4 md:grid-cols-4">
+                                {dateFields
+                                    .filter(([id]) =>
+                                        editableDates.includes(id),
+                                    )
+                                    .map(([id, label]) => (
+                                        <Field
+                                            key={id}
+                                            id={id}
+                                            label={label}
+                                            type="date"
+                                            defaultValue={installation[id]}
+                                            error={errors[id]}
+                                        />
+                                    ))}
+                                {canSeeBudget && (
+                                    <Field
+                                        id="estimated_budget"
+                                        label={t.budgetEstimate}
+                                        type="number"
+                                        step="0.01"
+                                        placeholder="0.00"
+                                        defaultValue={
+                                            installation.estimated_budget
+                                        }
+                                        error={errors.estimated_budget}
+                                    />
+                                )}
+                            </div>
+                        </OptionalSection>
+                    )}
+
+                    <OptionalSection
+                        title="Notas"
+                        description="Los datos de acceso, separados de las observaciones técnicas."
+                        errors={errors}
                     >
                         <div className="grid gap-4 md:grid-cols-2">
                             <TextareaField
@@ -659,11 +569,11 @@ export default function InstallationForm({
                                 error={errors.technical_notes}
                             />
                         </div>
-                    </FormSection>
+                    </OptionalSection>
 
                     <FormActions
                         processing={processing}
-                        submitLabel={finalSubmitLabel}
+                        submitLabel="Guardar cambios"
                         icon={<PlugZap />}
                     />
                 </>
@@ -1361,72 +1271,6 @@ function SelectField({
                     </option>
                 ))}
             </select>
-            <InputError message={error} />
-        </div>
-    );
-}
-
-function Field({
-    id,
-    label,
-    error,
-    defaultValue,
-    required,
-    type = 'text',
-    step,
-    placeholder,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    defaultValue?: string | null;
-    required?: boolean;
-    type?: string;
-    step?: string;
-    placeholder?: string;
-}) {
-    return (
-        <div className={fieldClassName}>
-            <Label htmlFor={id}>{label}</Label>
-            <Input
-                id={id}
-                name={id}
-                type={type}
-                min={type === 'number' ? '0' : undefined}
-                step={step}
-                required={required}
-                placeholder={placeholder}
-                defaultValue={defaultValue ?? ''}
-            />
-            <InputError message={error} />
-        </div>
-    );
-}
-
-function TextareaField({
-    id,
-    label,
-    error,
-    defaultValue,
-    placeholder,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    defaultValue?: string | null;
-    placeholder?: string;
-}) {
-    return (
-        <div className={fieldClassName}>
-            <Label htmlFor={id}>{label}</Label>
-            <textarea
-                id={id}
-                name={id}
-                rows={4}
-                className={textareaClassName}
-                placeholder={placeholder}
-                defaultValue={defaultValue ?? ''}
-            />
             <InputError message={error} />
         </div>
     );

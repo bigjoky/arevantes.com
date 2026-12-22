@@ -57,8 +57,7 @@ class ProjectsRedesignTest extends TestCase
             ->component('execution/dashboard')->where('total', 9)->where('groups.preparation.total', 2)
             ->where('groups.execution.total', 3)->where('groups.completed.total', 1)
             ->where('groups.after_sales.total', 1)->where('groups.cancelled.total', 1)->where('groups.other.total', 1)
-            ->where('power', 55)->where('powerDatedCount', 1)->where('value', '1600')
-            ->has('powerSeries', 12)->where('powerSeries.11.power', 40)->has('types', 2)->has('upcoming', 2));
+            ->where('power', 55)->where('value', '900')->where('valueMissingCount', 7)->has('upcoming', 2));
         $this->get('/execution/projects?created_from=2026-10-01&created_to=2026-10-31&phase=execution')
             ->assertInertia(fn (Assert $page) => $page->where('pagination.total', 3));
         $this->get('/execution?period=year&year=2020')->assertInertia(fn (Assert $page) => $page->where('total', 1));
@@ -136,7 +135,7 @@ class ProjectsRedesignTest extends TestCase
             Quote::create(['number' => 'PRE-'.$status, 'status' => $status, 'service_type' => 'solar', 'amount' => 100]);
         }
         Quote::create(['number' => 'PRE-converted', 'installation_id' => $project->id, 'status' => 'accepted', 'service_type' => 'solar', 'amount' => 100]);
-        $this->actingAs($user)->get('/execution/projects/create')->assertInertia(fn (Assert $page) => $page->component('execution/create')->has('quotes.data', 1)->where('quotes.data.0.number', 'PRE-accepted'));
+        $this->actingAs($user)->get('/execution/projects/create')->assertInertia(fn (Assert $page) => $page->component('execution/create')->has('quotes', 1)->where('quotes.0.number', 'PRE-accepted'));
         $this->get('/execution/projects/'.$project->id.'?tab=invalid')->assertStatus(422);
         DB::enableQueryLog();
         $this->get('/execution/projects')->assertOk();
@@ -183,6 +182,7 @@ class ProjectsRedesignTest extends TestCase
             $this->get('/execution/projects/'.$project->id.'?tab='.$retired)->assertOk()->assertInertia(fn (Assert $page) => $page->where('tab', 'summary'));
         }
         $unknown = $this->project(['estimated_budget' => null]);
-        $this->get('/execution')->assertInertia(fn (Assert $page) => $page->where('valueMissingCount', 1));
+        // An estimate is not an accepted quote: both projects count as missing it.
+        $this->get('/execution')->assertInertia(fn (Assert $page) => $page->where('valueMissingCount', 2));
     }
 }

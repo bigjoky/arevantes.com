@@ -91,7 +91,7 @@ export default function InstallationMap({
                     <div className="pointer-events-auto mt-3 flex gap-2">
                         {canManageInstallations ? (
                             <Button size="sm" asChild>
-                                <Link href="/installations/create">
+                                <Link href="/execution/projects/create">
                                     <Plus /> Add installation
                                 </Link>
                             </Button>

@@ -33930,5 +33930,193 @@
     "Solo lo ven administración y el comercial responsable.": {
         "en": "Only administration and the responsible salesperson can see this.",
         "es": "Solo lo ven administración y el comercial responsable."
+    },
+    "El estado no se edita aquí: lo mueven las órdenes de trabajo.": {
+        "en": "The status is not edited here: work orders drive it.",
+        "es": "El estado no se edita aquí: lo mueven las órdenes de trabajo."
+    },
+    "Ficha técnica": {
+        "en": "Technical data",
+        "es": "Ficha técnica"
+    },
+    "Datos propios del tipo de instalación y su monitorización.": {
+        "en": "Data specific to the installation type and its monitoring.",
+        "es": "Datos propios del tipo de instalación y su monitorización."
+    },
+    "Fechas y estimación": {
+        "en": "Dates and estimate",
+        "es": "Fechas y estimación"
+    },
+    "Solo aparecen las fechas que todavía no da ninguna orden de trabajo.": {
+        "en": "Only the dates that no work order gives yet are shown.",
+        "es": "Solo aparecen las fechas que todavía no da ninguna orden de trabajo."
+    },
+    "Los datos de acceso, separados de las observaciones técnicas.": {
+        "en": "Access details, kept apart from technical remarks.",
+        "es": "Los datos de acceso, separados de las observaciones técnicas."
+    },
+    "Motivo de la cancelación:": {
+        "en": "Reason for the cancellation:",
+        "es": "Motivo de la cancelación:"
+    },
+    "Requiere atención": {
+        "en": "Needs action today",
+        "es": "Requiere atención"
+    },
+    "El proyecto deja de contar como trabajo pendiente. Puedes reabrirlo más adelante.": {
+        "en": "The project no longer counts as pending work. You can reopen it later.",
+        "es": "El proyecto deja de contar como trabajo pendiente. Puedes reabrirlo más adelante."
+    },
+    "El estado se recalcula con sus órdenes de trabajo y presupuestos.": {
+        "en": "The status is recalculated from its work orders and quotes.",
+        "es": "El estado se recalcula con sus órdenes de trabajo y presupuestos."
+    },
+    "Lo imprescindible para empezar. La referencia se asigna sola y el resto se completa en la ficha.": {
+        "en": "Just the essentials to get started. The reference is assigned automatically and the rest is completed in the project page.",
+        "es": "Lo imprescindible para empezar. La referencia se asigna sola y el resto se completa en la ficha."
+    },
+    "Origen y cliente": {
+        "en": "Origin and customer",
+        "es": "Origen y cliente"
+    },
+    "Sin presupuesto": {
+        "en": "Without a quote",
+        "es": "Sin presupuesto"
+    },
+    "Sin cliente asignado": {
+        "en": "No customer assigned",
+        "es": "Sin cliente asignado"
+    },
+    "Emplazamiento": {
+        "en": "Work site",
+        "es": "Emplazamiento"
+    },
+    "Nombre del emplazamiento": {
+        "en": "Work site name",
+        "es": "Nombre del emplazamiento"
+    },
+    "Equipo y primera visita": {
+        "en": "Team and first visit",
+        "es": "Equipo y primera visita"
+    },
+    "Visita técnica (opcional)": {
+        "en": "Technical visit (optional)",
+        "es": "Visita técnica (opcional)"
+    },
+    "La instalación ya estaba terminada antes de registrarla aquí": {
+        "en": "The installation was already finished before registering it here",
+        "es": "La instalación ya estaba terminada antes de registrarla aquí"
+    },
+    "Motivo de la dispensa técnica": {
+        "en": "Reason for the technical waiver",
+        "es": "Motivo de la dispensa técnica"
+    },
+    "Con presupuesto, el proyecto hereda cliente, importe y materiales.": {
+        "en": "With a quote, the project inherits its customer, amount and materials.",
+        "es": "Con presupuesto, el proyecto hereda cliente, importe y materiales."
+    },
+    "Qué requiere atención hoy.": {
+        "en": "What needs attention today.",
+        "es": "Qué requiere atención hoy."
+    },
+    "Tu perfil no puede consultar los pendientes de proyectos.": {
+        "en": "Your profile cannot consult pending project work.",
+        "es": "Tu perfil no puede consultar los pendientes de proyectos."
+    },
+    "No hay proyectos pendientes de atención.": {
+        "en": "No projects need attention.",
+        "es": "No hay proyectos pendientes de atención."
+    },
+    "Próximas fechas": {
+        "en": "Upcoming dates",
+        "es": "Próximas fechas"
+    },
+    "Cifras": {
+        "en": "Figures",
+        "es": "Cifras"
+    },
+    ", según su estado actual.": {
+        "en": ", by current status.",
+        "es": ", según su estado actual."
+    },
+    "Presupuestos aceptados (IVA incluido)": {
+        "en": "Accepted quotes (VAT included)",
+        "es": "Presupuestos aceptados (IVA incluido)"
+    },
+    "sin presupuesto aceptado": {
+        "en": "without an accepted quote",
+        "es": "sin presupuesto aceptado"
+    },
+    "Abre solo las secciones que necesites; lo demás se conserva.": {
+        "en": "Open only the sections you need; everything else is kept.",
+        "es": "Abre solo las secciones que necesites; lo demás se conserva."
+    },
+    "Atrasados": {
+        "en": "Overdue projects",
+        "es": "Atrasados"
+    },
+    "Terminados sin facturar": {
+        "en": "Finished, not invoiced",
+        "es": "Terminados sin facturar"
+    },
+    "Tienen una orden de trabajo bloqueada.": {
+        "en": "They have a blocked work order.",
+        "es": "Tienen una orden de trabajo bloqueada."
+    },
+    "Una orden debía haber terminado ya.": {
+        "en": "An order should have finished by now.",
+        "es": "Una orden debía haber terminado ya."
+    },
+    "Nadie tiene asignado el trabajo.": {
+        "en": "Nobody is assigned to the work.",
+        "es": "Nadie tiene asignado el trabajo."
+    },
+    "Lo facturado no llega al presupuesto aceptado.": {
+        "en": "Invoices do not reach the accepted quote.",
+        "es": "Lo facturado no llega al presupuesto aceptado."
+    },
+    "Altas antiguas pendientes de completar.": {
+        "en": "Older records still to be completed.",
+        "es": "Altas antiguas pendientes de completar."
+    },
+    "Debía terminar el": {
+        "en": "Was due on",
+        "es": "Debía terminar el"
+    },
+    "Finalizado el": {
+        "en": "Finished on",
+        "es": "Finalizado el"
+    },
+    "Alta el": {
+        "en": "Registered on",
+        "es": "Alta el"
+    },
+    "Cancelar proyecto": {
+        "en": "Cancel project",
+        "es": "Cancelar proyecto"
+    },
+    "Reabrir proyecto": {
+        "en": "Reopen project",
+        "es": "Reabrir proyecto"
+    },
+    "Proyecto cancelado": {
+        "en": "Project cancelled",
+        "es": "Proyecto cancelado"
+    },
+    "Proyecto reabierto": {
+        "en": "Project reopened",
+        "es": "Proyecto reabierto"
+    },
+    "Proyecto reabierto.": {
+        "en": "Project reopened.",
+        "es": "Proyecto reabierto."
+    },
+    "Proyecto creado.": {
+        "en": "Project created.",
+        "es": "Proyecto creado."
+    },
+    "Este cliente lo lleva otra persona. Elige uno de los tuyos.": {
+        "en": "Someone else manages this customer. Choose one of yours.",
+        "es": "Este cliente lo lleva otra persona. Elige uno de los tuyos."
     }
 }

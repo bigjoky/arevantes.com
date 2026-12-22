@@ -547,7 +547,7 @@ export default function PeopleShow({
                                 </div>
                                 <Button size="sm" asChild>
                                     <Link
-                                        href={`/installations/create?customer=${person.id}`}
+                                        href={`/execution/projects/create?customer=${person.id}`}
                                     >
                                         Add installation
                                     </Link>
@@ -634,7 +634,7 @@ export default function PeopleShow({
                                             asChild
                                         >
                                             <Link
-                                                href={`/installations/create?customer=${person.id}`}
+                                                href={`/execution/projects/create?customer=${person.id}`}
                                             >
                                                 Create first installation
                                             </Link>

@@ -42,7 +42,7 @@ export const quickCreateActions = [
     },
     {
         label: 'Proyecto',
-        href: '/installations/create',
+        href: '/execution/projects/create',
         icon: Wrench,
         group: 'CRM',
         abilities: ['manageInstallations'],

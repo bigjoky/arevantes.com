@@ -14,7 +14,6 @@ use App\Models\Quote;
 use App\Models\QuoteTemplate;
 use App\Models\SalesDocument;
 use App\Models\TaxRate;
-use App\Models\User;
 use App\Rules\ValidCadastralReference;
 use App\Services\Catalog\ProductCompositionResolver;
 use App\Services\Crm\OpportunitySalesCycle;
@@ -22,18 +21,15 @@ use App\Services\Documents\DocumentNumber;
 use App\Services\Documents\QuoteBillingPlan;
 use App\Services\Inventory\ProjectMaterialPlanner;
 use App\Services\Operations\ProjectProfitability;
+use App\Services\Projects\ProjectSurvey;
 use App\Services\Quotes\QuoteCalculator;
 use App\Services\Quotes\QuoteDeliveryArchive;
 use App\Services\Quotes\QuoteMaterialReadiness;
 use App\Services\Quotes\QuoteOperationalPlanner;
 use App\Services\Quotes\QuoteStatusWorkflow;
 use App\Services\Quotes\QuoteWorkspace;
-use App\Services\Work\TechnicianSchedule;
-use App\Services\Work\WorkOrderFactory;
-use App\Services\Work\WorkOrderTemplateResolver;
 use App\Support\BusinessLineCatalog;
 use App\Support\Documents\LineHierarchy;
-use App\Support\Time\BusinessTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -103,7 +99,6 @@ class QuoteController extends Controller
         }
         $archive = app(QuoteDeliveryArchive::class);
         $quote->deliveries->each(fn ($delivery) => $delivery->setAttribute('archived_pdf_url', $archive->exists($delivery) ? route('quotes.deliveries.pdf', [$quote, $delivery]) : null));
-        [$street, $streetNumber] = $this->splitStreetAddress($quote->customer?->address_line_1);
         $projectProfitability = Gate::allows('view-installations') && $quote->installation ? $profitability->for($quote->installation, $quote) : null;
         $quote->setAttribute(
             'actual_margin_amount',
@@ -157,20 +152,6 @@ class QuoteController extends Controller
                         : __('Separation of duties: another authorized administrator must approve a proposal you created.')),
             ],
             'availableStatuses' => $availableStatuses,
-            'technicians' => User::whereIn('role', ['technician', 'admin'])->orderBy('name')->get(['id', 'name']),
-            'projectDefaults' => [
-                'service_type' => $quote->service_type,
-                'site_name' => $quote->customer?->company_name ?: trim(($quote->customer?->first_name ?? '').' '.($quote->customer?->last_name ?? '')),
-                'site_address_line_1' => $street,
-                'site_street_number' => $streetNumber,
-                'site_address_line_2' => $quote->customer?->address_line_2,
-                'site_city' => $quote->customer?->city,
-                'site_locality' => $quote->customer?->locality,
-                'site_province_state' => $quote->customer?->province_state,
-                'site_postal_code' => $quote->customer?->postal_code,
-                'site_country' => $quote->customer?->country ?: 'Spain',
-                'cadastral_reference' => null,
-            ],
         ]);
     }
 
@@ -290,7 +271,7 @@ class QuoteController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Approval decision recorded.')]);
     }
 
-    public function startProject(Request $request, Quote $quote, TechnicianSchedule $schedule, ProjectMaterialPlanner $materials, QuoteOperationalPlanner $operations, WorkOrderFactory $orders, WorkOrderTemplateResolver $templates): RedirectResponse
+    public function startProject(Request $request, Quote $quote, ProjectSurvey $survey, ProjectMaterialPlanner $materials, QuoteOperationalPlanner $operations): RedirectResponse
     {
         abort_unless($quote->status === 'accepted', 422, __('Only accepted quotes can start a project.'));
         if ($quote->installation_id) {
@@ -318,13 +299,9 @@ class QuoteController extends Controller
             abort_unless(Gate::allows('manage-admin'), 403, 'Solo administración puede dispensar la validación técnica con motivo.');
         }
         abort_if($quote->service_type && $quote->service_type !== $data['service_type'], 422, __('The project business line must match the accepted quote.'));
-        $scheduledAt = filled($data['scheduled_at'] ?? null) ? BusinessTime::parse($data['scheduled_at'], 'scheduled_at') : null;
-        $surveyTemplate = $templates->resolveForServiceType($data['service_type'], 'survey');
-        $duration = $surveyTemplate?->estimated_duration_minutes ?? 120;
-        $scheduledEnd = $scheduledAt?->copy()->addMinutes($duration);
-        $schedule->assertAvailable(isset($data['technician_user_id']) ? (int) $data['technician_user_id'] : null, $scheduledAt, $scheduledEnd, null, $surveyTemplate?->required_skills ?? []);
+        $plan = $survey->plan($data['scheduled_at'] ?? null, $data['service_type'], $data['technician_user_id'] ?? null);
 
-        $installation = DB::transaction(function () use ($request, $quote, $data, $scheduledAt, $scheduledEnd, $materials, $operations, $orders, $surveyTemplate): Installation {
+        $installation = DB::transaction(function () use ($request, $quote, $data, $plan, $materials, $operations, $survey): Installation {
             $lockedQuote = Quote::lockForUpdate()->findOrFail($quote->id);
             abort_unless($lockedQuote->status === 'accepted', 422, __('Only accepted quotes can start a project.'));
             if ($lockedQuote->installation_id) {
@@ -362,7 +339,7 @@ class QuoteController extends Controller
                 'commercial_user_id' => $opportunity?->owner_user_id,
                 'technician_user_id' => $data['technician_user_id'] ?? null,
                 'service_type' => $data['service_type'],
-                'status' => $scheduledAt ? 'survey_booked' : 'approved',
+                'status' => $plan ? 'survey_booked' : 'approved',
                 'technical_validation_required' => $data['technical_validation_required'] ?? true,
                 'site_name' => $data['site_name'] ?? null,
                 'site_address_line_1' => $data['site_address_line_1'],
@@ -374,7 +351,7 @@ class QuoteController extends Controller
                 'site_postal_code' => $data['site_postal_code'] ?? null,
                 'site_country' => $data['site_country'],
                 'cadastral_reference' => $data['cadastral_reference'] ?? null,
-                'survey_date' => $scheduledAt?->toDateString(),
+                'survey_date' => $plan ? $plan['start']->toDateString() : null,
                 'estimated_budget' => $lockedQuote->amount,
                 'financial_status' => $lockedQuote->financial_status,
                 'financially_cleared_at' => $lockedQuote->financially_cleared_at,
@@ -382,17 +359,8 @@ class QuoteController extends Controller
             ]);
             $installation->ensureProjectReference();
 
-            if ($scheduledAt) {
-                $order = $orders->create([
-                    'installation_id' => $installation->id,
-                    'work_order_template_id' => $surveyTemplate?->id,
-                    'assigned_user_id' => $data['technician_user_id'] ?? null,
-                    'title' => __('Initial technical survey'),
-                    'kind' => 'survey',
-                    'scheduled_start' => $scheduledAt,
-                    'scheduled_end' => $scheduledEnd,
-                    'instructions' => __('Survey generated from accepted quote :number. Validate the site before installation planning.', ['number' => $lockedQuote->number]),
-                ], $request->user()->id);
+            if ($plan) {
+                $order = $survey->create($installation, $plan, __('Survey generated from accepted quote :number. Validate the site before installation planning.', ['number' => $lockedQuote->number]), $request->user()->id);
                 $order->activities()->update(['opportunity_id' => $opportunity?->id, 'priority' => 'high']);
             }
 
@@ -755,19 +723,5 @@ class QuoteController extends Controller
             'status' => 'pending',
             'due_at' => now()->addDays(7),
         ]);
-    }
-
-    /** @return array{0: ?string, 1: ?string} */
-    private function splitStreetAddress(?string $address): array
-    {
-        if (! $address) {
-            return [null, null];
-        }
-
-        if (preg_match('/^(.*?)[,\s]+(\d+[A-Za-z]?(?:[\s\/-].*)?)$/u', trim($address), $matches)) {
-            return [trim($matches[1]), trim($matches[2])];
-        }
-
-        return [$address, null];
     }
 }

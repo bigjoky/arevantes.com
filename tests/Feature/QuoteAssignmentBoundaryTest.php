@@ -34,7 +34,7 @@ class QuoteAssignmentBoundaryTest extends TestCase
         Quote::create(['person_id' => $customer->id, 'opportunity_id' => $foreignOpportunity->id, 'number' => 'SECRET-QUOTE-2026', 'status' => 'accepted', 'issue_date' => today(), 'amount' => 100, 'customer_snapshot' => []]);
 
         $this->actingAs($commercial)->get(route('execution.projects.create'))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('quotes.total', 1));
+            ->assertInertia(fn (Assert $page) => $page->has('quotes', 1)->where('quotes.0.number', 'OWN-QUOTE-2026'));
         $this->get(route('opportunities.show', $opportunity))->assertOk()->assertSee('OWN-QUOTE-2026')->assertDontSee('SECRET-QUOTE-2026');
         $this->get(route('quotes.index'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->has('quotes.data', 1)->where('quotes.data.0.number', 'OWN-QUOTE-2026'));
@@ -47,7 +47,7 @@ class QuoteAssignmentBoundaryTest extends TestCase
         $workspace = app(CustomerWorkspace::class)->detail($customer, $request);
         $this->assertStringNotContainsString('SECRET-QUOTE-2026', json_encode($workspace, JSON_THROW_ON_ERROR));
         $this->actingAs($admin)->get(route('execution.projects.create'))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('quotes.total', 2));
+            ->assertInertia(fn (Assert $page) => $page->has('quotes', 2));
     }
 
     public function test_non_admin_cannot_access_or_modify_quotes_of_other_commercials(): void

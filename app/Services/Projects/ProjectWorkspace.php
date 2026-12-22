@@ -69,6 +69,7 @@ class ProjectWorkspace
             'direction' => ['nullable', Rule::in(['asc', 'desc'])], 'per_page' => ['nullable', Rule::in([10, 15, 30, 50])],
             'page' => ['nullable', 'integer', 'min:1'], 'period' => ['nullable', Rule::in(['month', 'quarter', 'year', 'last12'])],
             'year' => ['nullable', 'integer', 'between:2000,2100'],
+            'attention' => ['nullable', Rule::in(ProjectAttention::KEYS)],
             'service_state' => ['nullable', Rule::in(['review', 'follow_up', 'incidents', 'none'])],
         ]);
         abort_if($validator->fails(), 422, $validator->errors()->first());
@@ -91,6 +92,9 @@ class ProjectWorkspace
         }
         if ($phase = $filters['phase'] ?? null) {
             $query->whereRaw($this->phaseSql().' = ?', [$phase]);
+        }
+        if ($attention = $filters['attention'] ?? null) {
+            app(ProjectAttention::class)->apply($query, $attention, request()->user());
         }
         foreach (['date_from' => '>=', 'date_to' => '<='] as $key => $operator) {
             if (filled($filters[$key] ?? null)) {
@@ -120,7 +124,7 @@ class ProjectWorkspace
         return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => $filters,
             'counts' => $counts, 'customers' => Person::withTrashed()->whereIn('id', Installation::query()->select('person_id'))->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),
             'technicians' => User::whereIn('id', Installation::query()->select('technician_user_id'))->orderBy('name')->get(['id', 'name']),
-            'permissions' => $this->permissions()];
+            'attention' => app(ProjectAttention::class)->available($request->user()), 'permissions' => $this->permissions()];
     }
 
     private function permissions(): array
@@ -160,17 +164,8 @@ class ProjectWorkspace
         }
         $query = Installation::query()->whereBetween('installations.created_at', [$start, $end]);
         $canSeeQuoteValues = $request->user()->hasRole('admin') && Gate::allows('manage-quotes') && Gate::allows('view-finance');
-        $value = $canSeeQuoteValues ? ", SUM(COALESCE((SELECT amount FROM quotes WHERE quotes.installation_id = installations.id AND status = 'accepted' ORDER BY id DESC LIMIT 1), estimated_budget, 0)) as value" : '';
+        $value = $canSeeQuoteValues ? ", SUM(COALESCE((SELECT amount FROM quotes WHERE quotes.installation_id = installations.id AND status = 'accepted' ORDER BY id DESC LIMIT 1), 0)) as value" : '';
         $groups = (clone $query)->selectRaw($this->phaseSql()." as phase, COUNT(*) as total, SUM(CASE WHEN service_type IN ('solar','solar_pv') AND status = 'in_progress' THEN COALESCE(system_power_kw,0) ELSE 0 END) as power$value")->groupBy('phase')->get()->keyBy('phase');
-        $types = (clone $query)->selectRaw('service_type as type, COUNT(*) as total')->groupBy('service_type')->get();
-        $month = DB::getDriverName() === 'pgsql' ? "to_char(scheduled_date, 'YYYY-MM')" : "strftime('%Y-%m', scheduled_date)";
-        $power = (clone $query)->whereIn('service_type', ['solar', 'solar_pv'])->where('status', 'in_progress')->whereNotNull('system_power_kw')->whereBetween('scheduled_date', [$start->toDateString(), $end->toDateString()])
-            ->selectRaw("$month as month, SUM(system_power_kw) as power")->groupBy('month')->orderBy('month')->get();
-        $months = collect();
-        for ($date = $start->copy()->startOfMonth(); $date->lte($end); $date = $date->addMonth()) {
-            $key = $date->format('Y-m');
-            $months->push(['month' => $key, 'power' => (float) ($power->firstWhere('month', $key)?->power ?? 0)]);
-        }
         $ids = (clone $query)->select('installations.id');
         $dates = collect();
         foreach (['survey_date' => 'Visita técnica', 'scheduled_date' => 'Inicio programado'] as $field => $label) {
@@ -188,9 +183,9 @@ class ProjectWorkspace
         return ['filters' => $filters, 'period' => ['from' => $start->toDateString(), 'to' => $end->toDateString()],
             'total' => (int) $groups->sum('total'), 'groups' => $groups->map(fn ($g) => ['total' => (int) $g->total])->all(),
             'value' => $canSeeQuoteValues ? (string) $groups->reject(fn ($group, $key) => $key === 'cancelled')->sum('value') : null,
-            'valueMissingCount' => $canSeeQuoteValues ? (clone $query)->where('status', '!=', 'cancelled')->whereNull('estimated_budget')->whereDoesntHave('quotes', fn ($q) => $q->where('status', 'accepted')->whereNotNull('amount'))->count() : null,
-            'power' => (float) $groups->sum('power'), 'powerSeries' => $months, 'powerDatedCount' => (clone $query)->whereIn('service_type', ['solar', 'solar_pv'])->where('status', 'in_progress')->whereNotNull('system_power_kw')->whereBetween('scheduled_date', [$start->toDateString(), $end->toDateString()])->count(),
-            'types' => $types, 'upcoming' => $dates->sortBy('date')->take(6)->values(), 'permissions' => $this->permissions()];
+            'valueMissingCount' => $canSeeQuoteValues ? (clone $query)->where('status', '!=', 'cancelled')->whereDoesntHave('quotes', fn ($q) => $q->where('status', 'accepted')->whereNotNull('amount'))->count() : null,
+            'power' => (float) $groups->sum('power'), 'attention' => app(ProjectAttention::class)->lists($request->user()),
+            'upcoming' => $dates->sortBy('date')->take(6)->values(), 'permissions' => $this->permissions()];
     }
 
     public function detail(Request $request, Installation $installation): array
@@ -222,6 +217,7 @@ class ProjectWorkspace
             'commissioning_date' => $installation->commissioning_date?->toDateString(),
         ];
         $record['technical_notes'] = $installation->technical_notes;
+        $record['cancellation_reason'] = app(ProjectState::class)->cancellationReason($installation);
         $record['commercial_name'] = $installation->commercial?->name;
         $record['address'] = $this->address($installation);
         $record['coordinates'] = $installation->site_latitude !== null && $installation->site_longitude !== null ? $installation->site_latitude.','.$installation->site_longitude : null;
@@ -289,6 +285,7 @@ class ProjectWorkspace
                 'latestAiGeneration' => $permissions['ai'] ? InstallationAiController::payload($installation->aiGenerations()->latest()->first()) : null,
                 'customers' => $permissions['manage'] ? Inertia::optional(fn () => Person::query()->where('category', 'customer')->orderBy('first_name')->orderBy('last_name')
                     ->get(['id', 'first_name', 'last_name', 'company_name'])->map(fn (Person $person) => ['id' => $person->id, 'name' => $person->company_name ?: trim($person->first_name.' '.$person->last_name)])->all()) : null,
+                'stateDecision' => $permissions['manage'] ? app(ProjectState::class)->decision($installation) : null,
                 'deletionBlockers' => $permissions['manage'] ? Inertia::optional(fn () => app(ProjectDeletion::class)->blockers($installation)) : null,
             ],
             'planning' => [

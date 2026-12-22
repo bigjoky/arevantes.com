@@ -890,7 +890,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('admin/health', [AdminController::class, 'health'])->middleware('can:view-system-health')->name('admin.health.index');
     Route::get('execution', [ProjectAreaController::class, 'dashboard'])->middleware('can:view-installations')->name('execution.dashboard');
     Route::get('execution/projects', [ProjectAreaController::class, 'index'])->middleware('can:view-installations')->name('execution.projects.index');
-    Route::get('execution/projects/create', [ProjectAreaController::class, 'create'])->middleware(['can:view-installations', 'can:manage-installations', 'can:manage-quotes'])->name('execution.projects.create');
+    Route::get('execution/projects/create', [ProjectAreaController::class, 'create'])->middleware('can:manage-installations')->name('execution.projects.create');
+    Route::post('execution/projects/{installation}/state', [ProjectAreaController::class, 'state'])->middleware('can:manage-installations')->name('execution.projects.state');
     Route::post('installations/{installation}/dossier', [ProjectDossierController::class, 'update'])->middleware('can:manage-admin')->name('installations.dossier.update');
     Route::get('execution/projects/{installation}', [ProjectAreaController::class, 'show'])->middleware('can:view-installations')->name('execution.projects.show');
 

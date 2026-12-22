@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { usePage } from '@inertiajs/react';
-import { Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
 import { PageHeader, PageShell, PaginationBar } from '@/components/page-shell';
@@ -18,6 +18,7 @@ import { translate } from '@/i18n';
 import { serviceLabel, serviceLabels } from '@/lib/business-lines';
 import { projectEntityUrl } from '@/lib/projects/navigation';
 import {
+    attentionLabels,
     customerName,
     date,
     phaseLabels,
@@ -45,6 +46,7 @@ export type ListProps = {
         company_name: string | null;
     }[];
     technicians: { id: number; name: string }[];
+    attention: string[];
     permissions: Permissions;
 };
 export default function ProjectList({
@@ -54,6 +56,7 @@ export default function ProjectList({
     counts,
     customers,
     technicians,
+    attention,
     permissions,
 }: ListProps) {
     const { url: context } = usePage();
@@ -99,6 +102,7 @@ export default function ProjectList({
     const defaultSort = 'created_at';
     const defaultDirection = 'desc';
     const stateKey = 'status';
+    const attentionKey = 'attention';
     const typeKey = 'service_type';
     const customerKey = 'customer';
     const sortKey = 'sort';
@@ -130,13 +134,7 @@ export default function ProjectList({
                     primaryAction={
                         permissions.manage && (
                             <Button asChild>
-                                <Link
-                                    href={
-                                        permissions.quotes
-                                            ? '/execution/projects/create'
-                                            : '/installations/create'
-                                    }
-                                >
+                                <Link href="/execution/projects/create">
                                     <Plus />
                                     Nuevo proyecto
                                 </Link>
@@ -221,6 +219,15 @@ export default function ProjectList({
                                         ]),
                                     )}
                                 </div>
+                                {attention.length > 0 &&
+                                    select(
+                                        'Requiere atención',
+                                        attentionKey,
+                                        attention.map((key) => [
+                                            key,
+                                            attentionLabels[key],
+                                        ]),
+                                    )}
                                 {select(
                                     'Estado detallado',
                                     stateKey,
@@ -299,6 +306,16 @@ export default function ProjectList({
                                 <span>{counts[key] ?? 0}</span>
                             </Button>
                         ))}
+                    {filters.attention && (
+                        <Button
+                            variant="outline"
+                            aria-pressed
+                            onClick={() => update({ attention: '' })}
+                        >
+                            {attentionLabels[filters.attention]}
+                            <X aria-label="Quitar filtro" />
+                        </Button>
+                    )}
                 </nav>
                 <section className="projects-panel projects-list-panel">
                     <div className="projects-list-toolbar">

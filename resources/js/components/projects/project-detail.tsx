@@ -29,6 +29,8 @@ import ProjectDelete from './project-delete';
 import ProjectMonitoring from './project-monitoring';
 import type { Monitoring } from './project-monitoring';
 import ProjectPeople from './project-people';
+import ProjectState from './project-state';
+import type { StateDecision } from './project-state';
 import {
     customerName,
     date,
@@ -96,6 +98,8 @@ const eventLabels: Record<string, string> = {
     created: 'Alta',
     updated: 'Datos actualizados',
     deleted: 'Eliminación',
+    project_cancelled: 'Proyecto cancelado',
+    project_reopened: 'Proyecto reabierto',
     project_dossier_close: 'Expediente cerrado',
     project_dossier_reopen: 'Expediente reabierto',
     project_dossier_confirm_delivery: 'Entrega confirmada',
@@ -134,6 +138,7 @@ export type DetailProps = {
     latestAiGeneration?: AiGeneration | null;
     customers?: { id: number; name: string }[] | null;
     deletionBlockers?: string[] | null;
+    stateDecision?: StateDecision | null;
     technical?: { label: string; value: string | number | boolean | null }[];
     milestones: Record<string, string | null>;
 };
@@ -185,6 +190,7 @@ export default function ProjectDetail({
     latestAiGeneration = null,
     customers,
     deletionBlockers,
+    stateDecision,
 }: DetailProps) {
     const page = usePage();
     const filters = Object.fromEntries(
@@ -292,6 +298,14 @@ export default function ProjectDetail({
                         </Link>
                     ))}
                 </nav>
+                {tab === tabKeys.summary && i.cancellation_reason && (
+                    <p className="my-4 rounded-lg border p-3 text-sm">
+                        Motivo de la cancelación:{' '}
+                        <span data-i18n-exempt="user-content">
+                            {i.cancellation_reason}
+                        </span>
+                    </p>
+                )}
                 {tab === tabKeys.summary && (
                     <ProjectJourney
                         key={journey?.closure?.revision}
@@ -468,11 +482,21 @@ export default function ProjectDetail({
                     />
                 )}
                 {tab === tabKeys.summary && permissions.manage && (
-                    <ProjectDelete
-                        projectId={i.id}
-                        name={reference}
-                        blockers={deletionBlockers}
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                        {stateDecision && (
+                            <ProjectState
+                                key={stateDecision.action}
+                                projectId={i.id}
+                                name={reference}
+                                decision={stateDecision}
+                            />
+                        )}
+                        <ProjectDelete
+                            projectId={i.id}
+                            name={reference}
+                            blockers={deletionBlockers}
+                        />
+                    </div>
                 )}
                 {tab === tabKeys.costs && costs && (
                     <ProjectCosts costs={costs} advance={advance} />

@@ -43,7 +43,7 @@ export default function ProjectDelete({
                         {!blockers
                             ? 'Comprobando si tiene datos vinculados…'
                             : blockers.length
-                              ? `No se puede eliminar porque tiene ${blockers.join(', ')}. Si no sigue adelante, edítalo y cambia su estado a Cancelado.`
+                              ? `No se puede eliminar porque tiene ${blockers.join(', ')}. Si no sigue adelante, cancélalo con «Cancelar proyecto».`
                               : 'El proyecto está vacío y se eliminará definitivamente. No se puede deshacer.'}
                     </DialogDescription>
                 </DialogHeader>
