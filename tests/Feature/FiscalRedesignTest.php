@@ -163,4 +163,19 @@ class FiscalRedesignTest extends TestCase
         $this->get('/fiscal')->assertStatus(409);
         $this->post('/fiscal/tax-rates', ['name' => 'Scope unknown', 'rate' => '5', 'kind' => 'vat'])->assertStatus(409);
     }
+
+    public function test_models_link_to_the_filing_files_only_for_who_can_open_them(): void
+    {
+        $this->admin();
+        $this->get('/fiscal/modelos?year=2026&quarter=3')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->has('filingFiles', 3)
+            ->where('filingFiles.0', ['model' => '303', 'period' => '3T', 'href' => '/tax/declarations?model=303&year=2026&period=3T'])
+            ->where('filingFiles.1.href', '/tax/declarations?model=390&year=2026&period=0A')
+            ->where('filingFiles.2.href', '/tax/declarations?model=347&year=2026&period=0A'));
+        $this->get('/tax/declarations?model=303&year=2026&period=3T')->assertOk();
+
+        $manager = User::factory()->create(['role' => 'manager']);
+        $this->actingAs($manager)->get('/fiscal/modelos?year=2026')->assertOk()
+            ->assertInertia(fn (Assert $p) => $p->where('filingFiles', null));
+    }
 }

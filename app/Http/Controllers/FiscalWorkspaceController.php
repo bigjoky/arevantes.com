@@ -86,7 +86,25 @@ class FiscalWorkspaceController extends Controller
 
         return Inertia::render('fiscal/workspace', ['area' => $area, 'filters' => [...$filters, 'year' => $year], 'period' => ['from' => $from, 'to' => $to, 'quarter' => $quarter], 'company' => $company?->only(['legal_name', 'tax_id']), 'census' => $check, 'metrics' => $totals, 'series' => $workspace->series($documents), 'rates' => $rates->orderByDesc('is_active')->orderByDesc('rate')->paginate(10, ['*'], 'rates_page')->withQueryString(), 'declarations' => $declarations, 'declarationStates' => $declarationStates, 'documents' => $sources, 'years' => FiscalYear::orderByDesc('year')->get(['id', 'year', 'starts_on', 'ends_on', 'status', 'closed_at', 'reopened_at'])->map(fn ($y) => ['id' => $y->id, 'year' => $y->year, 'starts_on' => $y->starts_on->toDateString(), 'ends_on' => $y->ends_on->toDateString(), 'status' => $y->status, 'closed_at' => $y->closed_at?->toIso8601String(), 'reopened_at' => $y->reopened_at?->toIso8601String()]), 'periods' => $periods, 'modelCatalog' => [['code' => '303', 'name' => 'IVA · Autoliquidación', 'applicable' => $check['current'] ? match ($check['settings']['model303'] ?? 'unknown') {
             'yes' => true, 'no' => false, default => null
-        } : null, 'supported' => $check['supported'], 'href' => Gate::allows('manage-tax') ? '/tax/models/303?year='.$year.'&quarter='.($quarter ?? min(4, (int) ceil(today()->month / 3))) : null], ['code' => '200', 'name' => 'Impuesto sobre Sociedades', 'applicable' => null, 'supported' => false, 'href' => '/corporate-tax?year='.$year]], 'excludedForeignExpenses' => Expense::whereBetween('expense_date', [$from, $to])->where('currency_code', '<>', 'EUR')->count(), 'calculationVersion' => FiscalWorkspace::VERSION, 'capabilities' => ['manageTax' => Gate::allows('manage-tax'), 'manageCensus' => $request->user()->hasRole('admin') && Gate::allows('manage-tax'), 'manageYears' => Gate::allows('manage-admin'), 'multiCompany' => false, 'deadlines' => false, 'independentFiscalClose' => false, 'deductibilitySummary' => false, 'taxValidity' => false, 'createWithholdingRate' => false, 'specialTreatments' => false], 'officialCalendar' => 'https://sede.agenciatributaria.gob.es/Sede/ayuda/calendario-contribuyente/calendario-contribuyente-'.$year.'.html']);
+        } : null, 'supported' => $check['supported'], 'href' => Gate::allows('manage-tax') ? '/tax/models/303?year='.$year.'&quarter='.($quarter ?? min(4, (int) ceil(today()->month / 3))) : null], ['code' => '200', 'name' => 'Impuesto sobre Sociedades', 'applicable' => null, 'supported' => false, 'href' => '/corporate-tax?year='.$year]], 'filingFiles' => $this->filingFiles($request, $year, $quarter), 'excludedForeignExpenses' => Expense::whereBetween('expense_date', [$from, $to])->where('currency_code', '<>', 'EUR')->count(), 'calculationVersion' => FiscalWorkspace::VERSION, 'capabilities' => ['manageTax' => Gate::allows('manage-tax'), 'manageCensus' => $request->user()->hasRole('admin') && Gate::allows('manage-tax'), 'manageYears' => Gate::allows('manage-admin'), 'multiCompany' => false, 'deadlines' => false, 'independentFiscalClose' => false, 'deductibilitySummary' => false, 'taxValidity' => false, 'createWithholdingRate' => false, 'specialTreatments' => false], 'officialCalendar' => 'https://sede.agenciatributaria.gob.es/Sede/ayuda/calendario-contribuyente/calendario-contribuyente-'.$year.'.html']);
+    }
+
+    /**
+     * Links to the AEAT filing files, with the same access rule as that screen.
+     *
+     * @return array<int, array{model: string, period: string, href: string}>|null
+     */
+    private function filingFiles(Request $request, int $year, ?int $quarter): ?array
+    {
+        if (! $request->user()->hasRole('admin') || Gate::denies('manage-tax')) {
+            return null;
+        }
+        $periods = ['303' => ($quarter ?? min(4, (int) ceil(today()->month / 3))).'T', '390' => '0A', '347' => '0A'];
+
+        return collect($periods)->map(fn (string $period, int|string $model) => [
+            'model' => (string) $model, 'period' => $period,
+            'href' => '/tax/declarations?'.http_build_query(['model' => $model, 'year' => $year, 'period' => $period]),
+        ])->values()->all();
     }
 
     /** Append a catalog entry. Never rewrite percentages on historical rates. */
