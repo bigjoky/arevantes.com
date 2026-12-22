@@ -546,6 +546,21 @@ producto e indexación; mapa sin artículos retirados) y 1 en `StorePaymentTest`
 (detalle propio con factura, ajeno 404, sin sesión a «Entrar»).
 
 Pendiente (dependencias → criterio de aceptación):
+- Propuesta de condiciones de venta y desistimiento (22/12/2026) en
+  `docs/tienda-textos-legales/`, contrastada con el TRLGDCU consolidado del BOE →
+  pendiente de revisión por la asesoría y de que el usuario la publique.
+- Función de desistimiento en línea (art. 106 bis TRLGDCU, añadido por el Real
+  Decreto-ley 44/2026, en vigor el 25/01/2027) → sin hacer. Depende de: textos
+  publicados y correo a compradores activado. Aceptado cuando el consumidor pueda
+  desistir desde la tienda durante todo el plazo («desistir del contrato aquí» y
+  «confirmar desistimiento»), reciba acuse con contenido, fecha y hora, y el
+  apartado 3 del texto de desistimiento lo explique.
+- Condiciones en soporte duradero → el correo de confirmación no las incluye y
+  solo sale con `STORE_CUSTOMER_MAIL_APPROVED`. Aceptado cuando todo pedido pagado
+  envíe la confirmación con las condiciones y el modelo de desistimiento.
+- La política de privacidad de la web solo describe el formulario de contacto →
+  las compras se cubren en el apartado 17 de las condiciones. Aceptado cuando la
+  política general incluya la tienda y las cuentas.
 - Textos de condiciones de venta y desistimiento (usuario o asesoría) → los dos
   publicados en «Textos legales de la tienda» y el pago disponible.
 - Importes de envío y recogida (usuario) → al menos una tarifa en «Envíos y
