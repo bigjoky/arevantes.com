@@ -75,7 +75,7 @@ class StoreWebCatalogController extends Controller
 
     public function storeImage(Request $request, Product $product, StoreWebCatalog $catalog): RedirectResponse
     {
-        $data = $request->validate(['image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
+        $data = $request->validate(['image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:15360']]);
         $catalog->addImage($this->link($product), $data['image']);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Image added.')]);

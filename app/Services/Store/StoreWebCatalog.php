@@ -12,6 +12,7 @@ use Lunar\FieldTypes\TranslatedText;
 use Lunar\Models\Collection;
 use Lunar\Models\CollectionGroup;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Throwable;
 
 /**
  * Catálogo web del día a día desde Arevantes: textos e imágenes de la ficha web,
@@ -19,7 +20,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  */
 class StoreWebCatalog
 {
-    public function __construct(private StoreProductPricing $pricing) {}
+    public function __construct(private StoreProductPricing $pricing, private StoreProductImage $images) {}
 
     /** @return array{name: string, description: string, images: list<array{id: int, url: string, primary: bool}>} */
     public function content(StoreProductLink $link): array
@@ -31,7 +32,7 @@ class StoreWebCatalog
             'description' => trim(strip_tags((string) $product->translateAttribute('description'))),
             'images' => $product->images->sortBy('order_column')->map(fn (Media $media) => [
                 'id' => $media->id,
-                'url' => $media->getUrl(),
+                'url' => $media->getUrl('small'),
                 'primary' => (bool) $media->getCustomProperty('primary'),
             ])->values()->all(),
         ];
@@ -54,11 +55,16 @@ class StoreWebCatalog
 
     public function addImage(StoreProductLink $link, UploadedFile $file): void
     {
+        try {
+            $contents = $this->images->encode($file->getContent());
+        } catch (Throwable) {
+            throw ValidationException::withMessages(['image' => __('This image could not be processed. Use a JPG, PNG or WebP of up to 50 megapixels.')]);
+        }
         $product = $link->lunarProduct()->firstOrFail();
         $first = ! $product->images()->exists();
-        $product->addMedia($file)
-            ->usingFileName(Str::random(24).'.'.$file->guessExtension())
-            ->withCustomProperties(['primary' => $first])
+        $product->addMediaFromString($contents)
+            ->usingFileName(Str::random(24).'.webp')
+            ->withCustomProperties(['primary' => $first, StoreProductImage::PROPERTY => StoreProductImage::FORMAT])
             ->toMediaCollection(config('lunar.media.collection'));
     }
 
@@ -101,7 +107,7 @@ class StoreWebCatalog
                     'product_id' => $link->product_id,
                     'name' => (string) ($link->lunarProduct?->translateAttribute('name') ?: $link->product?->name),
                     'sku' => $link->product?->sku,
-                    'image' => $link->lunarProduct?->thumbnail?->getUrl(),
+                    'image' => $link->lunarProduct?->thumbnail?->getUrl('small'),
                     'published' => $link->isPublished(),
                     'stock' => $link->synced_stock,
                     'price' => $prices['base'],

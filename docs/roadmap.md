@@ -487,6 +487,17 @@ en el disco local del servidor, que en producción no se publica y se borra en
 cada despliegue: van al almacén privado permanente (`PRIVATE_FILESYSTEM_DISK`) y
 se sirven por `/imagenes-tienda/{id}/{archivo}`. Verificación: `StorePaymentTest`.
 
+Fotos de artículo iguales (22/12/2026, local, sin publicar): al adjuntar una foto
+desde la ficha o desde el panel de la tienda, `StoreProductImage` la gira según el
+móvil, la deja en 1200 × 1200 sobre blanco con el artículo entero y centrado, y la
+comprime en WebP (miniatura de 600 × 600 al momento). Con fondo blanco o
+transparente el artículo ocupa siempre el 88 % del cuadro; con otro fondo la foto
+se ve entera, sin recortar. Se admiten hasta 15 MB y 50 megapíxeles. El catálogo,
+la ficha y el carrito muestran cuadrados sin recorte. Las fotos anteriores se
+preparan con `php artisan store:prepare-images` (`--dry-run` solo cuenta), que
+conserva el original; pendiente de ejecutar en producción tras publicar. No se
+quitan fondos de color. Verificación: `StoreProductImageTest` (5 pruebas).
+
 Gestión de marcas (22/12/2026): «Almacén y compras → Productos → Marcas»
 (`/catalog/brands`, permiso `manage-catalog`) crea, renombra, une y borra marcas
 (solo las que no tienen artículos) y les pone logotipo (JPG, PNG o WebP, 2 MB,
