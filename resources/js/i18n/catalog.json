@@ -30766,5 +30766,389 @@
     "Borrar marca": {
         "en": "Delete brand",
         "es": "Borrar marca"
+    },
+    "authorized": {
+        "en": "Authorized",
+        "es": "Autorizada"
+    },
+    "0 % documents exist: classify them in boxes 59, 60, 120, 122, 150 or 152.": {
+        "en": "0 % documents exist: classify them in boxes 59, 60, 120, 122, 150 or 152.",
+        "es": "Hay documentos al 0 %: clasifícalos en las casillas 59, 60, 120, 122, 150 o 152."
+    },
+    "0 % documents exist: type boxes 59, 60, 120, 122, 150 or 152 with their reason": {
+        "en": "0 % documents exist: type boxes 59, 60, 120, 122, 150 or 152 with their reason",
+        "es": "Hay documentos al 0 %: indica las casillas 59, 60, 120, 122, 150 o 152 con su motivo"
+    },
+    "A Spanish IBAN is required for direct debit or refund": {
+        "en": "A Spanish IBAN is required for direct debit or refund",
+        "es": "La domiciliación o la devolución requieren un IBAN español"
+    },
+    "A value does not fit the official record layout": {
+        "en": "A value does not fit the official record layout",
+        "es": "Un valor no cabe en el diseño de registro oficial"
+    },
+    "AEAT filing files": {
+        "en": "AEAT filing files",
+        "es": "Ficheros de presentación AEAT"
+    },
+    "An original filing is already registered for this period": {
+        "en": "An original filing is already registered for this period",
+        "es": "Ya hay una presentación original registrada para este periodo"
+    },
+    "Annual amount": {
+        "en": "Annual amount",
+        "es": "Importe anual"
+    },
+    "Box": {
+        "en": "Box",
+        "es": "Casilla"
+    },
+    "Census": {
+        "en": "Census",
+        "es": "Censo"
+    },
+    "Census data for the period is not registered or not supported": {
+        "en": "Census data for the period is not registered or not supported",
+        "es": "Los datos censales del periodo no están registrados o no están soportados"
+    },
+    "Checks": {
+        "en": "Checks",
+        "es": "Comprobaciones"
+    },
+    "Company NIF or legal name is missing": {
+        "en": "Company NIF or legal name is missing",
+        "es": "Falta el NIF o la razón social de la empresa"
+    },
+    "Company data": {
+        "en": "Company data",
+        "es": "Datos de empresa"
+    },
+    "Confirm version": {
+        "en": "Confirm version",
+        "es": "Confirmar versión"
+    },
+    "Confirmation refused: some checks fail.": {
+        "en": "Confirmation refused: some checks fail.",
+        "es": "Confirmación rechazada: hay comprobaciones que no se cumplen."
+    },
+    "Corrected receipt number": {
+        "en": "Corrected receipt number",
+        "es": "Número de justificante corregido"
+    },
+    "Declaration type does not match the result": {
+        "en": "Declaration type does not match the result",
+        "es": "El tipo de declaración no corresponde al resultado"
+    },
+    "Declared parties": {
+        "en": "Declared parties",
+        "es": "Declarados"
+    },
+    "ERP": {
+        "en": "ERP",
+        "es": "ERP"
+    },
+    "ERP data changed after this version was saved; save a new version": {
+        "en": "ERP data changed after this version was saved; save a new version",
+        "es": "Los datos del ERP han cambiado después de guardar esta versión; guarda una nueva"
+    },
+    "Every check passes.": {
+        "en": "Every check passes.",
+        "es": "Se cumplen todas las comprobaciones."
+    },
+    "Fields": {
+        "en": "Fields",
+        "es": "Campos"
+    },
+    "Filing type": {
+        "en": "Filing type",
+        "es": "Tipo de presentación"
+    },
+    "Formula": {
+        "en": "Formula",
+        "es": "Fórmula"
+    },
+    "Generate file": {
+        "en": "Generate file",
+        "es": "Generar fichero"
+    },
+    "Generated files": {
+        "en": "Generated files",
+        "es": "Ficheros generados"
+    },
+    "Key": {
+        "en": "Key",
+        "es": "Clave"
+    },
+    "Model 303 preview": {
+        "en": "Model 303 preview",
+        "es": "Vista previa del modelo 303"
+    },
+    "Model 347 obligation is not registered or does not apply": {
+        "en": "Model 347 obligation is not registered or does not apply",
+        "es": "La obligación del modelo 347 no está registrada o no procede"
+    },
+    "Model 390 obligation is not registered or does not apply": {
+        "en": "Model 390 obligation is not registered or does not apply",
+        "es": "La obligación del modelo 390 no está registrada o no procede"
+    },
+    "No blocker in the proposal. Save a version to run every check.": {
+        "en": "No blocker in the proposal. Save a version to run every check.",
+        "es": "La propuesta no tiene bloqueos. Guarda una versión para ejecutar todas las comprobaciones."
+    },
+    "No declared party above the threshold.": {
+        "en": "No declared party above the threshold.",
+        "es": "Ningún declarado supera el umbral."
+    },
+    "No file generated.": {
+        "en": "No file generated.",
+        "es": "No se ha generado ningún fichero."
+    },
+    "No official record layout is available for this model and year": {
+        "en": "No official record layout is available for this model and year",
+        "es": "No hay diseño de registro oficial para este modelo y ejercicio"
+    },
+    "No saved version.": {
+        "en": "No saved version.",
+        "es": "No hay versiones guardadas."
+    },
+    "No saved version: the proposal shown comes from the ERP and has not been saved.": {
+        "en": "No saved version: the proposal shown comes from the ERP and has not been saved.",
+        "es": "No hay versión guardada: la propuesta mostrada procede del ERP y no se ha guardado."
+    },
+    "Not available: the drafts table has not been migrated or the company profile is missing.": {
+        "en": "Not available: the drafts table has not been migrated or the company profile is missing.",
+        "es": "No disponible: la tabla de borradores no está migrada o falta el perfil de empresa."
+    },
+    "Not available: there is no official record layout loaded for this model and year.": {
+        "en": "Not available: there is no official record layout loaded for this model and year.",
+        "es": "No disponible: no hay diseño de registro oficial cargado para este modelo y ejercicio."
+    },
+    "Only filled or required": {
+        "en": "Only filled or required",
+        "es": "Solo con valor u obligatorios"
+    },
+    "Previous filing": {
+        "en": "Previous filing",
+        "es": "Presentación anterior"
+    },
+    "Reason for this version": {
+        "en": "Reason for this version",
+        "es": "Motivo de esta versión"
+    },
+    "Record layout": {
+        "en": "Record layout",
+        "es": "Diseño de registro"
+    },
+    "Required field without value": {
+        "en": "Required field without value",
+        "es": "Campo obligatorio sin valor"
+    },
+    "Result box does not follow the official formula": {
+        "en": "Result box does not follow the official formula",
+        "es": "La casilla de resultado no sigue la fórmula oficial"
+    },
+    "Save version": {
+        "en": "Save version",
+        "es": "Guardar versión"
+    },
+    "Search box or description": {
+        "en": "Search box or description",
+        "es": "Buscar casilla o descripción"
+    },
+    "Source of the typed value": {
+        "en": "Source of the typed value",
+        "es": "Origen del valor introducido"
+    },
+    "The AEAT has not yet published the instructions for this year": {
+        "en": "The AEAT has not yet published the instructions for this year",
+        "es": "La AEAT aún no ha publicado las instrucciones de este ejercicio"
+    },
+    "The ERP calculation does not cover this period yet": {
+        "en": "The ERP calculation does not cover this period yet",
+        "es": "El cálculo del ERP aún no cubre este periodo"
+    },
+    "The corrected receipt number is not the current filing": {
+        "en": "The corrected receipt number is not the current filing",
+        "es": "El justificante corregido no es la presentación vigente"
+    },
+    "The file is imported in the AEAT form for review and final filing. Arevantes does not file it. Files are produced from 2026 onwards; earlier years remain as registered history.": {
+        "en": "The file is imported in the AEAT form for review and final filing. Arevantes does not file it. Files are produced from 2026 onwards; earlier years remain as registered history.",
+        "es": "El fichero se importa en el formulario de la AEAT para su revisión y presentación definitiva. Arevantes no lo presenta. Los ficheros se generan desde 2026; los ejercicios anteriores quedan como historial registrado."
+    },
+    "The filing of the previous period is not registered": {
+        "en": "The filing of the previous period is not registered",
+        "es": "No está registrada la presentación del periodo anterior"
+    },
+    "The fiscal year has not finished": {
+        "en": "The fiscal year has not finished",
+        "es": "El ejercicio no ha terminado"
+    },
+    "The period has not finished": {
+        "en": "The period has not finished",
+        "es": "El periodo no ha terminado"
+    },
+    "The province of a declared party is unknown": {
+        "en": "The province of a declared party is unknown",
+        "es": "Se desconoce la provincia de un declarado"
+    },
+    "There are documents pending fiscal review": {
+        "en": "There are documents pending fiscal review",
+        "es": "Hay documentos pendientes de revisión fiscal"
+    },
+    "This period is not supported": {
+        "en": "This period is not supported",
+        "es": "Este periodo no está soportado"
+    },
+    "Typed": {
+        "en": "Typed",
+        "es": "Introducido"
+    },
+    "Typed value and reason": {
+        "en": "Typed value and reason",
+        "es": "Valor introducido y motivo"
+    },
+    "Versions": {
+        "en": "Versions",
+        "es": "Versiones"
+    },
+    "Whether the company must file model 390 is not registered": {
+        "en": "Whether the company must file model 390 is not registered",
+        "es": "No está registrado si la empresa debe presentar el modelo 390"
+    },
+    "complementary": {
+        "en": "complementary",
+        "es": "complementaria"
+    },
+    "original": {
+        "en": "original",
+        "es": "original"
+    },
+    "substitute": {
+        "en": "substitute",
+        "es": "sustitutiva"
+    },
+    "Arevantes file": {
+        "en": "Arevantes file",
+        "es": "Fichero de Arevantes"
+    },
+    "Boxes of the receipt": {
+        "en": "Boxes of the receipt",
+        "es": "Casillas del justificante"
+    },
+    "Boxes proposed from the exported file. Check each one against the receipt before recording it.": {
+        "en": "Boxes proposed from the exported file. Check each one against the receipt before recording it.",
+        "es": "Casillas propuestas desde el fichero exportado. Compruébalas una a una con el justificante antes de registrarlo."
+    },
+    "Checked on the AEAT Sede on": {
+        "en": "Checked on the AEAT Sede on",
+        "es": "Consultado en la Sede de la AEAT el"
+    },
+    "Differs from the exported file: review it before reconciling": {
+        "en": "Differs from the exported file: review it before reconciling",
+        "es": "Difiere del fichero exportado: revísalo antes de conciliar"
+    },
+    "Draft PDF": {
+        "en": "Draft PDF",
+        "es": "Borrador PDF"
+    },
+    "Filed": {
+        "en": "Filed",
+        "es": "Presentado"
+    },
+    "Filed without an Arevantes file": {
+        "en": "Filed without an Arevantes file",
+        "es": "Presentado sin fichero de Arevantes"
+    },
+    "Filing date": {
+        "en": "Filing date",
+        "es": "Fecha de presentación"
+    },
+    "Filing with the AEAT": {
+        "en": "Filing with the AEAT",
+        "es": "Presentación en la AEAT"
+    },
+    "I confirm that the boxes match the receipt of the AEAT": {
+        "en": "I confirm that the boxes match the receipt of the AEAT",
+        "es": "Confirmo que las casillas coinciden con el justificante de la AEAT"
+    },
+    "In the AEAT form: import the file, press \"Vista previa\" to get the official draft, then sign and send": {
+        "en": "In the AEAT form: import the file, press \"Vista previa\" to get the official draft, then sign and send",
+        "es": "En el formulario de la AEAT: importa el fichero, pulsa «Vista previa» para obtener el borrador oficial y después firma y envía"
+    },
+    "Matches the exported file": {
+        "en": "Matches the exported file",
+        "es": "Coincide con el fichero exportado"
+    },
+    "No filing recorded for this period.": {
+        "en": "No filing recorded for this period.",
+        "es": "No hay presentaciones registradas para este periodo."
+    },
+    "Not available: the link between files and filings has not been migrated.": {
+        "en": "Not available: the link between files and filings has not been migrated.",
+        "es": "No disponible: el vínculo entre ficheros y presentaciones no está migrado."
+    },
+    "Not informed": {
+        "en": "Not informed",
+        "es": "No informada"
+    },
+    "Official form not available for this year yet": {
+        "en": "Official form not available for this year yet",
+        "es": "Formulario oficial aún no disponible para este ejercicio"
+    },
+    "Reason for recording this filing": {
+        "en": "Reason for recording this filing",
+        "es": "Motivo del registro de esta presentación"
+    },
+    "Receipt PDF": {
+        "en": "Receipt PDF",
+        "es": "Justificante en PDF"
+    },
+    "Receipt number": {
+        "en": "Receipt number",
+        "es": "Número de justificante"
+    },
+    "Record a filing": {
+        "en": "Record a filing",
+        "es": "Registrar una presentación"
+    },
+    "Record the receipt of a filing made at the AEAT Sede, also for periods filed outside Arevantes.": {
+        "en": "Record the receipt of a filing made at the AEAT Sede, also for periods filed outside Arevantes.",
+        "es": "Registra el justificante de una presentación hecha en la Sede de la AEAT, también de periodos presentados fuera de Arevantes."
+    },
+    "Recorded filings": {
+        "en": "Recorded filings",
+        "es": "Presentaciones registradas"
+    },
+    "Review the draft PDF": {
+        "en": "Review the draft PDF",
+        "es": "Revisar el borrador PDF"
+    },
+    "Show every box": {
+        "en": "Show every box",
+        "es": "Mostrar todas las casillas"
+    },
+    "Show every box to type the boxes of the receipt.": {
+        "en": "Show every box to type the boxes of the receipt.",
+        "es": "Muestra todas las casillas para teclear las del justificante."
+    },
+    "The exported file cannot be read or has changed": {
+        "en": "The exported file cannot be read or has changed",
+        "es": "El fichero exportado no se puede leer o ha cambiado"
+    },
+    "Confirmed version": {
+        "en": "Confirmed version",
+        "es": "Versión confirmada"
+    },
+    "File generated": {
+        "en": "File generated",
+        "es": "Fichero generado"
+    },
+    "Receipt recorded in Arevantes": {
+        "en": "Receipt recorded in Arevantes",
+        "es": "Justificante registrado en Arevantes"
+    },
+    "· CSV": {
+        "en": "· CSV",
+        "es": "· CSV"
     }
 }

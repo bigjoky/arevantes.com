@@ -7,6 +7,18 @@ class Model303Reconciliation
 {
     public function make(array $books, array $preview): array
     {
+        if (! $preview['supported']) {
+            $rows = [];
+            foreach (['output' => 'outputVat', 'input' => 'deductibleVat'] as $direction => $field) {
+                $ledgerKey = $direction === 'output' ? 'outputVat' : 'inputVat';
+                $rows[] = ['direction' => $direction, 'candidate_vat' => null,
+                    'book_vat' => isset($books['summary'][$field]) ? $this->cents($books['summary'][$field]) / 100 : null,
+                    'ledger_vat' => isset($books['accountingCheck'][$ledgerKey]) ? $this->cents($books['accountingCheck'][$ledgerKey]) / 100 : null,
+                    'book_difference' => null, 'ledger_difference' => null, 'unexplained_difference' => null];
+            }
+
+            return ['rows' => $rows, 'differences' => [], 'pending_rows' => count($preview['pendingIssued']) + count($preview['pendingReceived']), 'matches' => false, 'ready' => false];
+        }
         $original = $this->documents($books['issued'], $books['received']);
         $candidate = $this->documents(
             collect($preview['groups'])->flatMap(fn ($group) => $group['documents']),

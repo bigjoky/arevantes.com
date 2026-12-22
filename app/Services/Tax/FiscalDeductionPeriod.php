@@ -3,19 +3,29 @@
 namespace App\Services\Tax;
 
 use App\Models\AccountingPeriod;
+use App\Models\FiscalYear;
 use App\Models\TaxReturn;
 use App\Services\Accounting\AccountingPeriodManager;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 
-/** Shared rules for reviewed received invoices; callers hold the source fiscal-year lock. */
+/**
+ * Shared rules for reviewed received invoices; callers hold the source fiscal-year lock.
+ *
+ * LIVA art. 99: the deduction is exercised in the period in which the invoice is
+ * received/registered or in a later one, which may belong to a later supported
+ * fiscal year (e.g. a December 2026 invoice received in January 2027). Earlier
+ * periods are never accepted.
+ */
 class FiscalDeductionPeriod
 {
     public function explicit(mixed $review): bool
     {
-        return $review && $review->registered_on && $review->deduction_year === 2026
-            && in_array($review->deduction_quarter, [2, 3, 4], true);
+        return $review && $review->registered_on
+            && $this->supports((int) $review->deduction_year, (int) $review->deduction_quarter)
+            && $this->index((int) $review->registered_on->year, (int) $review->registered_on->quarter)
+                <= $this->index((int) $review->deduction_year, (int) $review->deduction_quarter);
     }
 
     public function validate(CarbonInterface $invoiceDate, array $data): array
@@ -26,13 +36,41 @@ class FiscalDeductionPeriod
         $registered = CarbonImmutable::parse($data['registered_on']);
         $year = (int) $data['deduction_year'];
         $quarter = (int) $data['deduction_quarter'];
-        if ($year !== 2026 || $invoiceDate->year !== 2026 || $registered->year !== 2026
-            || ! in_array($quarter, [2, 3, 4], true) || $registered->lt($invoiceDate->copy()->startOfDay())
-            || $registered->startOfDay()->gt(today()) || $quarter < $registered->quarter) {
-            $this->fail('Only supported 2026 deduction periods on or after registration are available.');
+        if (! $this->supports($year, $quarter)
+            || $registered->lt($invoiceDate->copy()->startOfDay())
+            || $registered->startOfDay()->gt(today())
+            || $this->index($year, $quarter) < $this->index($registered->year, $registered->quarter)) {
+            $this->fail('Only supported deduction periods on or after registration are available.');
         }
 
         return ['registered_on' => $registered->toDateString(), 'deduction_year' => $year, 'deduction_quarter' => $quarter];
+    }
+
+    /**
+     * Locks the fiscal year holding the deduction quarter when it differs from the
+     * already locked source year. Lock order stays ascending: the deduction period
+     * is never earlier than the invoice date.
+     */
+    public function lockTargetYear(?array $period, FiscalYear $source): void
+    {
+        if (! $period) {
+            return;
+        }
+        [$start, $end] = $this->bounds($period);
+        if ($source->starts_on->toDateString() <= $start->toDateString() && $source->ends_on->toDateString() >= $end->toDateString()) {
+            return;
+        }
+        $target = FiscalYear::whereKeyNot($source->id)->whereDate('starts_on', '<=', $start)
+            ->whereDate('ends_on', '>=', $end)->orderBy('starts_on')->lockForUpdate()->first();
+        if (! $target || $target->status !== 'open') {
+            $this->fail('The deduction period must belong to an open fiscal year.');
+        }
+    }
+
+    public function supports(int $year, int $quarter): bool
+    {
+        // Years with an official 303 design in Model303Design, plus 2027 for deductions deferred from 2026.
+        return in_array($year, [2024, 2025, 2026, 2027], true) && in_array($quarter, [1, 2, 3, 4], true);
     }
 
     public function stored(mixed $review): ?array
@@ -48,10 +86,10 @@ class FiscalDeductionPeriod
         if (! $period) {
             return [];
         }
-        $start = CarbonImmutable::create($period['deduction_year'], ($period['deduction_quarter'] - 1) * 3 + 1, 1)->startOfDay();
-        $end = $start->endOfQuarter();
+        [$start, $end] = $this->bounds($period);
         $registered = $period['registered_on'] ? CarbonImmutable::parse($period['registered_on']) : null;
-        if (AccountingPeriod::where('year', $period['deduction_year'])->whereBetween('month', [$start->month, $end->month])->where('status', 'closed')->exists()
+        if (FiscalYear::whereDate('starts_on', '<=', $start)->whereDate('ends_on', '>=', $end)->where('status', '!=', 'open')->exists()
+            || AccountingPeriod::where('year', $period['deduction_year'])->whereBetween('month', [$start->month, $end->month])->where('status', 'closed')->exists()
             || ($registered && AccountingPeriod::where('year', $registered->year)->where('month', $registered->month)->where('status', 'closed')->exists())
             || TaxReturn::where('tax_type', 'vat')->whereIn('status', ['prepared', 'filed'])
                 ->whereDate('period_from', '<=', $end)->whereDate('period_to', '>=', $start)->exists()) {
@@ -72,6 +110,19 @@ class FiscalDeductionPeriod
         if ($this->protectionIssues($period) !== []) {
             $this->fail('The previous or selected deduction period is protected.');
         }
+    }
+
+    private function index(int $year, int $quarter): int
+    {
+        return $year * 4 + $quarter;
+    }
+
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
+    private function bounds(array $period): array
+    {
+        $start = CarbonImmutable::create((int) $period['deduction_year'], ((int) $period['deduction_quarter'] - 1) * 3 + 1, 1)->startOfDay();
+
+        return [$start, $start->endOfQuarter()];
     }
 
     private function fail(string $message): never
