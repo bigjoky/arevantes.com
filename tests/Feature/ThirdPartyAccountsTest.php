@@ -57,6 +57,27 @@ class ThirdPartyAccountsTest extends TestCase
         $this->assertSame('40000718', ThirdPartyAccounts::code('400', 718));
     }
 
+    public function test_number_follows_accounts_changed_by_hand_and_the_former_account_is_not_reused(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($user);
+        $supplier = Supplier::create(['legal_name' => 'Software SL', 'tax_id' => 'B78603495', 'country' => 'ES', 'account_number' => 946]);
+        app(JournalPoster::class)->post('2026-09-10', 'Factura', [['account_code' => '62900000', 'debit' => 10, 'credit' => 0], ['account_code' => '41000946', 'debit' => 0, 'credit' => 10]], $user->id);
+        foreach (['40000495' => '4000', '41000495' => '4100'] as $code => $parent) {
+            LedgerAccount::create(['code' => $code, 'name' => 'Software SL', 'type' => 'liability', 'parent_code' => $parent, 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
+        }
+        $supplier->update(['payable_account_code' => '40000495']);
+        $this->assertSame(946, $supplier->fresh()->account_number);
+        $supplier->update(['service_payable_account_code' => '41000495']);
+        $this->assertSame(495, $supplier->fresh()->account_number);
+
+        // 41000946 keeps its postings: it is neither proposed again nor deleted.
+        $this->assertSame(['number' => 1946, 'from_tax_id' => true, 'taken' => 946], app(ThirdPartyAccounts::class)->suggest('supplier', 'B00001946'));
+        $account = LedgerAccount::where('code', '41000946')->sole();
+        $this->delete('/accounting/accounts/'.$account->id)->assertSessionHasErrors(['account' => __('The account :code has journal movements and cannot be deleted, because posted entries are kept. Once its balance is zero, deactivate it.', ['code' => '41000946'])]);
+        $this->assertModelExists($account);
+    }
+
     public function test_existing_third_parties_are_numbered_and_their_balances_moved_once(): void
     {
         $user = User::factory()->create(['role' => 'admin']);

@@ -80,6 +80,8 @@ class StoreOpeningCheck
         $mailApproved = (bool) config('automation.approved.store_customer_mail');
         $items[] = $this->item('business_mail', 'Comunicación', 'Aviso al conceder la cuenta de empresa', $mailApproved ? 'ok' : 'info',
             $mailApproved ? 'Activado.' : 'Desactivado (STORE_CUSTOMER_MAIL_APPROVED). El comprador lo ve al entrar.', null, false);
+        $items[] = $this->item('withdrawal_ack', 'Comunicación', 'Acuse de recibo del desistimiento', $mailApproved && $realMail ? 'ok' : 'warning',
+            $mailApproved && $realMail ? 'Se envía solo al confirmar el desistimiento.' : 'El comprador solo lo ve y descarga en pantalla. La ley exige enviárselo: activa los correos a clientes (STORE_CUSTOMER_MAIL_APPROVED).', null, false);
         $stockApproved = (bool) config('automation.approved.store_stock');
         $items[] = $this->item('stock_sync', 'Comunicación', 'Repaso nocturno del stock web', $stockApproved ? 'ok' : 'info',
             $stockApproved ? 'Activado.' : 'Desactivado (STORE_STOCK_SYNC_APPROVED). El stock se actualiza igualmente con cada movimiento.', null, false);

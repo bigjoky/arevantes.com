@@ -172,6 +172,7 @@ subgrupos y cuentas de 2 a 5 dígitos).
 | ACC-PGC-01.1 | Número de cliente y de proveedor (`account_number`, único, 1–99.999) propuesto y editable en los formularios; da las subcuentas de 8 dígitos: cliente 718 → 43000718; proveedor 718 → 40000718 (mercaderías) y 41000718 (servicios y gastos). Se crean solas al dar de alta, con el nombre del tercero y su cuenta padre (4300, 4000, 4100). Un número con apuntes ya no se puede cambiar | Implantado en local (sin publicar) | ThirdPartyAccountsTest; AccountingControlTest; SupplierAccountingIntegrityTest |
 | ACC-PGC-01.2 | Contabilización automática: facturas emitidas y recibidas, gastos y cobros usan la subcuenta del tercero sin confirmar nada en la factura; si un tercero no la tiene, se crea al contabilizar. Anticipos en 438/407 + número, creados con el primer anticipo. El bloque de cuentas de cada factura queda plegado y es opcional | Implantado en local (sin publicar) | ThirdPartyAccountsTest; CollectBeforeInvoiceTest |
 | ACC-PGC-01.3 | Terceros existentes: `php artisan accounting:third-party-accounts` (vista previa) y `--apply`: asigna número (conserva el que ya traía la subcuenta: 43000007 → 7, 400000000711 → 711), crea las subcuentas y traspasa con un asiento de ajuste por tercero el saldo de sus subcuentas antiguas y la parte de 430/4300, 400/4000 y 410/4100 atribuida por sus documentos. Los cobros, pagos y abonos posteriores de documentos antiguos se aplican ya a la subcuenta nueva. No modifica asientos contabilizados; las cuentas antiguas siguen activas para poder anularlos y, si vuelven a tener saldo, basta con repetir el comando | Implantado; ejecutado en la base local | ThirdPartyAccountsTest. Producción: ejecutar primero sin `--apply` y revisar |
+| ACC-PGC-01.4 | Número de proveedor según su CIF/NIF: se proponen las tres últimas cifras (B29796539 → 539), o cuatro o cinco si ya están en uso; sin CIF, el siguiente libre. El alta rápida desde facturas muestra el número y sus cuentas antes de guardar y permite cambiarlos, igual que la ficha de proveedor. Si se cambian a mano las dos cuentas de un proveedor, su número pasa a ser el de esas cuentas. No se propone un número cuyas cuentas conserven apuntes de otro tercero. Al intentar eliminar una cuenta con apuntes se explica el motivo y la alternativa (desactivarla). Los clientes siguen con numeración correlativa | Implementado en rama (sin publicar) | QuickSupplierTest; ThirdPartyAccountsTest. Pendiente aceptación visual en `localhost:8000` |
 | ACC-PGC-01.4 | Solo las cuentas de 8 dígitos admiten apuntes; las de otra longitud agrupan o son de la numeración anterior. Cada cuenta del cuadro sin subcuentas tiene ya la suya (629 → 62900000, 700 → 70000000, 472 → 47200000) y lo que no tiene tercero, banco o detalle propio va a la general (430 → 43000000 «Clientes varios», 400 → 40000000, 410 → 41000000, 572 → 57200000). Las antiguas conservan su número (5720001 → 57200001). Un código corto escrito a mano se completa con ceros si no hay varias subcuentas. En una cuenta que no admite apuntes solo se puede anular lo ya apuntado o vaciar su saldo. El plan contable suma las subcuentas en su cuenta. `php artisan accounting:grouping-accounts` (vista previa) y `--apply` traspasan los saldos con un asiento e informan de los códigos en conflicto sin moverlos. Base normativa: el art. 2 del RD 1514/2007 no hace vinculantes la numeración ni los movimientos; los 8 dígitos son un criterio de la empresa (21/12/2026) | Implantado en local (sin publicar) | GroupingAccountsTest. Producción: ejecutar después de `accounting:third-party-accounts`, primero sin `--apply` |
 | ACC-PGC-01.5 | Empleados (460/465), proveedores de inmovilizado (523) y bancos (572) con 8 dígitos: 465000000718 → 46500718; las altas nuevas proponen ya 8 dígitos | Implantado en local (sin publicar) | GroupingAccountsTest; ExpenseTest; BankingTest |
 
@@ -599,6 +600,27 @@ producto e indexación; mapa sin artículos retirados) y 1 en `StorePaymentTest`
 (detalle propio con factura, ajeno 404, sin sesión a «Entrar»).
 
 Pendiente (dependencias → criterio de aceptación):
+- Propuesta de condiciones de venta y desistimiento (22/12/2026) en
+  `docs/tienda-textos-legales/`, contrastada con el TRLGDCU consolidado del BOE →
+  pendiente de revisión por la asesoría y de que el usuario la publique.
+- Función de desistimiento en línea (art. 106 bis TRLGDCU, añadido por el Real
+  Decreto-ley 44/2026, en vigor el 25/01/2027) → implementada en rama el
+  22/12/2026, sin publicar. «Desistir del contrato aquí» en el pie de la tienda,
+  en la página de desistimiento, en el pedido de «Mi cuenta» y en el correo de
+  confirmación; formulario sin cuenta (`/desistir`) en dos pasos con «Confirmar
+  desistimiento», justificante descargable con contenido, fecha y hora, acuse por
+  correo y aviso al personal. Se guarda toda declaración (`store_withdrawals`),
+  aunque no se reconozca el pedido o parezca fuera de plazo; se gestiona en
+  «Pedidos web» y no devuelve dinero por sí sola. Verificación:
+  `StoreWithdrawalTest` (9 pruebas) y recorrido en localhost:8000. Pendiente: activar
+  `STORE_CUSTOMER_MAIL_APPROVED` en producción (sin él, el acuse solo se ve y se
+  descarga en pantalla, y la ley exige enviarlo) y publicar los textos.
+- Condiciones en soporte duradero → el correo de confirmación no las incluye y
+  solo sale con `STORE_CUSTOMER_MAIL_APPROVED`. Aceptado cuando todo pedido pagado
+  envíe la confirmación con las condiciones y el modelo de desistimiento.
+- La política de privacidad de la web solo describe el formulario de contacto →
+  las compras se cubren en el apartado 17 de las condiciones. Aceptado cuando la
+  política general incluya la tienda y las cuentas.
 - Textos de condiciones de venta y desistimiento (usuario o asesoría) → los dos
   publicados en «Textos legales de la tienda» y el pago disponible.
 - Importes de envío y recogida (usuario) → al menos una tarifa en «Envíos y
