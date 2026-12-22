@@ -114,6 +114,8 @@ const reviewedContract = {
     'resources/js/components/municipal-procedures/savings.tsx': ['icio', 'ibi'],
     'resources/js/components/store/cart-totals.tsx': ['business'],
     'resources/js/components/supply/product-formats.tsx': [
+        'automatic',
+        'margin',
         'length_cm',
         'width_cm',
         'height_cm',

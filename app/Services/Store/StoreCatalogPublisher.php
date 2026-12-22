@@ -58,6 +58,9 @@ class StoreCatalogPublisher
             $link = StoreProductLink::where('product_id', $product->id)->first();
             if (! $link) {
                 $link = $this->create($product);
+                // Si ya hay margen y coste, nace con el precio calculado; si no, con el PVP de Arevantes.
+                app(StoreProductPricing::class)->followMargins($link->fresh());
+                $link->refresh();
             }
             $this->followArevantes($product, $link);
             $link->lunarProduct()->first()?->forceFill(['status' => 'published'])->save();
@@ -107,6 +110,8 @@ class StoreCatalogPublisher
         }
 
         $this->followBrand($product, $link);
+        // Con margen, el precio sigue al coste y a la marca del artículo.
+        app(StoreProductPricing::class)->applyMargins($link->setRelation('product', $product));
         app(StoreFormats::class)->sync($link);
 
         if ($link->isPublished() && $this->blockers($product) !== []) {

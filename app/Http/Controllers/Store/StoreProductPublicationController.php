@@ -8,14 +8,19 @@ use App\Models\ProductPack;
 use App\Models\Store\StoreProductLink;
 use App\Services\Store\StoreCatalogPublisher;
 use App\Services\Store\StoreFormats;
+use App\Services\Store\StoreMargins;
 use App\Services\Store\StoreProductPricing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class StoreProductPublicationController extends Controller
 {
+    private const MARGINS = ['margin_retail', 'margin_business'];
+
     public function store(Request $request, Product $product, StoreCatalogPublisher $publisher): RedirectResponse
     {
         $publisher->publish($product, $request->user());
@@ -35,12 +40,17 @@ class StoreProductPublicationController extends Controller
     {
         $link = StoreProductLink::where('product_id', $product->id)->firstOrFail();
         $data = $request->validate([
-            'base' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:1000000'],
+            'base' => ['nullable', 'required_unless:retail_mode,margin', 'numeric', 'gt:0', 'decimal:0,2', 'max:1000000'],
             'business' => ['nullable', 'numeric', 'gt:0', 'decimal:0,2', 'max:1000000'],
+            'retail_mode' => ['sometimes', Rule::in(['manual', 'margin'])],
+            'business_mode' => ['sometimes', Rule::in(['manual', 'margin'])],
+            'margin_retail' => StoreMargins::RULE,
+            'margin_business' => StoreMargins::RULE,
             'collections' => ['array'],
             'collections.*' => ['integer'],
         ]);
-        $pricing->update($link, (float) $data['base'], filled($data['business'] ?? null) ? (float) $data['business'] : null, array_map('intval', $data['collections'] ?? []));
+        $rules = Arr::only($data, ['retail_mode', 'business_mode', ...(Gate::allows('view-finance') ? self::MARGINS : [])]);
+        $pricing->update($link, filled($data['base'] ?? null) ? (float) $data['base'] : null, filled($data['business'] ?? null) ? (float) $data['business'] : null, array_map('intval', $data['collections'] ?? []), $rules);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Store prices saved.')]);
     }
@@ -60,12 +70,18 @@ class StoreProductPublicationController extends Controller
             'packs.*.height_cm' => $dimension,
             'packs.*.weight_kg' => $dimension,
             'packs.*.web_price' => ['nullable', 'numeric', 'gt:0', 'decimal:0,2', 'max:1000000'],
+            'packs.*.business_price' => ['nullable', 'numeric', 'gt:0', 'decimal:0,2', 'max:1000000'],
+            'packs.*.margin_retail' => StoreMargins::RULE,
+            'packs.*.margin_business' => StoreMargins::RULE,
             'packs.*.is_active' => ['boolean'],
         ]);
         $packs = $data['packs'] ?? [];
         $keys = collect($packs)->map(fn (array $pack) => $pack['type'].'-'.$pack['units']);
         if ($keys->duplicates()->isNotEmpty()) {
             throw ValidationException::withMessages(['packs' => __('Each pack type and size can only appear once.')]);
+        }
+        if (! Gate::allows('view-finance')) {
+            $packs = array_map(fn (array $pack) => Arr::except($pack, self::MARGINS), $packs);
         }
         $formats->save($product, (bool) $data['sold_individually'], $packs);
 

@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     DimensionInput,
     formatVolume,
@@ -8,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { PackPriceMode } from '@/lib/store-margins';
+import { euros, packPriceMode, priceWithMargin } from '@/lib/store-margins';
 
 export type StorePack = {
     id: number | null;
@@ -18,6 +21,10 @@ export type StorePack = {
     height_cm: number | string | null;
     weight_kg: number | string | null;
     web_price: number | string | null;
+    business_price: number | string | null;
+    margin_retail: number | string | null;
+    margin_business: number | string | null;
+    has_own_margin?: boolean;
     is_active: boolean;
 };
 
@@ -38,10 +45,16 @@ export default function StoreFormatsForm({
     productId,
     formats,
     unitPrice,
+    businessPrice,
+    cost,
+    marginsVisible,
 }: {
     productId: number;
     formats: StoreFormats;
     unitPrice: number | null;
+    businessPrice: number | null;
+    cost: number | null;
+    marginsVisible: boolean;
 }) {
     const form = useForm<{ sold_individually: boolean; packs: StorePack[] }>({
         sold_individually: formats.sold_individually,
@@ -54,22 +67,54 @@ export default function StoreFormatsForm({
             height_cm: text(pack.height_cm),
             weight_kg: text(pack.weight_kg),
             web_price: text(pack.web_price),
+            business_price: text(pack.business_price),
+            margin_retail: text(pack.margin_retail),
+            margin_business: text(pack.margin_business),
+            has_own_margin: pack.has_own_margin,
             is_active: pack.is_active,
         })),
     });
     const types = Object.entries(formats.types);
     const errors = form.errors as Record<string, string | undefined>;
+    const patchPack = (index: number, values: Partial<StorePack>) =>
+        form.setData(
+            'packs',
+            form.data.packs.map((pack, position) =>
+                position === index ? { ...pack, ...values } : pack,
+            ),
+        );
     const setPack = (
         index: number,
         key: keyof StorePack,
         value: string | boolean,
-    ) =>
-        form.setData(
-            'packs',
-            form.data.packs.map((pack, position) =>
-                position === index ? { ...pack, [key]: value } : pack,
-            ),
+    ) => patchPack(index, { [key]: value });
+    const times = (price: number | null, units: number) =>
+        price !== null && units > 0
+            ? Math.round(price * units * 100) / 100
+            : null;
+    const retail = (pack: StorePack, units: number, automatic = false) => {
+        if (!automatic && text(pack.web_price) !== '') {
+            return Number(pack.web_price);
+        }
+
+        return (
+            (automatic
+                ? null
+                : priceWithMargin(cost, pack.margin_retail, units)) ??
+            times(unitPrice, units)
         );
+    };
+    // Igual que en el servidor: sin nada propio, la empresa nunca paga más que el particular.
+    const businessAutomatic = (pack: StorePack, units: number) => {
+        const pays = retail(pack, units);
+        const own = times(businessPrice, units);
+
+        return own === null ||
+            text(pack.web_price) !== '' ||
+            (pays !== null && own > pays)
+            ? pays
+            : own;
+    };
     const updatePack = (index: number) => (name: string, value: string) =>
         setPack(index, name as keyof StorePack, value);
 
@@ -100,13 +145,6 @@ export default function StoreFormatsForm({
             )}
             {form.data.packs.map((pack, index) => {
                 const units = Number(pack.units);
-                const automatic =
-                    unitPrice !== null && Number.isFinite(units) && units > 0
-                        ? (unitPrice * units).toLocaleString('es-ES', {
-                              style: 'currency',
-                              currency: 'EUR',
-                          })
-                        : null;
 
                 return (
                     <fieldset
@@ -116,7 +154,7 @@ export default function StoreFormatsForm({
                         <legend className="px-1 text-sm font-medium">
                             Pack {index + 1}
                         </legend>
-                        <div className="grid items-start gap-3 sm:grid-cols-3">
+                        <div className="grid items-start gap-3 sm:grid-cols-2">
                             <div className="grid gap-1.5">
                                 <Label htmlFor={`pack-${index}-type`}>
                                     Tipo
@@ -166,36 +204,55 @@ export default function StoreFormatsForm({
                                     </p>
                                 )}
                             </div>
-                            <div className="grid gap-1.5">
-                                <Label htmlFor={`pack-${index}-price`}>
-                                    Precio sin IVA (€)
-                                </Label>
-                                <Input
-                                    id={`pack-${index}-price`}
-                                    type="number"
-                                    inputMode="decimal"
-                                    step="0.01"
-                                    min="0.01"
-                                    placeholder={automatic ?? undefined}
-                                    value={text(pack.web_price)}
-                                    onChange={(event) =>
-                                        setPack(
-                                            index,
-                                            'web_price',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <p className="text-xs text-muted-foreground">
-                                    Vacío: unidades × precio de la unidad.
-                                </p>
-                                {errors[`packs.${index}.web_price`] && (
-                                    <p className="text-sm text-destructive">
-                                        {errors[`packs.${index}.web_price`]}
-                                    </p>
-                                )}
-                            </div>
                         </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <PackPrice
+                                id={`pack-${index}-retail`}
+                                title="Particular"
+                                price={pack.web_price}
+                                margin={pack.margin_retail}
+                                cost={cost}
+                                units={units}
+                                automatic={retail(pack, units, true)}
+                                marginsVisible={marginsVisible}
+                                error={
+                                    errors[`packs.${index}.web_price`] ??
+                                    errors[`packs.${index}.margin_retail`]
+                                }
+                                onChange={(price, margin) =>
+                                    patchPack(index, {
+                                        web_price: price,
+                                        margin_retail: margin,
+                                    })
+                                }
+                            />
+                            <PackPrice
+                                id={`pack-${index}-business`}
+                                title="Empresa (instaladores)"
+                                price={pack.business_price}
+                                margin={pack.margin_business}
+                                cost={cost}
+                                units={units}
+                                automatic={businessAutomatic(pack, units)}
+                                marginsVisible={marginsVisible}
+                                error={
+                                    errors[`packs.${index}.business_price`] ??
+                                    errors[`packs.${index}.margin_business`]
+                                }
+                                onChange={(price, margin) =>
+                                    patchPack(index, {
+                                        business_price: price,
+                                        margin_business: margin,
+                                    })
+                                }
+                            />
+                        </div>
+                        {!marginsVisible && pack.has_own_margin && (
+                            <p className="text-sm text-muted-foreground">
+                                Este pack tiene un margen propio. Un precio a
+                                mano lo sustituye.
+                            </p>
+                        )}
                         <div className="grid gap-3 sm:grid-cols-4">
                             <DimensionInput
                                 id={`pack-${index}-length_cm`}
@@ -293,6 +350,9 @@ export default function StoreFormatsForm({
                                 height_cm: '',
                                 weight_kg: '',
                                 web_price: '',
+                                business_price: '',
+                                margin_retail: '',
+                                margin_business: '',
                                 is_active: true,
                             },
                         ])
@@ -305,5 +365,105 @@ export default function StoreFormatsForm({
                 </Button>
             </div>
         </form>
+    );
+}
+
+/** Precio de un pack para un tipo de cliente: automático, con margen propio o a mano. */
+function PackPrice({
+    id,
+    title,
+    price,
+    margin,
+    cost,
+    units,
+    automatic,
+    marginsVisible,
+    error,
+    onChange,
+}: {
+    id: string;
+    title: string;
+    price: number | string | null;
+    margin: number | string | null;
+    cost: number | null;
+    units: number;
+    automatic: number | null;
+    marginsVisible: boolean;
+    error?: string;
+    onChange: (price: string, margin: string) => void;
+}) {
+    const [mode, setMode] = useState(packPriceMode(text(price), text(margin)));
+    const calculated = priceWithMargin(cost, margin, units);
+
+    return (
+        <div className="grid content-start gap-1.5">
+            <Label htmlFor={`${id}-mode`}>{title}</Label>
+            <select
+                id={`${id}-mode`}
+                className="h-9 rounded-md border bg-background px-3 text-sm"
+                value={mode}
+                onChange={(event) => {
+                    setMode(event.target.value as PackPriceMode);
+                    onChange('', marginsVisible ? '' : text(margin));
+                }}
+            >
+                <option value="automatic">Automático, según la unidad</option>
+                {marginsVisible && (
+                    <option value="margin">Margen propio del pack</option>
+                )}
+                <option value="manual">Precio a mano</option>
+            </select>
+            {mode === 'automatic' && (
+                <p className="text-sm text-muted-foreground">
+                    {euros(automatic)} sin IVA
+                </p>
+            )}
+            {mode === 'margin' && (
+                <>
+                    <Input
+                        id={`${id}-margin`}
+                        aria-label={`Margen del pack para ${title} (%)`}
+                        type="number"
+                        inputMode="decimal"
+                        step="0.01"
+                        min="0"
+                        max="1000"
+                        required
+                        placeholder="Margen (%)"
+                        value={text(margin)}
+                        onChange={(event) => onChange('', event.target.value)}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                        {cost === null
+                            ? 'El artículo no tiene precio de compra.'
+                            : `${euros(calculated)} sin IVA`}
+                    </p>
+                </>
+            )}
+            {mode === 'manual' && (
+                <Input
+                    id={`${id}-price`}
+                    aria-label={`Precio del pack sin IVA para ${title} (€)`}
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    placeholder="Precio sin IVA (€)"
+                    value={text(price)}
+                    onChange={(event) =>
+                        onChange(
+                            event.target.value,
+                            marginsVisible ? '' : text(margin),
+                        )
+                    }
+                />
+            )}
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
+        </div>
     );
 }

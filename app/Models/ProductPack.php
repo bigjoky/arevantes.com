@@ -19,11 +19,11 @@ class ProductPack extends Model
         'pallet' => 'Palé',
     ];
 
-    protected $fillable = ['product_id', 'type', 'units', 'length_cm', 'width_cm', 'height_cm', 'weight_kg', 'web_price', 'is_active', 'position'];
+    protected $fillable = ['product_id', 'type', 'units', 'length_cm', 'width_cm', 'height_cm', 'weight_kg', 'web_price', 'business_price', 'margin_retail', 'margin_business', 'is_active', 'position'];
 
     protected function casts(): array
     {
-        return ['units' => 'integer', 'is_active' => 'boolean', 'web_price' => 'decimal:2', 'position' => 'integer'];
+        return ['units' => 'integer', 'is_active' => 'boolean', 'web_price' => 'decimal:2', 'business_price' => 'decimal:2', 'position' => 'integer'];
     }
 
     public function product(): BelongsTo

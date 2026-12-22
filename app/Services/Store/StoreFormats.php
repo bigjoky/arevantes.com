@@ -9,6 +9,7 @@ use App\Models\Store\StoreProductLink;
 use App\Models\TaxRate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Lunar\Models\CustomerGroup;
 use Lunar\Models\Price;
 use Lunar\Models\ProductOption;
 use Lunar\Models\ProductOptionValue;
@@ -32,7 +33,7 @@ class StoreFormats
     /**
      * Guarda si se vende suelto y la lista completa de packs, y la refleja en la tienda.
      *
-     * @param  list<array{id?: ?int, type: string, units: int, length_cm?: mixed, width_cm?: mixed, height_cm?: mixed, weight_kg?: mixed, web_price?: mixed, is_active?: bool}>  $packs
+     * @param  list<array{id?: ?int, type: string, units: int, length_cm?: mixed, width_cm?: mixed, height_cm?: mixed, weight_kg?: mixed, web_price?: mixed, business_price?: mixed, margin_retail?: mixed, margin_business?: mixed, is_active?: bool}>  $packs
      */
     public function save(Product $product, bool $soldIndividually, array $packs): void
     {
@@ -66,6 +67,10 @@ class StoreFormats
                     'height_cm' => $data['height_cm'] ?? null,
                     'weight_kg' => $data['weight_kg'] ?? null,
                     'web_price' => filled($data['web_price'] ?? null) ? $data['web_price'] : null,
+                    'business_price' => filled($data['business_price'] ?? null) ? $data['business_price'] : null,
+                    // Quien no ve costes no envía márgenes: se conservan los que hubiera.
+                    'margin_retail' => array_key_exists('margin_retail', $data) ? $data['margin_retail'] : $pack->margin_retail,
+                    'margin_business' => array_key_exists('margin_business', $data) ? $data['margin_business'] : $pack->margin_business,
                     'is_active' => (bool) ($data['is_active'] ?? true),
                     'position' => $position + 1,
                 ])->save();
@@ -192,8 +197,9 @@ class StoreFormats
     }
 
     /**
-     * Precio propio del pack para todos; si no tiene, cada grupo paga unidades ×
-     * su precio unitario (también la empresa con su precio de empresa).
+     * Para cada cliente manda, por este orden: el precio del pack puesto a mano, su margen
+     * propio sobre el coste y, si no tiene, unidades × precio de la unidad. Sin nada propio
+     * de empresa, un pack con precio de particular a mano vale lo mismo para todos.
      */
     private function priceVariant(ProductVariant $variant, ProductPack $pack, ?ProductVariant $unitVariant): void
     {
@@ -201,9 +207,20 @@ class StoreFormats
         $unitPrices = $unitVariant
             ? Price::where('priceable_type', $morph)->where('priceable_id', $unitVariant->id)->where('min_quantity', 1)->get()
             : collect();
-        $targets = $pack->web_price !== null
-            ? [null => (int) round((float) $pack->web_price * 100)]
-            : $unitPrices->mapWithKeys(fn (Price $price) => [$price->customer_group_id ?? '' => $price->getRawOriginal('price') * $pack->units])->all();
+        $targets = $pack->web_price === null
+            ? $unitPrices->mapWithKeys(fn (Price $price) => [$price->customer_group_id ?? '' => $price->getRawOriginal('price') * $pack->units])->all()
+            : [];
+        $retail = $this->ownCents($pack, $pack->web_price, $pack->margin_retail);
+        if ($retail !== null) {
+            $targets[''] = $retail;
+            // Un pack rebajado para particulares no puede salirle más caro a la empresa.
+            $targets = array_filter($targets, fn (int $cents, int|string $group) => $group === '' || $cents < $retail, ARRAY_FILTER_USE_BOTH);
+        }
+        $business = $this->ownCents($pack, $pack->business_price, $pack->margin_business);
+        $businessGroup = $business === null ? null : CustomerGroup::where('handle', 'business')->value('id');
+        if ($businessGroup) {
+            $targets[$businessGroup] = $business;
+        }
 
         $existing = Price::where('priceable_type', $morph)->where('priceable_id', $variant->id)->where('min_quantity', 1)->get();
         foreach ($existing as $price) {
@@ -220,6 +237,11 @@ class StoreFormats
                 Price::create(['price' => $cents, 'currency_id' => $this->setup->currency()->id, 'customer_group_id' => $group, 'priceable_type' => $morph, 'priceable_id' => $variant->id, 'min_quantity' => 1]);
             }
         }
+    }
+
+    private function ownCents(ProductPack $pack, mixed $price, mixed $margin): ?int
+    {
+        return $price !== null ? (int) round((float) $price * 100) : StoreMargins::cents($pack->product->cost_price, $margin, $pack->units);
     }
 
     private function option(): ProductOption
@@ -245,7 +267,7 @@ class StoreFormats
     }
 
     /** Para la ficha de Arevantes. */
-    public static function present(Product $product): array
+    public static function present(Product $product, bool $withMargins = false): array
     {
         return [
             'sold_individually' => (bool) ($product->store_sold_individually ?? true),
@@ -259,6 +281,10 @@ class StoreFormats
                 'height_cm' => $pack->height_cm === null ? null : (float) $pack->height_cm,
                 'weight_kg' => $pack->weight_kg === null ? null : (float) $pack->weight_kg,
                 'web_price' => $pack->web_price === null ? null : (float) $pack->web_price,
+                'business_price' => $pack->business_price === null ? null : (float) $pack->business_price,
+                'margin_retail' => $withMargins && $pack->margin_retail !== null ? (float) $pack->margin_retail : null,
+                'margin_business' => $withMargins && $pack->margin_business !== null ? (float) $pack->margin_business : null,
+                'has_own_margin' => $pack->margin_retail !== null || $pack->margin_business !== null,
                 'is_active' => $pack->is_active,
                 'label' => $pack->label(),
                 'volume_m3' => $pack->volume(),

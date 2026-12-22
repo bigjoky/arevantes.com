@@ -4,13 +4,14 @@ namespace App\Services\Store;
 
 use App\Models\Product;
 use App\Models\Store\StoreProductLink;
+use Illuminate\Support\Facades\Gate;
 use Lunar\Models\Price;
 use Lunar\Models\ProductVariant;
 
 /** Estado de un artículo en la tienda, para la ficha de Arevantes. */
 class StoreProductPresenter
 {
-    public function __construct(private StoreCatalogPublisher $publisher, private StoreStockSync $stock, private StoreProductPricing $pricing, private StoreWebCatalog $catalog) {}
+    public function __construct(private StoreCatalogPublisher $publisher, private StoreStockSync $stock, private StoreProductPricing $pricing, private StoreWebCatalog $catalog, private StoreMargins $margins) {}
 
     public function for(Product $product): array
     {
@@ -37,7 +38,24 @@ class StoreProductPresenter
             'available_collections' => $link ? $this->pricing->collections() : [],
             'panel_url' => $link ? StorePanelAccess::link('products/'.$link->lunar_product_id.'/edit') : null,
             'content' => $link ? $this->catalog->content($link) : null,
-            'formats' => StoreFormats::present($product),
+            'formats' => StoreFormats::present($product, Gate::allows('view-finance')),
+            'pricing' => $link ? $this->rules($link->setRelation('product', $product), $cost) : null,
+        ];
+    }
+
+    /** Cómo se calcula cada precio. El coste y los porcentajes solo los ve quien ve finanzas. */
+    private function rules(StoreProductLink $link, ?float $cost): array
+    {
+        $visible = Gate::allows('view-finance');
+
+        return [
+            'margins_visible' => $visible,
+            'cost' => $visible && $cost > 0 ? $cost : null,
+            ...collect(StoreMargins::GROUPS)->mapWithKeys(fn (string $group) => [$group => [
+                'mode' => $link->{$group.'_mode'},
+                'margin' => $visible && $link->{'margin_'.$group} !== null ? (float) $link->{'margin_'.$group} : null,
+                'inherited' => $visible ? $this->margins->inherited($link->product, $group) : null,
+            ]])->all(),
         ];
     }
 
