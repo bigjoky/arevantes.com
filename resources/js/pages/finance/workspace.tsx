@@ -715,8 +715,12 @@ function ForecastDialog({
 export default function FinanceWorkspace(p: Props) {
     const { url } = usePage();
     const area = p.filters.area;
+    // Los enlaces guardados a la antigua pestaña Escenarios abren Vista general.
     const tab =
-        p.filters.tab ?? (area === 'treasury' ? 'movements' : 'overview');
+        area === 'forecasts' && p.filters.tab === 'scenarios'
+            ? 'overview'
+            : (p.filters.tab ??
+              (area === 'treasury' ? 'movements' : 'overview'));
     const title =
         area === 'treasury'
             ? 'Tesorería'
@@ -803,7 +807,6 @@ export default function FinanceWorkspace(p: Props) {
                         : [
                               ['overview', 'Vista general'],
                               ['detail', 'Detalle de previsiones'],
-                              ['scenarios', 'Escenarios'],
                           ]
                     ).map(([key, label]) => (
                         <Link
@@ -1473,18 +1476,16 @@ export default function FinanceWorkspace(p: Props) {
                                     </p>
                                 )}
                             </Panel>
-                            {tab === 'scenarios' && (
-                                <Panel title="Supuestos del escenario">
-                                    <p>
-                                        Los escenarios reutilizan las reglas
-                                        existentes del ERP; no son una
-                                        predicción garantizada. Los compromisos
-                                        de compra descuentan facturas derivadas.
-                                        No se prevé el valor completo de un
-                                        presupuesto o proyecto como ingreso.
-                                    </p>
-                                </Panel>
-                            )}
+                            <Panel title="Supuestos del escenario">
+                                <p>
+                                    Los escenarios reutilizan las reglas
+                                    existentes del ERP; no son una predicción
+                                    garantizada. Los compromisos de compra
+                                    descuentan facturas derivadas. No se prevé
+                                    el valor completo de un presupuesto o
+                                    proyecto como ingreso.
+                                </p>
+                            </Panel>
                         </>
                     )}
                     <Panel title="Resumen por periodo">
