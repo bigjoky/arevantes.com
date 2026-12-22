@@ -528,6 +528,7 @@ class AccountingTest extends TestCase
         $this->assertNull($year->fresh()->closed_at);
         $this->assertSame($admin->id, $year->fresh()->reopened_by);
         $this->assertSame('Late audited adjustment required.', $year->fresh()->reopen_reason);
+        $this->assertEqualsWithDelta(100, app(CorporateTaxCalculator::class)->accountingResult($year->fresh()), 0.001);
         $this->assertDatabaseHas('journal_entries', ['entry_kind' => 'closing', 'source_id' => $year->id]);
         $this->assertDatabaseHas('journal_entries', ['entry_kind' => 'opening', 'source_id' => $year->id]);
         $this->assertSame(1, JournalEntry::where('entry_kind', 'closing_reversal')->count());
