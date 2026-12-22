@@ -138,6 +138,15 @@ class StoreWithdrawalTest extends TestCase
         $this->assertStringContainsString('[Premio](malo.test)', $html);
     }
 
+    public function test_browsing_the_store_does_not_use_up_the_limit_of_the_form(): void
+    {
+        $this->order();
+        for ($i = 0; $i < 25; $i++) {
+            $this->post('/tienda/carrito/lineas', ['variant_id' => 0, 'quantity' => 1]);
+        }
+        $this->post('/tienda/desistir', $this->declaration())->assertRedirect('/tienda/desistir/recibido');
+    }
+
     public function test_another_browser_cannot_read_the_receipt(): void
     {
         $this->order();

@@ -558,7 +558,7 @@ Pendiente (dependencias → criterio de aceptación):
   correo y aviso al personal. Se guarda toda declaración (`store_withdrawals`),
   aunque no se reconozca el pedido o parezca fuera de plazo; se gestiona en
   «Pedidos web» y no devuelve dinero por sí sola. Verificación:
-  `StoreWithdrawalTest` (8 pruebas). Pendiente: activar
+  `StoreWithdrawalTest` (9 pruebas) y recorrido en localhost:8000. Pendiente: activar
   `STORE_CUSTOMER_MAIL_APPROVED` en producción (sin él, el acuse solo se ve y se
   descarga en pantalla, y la ley exige enviarlo) y publicar los textos.
 - Condiciones en soporte duradero → el correo de confirmación no las incluye y
