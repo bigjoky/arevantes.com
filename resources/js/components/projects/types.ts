@@ -54,6 +54,9 @@ export type InstallationRow = {
     last_review?: string | null;
     people?: { id: number; name: string; role: string; is_primary: boolean }[];
 };
+export const projectName = (
+    row: Pick<InstallationRow, 'id' | 'project_reference' | 'site_name'>,
+) => row.project_reference || row.site_name || 'Proyecto ' + row.id;
 export const phaseLabels: Record<string, string> = {
     preparation: 'En preparación',
     execution: 'En ejecución',
@@ -80,12 +83,7 @@ export const stateLabels: Record<string, string> = {
     completed: 'Finalizado',
     cancelled: 'Cancelado',
 };
-export function projectUrl(
-    filters: Filters,
-    id?: number,
-    tab?: string,
-    mode: 'projects' | 'installations' = 'projects',
-) {
+export function projectUrl(filters: Filters, id?: number, tab?: string) {
     const params = new URLSearchParams(
         Object.entries(filters).filter(([, v]) => v !== '' && v != null),
     );
@@ -96,9 +94,11 @@ export function projectUrl(
         params.set('tab', tab);
     }
 
-    const base = mode === 'projects' ? '/execution/projects' : '/installations';
-
-    return base + (id ? '/' + id : '') + (params.size ? '?' + params : '');
+    return (
+        '/execution/projects' +
+        (id ? '/' + id : '') +
+        (params.size ? '?' + params : '')
+    );
 }
 export const customerName = (row: InstallationRow) =>
     row.customer_company || row.customer_name || '—';

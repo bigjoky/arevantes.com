@@ -48,6 +48,28 @@ implantadas en rama después, a petición del usuario (20 y 21/12/2026); nada pu
 | FIN-BANK-01 | Resolver por grupos los movimientos que el banco ya identifica (nóminas, Seguridad Social, tarjeta, comisiones y tributos) | Implementado en rama (21/12/2026) | Bancos › Movimientos › «Resolver por grupos» (`manage-accounting`). `BankMovementGroups` agrupa por el código de concepto del banco y propone cuenta; no contabiliza sin confirmación y usa la contabilización múltiple existente. Marca lo que coincide en importe y fecha con un pago o gasto registrado; las reglas tienen preferencia; transferencias y recibos quedan fuera. Con tarjetas en cuentas distintas, la cuenta la elige la persona. `BankMovementGroupsTest`. Pendiente: que la asesoría confirme las cuentas propuestas (465, 476, 626, 631). |
 | PERF-DB-01 | Un solo viaje por consulta a la base de datos | Implementado en rama (21/12/2026) | En producción cada consulta tardaba 63 ms porque el conector preparaba, ejecutaba y liberaba por separado (3 viajes de 21 ms entre eu-central-1 y eu-west-1). `config/database.php` activa `Pgsql::ATTR_DISABLE_PREPARES`: 21 ms por consulta, sin emular parámetros. Se desactiva con `DB_SINGLE_ROUND_TRIP=false`. Centro de acciones medido en producción: 4,7–5,6 s → 1,7 s, mismo contenido; además no se actualiza en pestañas ocultas. Batería completa en PostgreSQL 18 con ambos modos: mismos resultados. `DatabaseRoundTripTest`. Pendiente: aplicación (Fráncfort) y base de datos (Irlanda) siguen en regiones distintas; 51 pruebas no pasan en PostgreSQL en ninguno de los dos modos y hay que revisarlas. |
 
+## PRJ-SIMPLE — Simplificación de Proyectos, 22/12/2026
+
+Diagnóstico y fases en [projects-simplification-review.md](projects-simplification-review.md).
+Fases 0 y 1 aprobadas por el usuario el 22/12/2026 e implantadas con pruebas en la rama
+`claude/interesting-diffie-abad35` e integradas en la copia
+local; sin publicar. Fases 2 a 4 pendientes.
+«Instalaciones» deja de ser un destino: `/installations` lleva a la lista única de proyectos.
+
+| ID | Elemento | Estado y dependencias | Criterio de aceptación |
+| --- | --- | --- | --- |
+| PRJ-SIMPLE-01 | Fase 0: borrado seguro de proyectos | Implantado con prueba. No hay archivo: se indica cambiar el estado a Cancelado. Toda tabla nueva vinculada a proyectos debe clasificarse en `ProjectDeletion` | Con registros vinculados no se elimina y se dice cuáles; vacío pide confirmación; la prueba falla si aparece una tabla sin clasificar |
+| PRJ-SIMPLE-02 | Fase 0: aceptar un presupuesto o crear una visita no hace retroceder una obra | Implantado con prueba, también en la conversión de actividad a orden | Programado, en curso y terminado conservan su estado; el importe sí se actualiza |
+| PRJ-SIMPLE-03 | Fase 0: editar sin `view-finance` conserva el importe estimado | Implantado con prueba; el campo no se muestra sin permiso. Sin revisar si algún importe de producción se borró antes | Guardar sin ese permiso no cambia el importe |
+| PRJ-SIMPLE-04 | Fase 0: un solo cálculo de facturado y cobrado | Implantado con prueba en recorrido y cierre (`ProjectBilling`), con el mismo criterio que costes | Los abonos restan y las facturas anuladas no cuentan |
+| PRJ-SIMPLE-05 | Fase 0: proyectos sin referencia y situación del anticipo | Implantado con prueba; un alta manual recibe referencia | Ningún enlace de la ficha devuelve 404; la situación del anticipo solo aparece con permiso |
+| PRJ-SIMPLE-06 | Fase 1: menú, migas, siguiente paso y español | Implantado: menú Proyectos y Postventa, lista única, fases, siguiente paso según estado, textos revisados en ficha, lista, alta, edición y gestión | Un proyecto terminado no pide presupuesto; sin códigos internos en esas pantallas |
+| PRJ-SIMPLE-07 | Fase 2: ficha única de cinco pestañas y retirada de `legacy-show.tsx` | Propuesto; depende de integrar trámites municipales y permisos por comercial | Todas las funciones antiguas disponibles con sus permisos; las direcciones de `/installations` redirigen |
+| PRJ-SIMPLE-08 | Fase 2: cierre como lista de comprobación | Propuesto; conserva `ProjectDossierClosure` y sus permisos | Cada requisito muestra estado y acción; motivo obligatorio solo en excepciones |
+| PRJ-SIMPLE-09 | Fase 3: un solo formulario de alta | Parcial: lista única y referencia automática ya implantadas; el alta con y sin presupuesto sigue en dos pantallas | Una sola pantalla de alta; los proyectos antiguos sin referencia se listan para completar, sin inventarlas |
+| PRJ-SIMPLE-10 | Fase 3: Resumen de pendientes y estado gobernado por las órdenes de trabajo | Propuesto; coordinar con la revisión de Operaciones | Bloqueados, atrasados, sin técnico y terminados sin facturar enlazan a su proyecto; a mano solo cancelar o reabrir con motivo |
+| PRJ-SIMPLE-11 | Fase 4: Postventa en un solo espacio | Propuesto | Incidencias, mantenimiento, equipos, contratos y calidad con navegación común y listas paginadas |
+
 ## FISCAL-SIMPLE — Simplificación de Fiscal, 22/12/2026
 
 Diagnóstico y fases en [fiscal-simplification-review.md](fiscal-simplification-review.md).

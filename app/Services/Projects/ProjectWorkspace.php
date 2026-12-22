@@ -29,11 +29,6 @@ class ProjectWorkspace
 
     private const FIELDS = ['id', 'person_id', 'commercial_user_id', 'technician_user_id', 'project_reference', 'site_name', 'service_type', 'status', 'system_power_kw', 'survey_date', 'scheduled_date', 'completed_date', 'site_address_line_1', 'site_city', 'site_province_state', 'created_at', 'updated_at'];
 
-    private function base(bool $projects = true): Builder
-    {
-        return Installation::query()->when($projects, fn ($q) => $q->whereNotNull('project_reference')->where('project_reference', '!=', ''));
-    }
-
     /** Preserve the assignment scope of the existing service/work-order workspaces. */
     private function assigned(Builder|Relation $query): Builder|Relation
     {
@@ -108,20 +103,20 @@ class ProjectWorkspace
         return $query;
     }
 
-    public function listing(Request $request, bool $projects = true): array
+    public function listing(Request $request): array
     {
         $filters = $this->filters($request);
-        $query = $this->apply($this->base($projects), $filters);
+        $query = $this->apply(Installation::query(), $filters);
         $counts = (clone $query)->selectRaw($this->phaseSql().' as phase, COUNT(*) as total')->groupBy('phase')->pluck('total', 'phase');
         $records = $query->with(['customer:id,first_name,last_name,company_name', 'technician:id,name'])
             ->select(self::FIELDS)->selectRaw($this->phaseSql().' as phase')->orderBy($filters['sort'] ?? 'created_at', $filters['direction'] ?? 'desc')->orderByDesc('id')
             ->paginate((int) ($filters['per_page'] ?? 15))->withQueryString();
         $items = $records->getCollection()->map(fn ($record) => $this->row($record))->all();
 
-        return ['items' => $items, 'installations' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => $filters,
-            'counts' => $counts, 'customers' => Person::withTrashed()->whereIn('id', $this->base($projects)->select('person_id'))->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),
-            'technicians' => User::whereIn('id', $this->base($projects)->select('technician_user_id'))->orderBy('name')->get(['id', 'name']),
-            'permissions' => $this->permissions(), 'mode' => $projects ? 'projects' : 'installations'];
+        return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => $filters,
+            'counts' => $counts, 'customers' => Person::withTrashed()->whereIn('id', Installation::query()->select('person_id'))->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),
+            'technicians' => User::whereIn('id', Installation::query()->select('technician_user_id'))->orderBy('name')->get(['id', 'name']),
+            'permissions' => $this->permissions()];
     }
 
     private function permissions(): array
@@ -158,7 +153,7 @@ class ProjectWorkspace
         if (($filters['period'] ?? null) === 'year') {
             $end = $start->copy()->endOfYear();
         }
-        $query = $this->base()->whereBetween('installations.created_at', [$start, $end]);
+        $query = Installation::query()->whereBetween('installations.created_at', [$start, $end]);
         $canSeeQuoteValues = $request->user()->hasRole('admin') && Gate::allows('manage-quotes') && Gate::allows('view-finance');
         $value = $canSeeQuoteValues ? ", SUM(COALESCE((SELECT amount FROM quotes WHERE quotes.installation_id = installations.id AND status = 'accepted' ORDER BY id DESC LIMIT 1), estimated_budget, 0)) as value" : '';
         $groups = (clone $query)->selectRaw($this->phaseSql()." as phase, COUNT(*) as total, SUM(CASE WHEN service_type IN ('solar','solar_pv') AND status = 'in_progress' THEN COALESCE(system_power_kw,0) ELSE 0 END) as power$value")->groupBy('phase')->get()->keyBy('phase');
@@ -176,7 +171,7 @@ class ProjectWorkspace
         foreach (['survey_date' => 'Visita técnica', 'scheduled_date' => 'Inicio programado'] as $field => $label) {
             $events = (clone $query)->whereDate($field, '>=', today())->where('status', '!=', 'cancelled')
                 ->orderBy($field)->limit(6)->get(['id', 'project_reference', $field]);
-            $dates = $dates->concat($events->map(fn ($record) => ['title' => $label, 'reference' => $record->project_reference, 'date' => $record->$field->toISOString(), 'href' => '/execution/projects/'.$record->id]));
+            $dates = $dates->concat($events->map(fn ($record) => ['title' => $label, 'reference' => $record->project_reference ?: 'Proyecto '.$record->id, 'date' => $record->$field->toISOString(), 'href' => '/execution/projects/'.$record->id]));
         }
         if (Gate::allows('manage-operations')) {
             $orders = $this->assigned(WorkOrder::query())->whereIn('installation_id', $ids)->whereNotIn('status', ['completed', 'cancelled'])->where('scheduled_start', '>=', now())->with('installation:id,project_reference')->orderBy('scheduled_start')->limit(6)->get();
@@ -187,15 +182,14 @@ class ProjectWorkspace
 
         return ['filters' => $filters, 'period' => ['from' => $start->toDateString(), 'to' => $end->toDateString()],
             'total' => (int) $groups->sum('total'), 'groups' => $groups->map(fn ($g) => ['total' => (int) $g->total])->all(),
-            'value' => $canSeeQuoteValues ? (string) $groups->sum('value') : null,
-            'valueMissingCount' => $canSeeQuoteValues ? (clone $query)->whereNull('estimated_budget')->whereDoesntHave('quotes', fn ($q) => $q->where('status', 'accepted')->whereNotNull('amount'))->count() : null,
+            'value' => $canSeeQuoteValues ? (string) $groups->reject(fn ($group, $key) => $key === 'cancelled')->sum('value') : null,
+            'valueMissingCount' => $canSeeQuoteValues ? (clone $query)->where('status', '!=', 'cancelled')->whereNull('estimated_budget')->whereDoesntHave('quotes', fn ($q) => $q->where('status', 'accepted')->whereNotNull('amount'))->count() : null,
             'power' => (float) $groups->sum('power'), 'powerSeries' => $months, 'powerDatedCount' => (clone $query)->whereIn('service_type', ['solar', 'solar_pv'])->where('status', 'in_progress')->whereNotNull('system_power_kw')->whereBetween('scheduled_date', [$start->toDateString(), $end->toDateString()])->count(),
             'types' => $types, 'upcoming' => $dates->sortBy('date')->take(6)->values(), 'permissions' => $this->permissions()];
     }
 
-    public function detail(Request $request, Installation $installation, bool $project = true): array
+    public function detail(Request $request, Installation $installation): array
     {
-        abort_if($project && ! filled($installation->project_reference), 404);
         $tab = $request->query('tab', 'summary');
         // Quotes of a project belong to its commercial; other non-administrators do not see them.
         $canSeeQuotes = Gate::allows('manage-quotes') && ($request->user()->hasRole('admin') || (string) $installation->commercial_user_id === (string) $request->user()->id);
@@ -208,6 +202,10 @@ class ProjectWorkspace
         }
         if ($tab === 'costs') {
             abort_unless($canSeeQuotes && Gate::allows('view-finance'), 403);
+        }
+        // Retired tabs whose content is part of the summary; saved links keep working.
+        if (in_array($tab, ['quote', 'installations'], true)) {
+            $tab = 'summary';
         }
         $installation->load(['customer:id,first_name,last_name,company_name', 'technician:id,name', 'commercial:id,name', 'people:id,first_name,last_name,company_name']);
         $record = $this->row($installation);
@@ -255,7 +253,7 @@ class ProjectWorkspace
         };
         $technical = collect($technicalFields)->map(fn ($label, $field) => ['label' => $label, 'value' => $installation->$field])->values()->all();
 
-        return ['technical' => $technical, 'journey' => app(ProjectJourney::class)->for($request->user(), $installation), 'installation' => $record, 'quote' => $quote, 'opportunity' => $opportunity, 'tab' => $tab, 'mode' => $project ? 'projects' : 'installations',
+        return ['technical' => $technical, 'journey' => app(ProjectJourney::class)->for($request->user(), $installation), 'installation' => $record, 'quote' => $quote, 'opportunity' => $opportunity, 'tab' => $tab,
             'records' => $records, 'dossiers' => $dossiers, 'permissions' => $this->permissions(),
             'costs' => $tab === 'costs' ? app(ProjectProfitability::class)->for($installation) : null,
             'milestones' => ['created' => $installation->created_at?->toISOString(), 'accepted' => $quote?->accepted_at?->toISOString(), 'materials' => $materialRequested, 'scheduled' => $installation->scheduled_date?->toDateString(), 'completed' => $installation->status === 'completed' ? $installation->completed_date?->toDateString() : null]];
@@ -264,7 +262,7 @@ class ProjectWorkspace
     public function afterSales(Request $request): array
     {
         $filters = $this->filters($request);
-        $query = $this->apply($this->base(false)->where('status', 'completed'), $filters);
+        $query = $this->apply(Installation::query()->where('status', 'completed'), $filters);
         $ticketIds = $this->assigned(ServiceTicket::query())->whereNotIn('status', ['resolved', 'closed'])->whereNotNull('installation_id')->select('installation_id');
         $plans = $this->assigned(MaintenancePlan::query())->where('is_active', true)->whereNotNull('installation_id');
         $reviewIds = (clone $plans)->whereDate('next_due_on', '<=', today())->select('installation_id');

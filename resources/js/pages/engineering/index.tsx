@@ -232,7 +232,7 @@ function DossierCard({
                 ) : null}
                 {dossier.installation ? (
                     <Link
-                        href={`/installations/${dossier.installation.id}`}
+                        href={`/execution/projects/${dossier.installation.id}`}
                         className="font-medium underline underline-offset-4"
                     >
                         {dossier.installation.project_reference ||

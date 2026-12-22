@@ -16,6 +16,7 @@ use App\Services\Crm\OpportunitySalesCycle;
 use App\Services\Planning\WorkforceCapacityForecast;
 use App\Services\Security\AssignedRecordAccess;
 use App\Services\Supply\CriticalMaterialRisk;
+use App\Services\Work\InstallationWorkOrderSynchronizer;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
 use App\Services\Work\WorkOrderFactory;
@@ -413,8 +414,8 @@ class OperationsController extends Controller
                 'assigned_user_id' => $technicalAssignee, 'title' => $locked->title, 'kind' => $data['kind'],
                 'scheduled_start' => $start, 'scheduled_end' => $end, 'instructions' => $locked->notes,
             ], $request->user()->id);
-            if ($start && $order->installation->status !== 'cancelled') {
-                $order->installation->update(['status' => $data['kind'] === 'survey' ? 'survey_booked' : (in_array($data['kind'], ['installation', 'commissioning'], true) ? 'scheduled' : $order->installation->status)]);
+            if ($start) {
+                app(InstallationWorkOrderSynchronizer::class)->sync($order);
             }
 
             return $order;

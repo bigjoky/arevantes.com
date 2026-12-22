@@ -99,13 +99,15 @@ class MunicipalProcedureAttachmentTest extends TestCase
         $this->actingAs($viewer)->get(route('installations.municipal-procedures.attachments.show', [$this->procedure->installation_id, $this->procedure, $attachment]))->assertForbidden();
     }
 
-    public function test_deleting_the_installation_removes_the_stored_files(): void
+    public function test_a_project_with_municipal_procedures_is_not_deleted_and_keeps_its_files(): void
     {
         $this->upload('land_registry', $this->pdf());
 
-        $this->actingAs($this->user)->delete(route('installations.destroy', $this->procedure->installation_id));
+        $this->withExceptionHandling()->actingAs($this->user)
+            ->delete(route('installations.destroy', $this->procedure->installation_id))->assertSessionHasErrors('project');
 
-        $this->assertDatabaseCount('municipal_procedure_attachments', 0);
-        $this->assertSame([], Storage::disk(config('filesystems.private'))->allFiles());
+        $this->assertModelExists($this->procedure);
+        $this->assertDatabaseCount('municipal_procedure_attachments', 1);
+        $this->assertCount(1, Storage::disk(config('filesystems.private'))->allFiles());
     }
 }

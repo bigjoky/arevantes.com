@@ -24,15 +24,23 @@ export default function InstallationCreate({
 }) {
     return (
         <>
-            <Head title="Add installation" />
+            <Head title="Nuevo proyecto" />
 
             <PageShell className="projects-workspace">
                 <PageHeader
                     title="Add installation"
                     description="Define the site and technical scope. Assigning a customer is optional."
+                    secondaryNavigation={null}
+                    breadcrumbs={[
+                        { title: 'Proyectos', href: '/execution/projects' },
+                        {
+                            title: 'Nuevo proyecto',
+                            href: '/installations/create',
+                        },
+                    ]}
                     actions={
                         <Button variant="outline" asChild>
-                            <Link href="/installations">Cancel</Link>
+                            <Link href="/execution/projects">Cancel</Link>
                         </Button>
                     }
                 />
@@ -51,10 +59,3 @@ export default function InstallationCreate({
         </>
     );
 }
-
-InstallationCreate.layout = {
-    breadcrumbs: [
-        { title: 'Installations', href: '/installations' },
-        { title: 'Add installation', href: '/installations/create' },
-    ],
-};

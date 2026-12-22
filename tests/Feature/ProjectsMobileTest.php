@@ -23,10 +23,10 @@ class ProjectsMobileTest extends TestCase
             'hvac' => ['hvac_system_type' => 'Split'],
         ] as $service => $fields) {
             $installation = Installation::create(['project_reference' => 'QA-'.$service, 'site_name' => 'Sintética', 'site_address_line_1' => 'Calle Sintética 1', 'service_type' => $service, 'status' => 'approved', ...$fields]);
-            $this->get('/installations/'.$installation->id)->assertOk()->assertInertia(fn (Assert $page) => $page
-                ->component('installations/show')->has('workspace.technical', count($fields))
-                ->where('workspace.technical.0.value', $installation->{array_key_first($fields)})
-                ->where('workspace.permissions.manage', false)->where('workspace.permissions.finance', false));
+            $this->get('/execution/projects/'.$installation->id)->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->component('execution/show')->has('technical', count($fields))
+                ->where('technical.0.value', $installation->{array_key_first($fields)})
+                ->where('permissions.manage', false)->where('permissions.finance', false));
         }
     }
 

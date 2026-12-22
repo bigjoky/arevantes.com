@@ -561,7 +561,7 @@ export default function PeopleShow({
                                                 (installation) => (
                                                     <Link
                                                         key={installation.id}
-                                                        href={`/installations/${installation.id}`}
+                                                        href={`/execution/projects/${installation.id}`}
                                                         className="grid gap-3 p-4 transition-colors hover:bg-muted/50 md:grid-cols-[1fr_auto]"
                                                     >
                                                         <div>

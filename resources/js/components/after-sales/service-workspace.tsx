@@ -571,7 +571,7 @@ export default function ServiceWorkspace({
                                     </div>
                                     <Link
                                         href={projectEntityUrl(
-                                            `/installations/${ticket.installation.id}`,
+                                            `/execution/projects/${ticket.installation.id}`,
                                             context,
                                         )}
                                         className="text-sm text-muted-foreground underline underline-offset-2"
@@ -1060,7 +1060,7 @@ export default function ServiceWorkspace({
                                                 />
                                             </dl>
                                             <Link
-                                                href={`/installations/${installation.id}`}
+                                                href={`/execution/projects/${installation.id}`}
                                                 className="text-sm font-medium underline underline-offset-4"
                                             >
                                                 {installation.project_reference ||

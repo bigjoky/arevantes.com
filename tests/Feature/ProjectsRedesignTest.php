@@ -54,7 +54,7 @@ class ProjectsRedesignTest extends TestCase
         Quote::create(['installation_id' => $solar->id, 'number' => 'PRE-A', 'status' => 'accepted', 'service_type' => 'solar', 'amount' => 500]);
         Quote::create(['installation_id' => $solar->id, 'number' => 'PRE-B', 'status' => 'accepted', 'service_type' => 'solar', 'amount' => 900]);
         $this->actingAs($user)->get('/execution')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('execution/dashboard')->where('total', 8)->where('groups.preparation.total', 1)
+            ->component('execution/dashboard')->where('total', 9)->where('groups.preparation.total', 2)
             ->where('groups.execution.total', 3)->where('groups.completed.total', 1)
             ->where('groups.after_sales.total', 1)->where('groups.cancelled.total', 1)->where('groups.other.total', 1)
             ->where('power', 55)->where('powerDatedCount', 1)->where('value', '1600')
@@ -82,8 +82,10 @@ class ProjectsRedesignTest extends TestCase
         $this->get('/execution/projects/'.$first->id.'?tab=summary&search=Almacén')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('execution/show')->where('installation.person_id', $customer->id)->where('tab', 'summary')->where('records', null)->where('costs', null));
         $manual = $this->project(['project_reference' => null]);
-        $this->withExceptionHandling()->get('/execution/projects/'.$manual->id)->assertNotFound();
-        $this->get('/installations?project='.$first->id)->assertInertia(fn (Assert $page) => $page->has('items', 1)->where('items.0.id', $first->id));
+        $this->get('/execution/projects/'.$manual->id)->assertOk();
+        $this->get('/installations?project='.$first->id)->assertRedirect('/execution/projects?project='.$first->id);
+        $this->get('/installations/'.$first->id.'?tab=costs')->assertRedirect('/execution/projects/'.$first->id.'?tab=costs');
+        $this->get('/execution/projects?project='.$first->id)->assertInertia(fn (Assert $page) => $page->has('items', 1)->where('items.0.id', $first->id));
     }
 
     public function test_permissions_hide_money_and_protect_lazy_tabs_and_assignment_scopes(): void
@@ -147,15 +149,15 @@ class ProjectsRedesignTest extends TestCase
         $this->assertLessThanOrEqual($before + 2, $after, 'Project listing must not add queries per row.');
     }
 
-    public function test_parent_navigation_has_exactly_three_children_and_preserves_public_project_pages(): void
+    public function test_parent_navigation_has_a_single_project_list_and_preserves_public_project_pages(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $module = collect(app(WorkspaceNavigation::class)->for($user))->firstWhere('id', 'projects');
         $this->assertSame('/execution', $module['href']);
         $this->assertTrue($module['navigable']);
-        $this->assertSame(['projects.projects', 'projects.installations', 'projects.after-sales'], array_column($module['children'], 'id'));
+        $this->assertSame(['projects.projects', 'projects.after-sales'], array_column($module['children'], 'id'));
         $this->assertSame('/execution/projects', $module['children'][0]['href']);
-        $this->assertSame('/after-sales?view=installations', $module['children'][2]['href']);
+        $this->assertSame('/after-sales?view=installations', $module['children'][1]['href']);
         $this->get('/proyectos')->assertOk()->assertInertia(fn (Assert $page) => $page->component('projects/index'));
         $this->get('/execution')->assertRedirect('/login');
     }
@@ -172,8 +174,11 @@ class ProjectsRedesignTest extends TestCase
             ->has('records.data', 1)->where('records.data.0.serial_number', 'SERIAL-REAL')->where('costs', null));
         $this->get('/execution/projects/'.$project->id.'?tab=planning&page=9&section_page=2')->assertOk()->assertInertia(fn (Assert $page) => $page->has('records.data', 1)->where('records.total', 16));
         $this->get('/execution/projects/'.$project->id.'?tab=costs')->assertOk()->assertInertia(fn (Assert $page) => $page->where('records', null)->where('costs.planned_revenue', 100)->where('costs.has_actuals', false));
-        foreach (['documents', 'activity', 'installations'] as $tab) {
+        foreach (['documents', 'activity'] as $tab) {
             $this->get('/execution/projects/'.$project->id.'?tab='.$tab)->assertOk();
+        }
+        foreach (['quote', 'installations'] as $retired) {
+            $this->get('/execution/projects/'.$project->id.'?tab='.$retired)->assertOk()->assertInertia(fn (Assert $page) => $page->where('tab', 'summary'));
         }
         $unknown = $this->project(['estimated_budget' => null]);
         $this->get('/execution')->assertInertia(fn (Assert $page) => $page->where('valueMissingCount', 1));

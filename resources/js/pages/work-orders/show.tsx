@@ -174,7 +174,7 @@ export default function Detail(data: Props) {
                                 <dt>Instalación</dt>
                                 <dd>
                                     <Link
-                                        href={`/installations/${o.installation.id}`}
+                                        href={`/execution/projects/${o.installation.id}`}
                                     >
                                         {o.installation.site_name ??
                                             o.installation.id}{' '}

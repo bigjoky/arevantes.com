@@ -302,7 +302,7 @@ export function NeedTable({ needs }: { needs: Need[] }) {
                             <td data-label="Proyecto / instalación">
                                 <Link
                                     href={supplyEntityUrl(
-                                        `/installations/${row.installation.id}`,
+                                        `/execution/projects/${row.installation.id}`,
                                         context,
                                     )}
                                 >
@@ -396,7 +396,7 @@ export function Movements({ rows }: { rows: Movement[] }) {
                         {row.installation && (
                             <Link
                                 href={supplyEntityUrl(
-                                    `/installations/${row.installation.id}`,
+                                    `/execution/projects/${row.installation.id}`,
                                     context,
                                 )}
                             >

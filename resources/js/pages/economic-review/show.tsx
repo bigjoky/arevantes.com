@@ -196,7 +196,7 @@ export default function Show(p: Props) {
                         <>
                             <Link
                                 className="underline"
-                                href={`/installations/${m.installation_id}`}
+                                href={`/execution/projects/${m.installation_id}`}
                             >
                                 #{m.installation_id} ·{' '}
                                 {m.installation?.project_reference}

@@ -102,7 +102,7 @@ export default function PurchaseCommitments({
                                         <td data-label="Instalación">
                                             {row.installationId ? (
                                                 <Link
-                                                    href={`/installations/${row.installationId}`}
+                                                    href={`/execution/projects/${row.installationId}`}
                                                 >
                                                     {row.installation ||
                                                         `#${row.installationId}`}

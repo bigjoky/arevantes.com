@@ -22,17 +22,36 @@ export default function InstallationEdit({
     remoteStations: RemoteStationOption[];
     assignees: AssigneeOption[];
 }) {
+    const project =
+        installation.project_reference ||
+        installation.site_name ||
+        'Proyecto ' + installation.id;
+
     return (
         <>
-            <Head title="Edit installation" />
+            <Head title={'Editar ' + project} />
 
             <PageShell className="projects-workspace">
                 <PageHeader
                     title="Edit installation"
                     description="Update project status, site details, and the service-specific technical fields."
+                    secondaryNavigation={null}
+                    breadcrumbs={[
+                        { title: 'Proyectos', href: '/execution/projects' },
+                        {
+                            title: project,
+                            href: `/execution/projects/${installation.id}`,
+                        },
+                        {
+                            title: 'Editar',
+                            href: `/installations/${installation.id}/edit`,
+                        },
+                    ]}
                     actions={
                         <Button variant="outline" asChild>
-                            <Link href={`/installations/${installation.id}`}>
+                            <Link
+                                href={`/execution/projects/${installation.id}`}
+                            >
                                 Cancel
                             </Link>
                         </Button>
@@ -47,7 +66,7 @@ export default function InstallationEdit({
                             remoteStations={remoteStations}
                             assignees={assignees}
                             installation={installation}
-                            submitLabel="Save installation"
+                            submitLabel="Guardar cambios"
                         />
                     </CardContent>
                 </Card>
@@ -55,7 +74,3 @@ export default function InstallationEdit({
         </>
     );
 }
-
-InstallationEdit.layout = {
-    breadcrumbs: [{ title: 'Edit installation', href: '/dashboard' }],
-};

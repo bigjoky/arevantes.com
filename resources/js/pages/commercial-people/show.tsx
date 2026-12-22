@@ -68,7 +68,7 @@ export default function CommercialPerson({
                                 <li key={item.id}>
                                     <Link
                                         className="underline"
-                                        href={`/installations/${item.id}`}
+                                        href={`/execution/projects/${item.id}`}
                                     >
                                         {item.project_reference ||
                                             item.site_name ||

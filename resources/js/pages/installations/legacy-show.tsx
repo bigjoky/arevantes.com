@@ -13,10 +13,15 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
+import InputError from '@/components/input-error';
 import { AssetRmaPanel } from '@/components/installations/asset-rma-panel';
 import type { AssetRma } from '@/components/installations/asset-rma-panel';
 import { statusLabels } from '@/components/installations/installation-form';
 import type { MonitoringPoint } from '@/components/installations/monitoring-chart';
+import {
+    date as projectDate,
+    money as projectMoney,
+} from '@/components/projects/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +34,7 @@ import {
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
@@ -69,7 +75,7 @@ type Installation = {
     huawei_status_message: string | null;
     huawei_synced_at: string | null;
     status: keyof typeof statusLabels;
-    financial_status: 'not_required' | 'pending' | 'partial' | 'cleared';
+    financial_status: 'not_required' | 'pending' | 'partial' | 'cleared' | null;
     financially_cleared_at: string | null;
     project_reference: string | null;
     site_name: string | null;
@@ -118,14 +124,29 @@ type MonitoringAlert = {
     resolved_at: string | null;
 };
 
-function financialStatusLabel(status: Installation['financial_status']) {
+function financialStatusLabel(
+    status: NonNullable<Installation['financial_status']>,
+) {
     return {
-        not_required: 'No payment required',
-        pending: 'Acceptance payment pending',
-        partial: 'Acceptance payment partial',
-        cleared: 'Financially cleared',
+        not_required: 'Sin anticipo requerido',
+        pending: 'Anticipo pendiente',
+        partial: 'Anticipo cobrado en parte',
+        cleared: 'Anticipo cobrado',
     }[status];
 }
+const monitoringStates: Record<string, string> = {
+    healthy: 'Correcto',
+    warning: 'Con avisos',
+    fault: 'Avería',
+    offline: 'Sin conexión',
+    disconnected: 'Sin conexión',
+};
+const monitoringState = (value: string | null) =>
+    value ? (monitoringStates[value] ?? value) : null;
+const monitoringMessage = (value: string | null) =>
+    value === 'Installation operating normally.'
+        ? 'Funcionamiento normal.'
+        : value;
 type Activity = {
     id: number;
     type: string;
@@ -260,6 +281,7 @@ export default function InstallationShow({
     canManageAssets,
     latestAiGeneration,
     customers,
+    deletionBlockers,
 }: {
     installation: Installation;
     monitoringHistory: MonitoringPoint[];
@@ -272,6 +294,7 @@ export default function InstallationShow({
     canManageAssets: boolean;
     latestAiGeneration: AiGeneration | null;
     customers: CustomerOption[];
+    deletionBlockers: string[] | null;
 }) {
     const { locale } = useLocale();
     const title =
@@ -332,11 +355,13 @@ export default function InstallationShow({
             };
 
             if (!response.ok) {
-                throw new Error(data.message || 'Unable to generate briefing.');
+                throw new Error(
+                    data.message || 'No se ha podido generar el resumen.',
+                );
             }
 
             if (!data.generation) {
-                throw new Error('No generation was returned.');
+                throw new Error('No se ha recibido ningún resumen.');
             }
 
             setAiGeneration(data.generation);
@@ -359,7 +384,7 @@ export default function InstallationShow({
                 };
 
                 if (!statusResponse.ok) {
-                    throw new Error('Unable to check briefing status.');
+                    throw new Error('No se ha podido consultar el resumen.');
                 }
 
                 generation = statusData.generation;
@@ -368,14 +393,14 @@ export default function InstallationShow({
 
             if (generation.status === 'failed') {
                 throw new Error(
-                    generation.message || 'Unable to generate briefing.',
+                    generation.message || 'No se ha podido generar el resumen.',
                 );
             }
         } catch (error) {
             setAiError(
                 error instanceof Error
                     ? error.message
-                    : 'Unable to generate briefing.',
+                    : 'No se ha podido generar el resumen.',
             );
         } finally {
             setAiLoading(false);
@@ -416,7 +441,9 @@ export default function InstallationShow({
             };
 
             if (!response.ok) {
-                throw new Error(data.message || 'Unable to create activities.');
+                throw new Error(
+                    data.message || 'No se han podido crear las tareas.',
+                );
             }
 
             setAiActivityMessage(
@@ -445,7 +472,7 @@ export default function InstallationShow({
             setAiError(
                 error instanceof Error
                     ? error.message
-                    : 'Unable to create activities.',
+                    : 'No se han podido crear las tareas.',
             );
         } finally {
             setAiActivityLoading(false);
@@ -508,20 +535,22 @@ export default function InstallationShow({
             const data = (await response.json()) as { message?: string };
 
             if (!response.ok) {
-                throw new Error(data.message || 'Unable to save feedback.');
+                throw new Error(
+                    data.message || 'No se ha podido guardar la valoración.',
+                );
             }
 
             setAiFeedbackMessage(
                 rating === 'helpful'
-                    ? 'Marked as useful for Arevia evaluation.'
-                    : 'Correction saved for administrator review.',
+                    ? 'Marcado como útil.'
+                    : 'Corrección enviada para revisión.',
             );
             setAiCorrectionOpen(false);
         } catch (error) {
             setAiError(
                 error instanceof Error
                     ? error.message
-                    : 'Unable to save feedback.',
+                    : 'No se ha podido guardar la valoración.',
             );
         } finally {
             setAiFeedbackLoading(false);
@@ -546,11 +575,13 @@ export default function InstallationShow({
                                 <Badge variant="outline">
                                     {statusLabels[installation.status]}
                                 </Badge>
-                                <Badge variant="outline">
-                                    {financialStatusLabel(
-                                        installation.financial_status,
-                                    )}
-                                </Badge>
+                                {installation.financial_status && (
+                                    <Badge variant="outline">
+                                        {financialStatusLabel(
+                                            installation.financial_status,
+                                        )}
+                                    </Badge>
+                                )}
                             </div>
                             <CardDescription>
                                 {installation.customer_company ||
@@ -560,8 +591,10 @@ export default function InstallationShow({
                         </div>
                         <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
                             <Button variant="outline" asChild>
-                                <Link href="/installations">
-                                    All installations
+                                <Link
+                                    href={`/execution/projects/${installation.id}`}
+                                >
+                                    Volver al proyecto
                                 </Link>
                             </Button>
                             {installation.person_id !== null ? (
@@ -602,13 +635,32 @@ export default function InstallationShow({
                         <InfoBlock
                             title="Dates"
                             items={[
-                                ['Survey', installation.survey_date],
-                                ['Scheduled', installation.scheduled_date],
-                                ['Completed', installation.completed_date],
-                                ['Budget', installation.estimated_budget],
                                 [
-                                    'Financial clearance',
-                                    installation.financially_cleared_at,
+                                    'Fecha de visita',
+                                    projectDate(installation.survey_date),
+                                ],
+                                [
+                                    'Inicio previsto',
+                                    projectDate(installation.scheduled_date),
+                                ],
+                                [
+                                    'Fin de la instalación',
+                                    projectDate(installation.completed_date),
+                                ],
+                                [
+                                    'Importe estimado',
+                                    installation.estimated_budget === null
+                                        ? null
+                                        : projectMoney(
+                                              installation.estimated_budget,
+                                          ),
+                                ],
+                                [
+                                    'Anticipo confirmado el',
+                                    formatEuropeanDateTime(
+                                        installation.financially_cleared_at,
+                                        locale,
+                                    ),
                                 ],
                             ]}
                         />
@@ -801,10 +853,17 @@ export default function InstallationShow({
                             <InfoBlock
                                 title="Status"
                                 items={[
-                                    ['State', installation.deye_status],
                                     [
-                                        'Detail',
-                                        installation.deye_status_message,
+                                        'State',
+                                        monitoringState(
+                                            installation.deye_status,
+                                        ),
+                                    ],
+                                    [
+                                        'Detalle de conexión',
+                                        monitoringMessage(
+                                            installation.deye_status_message,
+                                        ),
                                     ],
                                 ]}
                             />
@@ -812,11 +871,11 @@ export default function InstallationShow({
                                 title="Production"
                                 items={[
                                     [
-                                        'Now (kW)',
+                                        'Potencia actual (kW)',
                                         installation.deye_current_power_kw,
                                     ],
                                     [
-                                        'Today (kWh)',
+                                        'Energía de hoy (kWh)',
                                         installation.deye_today_energy_kwh,
                                     ],
                                 ]}
@@ -825,11 +884,11 @@ export default function InstallationShow({
                                 title="Connection"
                                 items={[
                                     [
-                                        'Station ID',
+                                        'Código de estación',
                                         installation.deye_station_id,
                                     ],
                                     [
-                                        'Last sync',
+                                        'Última sincronización',
                                         formatEuropeanDateTime(
                                             installation.deye_synced_at,
                                             locale,
@@ -868,10 +927,17 @@ export default function InstallationShow({
                             <InfoBlock
                                 title="Status"
                                 items={[
-                                    ['State', installation.huawei_status],
                                     [
-                                        'Detail',
-                                        installation.huawei_status_message,
+                                        'State',
+                                        monitoringState(
+                                            installation.huawei_status,
+                                        ),
+                                    ],
+                                    [
+                                        'Detalle de conexión',
+                                        monitoringMessage(
+                                            installation.huawei_status_message,
+                                        ),
                                     ],
                                 ]}
                             />
@@ -879,11 +945,11 @@ export default function InstallationShow({
                                 title="Production"
                                 items={[
                                     [
-                                        'Now (kW)',
+                                        'Potencia actual (kW)',
                                         installation.huawei_current_power_kw,
                                     ],
                                     [
-                                        'Today (kWh)',
+                                        'Energía de hoy (kWh)',
                                         installation.huawei_today_energy_kwh,
                                     ],
                                 ]}
@@ -892,11 +958,11 @@ export default function InstallationShow({
                                 title="Connection"
                                 items={[
                                     [
-                                        'Plant code',
+                                        'Código de planta',
                                         installation.huawei_station_code,
                                     ],
                                     [
-                                        'Last sync',
+                                        'Última sincronización',
                                         formatEuropeanDateTime(
                                             installation.huawei_synced_at,
                                             locale,
@@ -1870,23 +1936,63 @@ export default function InstallationShow({
                                     'No technical notes'}
                             </div>
                         </div>
-                        <Form
-                            action={`/installations/${installation.id}`}
-                            method="delete"
-                        >
-                            {({ processing }) => (
-                                <Button
-                                    variant="destructive"
-                                    disabled={processing}
-                                >
-                                    Delete installation
-                                </Button>
-                            )}
-                        </Form>
+                        {deletionBlockers && (
+                            <DeleteProject
+                                id={installation.id}
+                                name={title}
+                                blockers={deletionBlockers}
+                            />
+                        )}
                     </CardContent>
                 </Card>
             </div>
         </>
+    );
+}
+
+function DeleteProject({
+    id,
+    name,
+    blockers,
+}: {
+    id: number;
+    name: string;
+    blockers: string[];
+}) {
+    if (blockers.length) {
+        return (
+            <p className="max-w-xs text-xs text-muted-foreground">
+                No se puede eliminar porque tiene {blockers.join(', ')}. Si no
+                sigue adelante, edítalo y cambia su estado a Cancelado.
+            </p>
+        );
+    }
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="destructive">Eliminar proyecto</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Eliminar {name}</DialogTitle>
+                    <DialogDescription>
+                        El proyecto está vacío y se eliminará definitivamente.
+                        No se puede deshacer.
+                    </DialogDescription>
+                </DialogHeader>
+                <Form action={`/installations/${id}`} method="delete">
+                    {({ processing, errors }) => (
+                        <div className="grid gap-3">
+                            <InputError message={errors.project} />
+                            <Button variant="destructive" disabled={processing}>
+                                Eliminar definitivamente
+                            </Button>
+                        </div>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -1918,49 +2024,55 @@ function formatEuropeanDateTime(
 function technicalItems(installation: Installation): [string, string | null][] {
     if (installation.service_type === 'solar') {
         return [
-            ['System kW', installation.system_power_kw],
-            ['Panels', installation.panel_count?.toString() ?? null],
-            ['Inverter', installation.inverter_brand],
-            ['Battery kWh', installation.battery_capacity_kwh],
+            ['Potencia (kW)', installation.system_power_kw],
+            [
+                'Paneles instalados',
+                installation.panel_count?.toString() ?? null,
+            ],
+            ['Marca y modelo de inversor', installation.inverter_brand],
+            ['Batería (kWh)', installation.battery_capacity_kwh],
         ];
     }
 
     if (installation.service_type === 'ev_charger') {
         return [
-            ['Charger kW', installation.charger_power_kw],
+            ['Cargador (kW)', installation.charger_power_kw],
             ['Connector', installation.charger_connector_type],
         ];
     }
 
     if (installation.service_type === 'hvac') {
-        return [['Clima system', installation.hvac_system_type]];
+        return [['Sistema de clima', installation.hvac_system_type]];
     }
 
     if (installation.service_type === 'electrical') {
         return [
             ['Electrical scope', installation.electrical_scope],
-            ['Voltage', installation.electrical_voltage_v?.toString() ?? null],
+            [
+                'Tensión eléctrica',
+                installation.electrical_voltage_v?.toString() ?? null,
+            ],
             [
                 'Phase',
                 installation.electrical_phase?.replaceAll('_', ' ') ?? null,
             ],
-            ['Contracted power kW', installation.contracted_power_kw],
+            ['Potencia contratada (kW)', installation.contracted_power_kw],
             [
-                'Certificate required',
+                'Requiere certificado',
                 installation.electrical_certificate_required ? 'Yes' : 'No',
             ],
         ];
     }
 
     return [
-        ['System type', installation.security_system_type],
-        ['Zones / cameras', installation.security_zones?.toString() ?? null],
+        ['Tipo de sistema', installation.security_system_type],
+        ['Zonas o cámaras', installation.security_zones?.toString() ?? null],
         [
             'Monitoring',
             installation.security_monitoring_mode?.replaceAll('_', ' ') ?? null,
         ],
         [
-            'Security grade',
+            'Grado de seguridad',
             installation.security_grade?.replaceAll('_', ' ') ?? null,
         ],
     ];

@@ -22,9 +22,8 @@ export default function CreateProject({ quotes }: Props) {
             <PageShell className="projects-workspace">
                 <PageHeader
                     title="Nuevo proyecto"
-                    description="Selecciona un presupuesto aceptado para continuar con su proyecto."
+                    description="Créalo desde un presupuesto aceptado o directamente, sin presupuesto."
                     breadcrumbs={[
-                        { title: 'Proyectos', href: '/execution' },
                         { title: 'Proyectos', href: '/execution/projects' },
                         {
                             title: 'Nuevo proyecto',
@@ -32,8 +31,16 @@ export default function CreateProject({ quotes }: Props) {
                         },
                     ]}
                     secondaryNavigation={null}
+                    actions={
+                        <Button asChild>
+                            <Link href="/installations/create">
+                                Crear sin presupuesto
+                            </Link>
+                        </Button>
+                    }
                 />
                 <section className="projects-panel">
+                    <h2>Presupuestos aceptados sin proyecto</h2>
                     {quotes.data.length ? (
                         quotes.data.map((q) => (
                             <div className="projects-event" key={q.id}>

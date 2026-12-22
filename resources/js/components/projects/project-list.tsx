@@ -22,6 +22,7 @@ import {
     date,
     phaseLabels,
     power,
+    projectName,
     projectUrl,
     stateLabels,
 } from './types';
@@ -45,7 +46,6 @@ export type ListProps = {
     }[];
     technicians: { id: number; name: string }[];
     permissions: Permissions;
-    mode: 'projects' | 'installations';
 };
 export default function ProjectList({
     items,
@@ -55,17 +55,15 @@ export default function ProjectList({
     customers,
     technicians,
     permissions,
-    mode,
 }: ListProps) {
     const { url: context } = usePage();
     const [search, setSearch] = useState(filters.search ?? '');
     const loading = useCustomerNavigation();
     const { locale } = useLocale();
-    const isProject = mode === 'projects';
-    const title = isProject ? 'Proyectos' : 'Instalaciones';
+    const title = 'Proyectos';
     const update = (patch: Filters) =>
         router.get(
-            projectUrl({}, undefined, undefined, mode),
+            projectUrl({}),
             Object.fromEntries(
                 Object.entries({
                     ...filters,
@@ -125,33 +123,22 @@ export default function ProjectList({
                 <PageHeader
                     title={title}
                     description={
-                        isProject
-                            ? 'Planifica, ejecuta y controla todos tus proyectos.'
-                            : 'Gestiona las instalaciones, su ubicación y su ejecución.'
+                        'Todos los trabajos, desde la preparación hasta la postventa.'
                     }
-                    breadcrumbs={[
-                        { title: 'Proyectos', href: '/execution' },
-                        {
-                            title,
-                            href: projectUrl({}, undefined, undefined, mode),
-                        },
-                    ]}
+                    breadcrumbs={[{ title, href: projectUrl({}) }]}
                     secondaryNavigation={null}
                     primaryAction={
-                        permissions.manage &&
-                        (!isProject || permissions.quotes) && (
+                        permissions.manage && (
                             <Button asChild>
                                 <Link
                                     href={
-                                        isProject
+                                        permissions.quotes
                                             ? '/execution/projects/create'
                                             : '/installations/create'
                                     }
                                 >
                                     <Plus />
-                                    {isProject
-                                        ? 'Nuevo proyecto'
-                                        : 'Nueva instalación'}
+                                    Nuevo proyecto
                                 </Link>
                             </Button>
                         )
@@ -167,12 +154,8 @@ export default function ProjectList({
                     <label className="projects-search">
                         <Search size={15} />
                         <input
-                            aria-label="Buscar proyectos e instalaciones"
-                            placeholder={
-                                isProject
-                                    ? 'Buscar proyectos...'
-                                    : 'Buscar instalaciones...'
-                            }
+                            aria-label="Buscar proyectos"
+                            placeholder="Buscar por referencia, nombre, cliente o dirección"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
@@ -180,7 +163,6 @@ export default function ProjectList({
                     <Button variant="outline" type="submit">
                         Buscar
                     </Button>
-                    {select('Estado', stateKey, Object.entries(stateLabels))}
                     {select(
                         'Tipo',
                         typeKey,
@@ -216,11 +198,6 @@ export default function ProjectList({
                             <div className="projects-extra-filters">
                                 <div className="projects-mobile-filters">
                                     {select(
-                                        'Estado',
-                                        stateKey,
-                                        Object.entries(stateLabels),
-                                    )}
-                                    {select(
                                         'Tipo',
                                         typeKey,
                                         Object.entries(serviceLabels).map(
@@ -244,6 +221,11 @@ export default function ProjectList({
                                         ]),
                                     )}
                                 </div>
+                                {select(
+                                    'Estado detallado',
+                                    stateKey,
+                                    Object.entries(stateLabels),
+                                )}
                                 {select(
                                     'Responsable',
                                     'technician',
@@ -276,16 +258,7 @@ export default function ProjectList({
                                 </label>
                                 <Button
                                     variant="outline"
-                                    onClick={() =>
-                                        router.get(
-                                            projectUrl(
-                                                {},
-                                                undefined,
-                                                undefined,
-                                                mode,
-                                            ),
-                                        )
-                                    }
+                                    onClick={() => router.get(projectUrl({}))}
                                 >
                                     Limpiar filtros
                                 </Button>
@@ -293,44 +266,40 @@ export default function ProjectList({
                         </SheetContent>
                     </Sheet>
                 </form>
-                {isProject && (
-                    <nav
-                        className="projects-quick-filters"
-                        aria-label="Estados de proyectos"
+                <nav
+                    className="projects-quick-filters"
+                    aria-label="Estados de proyectos"
+                >
+                    <Button
+                        variant="outline"
+                        aria-pressed={!filters.phase}
+                        onClick={() => update({ phase: '' })}
                     >
-                        <Button
-                            variant="outline"
-                            aria-pressed={!filters.phase}
-                            onClick={() => update({ phase: '' })}
-                        >
-                            Todos
-                        </Button>
-                        {Object.entries(phaseLabels)
-                            .filter(
-                                ([key]) =>
-                                    key !== afterSalesKey ||
-                                    permissions.planning,
-                            )
-                            .map(([key, label]) => (
-                                <Button
-                                    key={key}
-                                    variant="outline"
-                                    aria-pressed={filters.phase === key}
-                                    onClick={() =>
-                                        update({
-                                            phase:
-                                                filters.phase === key
-                                                    ? ''
-                                                    : key,
-                                        })
-                                    }
-                                >
-                                    {label}
-                                    <span>{counts[key] ?? 0}</span>
-                                </Button>
-                            ))}
-                    </nav>
-                )}
+                        Todos
+                    </Button>
+                    {Object.entries(phaseLabels)
+                        .filter(
+                            ([key]) =>
+                                (key !== afterSalesKey ||
+                                    permissions.planning) &&
+                                (!!counts[key] || filters.phase === key),
+                        )
+                        .map(([key, label]) => (
+                            <Button
+                                key={key}
+                                variant="outline"
+                                aria-pressed={filters.phase === key}
+                                onClick={() =>
+                                    update({
+                                        phase: filters.phase === key ? '' : key,
+                                    })
+                                }
+                            >
+                                {label}
+                                <span>{counts[key] ?? 0}</span>
+                            </Button>
+                        ))}
+                </nav>
                 <section className="projects-panel projects-list-panel">
                     <div className="projects-list-toolbar">
                         <span>
@@ -358,9 +327,7 @@ export default function ProjectList({
                     )}
                     {!items.length ? (
                         <p className="projects-empty">
-                            {isProject
-                                ? 'No se encontraron proyectos.'
-                                : 'No se encontraron instalaciones.'}
+                            No se encontraron proyectos.
                         </p>
                     ) : (
                         <>
@@ -369,22 +336,13 @@ export default function ProjectList({
                                     <thead>
                                         <tr>
                                             <th>Referencia</th>
-                                            <th>
-                                                {isProject
-                                                    ? 'Proyecto'
-                                                    : 'Instalación'}
-                                            </th>
+                                            <th>Proyecto</th>
                                             <th>Cliente</th>
                                             <th>Tipo</th>
                                             <th>Potencia FV</th>
                                             <th>Estado</th>
                                             <th>Inicio programado</th>
-                                            <th>
-                                                {isProject
-                                                    ? 'Finalización'
-                                                    : 'Responsable'}
-                                            </th>
-                                            <th>Acciones</th>
+                                            <th>Responsable</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -405,8 +363,6 @@ export default function ProjectList({
                                                             projectUrl(
                                                                 filters,
                                                                 row.id,
-                                                                undefined,
-                                                                mode,
                                                             ),
                                                         );
                                                     }
@@ -421,8 +377,6 @@ export default function ProjectList({
                                                             projectUrl(
                                                                 filters,
                                                                 row.id,
-                                                                undefined,
-                                                                mode,
                                                             ),
                                                         );
                                                     }
@@ -433,30 +387,12 @@ export default function ProjectList({
                                                         href={projectUrl(
                                                             filters,
                                                             row.id,
-                                                            undefined,
-                                                            mode,
                                                         )}
                                                     >
-                                                        {row.project_reference ||
-                                                            'Instalación ' +
-                                                                row.id}
+                                                        {projectName(row)}
                                                     </Link>
                                                 </td>
-                                                <td>
-                                                    {row.site_name || '—'}
-                                                    {!isProject &&
-                                                        row.project_reference && (
-                                                            <Link
-                                                                className="projects-small-link"
-                                                                href={
-                                                                    '/execution/projects/' +
-                                                                    row.id
-                                                                }
-                                                            >
-                                                                Ver proyecto
-                                                            </Link>
-                                                        )}
-                                                </td>
+                                                <td>{row.site_name || '—'}</td>
                                                 <td>{customerName(row)}</td>
                                                 <td>
                                                     {translate(
@@ -485,30 +421,7 @@ export default function ProjectList({
                                                     {date(row.scheduled_date)}
                                                 </td>
                                                 <td>
-                                                    {isProject
-                                                        ? date(
-                                                              row.completed_date,
-                                                          )
-                                                        : row.technician_name ||
-                                                          '—'}
-                                                </td>
-                                                <td>
-                                                    <Link
-                                                        aria-label={
-                                                            'Abrir ' +
-                                                            (row.project_reference ||
-                                                                'instalación ' +
-                                                                    row.id)
-                                                        }
-                                                        href={projectUrl(
-                                                            filters,
-                                                            row.id,
-                                                            undefined,
-                                                            mode,
-                                                        )}
-                                                    >
-                                                        ···
-                                                    </Link>
+                                                    {row.technician_name || '—'}
                                                 </td>
                                             </tr>
                                         ))}
@@ -521,20 +434,11 @@ export default function ProjectList({
                                         className="projects-mobile-card"
                                         key={row.id}
                                         href={projectEntityUrl(
-                                            projectUrl(
-                                                filters,
-                                                row.id,
-                                                undefined,
-                                                mode,
-                                            ),
+                                            projectUrl(filters, row.id),
                                             context,
                                         )}
                                     >
-                                        <strong>
-                                            {row.project_reference ||
-                                                row.site_name ||
-                                                'Instalación ' + row.id}
-                                        </strong>
+                                        <strong>{projectName(row)}</strong>
                                         <span
                                             className={
                                                 'projects-status projects-status-' +

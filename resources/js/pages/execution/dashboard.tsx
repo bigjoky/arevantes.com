@@ -159,7 +159,10 @@ export default function ProjectDashboard(props: Props) {
                             <CircleDollarSign />
                             <span>Valor total</span>
                             <strong>{money(value ?? 0)}</strong>
-                            <small>Presupuesto aceptado o valor estimado</small>
+                            <small>
+                                Sin cancelados · presupuesto aceptado (IVA
+                                incluido) o estimación
+                            </small>
                             {!!valueMissingCount && (
                                 <small>
                                     {valueMissingCount} proyectos sin valor
@@ -236,7 +239,6 @@ export default function ProjectDashboard(props: Props) {
                 </div>
                 <div className="projects-area-links">
                     <Link href={projectUrl(scope)}>Ver proyectos</Link>
-                    <Link href="/installations">Ver instalaciones</Link>
                     {permissions.planning && (
                         <Link href="/after-sales?view=installations">
                             Ver Postventa

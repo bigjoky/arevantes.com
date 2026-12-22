@@ -27,6 +27,8 @@ class InstallationWorkOrderSynchronizer
                 default => 'approved',
             };
             $updates = ['status' => $status, 'completed_date' => $status === 'completed' ? $execution->max('completed_at')?->toDateString() : null];
+        } elseif ($order->kind === 'survey' && in_array($order->installation->status, ['in_progress', 'completed'], true)) {
+            return; // A later survey does not undo started or finished work.
         } elseif ($order->kind === 'survey') {
             $updates = ['status' => $order->status === 'completed' ? 'approved' : ($order->scheduled_start ? 'survey_booked' : 'approved')];
         } else {
