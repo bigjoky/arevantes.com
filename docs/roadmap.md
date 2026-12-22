@@ -41,7 +41,7 @@ publicar. Las fases 1 a 4 siguen propuestas y dependen de fusionar el PR `bigjok
 | FISCAL-SIMPLE-08 | Fase 3: revisión de facturas en bloque; pantallas de inversión del sujeto pasivo e IVA de importación | Propuesto; servicios existentes sin interfaz | Las nacionales corrientes se confirman en bloque con auditoría; las dudosas quedan aparte |
 | FISCAL-SIMPLE-09 | Fase 4: calendario visible y conectado a Tesorería; 390, 347 y 200 con plazo, estado y conciliación | Propuesto; servicios existentes sin interfaz | Próximo vencimiento real en el Resumen e importe en la previsión; sin calendario cargado se indica «no disponible» |
 | FISCAL-SIMPLE-10 | Retenciones (111/115/190), modelo 202 y bases negativas de Sociedades | Capacidad no disponible, sin planificar | Fuera del menú hasta tener backend |
-| FISCAL-SIMPLE-11 | El panel financiero (`FinancialDashboardSummary`) y la comparación por categorías (`FinancialTaxonomyComparison`) tampoco excluyen la reversión del cierre | Detectado al leer el código (22/12/2026), pendiente | Mismos ingresos y gastos antes de cerrar, cerrado y reabierto en ambas pantallas; prueba de regresión |
+| FISCAL-SIMPLE-11 | El panel financiero (`FinancialDashboardSummary`) y la comparación por categorías (`FinancialTaxonomyComparison`) excluyen también la reversión del cierre | Implementado en rama (22/12/2026), sin publicar | `AccountingTest::test_closing_regularizes_income_and_generates_next_year_opening`: tras reabrir, ambas mantienen los 100 € de ingresos en lugar de 200 € |
 
 ## ACC-SIMPLE — Simplificación de Contabilidad, 19/12/2026
 
