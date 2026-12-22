@@ -23,6 +23,7 @@ use App\Models\CommercialFieldSession;
 use App\Models\CommercialRoutePlan;
 use App\Models\CommercialRouteStop;
 use App\Models\CommercialVisit;
+use App\Models\CompanyItem;
 use App\Models\CompanyProfile;
 use App\Models\CorporateTaxReturn;
 use App\Models\CrmActivity;
@@ -176,6 +177,7 @@ class AppServiceProvider extends ServiceProvider
         HrLeaveBalance::observe(AuditableObserver::class);
         HrLeavePolicy::observe(AuditableObserver::class);
         HrLeaveRequest::observe(AuditableObserver::class);
+        CompanyItem::observe(AuditableObserver::class);
         Supplier::observe(AuditableObserver::class);
         Product::observe(AuditableObserver::class);
         StockReservation::observe(AuditableObserver::class);
