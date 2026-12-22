@@ -107,7 +107,53 @@ type Manual = {
     settled_on?: string | null;
     financial_category: { name: string } | null;
 };
+type FiscalObligationStatus = {
+    obligation_id: number;
+    model: string;
+    period: string;
+    fiscal_year: number;
+    applicability: 'pending_census' | 'applicable' | 'not_applicable';
+    declaration: {
+        state: string;
+        tax_return_id: number | null;
+        outstanding: string | null;
+    };
+    forecast: {
+        id: number;
+        amount: string;
+        due_on: string | null;
+        status: string;
+        direction: string;
+    } | null;
+    cash_candidate: {
+        direction: 'out';
+        amount: string;
+        date: string;
+        deadline_id: number;
+        source_url: string;
+    } | null;
+    cash_blockers: string[];
+    warnings: string[];
+};
 type Props = {
+    fiscalPlanning: {
+        scope: number;
+        rows: {
+            id: number;
+            period: string;
+            status: string;
+            result: string;
+            resultOption: string | null;
+            paid: string;
+            cashKind: 'payment' | 'refund' | null;
+            outstanding: string | null;
+            href: string;
+            /** Additive contract; its presentation waits for the provided design. */
+            obligation: FiscalObligationStatus | null;
+        }[];
+        replacedForecasts: number;
+        fiscalEvents: number;
+    } | null;
     historicalAsOf: string | null;
     balanceReviewRequired: number;
     cashCategories: {
@@ -669,8 +715,12 @@ function ForecastDialog({
 export default function FinanceWorkspace(p: Props) {
     const { url } = usePage();
     const area = p.filters.area;
+    // Los enlaces guardados a la antigua pestaña Escenarios abren Vista general.
     const tab =
-        p.filters.tab ?? (area === 'treasury' ? 'movements' : 'overview');
+        area === 'forecasts' && p.filters.tab === 'scenarios'
+            ? 'overview'
+            : (p.filters.tab ??
+              (area === 'treasury' ? 'movements' : 'overview'));
     const title =
         area === 'treasury'
             ? 'Tesorería'
@@ -757,7 +807,6 @@ export default function FinanceWorkspace(p: Props) {
                         : [
                               ['overview', 'Vista general'],
                               ['detail', 'Detalle de previsiones'],
-                              ['scenarios', 'Escenarios'],
                           ]
                     ).map(([key, label]) => (
                         <Link
@@ -888,7 +937,14 @@ export default function FinanceWorkspace(p: Props) {
                 <>
                     {tab === 'position' ? (
                         <Panel title="Posición por cuenta">
-                            {p.historicalAsOf ? <p>El saldo bancario histórico no está disponible.</p> : <FinanceAccounts accounts={p.accounts} />}
+                            {p.historicalAsOf ? (
+                                <p>
+                                    El saldo bancario histórico no está
+                                    disponible.
+                                </p>
+                            ) : (
+                                <FinanceAccounts accounts={p.accounts} />
+                            )}
                             <p>
                                 El saldo disponible confirmado no está
                                 disponible. Se muestran movimientos registrados
@@ -1084,6 +1140,104 @@ export default function FinanceWorkspace(p: Props) {
                             </select>
                         </label>
                     </div>
+                    <Panel title="Planificación fiscal · IVA registrado">
+                        <p>
+                            Resultados de modelos 303 registrados del ejercicio
+                            seleccionado. Son importes registrados, no una
+                            previsión completa de impuestos.
+                        </p>
+                        {p.fiscalPlanning === null ? (
+                            <p>
+                                Consulta fiscal no disponible para este
+                                contexto.
+                            </p>
+                        ) : p.fiscalPlanning.rows.length === 0 ? (
+                            <p>
+                                No hay modelos 303 registrados en este
+                                ejercicio.
+                            </p>
+                        ) : (
+                            <div className="finance-table-scroll">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Periodo</th>
+                                            <th>Estado</th>
+                                            <th>Resultado</th>
+                                            <th>
+                                                Tratamiento propuesto o
+                                                registrado
+                                            </th>
+                                            <th>Pagado / cobrado</th>
+                                            <th>Pendiente registrado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {p.fiscalPlanning.rows.map((item) => (
+                                            <tr key={item.id}>
+                                                <td>
+                                                    <Link href={item.href}>
+                                                        {item.period}
+                                                    </Link>
+                                                </td>
+                                                <td>
+                                                    {item.status ===
+                                                    'evidence_pending'
+                                                        ? 'Justificante pendiente'
+                                                        : item.status ===
+                                                            'filed'
+                                                          ? 'Presentado'
+                                                          : item.status ===
+                                                              'prepared'
+                                                            ? 'Preparado'
+                                                            : item.status}
+                                                </td>
+                                                <td>{money(item.result)}</td>
+                                                <td>
+                                                    {item.resultOption ===
+                                                    'payable'
+                                                        ? 'A ingresar'
+                                                        : item.resultOption ===
+                                                            'compensate'
+                                                          ? 'A compensar'
+                                                          : item.resultOption ===
+                                                              'refund'
+                                                            ? 'Devolución'
+                                                            : item.resultOption ===
+                                                                'none'
+                                                              ? 'Sin resultado'
+                                                              : 'No disponible'}
+                                                </td>
+                                                <td>{money(item.paid)}</td>
+                                                <td>
+                                                    {item.outstanding === null
+                                                        ? 'No disponible'
+                                                        : `${item.cashKind === 'refund' ? 'Por cobrar' : 'Por pagar'}: ${money(item.outstanding)}`}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                        {p.fiscalPlanning !== null ? (
+                            <p>
+                                La previsión de caja incluye{' '}
+                                {p.fiscalPlanning.fiscalEvents} pago(s) de IVA
+                                en los próximos 90 días: solo modelos 303
+                                presentados con justificante, aplicables según
+                                el censo revisado, con plazo AEAT verificado y
+                                saldo pendiente.{' '}
+                                {p.fiscalPlanning.replacedForecasts > 0
+                                    ? `${p.fiscalPlanning.replacedForecasts} previsión(es) manual(es) enlazada(s) se sustituyen por su declaración y no se suman. `
+                                    : ''}
+                                Las devoluciones, compensaciones y declaraciones
+                                que no cumplen esas condiciones no generan caja;
+                                revise las previsiones manuales no enlazadas
+                                para evitar duplicidades.
+                            </p>
+                        ) : null}
+                    </Panel>
                     {tab === 'detail' ? (
                         <>
                             <Panel title="Cobros y pagos pendientes">
@@ -1322,18 +1476,16 @@ export default function FinanceWorkspace(p: Props) {
                                     </p>
                                 )}
                             </Panel>
-                            {tab === 'scenarios' && (
-                                <Panel title="Supuestos del escenario">
-                                    <p>
-                                        Los escenarios reutilizan las reglas
-                                        existentes del ERP; no son una
-                                        predicción garantizada. Los compromisos
-                                        de compra descuentan facturas derivadas.
-                                        No se prevé el valor completo de un
-                                        presupuesto o proyecto como ingreso.
-                                    </p>
-                                </Panel>
-                            )}
+                            <Panel title="Supuestos del escenario">
+                                <p>
+                                    Los escenarios reutilizan las reglas
+                                    existentes del ERP; no son una predicción
+                                    garantizada. Los compromisos de compra
+                                    descuentan facturas derivadas. No se prevé
+                                    el valor completo de un presupuesto o
+                                    proyecto como ingreso.
+                                </p>
+                            </Panel>
                         </>
                     )}
                     <Panel title="Resumen por periodo">

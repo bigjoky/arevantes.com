@@ -173,7 +173,6 @@ export default function WebOrder({
                             {order.status_label}
                         </span>
                     }
-                    secondaryNavigation={null}
                     actions={
                         <>
                             {order.pickup &&

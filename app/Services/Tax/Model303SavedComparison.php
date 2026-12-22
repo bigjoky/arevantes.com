@@ -24,12 +24,12 @@ class Model303SavedComparison
         $comparison = $available ? app(VatDraftComparison::class)->make($sources, $books) : null;
         $candidate = collect($reconciliation['rows'])->keyBy('direction');
         $values = ['output' => $candidate['output']['candidate_vat'], 'input' => $candidate['input']['candidate_vat']];
-        $values['net'] = ($this->cents($values['output']) - $this->cents($values['input'])) / 100;
+        $values['net'] = $values['output'] === null || $values['input'] === null ? null : ($this->cents($values['output']) - $this->cents($values['input'])) / 100;
         $totals = [];
         foreach (['output' => 'output_vat', 'input' => 'input_vat', 'net' => 'result'] as $key => $field) {
             $saved = $return->$field === null ? null : $this->cents($return->$field);
             $totals[] = ['key' => $key, 'saved' => $saved === null ? null : $saved / 100,
-                'candidate' => $values[$key], 'difference' => $saved === null ? null : ($this->cents($values[$key]) - $saved) / 100];
+                'candidate' => $values[$key], 'difference' => $saved === null || $values[$key] === null ? null : ($this->cents($values[$key]) - $saved) / 100];
         }
         $booksUnchanged = $available && array_sum($comparison['counts']) === 0 && ! $comparison['accounting_changed']
             && collect($comparison['totals'])->every(fn ($total) => $total['difference'] === 0.0);

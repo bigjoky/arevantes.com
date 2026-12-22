@@ -86,10 +86,10 @@ export function activeNavigation(
         return 'accounting.entries';
     }
 
-    // Fiscal declaration details belong to the Modelos subsection.
+    // Fiscal declaration details and AEAT filing files belong to the Modelos subsection.
     if (
-        new URL(url, 'http://localhost').pathname.startsWith(
-            '/fiscal/declaraciones/',
+        ['/fiscal/declaraciones/', '/tax/declarations'].some((path) =>
+            new URL(url, 'http://localhost').pathname.startsWith(path),
         ) &&
         items.some((module) =>
             module.children?.some((child) => child.id === 'tax.models'),
@@ -105,7 +105,7 @@ export function activeNavigation(
     // details) belong to the Tienda online section.
     if (
         best < 0 &&
-        current.pathname.startsWith('/store/admin/') &&
+        current.pathname.startsWith('/store/') &&
         items.some((module) =>
             module.children?.some((child) => child.id === 'supply.store'),
         )

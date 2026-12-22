@@ -20,6 +20,7 @@ class TreasuryForecast
         private OutstandingBalanceCalculator $balances,
         private CardSettlementSchedule $cardSettlements,
         private PurchaseCommitmentAnalysis $commitments,
+        private FiscalCashEvents $fiscalCash,
     ) {}
 
     /** @param Collection<int, array<string, mixed>>|null $purchaseCommitments */
@@ -79,7 +80,27 @@ class TreasuryForecast
                     $commitment['href'],
                 );
             });
-        FinancialForecastItem::where('status', 'planned')->whereDate('due_on', '<=', $end)->get()
+        // Filed fiscal debts count in full in every scenario and replace the manual forecast linked to them.
+        $fiscal = $year === now()->year ? $this->fiscalCash->current() : ['available' => false, 'events' => [], 'replaced_forecast_ids' => []];
+        $replacedForecasts = [];
+        $fiscalEvents = 0;
+        foreach ($fiscal['events'] as $event) {
+            $due = CarbonImmutable::parse($event['date']);
+            // A manual forecast is only replaced when its fiscal debt is inside this horizon.
+            if ($due->greaterThan($end)) {
+                continue;
+            }
+            $fiscalEvents++;
+            if ($event['replaces_forecast_id'] !== null) {
+                $replacedForecasts[] = $event['replaces_forecast_id'];
+            }
+            $label = __('Model :model :period :year', ['model' => $event['model'], 'period' => $event['period'], 'year' => $event['fiscal_year']]);
+            $this->addEvent($events, $this->effectiveDate($due, $start), 'out', $event['amount'], $event['amount'], 'fiscal_obligation',
+                (int) $event['obligation_id'], $due->isBefore($start) ? __(':label (overdue)', ['label' => $label]) : $label,
+                '/fiscal/declaraciones/'.$event['model'].'/'.$event['tax_return_id']);
+        }
+        FinancialForecastItem::where('status', 'planned')->whereDate('due_on', '<=', $end)
+            ->whereNotIn('id', $replacedForecasts)->get()
             ->each(function (FinancialForecastItem $item) use ($events, $scenario, $start, $end) {
                 foreach ($this->occurrences($item, $start, $end) as $occurrence) {
                     $this->addEvent($events, $occurrence, $item->direction, $item->amount, BigDecimal::of($item->amount)->multipliedBy((string) $this->probabilityFactor($item->probability, $scenario)), 'forecast_item', $item->id, $item->description, '#forecast-items');
@@ -158,6 +179,7 @@ class TreasuryForecast
             'weeks' => $weeks,
             // Obligations without a due date are placed on their document date (or today when already past) so the forecast never omits them silently.
             'undated' => ['count' => $events->where('undated', true)->count(), 'in' => $this->sum($events->where('undated', true)->where('direction', 'in'), 'originalAmount'), 'out' => $this->sum($events->where('undated', true)->where('direction', 'out'), 'originalAmount')],
+            'fiscal' => ['available' => $fiscal['available'], 'events' => $fiscalEvents, 'replacedForecastItems' => $replacedForecasts],
         ];
         if ($exact) {
             return $result;
