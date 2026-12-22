@@ -10,6 +10,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Store\StoreCatalogPublisher;
+use App\Support\WorkspaceNavigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -123,6 +124,16 @@ class ProductBrandTest extends TestCase
         $this->actingAs($this->admin)->delete($url)->assertSessionHasNoErrors();
         $this->assertNull($brand->fresh()->logoUrl());
         $disk->assertMissing($second->logo_path);
+    }
+
+    public function test_the_menu_links_to_brands_under_products(): void
+    {
+        $links = fn (User $user) => collect(app(WorkspaceNavigation::class)->for($user))->firstWhere('id', 'supply')['children'] ?? [];
+        $products = collect($links($this->admin))->firstWhere('id', 'supply.products');
+        $this->assertContains(['Marcas', '/catalog/brands'], collect($products['links'])->map(fn ($link) => [$link['title'], $link['href']])->all());
+
+        $technician = User::factory()->create(['role' => 'technician']);
+        $this->assertNotContains('/catalog/brands', array_column(app(WorkspaceNavigation::class)->availableLinks($technician), 'href'));
     }
 
     public function test_only_catalog_managers_manage_brands(): void
