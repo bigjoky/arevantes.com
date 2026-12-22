@@ -82,4 +82,47 @@ class ProjectSinglePageTest extends TestCase
         $project->update(['commercial_user_id' => $commercial->id]);
         $this->get($url)->assertInertia(fn (Assert $page) => $page->has('quotes', 1)->missing('quotes.0.amount'));
     }
+
+    public function test_the_situation_hides_quotes_and_money_from_commercials_of_other_projects(): void
+    {
+        $project = $this->project();
+        Quote::where('installation_id', $project->id)->update(['number' => 'PRE-AJENO', 'status' => 'accepted', 'amount' => 4321]);
+        $url = '/execution/projects/'.$project->id;
+        $blocks = function () use ($url): array {
+            $journey = null;
+            $this->get($url)->assertOk()->assertInertia(function (Assert $page) use (&$journey) {
+                $journey = $page->toArray()['props']['journey'];
+
+                return $page;
+            });
+
+            return [array_column($journey['blocks'], null, 'key'), json_encode($journey)];
+        };
+
+        $commercial = $this->viewer('manage-quotes', 'view-finance');
+        $project->update(['commercial_user_id' => $this->viewer('manage-quotes')->id]);
+        $this->actingAs($commercial);
+        [$foreign, $json] = $blocks();
+        $this->assertSame('unavailable', $foreign['quote']['state']);
+        $this->assertSame('unavailable', $foreign['finance']['state']);
+        $this->assertNull($foreign['quote']['href']);
+        $this->assertNull($foreign['finance']['href']);
+        $this->assertStringNotContainsString('PRE-AJENO', $json);
+        $this->assertStringNotContainsString('Cobrado', $json);
+
+        $project->update(['commercial_user_id' => $commercial->id]);
+        [$own] = $blocks();
+        $this->assertStringContainsString('PRE-AJENO', $own['quote']['detail']);
+        $this->assertStringContainsString('Cobrado', $own['finance']['detail']);
+
+        $project->update(['commercial_user_id' => null]);
+        $this->actingAs($this->viewer('view-finance'));
+        [$finance, $json] = $blocks();
+        $this->assertStringContainsString('Cobrado', $finance['finance']['detail']);
+        $this->assertStringNotContainsString('PRE-AJENO', $json);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        [$admin] = $blocks();
+        $this->assertStringContainsString('PRE-AJENO', $admin['quote']['detail']);
+    }
 }
