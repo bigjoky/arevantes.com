@@ -21,6 +21,7 @@ use App\Http\Controllers\CommercialDashboardController;
 use App\Http\Controllers\CommercialFieldController;
 use App\Http\Controllers\CompanyCensusController;
 use App\Http\Controllers\CompanyDocumentController;
+use App\Http\Controllers\CompanyItemController;
 use App\Http\Controllers\CompanyStaffController;
 use App\Http\Controllers\CompanyWorkspaceController;
 use App\Http\Controllers\CorporateTaxController;
@@ -443,6 +444,15 @@ Route::middleware(['auth'])->group(function () {
         Route::post('{brand}/merge', [ProductBrandController::class, 'merge'])->whereNumber('brand')->name('merge');
         Route::post('{brand}/logo', [ProductBrandController::class, 'storeLogo'])->whereNumber('brand')->middleware('throttle:30,1')->name('logo.store');
         Route::delete('{brand}/logo', [ProductBrandController::class, 'destroyLogo'])->whereNumber('brand')->name('logo.destroy');
+    });
+    Route::middleware('can:manage-catalog')->prefix('company-items')->name('company-items.')->group(function () {
+        Route::get('/', [CompanyItemController::class, 'index'])->name('index');
+        Route::post('/', [CompanyItemController::class, 'store'])->name('store');
+        Route::post('expenses/{expense}/dismiss', [CompanyItemController::class, 'dismissExpense'])->whereNumber('expense')->middleware('can:view-finance')->name('expenses.dismiss');
+        Route::get('{item}', [CompanyItemController::class, 'show'])->whereNumber('item')->name('show');
+        Route::put('{item}', [CompanyItemController::class, 'update'])->whereNumber('item')->name('update');
+        Route::delete('{item}', [CompanyItemController::class, 'destroy'])->whereNumber('item')->name('destroy');
+        Route::post('{item}/events', [CompanyItemController::class, 'storeEvent'])->whereNumber('item')->name('events.store');
     });
     Route::get('catalog', [SupplyWorkspaceController::class, 'products'])->middleware('can:manage-catalog')->name('catalog.index');
     Route::get('store/panel', StorePanelController::class)->name('store.panel');

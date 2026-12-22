@@ -31335,6 +31335,294 @@
         "en": "from the brand",
         "es": "de la marca"
     },
+    "Herramientas y equipos": {
+        "en": "Tools and equipment",
+        "es": "Herramientas y equipos"
+    },
+    "Factura o tique": {
+        "en": "Invoice or receipt",
+        "es": "Factura o tique"
+    },
+    "Sin factura enlazada": {
+        "en": "No linked invoice",
+        "es": "Sin factura enlazada"
+    },
+    "Fecha de compra": {
+        "en": "Purchase date",
+        "es": "Fecha de compra"
+    },
+    "Otro comercio": {
+        "en": "Another shop",
+        "es": "Otro comercio"
+    },
+    "Comercio": {
+        "en": "Shop",
+        "es": "Comercio"
+    },
+    "Garantía hasta": {
+        "en": "Warranty until",
+        "es": "Garantía hasta"
+    },
+    "Dónde se guarda": {
+        "en": "Where it is kept",
+        "es": "Dónde se guarda"
+    },
+    "Taller, furgoneta, oficina...": {
+        "en": "Workshop, van, office...",
+        "es": "Taller, furgoneta, oficina..."
+    },
+    "Registrar compra": {
+        "en": "Record purchase",
+        "es": "Registrar compra"
+    },
+    "Para lo que la empresa compra y se queda. Lo que se vende o se instala va por Compras e Inventario.": {
+        "en": "For what the company buys and keeps. What is sold or installed goes through Purchases and Inventory.",
+        "es": "Para lo que la empresa compra y se queda. Lo que se vende o se instala va por Compras e Inventario."
+    },
+    "Qué se ha comprado": {
+        "en": "What was bought",
+        "es": "Qué se ha comprado"
+    },
+    "Taladro percutor, escalera, bridas...": {
+        "en": "Hammer drill, ladder, cable ties...",
+        "es": "Taladro percutor, escalera, bridas..."
+    },
+    "Número de serie": {
+        "en": "Serial number",
+        "es": "Número de serie"
+    },
+    "Precio por unidad sin IVA (€)": {
+        "en": "Unit price before VAT (€)",
+        "es": "Precio por unidad sin IVA (€)"
+    },
+    "Quitar línea": {
+        "en": "Remove line",
+        "es": "Quitar línea"
+    },
+    "Total sin IVA": {
+        "en": "Total before VAT",
+        "es": "Total sin IVA"
+    },
+    "Se crea una ficha por cada herramienta o equipo. El material comparte una sola ficha con su cantidad.": {
+        "en": "One record is created for each tool or piece of equipment. Material shares a single record with its quantity.",
+        "es": "Se crea una ficha por cada herramienta o equipo. El material comparte una sola ficha con su cantidad."
+    },
+    "Editar ficha": {
+        "en": "Edit record",
+        "es": "Editar ficha"
+    },
+    "Elige una persona": {
+        "en": "Choose a person",
+        "es": "Elige una persona"
+    },
+    "Cantidad gastada": {
+        "en": "Quantity used",
+        "es": "Cantidad gastada"
+    },
+    "Guardar movimiento": {
+        "en": "Save movement",
+        "es": "Guardar movimiento"
+    },
+    "Borrar ficha": {
+        "en": "Delete record",
+        "es": "Borrar ficha"
+    },
+    "Solo para altas hechas por error. La factura enlazada no se toca, y no se puede deshacer.": {
+        "en": "Only for records created by mistake. The linked invoice is not touched, and this cannot be undone.",
+        "es": "Solo para altas hechas por error. La factura enlazada no se toca, y no se puede deshacer."
+    },
+    "Borrar definitivamente": {
+        "en": "Delete permanently",
+        "es": "Borrar definitivamente"
+    },
+    "Elige una factura ya registrada. Si todavía no lo está, puedes enlazarla más tarde.": {
+        "en": "Choose an invoice that is already registered. If it is not yet, you can link it later.",
+        "es": "Elige una factura ya registrada. Si todavía no lo está, puedes enlazarla más tarde."
+    },
+    "Herramienta": {
+        "en": "Tool",
+        "es": "Herramienta"
+    },
+    "Equipo": {
+        "en": "Equipment",
+        "es": "Equipo"
+    },
+    "Entregado": {
+        "en": "Handed over",
+        "es": "Entregado"
+    },
+    "En reparación": {
+        "en": "Under repair",
+        "es": "En reparación"
+    },
+    "Gastado": {
+        "en": "Used up",
+        "es": "Gastado"
+    },
+    "Perdido": {
+        "en": "Lost",
+        "es": "Perdido"
+    },
+    "De baja": {
+        "en": "Retired",
+        "es": "De baja"
+    },
+    "Compra registrada": {
+        "en": "Purchase recorded",
+        "es": "Compra registrada"
+    },
+    "Devuelto": {
+        "en": "Returned",
+        "es": "Devuelto"
+    },
+    "Enviado a reparar": {
+        "en": "Sent for repair",
+        "es": "Enviado a reparar"
+    },
+    "Reparado": {
+        "en": "Repaired",
+        "es": "Reparado"
+    },
+    "Material gastado": {
+        "en": "Material used",
+        "es": "Material gastado"
+    },
+    "Encontrado": {
+        "en": "Found",
+        "es": "Encontrado"
+    },
+    "Dado de baja": {
+        "en": "Retired",
+        "es": "Dado de baja"
+    },
+    "Entregar a una persona": {
+        "en": "Hand over to a person",
+        "es": "Entregar a una persona"
+    },
+    "Enviar a reparar": {
+        "en": "Send for repair",
+        "es": "Enviar a reparar"
+    },
+    "Vuelve de reparación": {
+        "en": "Back from repair",
+        "es": "Vuelve de reparación"
+    },
+    "Registrar gasto de material": {
+        "en": "Record material use",
+        "es": "Registrar gasto de material"
+    },
+    "Marcar como perdido": {
+        "en": "Mark as lost",
+        "es": "Marcar como perdido"
+    },
+    "Ha aparecido": {
+        "en": "It has turned up",
+        "es": "Ha aparecido"
+    },
+    "Dar de baja": {
+        "en": "Retire",
+        "es": "Dar de baja"
+    },
+    "Todo": {
+        "en": "All",
+        "es": "Todo"
+    },
+    "Gastos por revisar": {
+        "en": "Expenses to review",
+        "es": "Gastos por revisar"
+    },
+    "Sin factura": {
+        "en": "No invoice",
+        "es": "Sin factura"
+    },
+    "En uso": {
+        "en": "In use",
+        "es": "En uso"
+    },
+    "Coste de compra sin IVA": {
+        "en": "Purchase cost before VAT",
+        "es": "Coste de compra sin IVA"
+    },
+    "Lo que la empresa compra para uso propio: qué hay, quién lo tiene y con qué factura se compró.": {
+        "en": "What the company buys for its own use: what there is, who has it and which invoice it was bought with.",
+        "es": "Lo que la empresa compra para uso propio: qué hay, quién lo tiene y con qué factura se compró."
+    },
+    "Buscar por nombre, código, marca o serie...": {
+        "en": "Search by name, code, brand or serial number...",
+        "es": "Buscar por nombre, código, marca o serie..."
+    },
+    "Quién lo tiene": {
+        "en": "Who has it",
+        "es": "Quién lo tiene"
+    },
+    "Año de compra": {
+        "en": "Purchase year",
+        "es": "Año de compra"
+    },
+    "Dónde está": {
+        "en": "Where it is",
+        "es": "Dónde está"
+    },
+    "Compra": {
+        "en": "Purchase",
+        "es": "Compra"
+    },
+    "Precio sin IVA": {
+        "en": "Price before VAT",
+        "es": "Precio sin IVA"
+    },
+    "Enlazada": {
+        "en": "Linked",
+        "es": "Enlazada"
+    },
+    "Falta": {
+        "en": "Missing",
+        "es": "Falta"
+    },
+    "No hay artículos que mostrar.": {
+        "en": "There are no items to show.",
+        "es": "No hay artículos que mostrar."
+    },
+    "Gastos de herramientas, materiales o inmovilizado que todavía no tienen ficha. Crea la ficha de lo comprado o quítalos de la lista si no hace falta; el gasto no cambia.": {
+        "en": "Tool, material or fixed asset expenses that have no record yet. Create the record of what was bought or remove them from the list if it is not needed; the expense does not change.",
+        "es": "Gastos de herramientas, materiales o inmovilizado que todavía no tienen ficha. Crea la ficha de lo comprado o quítalos de la lista si no hace falta; el gasto no cambia."
+    },
+    "Crear ficha": {
+        "en": "Create record",
+        "es": "Crear ficha"
+    },
+    "No hace falta": {
+        "en": "Not needed",
+        "es": "No hace falta"
+    },
+    "No queda ningún gasto por revisar.": {
+        "en": "There are no expenses left to review.",
+        "es": "No queda ningún gasto por revisar."
+    },
+    "Volver a herramientas y equipos": {
+        "en": "Back to tools and equipment",
+        "es": "Volver a herramientas y equipos"
+    },
+    "Movimiento": {
+        "en": "Movement",
+        "es": "Movimiento"
+    },
+    "Registrado por": {
+        "en": "Recorded by",
+        "es": "Registrado por"
+    },
+    "Cantidad comprada": {
+        "en": "Quantity bought",
+        "es": "Cantidad comprada"
+    },
+    "Cantidad que queda": {
+        "en": "Quantity left",
+        "es": "Cantidad que queda"
+    },
+    "En la empresa": {
+        "en": "In the company",
+        "es": "En la empresa"
+    },
     "Trámites municipales": {
         "en": "Municipal procedures",
         "es": "Trámites municipales"
@@ -31502,10 +31790,6 @@
     "Requerimiento": {
         "en": "Requirement",
         "es": "Requerimiento"
-    },
-    "Falta": {
-        "en": "Missing",
-        "es": "Falta"
     },
     "Impide el trámite": {
         "en": "Blocks the procedure",

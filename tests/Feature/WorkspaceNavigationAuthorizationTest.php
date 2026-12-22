@@ -205,7 +205,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         $this->assertCount(9, array_filter($navigation, fn ($module) => $module['navigable'] ?? false));
         $expected = [
             'commercial' => ['crm', 'customers', 'quotes'], 'projects' => ['projects', 'installations', 'after-sales'],
-            'operations' => ['planning', 'work-orders', 'agenda'], 'supply' => ['products', 'inventory', 'suppliers', 'purchases', 'store'],
+            'operations' => ['planning', 'work-orders', 'agenda'], 'supply' => ['products', 'inventory', 'suppliers', 'purchases', 'company-items', 'store'],
             'billing' => ['customers', 'suppliers', 'payments'], 'accounting' => ['entries', 'accounts', 'reports', 'settings'],
             'finance' => ['treasury', 'banking', 'forecasts', 'budget'], 'tax' => ['taxes', 'models', 'periods'], 'company' => ['staff', 'documents', 'settings', 'usage'],
         ];

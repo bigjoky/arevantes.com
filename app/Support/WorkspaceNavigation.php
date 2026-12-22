@@ -102,6 +102,7 @@ class WorkspaceNavigation
                 ['inventory', 'Inventario', ['/inventory' => 'Inventario', '/inventory/reservations' => null, '/inventory/movements' => null, '/inventory/warehouses' => null, '/inventory/serials' => null, '/inventory/counts' => null, '/inventory/losses' => null, '/inventory/requests' => null], null, []],
                 ['suppliers', 'Proveedores', ['/suppliers' => 'Proveedores', '/supplier-intelligence' => null, '/supplier-quality' => null], null, []],
                 ['purchases', 'Compras', ['/purchases' => 'Compras', '/purchase-receipts' => null, '/purchase-inbox' => null, '/supply-control' => null, '/supply-analytics' => null, '/replenishment' => null], null, []],
+                ['company-items', 'Herramientas y equipos', ['/company-items' => 'Herramientas y equipos'], null, []],
                 ['store', 'Tienda online', ['/store/web-orders' => 'Pedidos web', '/store/web-orders/summary' => 'Resumen del mes', '/store/customers' => 'Clientes', '/store/discounts' => 'Descuentos', '/store/products' => 'Artículos de la tienda', '/store/pricing' => 'Precios y márgenes', '/store/collections' => 'Colecciones', '/store/admin/settings' => 'Configuración de la tienda'], null, []],
             ], '/supply'],
             ['billing', 'Facturación', 'badge-euro', [
@@ -217,6 +218,7 @@ class WorkspaceNavigation
                 $this->when($user, 'review-material-requests', fn () => $this->item('Material requests', route('material-requests.index', absolute: false))),
             ]),
             $this->section('AST', 'Assets', 'boxes', [
+                $this->when($user, 'manage-catalog', fn () => $this->item('Herramientas y equipos', route('company-items.index', absolute: false))),
                 $this->when($user, 'manage-operations', fn () => $this->item('Installed equipment', route('assets.index', absolute: false))),
             ]),
             $this->section('MNT', 'Maintenance', 'calendar-clock', [
