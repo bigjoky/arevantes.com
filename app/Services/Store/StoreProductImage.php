@@ -5,6 +5,7 @@ namespace App\Services\Store;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Imagick;
 use Lunar\Models\Product;
 use RuntimeException;
 use Spatie\MediaLibrary\Conversions\FileManipulator;
@@ -29,8 +30,12 @@ class StoreProductImage
 
     private const QUALITY = 82;
 
-    /** Límite de píxeles: descomprimir una foto ocupa unos 4 bytes por píxel. */
     private const MAX_PIXELS = 50_000_000;
+
+    /** GD ocupa 4 bytes por píxel; por encima de esto, la reducción la hace Imagick con la memoria acotada. */
+    private const GD_PIXELS = 8_000_000;
+
+    private const IMAGICK_MEMORY = 32 * 1024 * 1024;
 
     private const WORKING_SIZE = 2400;
 
@@ -47,9 +52,11 @@ class StoreProductImage
             throw new RuntimeException('The image has too many pixels.');
         }
 
-        $memory = ini_get('memory_limit');
-        if (ini_parse_quantity((string) $memory) > 0 && ini_parse_quantity((string) $memory) < 512 * 1024 * 1024) {
-            ini_set('memory_limit', '512M');
+        $type = $info[2];
+        $orientation = $this->orientation($contents, $type);
+        if ($info[0] * $info[1] > self::GD_PIXELS && extension_loaded('imagick')) {
+            $contents = $this->shrink($contents);
+            $info = getimagesizefromstring($contents);
         }
 
         $source = @imagecreatefromstring($contents);
@@ -61,8 +68,8 @@ class StoreProductImage
         $scale = min(1, self::WORKING_SIZE / max($info[0], $info[1]));
         $image = $this->canvas(max(1, (int) round($info[0] * $scale)), max(1, (int) round($info[1] * $scale)));
         imagecopyresampled($image, $source, 0, 0, 0, 0, imagesx($image), imagesy($image), $info[0], $info[1]);
-        unset($source);
-        $image = $this->orient($image, $contents, $info[2]);
+        unset($source, $contents);
+        $image = $this->orient($image, $orientation);
 
         // La segunda medida, ya sobre la zona encontrada, afina el borde de los artículos que salen pequeños.
         $box = $this->articleBox($image, [0, 0, imagesx($image), imagesy($image)]);
@@ -213,16 +220,48 @@ class StoreProductImage
     private function canvas(int $width, int $height): GdImage
     {
         $canvas = imagecreatetruecolor($width, $height);
-        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 255, 255, 255));
+        // Un rectángulo y no `imagefill`, que reserva casi 20 MB más.
+        imagefilledrectangle($canvas, 0, 0, $width - 1, $height - 1, (int) imagecolorallocate($canvas, 255, 255, 255));
 
         return $canvas;
     }
 
+    /**
+     * Reduce una foto grande sin tenerla entera en memoria: los JPG se leen ya
+     * reducidos y, en el resto, lo que pasa del tope se trabaja en disco.
+     */
+    private function shrink(string $contents): string
+    {
+        $limits = [Imagick::RESOURCETYPE_MEMORY, Imagick::RESOURCETYPE_MAP];
+        $previous = array_map(fn (int $type) => Imagick::getResourceLimit($type), $limits);
+        foreach ($limits as $type) {
+            Imagick::setResourceLimit($type, self::IMAGICK_MEMORY);
+        }
+        try {
+            $image = new Imagick;
+            $image->setOption('jpeg:size', self::WORKING_SIZE.'x'.self::WORKING_SIZE);
+            $image->readImageBlob($contents);
+            // `scaleImage` recorre la foto fila a fila: con parte en disco es mucho más rápido que otros métodos.
+            $image->scaleImage(self::WORKING_SIZE, self::WORKING_SIZE, true);
+            $image->setImageDepth(8);
+            $image->setImageFormat('png');
+            $image->setOption('png:compression-level', '1');
+            $result = $image->getImageBlob();
+            $image->clear();
+
+            return $result;
+        } finally {
+            foreach ($limits as $index => $type) {
+                Imagick::setResourceLimit($type, (int) $previous[$index]);
+            }
+        }
+    }
+
     /** Las fotos de móvil guardan el giro en los metadatos, que aquí se pierden. */
-    private function orient(GdImage $image, string $contents, int $type): GdImage
+    private function orientation(string $contents, int $type): int
     {
         if ($type !== IMAGETYPE_JPEG || ! function_exists('exif_read_data')) {
-            return $image;
+            return 1;
         }
         $stream = fopen('php://temp', 'r+b');
         fwrite($stream, $contents);
@@ -230,6 +269,11 @@ class StoreProductImage
         $orientation = (int) (@exif_read_data($stream)['Orientation'] ?? 1);
         fclose($stream);
 
+        return $orientation;
+    }
+
+    private function orient(GdImage $image, int $orientation): GdImage
+    {
         if (in_array($orientation, [2, 5, 7], true)) {
             imageflip($image, IMG_FLIP_HORIZONTAL);
         } elseif ($orientation === 4) {
