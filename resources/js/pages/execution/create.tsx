@@ -33,7 +33,7 @@ type Props = {
     canWaiveTechnical: boolean;
 };
 const selectClass =
-    'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm';
+    'h-9 w-full max-w-none! rounded-md border border-input bg-transparent px-3 md:text-sm!';
 
 function Choice({
     id,
@@ -117,7 +117,7 @@ export default function CreateProject({
     return (
         <>
             <Head title="Nuevo proyecto" />
-            <PageShell>
+            <PageShell className="projects-workspace">
                 <PageHeader
                     title="Nuevo proyecto"
                     description="Lo imprescindible para empezar. La referencia se asigna sola y el resto se completa en la ficha."
