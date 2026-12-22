@@ -2,9 +2,11 @@
 
 namespace App\Services\Store;
 
+use Filament\Notifications\Notification;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Lunar\Models\Product;
 use RuntimeException;
 use Spatie\MediaLibrary\Conversions\FileManipulator;
@@ -29,8 +31,11 @@ class StoreProductImage
 
     private const QUALITY = 82;
 
-    /** Límite de píxeles: descomprimir una foto ocupa unos 4 bytes por píxel. */
-    private const MAX_PIXELS = 50_000_000;
+    /**
+     * Abrir una foto ocupa 4 bytes por píxel y el servidor tiene 512 MB en total: una
+     * grande lo reinicia. El navegador ya las envía con 2400 de lado como mucho.
+     */
+    private const MAX_PIXELS = 6_000_000;
 
     private const WORKING_SIZE = 2400;
 
@@ -44,12 +49,7 @@ class StoreProductImage
             throw new RuntimeException('The image could not be read.');
         }
         if ($info[0] * $info[1] > self::MAX_PIXELS) {
-            throw new RuntimeException('The image has too many pixels.');
-        }
-
-        $memory = ini_get('memory_limit');
-        if (ini_parse_quantity((string) $memory) > 0 && ini_parse_quantity((string) $memory) < 512 * 1024 * 1024) {
-            ini_set('memory_limit', '512M');
+            throw new StoreImageTooLarge("{$info[0]}x{$info[1]}");
         }
 
         $source = @imagecreatefromstring($contents);
@@ -94,6 +94,11 @@ class StoreProductImage
         return $result;
     }
 
+    public static function tooLargeMessage(): string
+    {
+        return __('This photo is too large. Add it from the product record in Arevantes, which reduces it before uploading.');
+    }
+
     public function isPrepared(Media $media): bool
     {
         return $media->getCustomProperty(self::PROPERTY) === self::FORMAT;
@@ -107,6 +112,13 @@ class StoreProductImage
         }
         try {
             $this->replaceFile($media);
+        } catch (StoreImageTooLarge) {
+            // Se retira aquí: crear su miniatura también agotaría la memoria.
+            $media->delete();
+            $message = self::tooLargeMessage();
+            Notification::make()->danger()->title($message)->send();
+
+            throw ValidationException::withMessages(['media' => $message]);
         } catch (Throwable $exception) {
             // La foto original sigue siendo válida: se queda como está.
             report($exception);
@@ -213,7 +225,8 @@ class StoreProductImage
     private function canvas(int $width, int $height): GdImage
     {
         $canvas = imagecreatetruecolor($width, $height);
-        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 255, 255, 255));
+        // Un rectángulo y no `imagefill`, que reserva casi 20 MB más.
+        imagefilledrectangle($canvas, 0, 0, $width - 1, $height - 1, (int) imagecolorallocate($canvas, 255, 255, 255));
 
         return $canvas;
     }

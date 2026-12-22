@@ -57,8 +57,10 @@ class StoreWebCatalog
     {
         try {
             $contents = $this->images->encode($file->getContent());
+        } catch (StoreImageTooLarge) {
+            throw ValidationException::withMessages(['image' => __('This photo is too large. Reload the page and try again.')]);
         } catch (Throwable) {
-            throw ValidationException::withMessages(['image' => __('This image could not be processed. Use a JPG, PNG or WebP of up to 50 megapixels.')]);
+            throw ValidationException::withMessages(['image' => __('This image could not be processed. Use a JPG, PNG or WebP.')]);
         }
         $product = $link->lunarProduct()->firstOrFail();
         $first = ! $product->images()->exists();
