@@ -32591,12 +32591,16 @@
         "en": "Continue",
         "es": "Continuar"
     },
-    "JPG, PNG o WebP de hasta 15 MB. Al añadirla se comprime y se ajusta sola: cuadrada, con el artículo entero y centrado sobre blanco. Las fotos con fondo blanco quedan todas iguales.": {
-        "en": "JPG, PNG or WebP up to 15 MB. When added, it is compressed and adjusted automatically: square, with the whole product centred on white. Photos with a white background all end up looking the same.",
-        "es": "JPG, PNG o WebP de hasta 15 MB. Al añadirla se comprime y se ajusta sola: cuadrada, con el artículo entero y centrado sobre blanco. Las fotos con fondo blanco quedan todas iguales."
-    },
     "Preparando imagen…": {
         "en": "Preparing image…",
         "es": "Preparando imagen…"
+    },
+    "JPG, PNG o WebP. Al añadirla se comprime y se ajusta sola: cuadrada, con el artículo entero y centrado sobre blanco. Las fotos con fondo blanco quedan todas iguales.": {
+        "en": "JPG, PNG or WebP. When added, it is compressed and adjusted automatically: square, with the whole product centred on white. Photos with a white background all end up looking the same.",
+        "es": "JPG, PNG o WebP. Al añadirla se comprime y se ajusta sola: cuadrada, con el artículo entero y centrado sobre blanco. Las fotos con fondo blanco quedan todas iguales."
+    },
+    "No se puede abrir esta foto. Usa un JPG, PNG o WebP.": {
+        "en": "This photo cannot be opened. Use a JPG, PNG or WebP.",
+        "es": "No se puede abrir esta foto. Usa un JPG, PNG o WebP."
     }
 }
