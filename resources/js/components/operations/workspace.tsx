@@ -8,7 +8,7 @@ import {
     Plus,
     Wrench,
 } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
 import { PageShell, PageHeader } from '@/components/page-shell';
@@ -197,7 +197,10 @@ export function OrderCards({
     return orders.length ? (
         <div className="ops-order-cards">
             {orders.map((o) => (
-                <Fragment key={o.id}>
+                <div
+                    key={o.id}
+                    className={select ? 'ops-selectable' : undefined}
+                >
                     {select?.(o)}
                     <Link
                         className="ops-order-card"
@@ -220,7 +223,7 @@ export function OrderCards({
                             <small>{date(o.scheduled_start)}</small>
                         </div>
                     </Link>
-                </Fragment>
+                </div>
             ))}
         </div>
     ) : (

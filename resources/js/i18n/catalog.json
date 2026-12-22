@@ -34143,9 +34143,9 @@
         "en": "This photo cannot be opened. Use a JPG, PNG or WebP.",
         "es": "No se puede abrir esta foto. Usa un JPG, PNG o WebP."
     },
-    "órdenes": {
-        "en": "orders",
-        "es": "órdenes"
+    "Órdenes que se reprograman:": {
+        "en": "Orders to reschedule:",
+        "es": "Órdenes que se reprograman:"
     },
     ". Cada orden conserva su hora, su duración y su técnico.": {
         "en": ". Each order keeps its time, duration and technician.",

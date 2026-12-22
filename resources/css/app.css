@@ -4200,6 +4200,7 @@
     color: #b52038;
 }
 .ops-schedule-form p.ops-hint {
+    width: 100%;
     color: var(--muted-foreground);
 }
 .ops-warning {
@@ -4219,6 +4220,23 @@
 }
 .ops-back {
     font-size: 13px;
+}
+/* The sticky header must not cover the section a requirement links to. */
+.ops-workspace > [id] {
+    scroll-margin-top: 90px;
+}
+.ops-selectable {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+.ops-selectable > input {
+    flex: none;
+    margin-top: 14px;
+}
+.ops-selectable > a {
+    flex: 1;
+    min-width: 0;
 }
 .ops-signature {
     width: 100%;

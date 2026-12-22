@@ -67,7 +67,7 @@ export function BulkReschedule({
                     });
                 }}
             >
-                <h3>Reprogramar {orders.length} órdenes</h3>
+                <h3>Órdenes que se reprograman: {orders.length}</h3>
                 <p className="ops-hint">
                     {orders.map((order) => order.number).join(', ')}. Cada orden
                     conserva su hora, su duración y su técnico.
