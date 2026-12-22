@@ -2410,5 +2410,18 @@
     "If you buy as a consumer you can withdraw within 14 calendar days of receiving the order. Withdraw from the contract here: :url": "Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a recibir el pedido. Desistir del contrato aquí: :url",
     "This image could not be processed. Use a JPG, PNG or WebP.": "No se ha podido preparar esta imagen. Usa un JPG, PNG o WebP.",
     "This photo is too large. Reload the page and try again.": "Esta foto es demasiado grande. Recarga la página y vuelve a intentarlo.",
-    "This photo is too large. Add it from the product record in Arevantes, which reduces it before uploading.": "Esta foto es demasiado grande. Añádela desde la ficha del artículo en Arevantes, que la reduce antes de subirla."
+    "This photo is too large. Add it from the product record in Arevantes, which reduces it before uploading.": "Esta foto es demasiado grande. Añádela desde la ficha del artículo en Arevantes, que la reduce antes de subirla.",
+    "Municipal procedure created.": "Trámite municipal creado.",
+    "Municipal procedure saved.": "Datos del trámite municipal guardados.",
+    "Municipal procedure updated.": "Trámite municipal actualizado.",
+    "Municipal procedures": "Trámites municipales",
+    "Municipal procedure document added.": "Documento añadido al trámite.",
+    "Municipal procedure document removed.": "Documento retirado del trámite.",
+    "{1} :count municipal procedure has a deadline approaching or overdue|[2,*] :count municipal procedures have a deadline approaching or overdue": "{1} :count trámite municipal con plazo próximo o vencido|[2,*] :count trámites municipales con plazo próximo o vencido",
+    "The CUPS must start with ES and have valid control letters.": "El CUPS debe empezar por ES y tener unas letras de control válidas.",
+    "The CAU must be a valid CUPS followed by A and 3 digits.": "El CAU debe ser un CUPS válido seguido de A y 3 dígitos.",
+    "The package was not created: the file \":name\" is not in storage. Attach it again.": "No se ha creado el paquete: el archivo «:name» no está en el almacenamiento. Vuelve a adjuntarlo.",
+    "Signature link created. Copy it now: it will not be shown again.": "Enlace de firma creado. Cópialo ahora: no se volverá a mostrar.",
+    "Documents sent for signature.": "Documentos enviados para firmar.",
+    "Signature link cancelled.": "Enlace de firma anulado."
 }

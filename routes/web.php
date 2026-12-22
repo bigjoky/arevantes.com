@@ -74,6 +74,8 @@ use App\Http\Controllers\MaintenancePlanMaterialController;
 use App\Http\Controllers\MaterialRequestController;
 use App\Http\Controllers\MaterialRequirementController;
 use App\Http\Controllers\MaterialTransportController;
+use App\Http\Controllers\MunicipalProcedureController;
+use App\Http\Controllers\MunicipalSignatureController;
 use App\Http\Controllers\MyHumanResourcesController;
 use App\Http\Controllers\NotificationHistoryController;
 use App\Http\Controllers\OperationalVehicleController;
@@ -190,6 +192,9 @@ Route::middleware(ProtectCustomerPortalLinks::class)->group(function (): void {
     Route::get('documents/shared/{token}', [DocumentDeliveryController::class, 'show'])->name('documents.shared.show');
     Route::post('documents/shared/{token}/respond', [DocumentDeliveryController::class, 'respond'])->middleware('throttle:10,1')->name('documents.shared.respond');
     Route::get('documents/shared/{token}/pdf', [DocumentDeliveryController::class, 'pdf'])->middleware('throttle:30,1')->name('documents.shared.pdf');
+    Route::get('firmas/{token}', [MunicipalSignatureController::class, 'show'])->middleware('throttle:60,1')->name('municipal-signatures.show');
+    Route::get('firmas/{token}/{kind}', [MunicipalSignatureController::class, 'download'])->middleware('throttle:30,1')->whereIn('kind', ['official_form', 'representation'])->name('municipal-signatures.download');
+    Route::post('firmas/{token}/{kind}', [MunicipalSignatureController::class, 'upload'])->middleware('throttle:10,1')->whereIn('kind', ['official_form', 'representation'])->name('municipal-signatures.upload');
     Route::get('portal/{token}', [CustomerPortalController::class, 'show'])->middleware('throttle:60,1')->name('customer-portal.show');
     Route::post('portal/{token}/tickets', [CustomerPortalController::class, 'storeTicket'])->middleware('throttle:10,1')->name('customer-portal.tickets.store');
     Route::get('portal/{token}/documents/{kind}/{document}/pdf', [CustomerPortalController::class, 'pdf'])->middleware('throttle:30,1')->name('customer-portal.documents.pdf');
@@ -905,6 +910,21 @@ Route::middleware(['auth'])->group(function () {
     Route::post('installations/{installation}/assets/{asset}/rmas', [AssetRmaController::class, 'store'])->middleware('can:manage-installation-assets')->name('installations.assets.rmas.store');
     Route::patch('installations/{installation}/assets/{asset}/rmas/{rma}', [AssetRmaController::class, 'update'])->middleware('can:manage-installation-assets')->name('installations.assets.rmas.update');
     Route::post('installations/{installation}/assets/{asset}/replacement', [InstallationAssetController::class, 'replace'])->middleware('can:manage-installation-assets')->name('installations.assets.replace');
+    Route::get('municipal-procedures', [MunicipalProcedureController::class, 'overview'])->middleware('can:view-installations')->name('municipal-procedures.index');
+    Route::get('installations/{installation}/municipal-procedures', [MunicipalProcedureController::class, 'index'])->middleware('can:view-installations')->name('installations.municipal-procedures.index');
+    Route::post('installations/{installation}/municipal-procedures', [MunicipalProcedureController::class, 'store'])->middleware('can:manage-installations')->name('installations.municipal-procedures.store');
+    Route::patch('installations/{installation}/municipal-procedures/{procedure}', [MunicipalProcedureController::class, 'update'])->middleware('can:manage-installations')->name('installations.municipal-procedures.update');
+    Route::patch('installations/{installation}/municipal-procedures/{procedure}/transition', [MunicipalProcedureController::class, 'transition'])->middleware('can:manage-installations')->name('installations.municipal-procedures.transition');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/pdf', [MunicipalProcedureController::class, 'pdf'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.pdf');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/form', [MunicipalProcedureController::class, 'form'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.form');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/representation', [MunicipalProcedureController::class, 'representation'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.representation');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/requirement-answer', [MunicipalProcedureController::class, 'requirementAnswer'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.requirement-answer');
+    Route::post('installations/{installation}/municipal-procedures/{procedure}/signature-requests', [MunicipalProcedureController::class, 'storeSignatureRequest'])->middleware(['can:manage-installations', 'throttle:10,1'])->name('installations.municipal-procedures.signature-requests.store');
+    Route::delete('installations/{installation}/municipal-procedures/{procedure}/signature-requests/{signatureRequest}', [MunicipalProcedureController::class, 'revokeSignatureRequest'])->middleware('can:manage-installations')->name('installations.municipal-procedures.signature-requests.destroy');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/package', [MunicipalProcedureController::class, 'package'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.package');
+    Route::post('installations/{installation}/municipal-procedures/{procedure}/attachments', [MunicipalProcedureController::class, 'storeAttachment'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.attachments.store');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/attachments/{attachment}', [MunicipalProcedureController::class, 'downloadAttachment'])->middleware('can:manage-installations')->name('installations.municipal-procedures.attachments.show');
+    Route::delete('installations/{installation}/municipal-procedures/{procedure}/attachments/{attachment}', [MunicipalProcedureController::class, 'destroyAttachment'])->middleware('can:manage-installations')->name('installations.municipal-procedures.attachments.destroy');
     Route::resource('installations', InstallationController::class)
         ->except(['index', 'show'])
         ->middleware('can:manage-installations');

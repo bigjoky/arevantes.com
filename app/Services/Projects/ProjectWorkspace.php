@@ -210,6 +210,11 @@ class ProjectWorkspace
         $record = $this->row($installation);
         $record['site_notes'] = $installation->site_notes;
         $record['cadastral_reference'] = $installation->cadastral_reference;
+        $record['legalisation'] = [
+            ...$installation->only(['cups', 'cau', 'cie_number', 'commissioning_reference']),
+            'cie_date' => $installation->cie_date?->toDateString(),
+            'commissioning_date' => $installation->commissioning_date?->toDateString(),
+        ];
         $record['technical_notes'] = $installation->technical_notes;
         $record['commercial_name'] = $installation->commercial?->name;
         $record['people'] = $installation->people->map(fn ($p) => ['id' => $p->id, 'name' => trim($p->first_name.' '.$p->last_name), 'role' => $p->pivot->role, 'is_primary' => (bool) $p->pivot->is_primary])->all();

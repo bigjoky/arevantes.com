@@ -189,6 +189,59 @@ subgrupos y cuentas de 2 a 5 dígitos).
 | SEARCH-02 | Errores que solo aparecían en PostgreSQL | Implementado en rama (21/12/2026), sin publicar | (1) Los ajustes de la tienda y del CRM se guardan siempre en la fila 1, que es la que se lee; antes podían crearse en otra y no aplicarse. (2) La API móvil responde 422, y no 500, a un `client_uuid` mal formado. (3) La eficacia de un plan correctivo no cuenta el ciclo de partida: la fecha de corte en UTC se compara en la hora de la aplicación. (4) Existencias › Necesidades recibe reservado y consumido como números. |
 | SEARCH-03 | Batería completa en PostgreSQL | Verificado en local (21/12/2026) | 1.563 pruebas sin fallos en SQLite y en PostgreSQL 18 desechable; antes 50 no pasaban en PostgreSQL, por los errores de SEARCH-02, por datos de prueba o por el nombre de la base, que debe terminar en `_test`. Pendiente: ejecutar también PostgreSQL en la integración continua, que hoy solo usa SQLite. Pendiente: comprobar en producción si `store_settings` o `crm_settings` tienen filas con id distinto de 1. |
 
+## TRM-01 — Trámites municipales de instalaciones: Ayuntamiento de Málaga, 13/12/2026
+
+Módulo para preparar y seguir la documentación que se presenta ante los
+ayuntamientos, empezando por Málaga. Se accede desde la ficha del proyecto o
+instalación («Trámites municipales», `/installations/{id}/municipal-procedures`).
+Cada trámite (`municipal_procedures`, con historial en
+`municipal_procedure_events`) pasa por borrador → listo → presentado →
+requerimiento → concedido/denegado, o se archiva. La app **no presenta** ante el
+ayuntamiento: «presentado» registra el número y la fecha de entrada que obtiene
+el usuario en la sede electrónica.
+
+Impresos y normas consultados el 13/12/2026 en fuentes oficiales y citados en
+`App\Support\MunicipalProcedures\MunicipalityCatalog`:
+
+- Declaración responsable de obra: formulario GMU2089 (DROBRAS 1.1) de la
+  Gerencia de Urbanismo; Anexo I.1 de la ordenanza de licencias, epígrafe 6.
+- Bonificación del ICIO: Ordenanza Fiscal n.º 4, artículo 8.1.b (BOP
+  08/04/2025), 95 % para fotovoltaica conectada a red, antes de finalizar la obra.
+- Bonificación del IBI: Ordenanza Fiscal n.º 1, artículo 14; modelo 339 v.13;
+  15 % durante 3 años, solo uso vivienda, tope anual del 33 % del coste; lo
+  presentado después del 31 de enero cuenta para el ejercicio siguiente.
+
+La comprobación distingue datos disponibles, datos que faltan en la app,
+impedimentos (licencia en lugar de declaración, plazo vencido, uso no vivienda,
+instalación obligatoria, municipio distinto), avisos y documentos que se aportan
+fuera de la app. Solo se precargan datos reales: base sin IVA del presupuesto
+aceptado y fecha de finalización de la instalación. El PDF es un expediente
+preparatorio (datos para el impreso, memoria técnica descriptiva e índice de
+documentación) con aviso expreso de que no sustituye al impreso oficial.
+
+| Elemento | Estado | Criterio de aceptación |
+| --- | --- | --- |
+| Catálogo de Málaga, trámites, comprobación, estados e historial | Implementado en rama `claude/modulo-documentacion-ayuntamientos-266fbe`; migración aplicada en localhost y pendiente en producción; pendiente publicación | `MunicipalProcedureTest`: flujo completo con registro de entrada, duplicado rechazado, edificio protegido bloquea la declaración, ICIO bloqueado tras finalizar, regla del 31 de enero y límite de 3 años del IBI, municipio distinto bloqueado, trámite de otra instalación devuelve 404 |
+| Expediente PDF preparatorio | Implementado en rama; acceso con `manage-installations` | El PDF se genera; los campos sin dato se imprimen «—», nunca se inventan |
+| Permisos | Consulta con `view-installations`; crear, editar, cambiar estado y PDF con `manage-installations` | Un usuario sin gestión recibe 403 al modificar |
+| Textos ES/EN | Catálogo actualizado para la página y las comprobaciones | `npm run i18n:check` sin cadenas pendientes de esta página |
+| Impresos oficiales rellenos: modelo 339 V. 13 (IBI) y solicitud general V. 18 (ICIO) | Implementado en rama, 14/12/2026. Plantillas y fuentes en `resources/forms/README.md` | `MunicipalOfficialFormTest`: los campos se rellenan solo con datos de la ficha y del trámite; teléfono y correo (autorización expresa), IBAN, lugar, fecha y firma quedan en blanco; la documentación solo se marca si está adjunta; la empresa figura como representante solo si el trámite lo indica |
+| Rellenar el GMU2089 (declaración responsable) | No disponible: se presenta únicamente con el formulario de la Sede Electrónica | Confirmar con la GMU si admite el impreso rellenado fuera de la Sede antes de mapear sus campos |
+| Presentación telemática | No disponible; no hay integración con la sede electrónica de Málaga | Requiere certificado de representante y una vía de presentación autorizada; fuera de alcance |
+| Documentos del trámite | Implementado en rama, 14/12/2026; migración `2026_12_14_090000_create_municipal_procedure_attachments` pendiente en producción | `MunicipalProcedureAttachmentTest`: disco privado con hash, un documento exigido adjunto pasa a «Disponible», duplicados y tipos no admitidos rechazados, alta y baja en el historial, trámite archivado sin cambios, descarga solo con `manage-installations` |
+| Listado general y avisos de plazos | Implementado en rama, 14/12/2026: `/municipal-procedures`, centro de acciones y recordatorio diario `crm:send-reminders` | `MunicipalProcedureDeadlineTest`: requerimiento con su fecha, IBI antes del 31 de enero e ICIO antes de la fecha programada de la instalación; sin fecha real no se muestra plazo |
+| Clase de suelo y protección por consulta automática | No disponible; se declaran a mano | Consulta al planeamiento o informe urbanístico; mientras tanto la declara el usuario y bloquea si exige licencia |
+| Datos de legalización en la instalación (CUPS, CAU, CIE y puesta en funcionamiento) | Implementado en rama, 14/12/2026; migración `2026_12_14_120000_add_legalisation_to_installations` pendiente en producción | `MunicipalProcedureFilingTest`: CUPS y CAU con letras de control, los trámites de IBI editables se completan solo donde están en blanco y queda en el historial; aviso si la fecha del trámite no coincide con la del CIE |
+| Modelo de representación | Implementado en rama, 14/12/2026: Mod. 500 V. 15 (ICIO e IBI) y Mod. 010 (declaración responsable) | `MunicipalProcedureFilingTest`: solo se ofrece si presenta la empresa; contacto, fecha y firmas en blanco. Pendiente confirmar con la Gerencia que sigue admitiendo el Mod. 010, de 2014 |
+| Paquete ZIP para presentar | Implementado en rama, 14/12/2026 | `MunicipalProcedureFilingTest`: orden de la documentación, el documento firmado sustituye al generado, `LEEME.txt` indica lo que falta o está sin firmar y no se crea si falta un archivo en el almacenamiento |
+| Ahorro estimado de las bonificaciones | Implementado en rama, 19/12/2026: en la ficha del trámite y en el expediente PDF. ICIO: 3,8 % de la base y 95 % de bonificación (Ordenanza Fiscal n.º 4, artículos 4.3 y 8.1.b, texto de malaga.eu revisado el 19/12/2026). IBI: 15 % de la cuota durante los ejercicios aún alcanzables, con tope anual del 33 % del coste | `MunicipalProcedureFollowUpTest`: sin presupuesto o sin cuota del recibo no se estima nada; si la bonificación no procede no se muestra importe; después del 31 de enero se pierde el ejercicio en curso; se aplica el tope del 33 %. Pendiente comprobar el tipo contra el texto consolidado de 2025 |
+| Plazo del requerimiento en días hábiles y escrito de contestación | Implementado en rama, 19/12/2026; migración `2026_12_19_090000_add_requirement_and_signature_requests_to_municipal_procedures` pendiente en localhost y en producción. 10 días hábiles por defecto desde el día siguiente a la notificación, sin sábados, domingos ni festivos del calendario laboral de RR. HH.; se puede indicar la fecha que fije el propio escrito | `MunicipalProcedureFollowUpTest`: el festivo se descuenta, avisa si un año no tiene festivos cargados y el escrito relaciona solo los documentos adjuntados después del requerimiento, con lugar, fecha y firma en blanco |
+| Firma del titular por enlace | Implementado en rama, 19/12/2026: enlace de 14 días por correo o para copiar; el titular descarga el impreso y el modelo de representación rellenos y sube los PDF firmados, que se adjuntan al trámite. La app no firma: firma a mano o con su certificado | `MunicipalProcedureFollowUpTest`: un enlace nuevo sustituye al anterior, solo admite PDF y un archivo por documento, queda en el historial y se completa al recibirlos todos; caducado o anulado da 410; sin gestión, 403; solo en borrador, listo o requerimiento. El envío por correo exige un transporte real (en localhost está en `log`) |
+| Firma electrónica dentro de la app | No disponible | Requiere un prestador de firma o la integración con AutoFirma/Cl@ve y su validación; mientras tanto el titular sube el PDF firmado |
+| IBAN para la domiciliación del IBI | No se guarda deliberadamente | Se rellena directamente en el modelo 339 |
+| Otros ayuntamientos | No disponible | Añadir la entrada en `MunicipalityCatalog` con sus impresos y normas revisados en fuente oficial |
+| Tasa urbanística y epígrafe de la declaración | No disponible; el PDF no calcula tasas | Confirmar con la GMU el epígrafe y la tasa aplicables a autoconsumo antes de automatizarlos |
+
 ## ECOM-01 — Tienda «Suministros Arevantes» con Lunar, 15/12/2026
 
 Propuesta y decisiones en [ecommerce-lunar-plan.md](ecommerce-lunar-plan.md).

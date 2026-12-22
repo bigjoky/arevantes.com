@@ -14,11 +14,12 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Notifications\ActionSummaryNotification;
 use App\Services\Finance\FinancialAlertService;
+use App\Services\MunicipalProcedures\MunicipalProcedureDeadlines;
 use Illuminate\Support\Collection;
 
 class DailyReminderDispatcher
 {
-    public function __construct(private FinancialAlertService $financialAlerts) {}
+    public function __construct(private FinancialAlertService $financialAlerts, private MunicipalProcedureDeadlines $municipalDeadlines) {}
 
     public function dispatch(): int
     {
@@ -31,6 +32,17 @@ class DailyReminderDispatcher
                 $sent++;
             }
         });
+
+        $municipal = $this->municipalDeadlines->attention()->count();
+        if ($municipal > 0) {
+            User::query()->whereIn('role', ['admin', 'commercial', 'technician'])->get()
+                ->filter(fn (User $user) => $user->can('manage-installations'))
+                ->each(function (User $user) use ($municipal, &$sent) {
+                    if ($this->notify($user, 'municipal_procedures', $municipal, route('municipal-procedures.index', ['status' => 'attention']))) {
+                        $sent++;
+                    }
+                });
+        }
 
         $batchedInvoices = PaymentBatchItem::query()
             ->where('payable_type', 'invoice')

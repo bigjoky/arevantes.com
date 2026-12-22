@@ -111,6 +111,7 @@ const reviewedContract = {
         'bank_match_confirmed',
         'bank_match_corrected',
     ],
+    'resources/js/components/municipal-procedures/savings.tsx': ['icio', 'ibi'],
     'resources/js/components/store/cart-totals.tsx': ['business'],
     'resources/js/components/supply/product-formats.tsx': [
         'automatic',
