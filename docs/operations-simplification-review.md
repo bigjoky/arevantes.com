@@ -146,8 +146,7 @@ ES/EN y revisión visual en `localhost:8000`. Probar en local no equivale a publ
 
 ## 7. Fase 1 — resultado
 
-22/12/2026. Implementada en la rama, sin migraciones, sin integrar en la copia local y sin
-publicar. Cada fallo tiene su prueba en `OperationsUnblockedPlanningTest`.
+22/12/2026. Implantada en la copia local, sin migraciones y sin publicar. Cada fallo tiene su prueba en `OperationsUnblockedPlanningTest`.
 
 | Antes | Ahora |
 | --- | --- |
@@ -169,5 +168,4 @@ Menú: «Agenda» deja de ser una entrada propia y queda dentro de Planificació
 «Equipo y vehículos» (horarios, plantillas y vehículos), con el permiso
 `manage-installations`.
 
-Pendiente: revisión visual en `localhost:8000`, que exige integrar antes; OPS-SIMPLE-05 y
-OPS-SIMPLE-06 del roadmap. La firma sigue también en «Gestionar orden» hasta la fase 2.
+Pendiente: aceptación del usuario; OPS-SIMPLE-05 y OPS-SIMPLE-06 del roadmap. La firma sigue también en «Gestionar orden» hasta la fase 2.
