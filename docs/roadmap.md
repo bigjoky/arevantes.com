@@ -1,5 +1,31 @@
 # Roadmap unificado de Arevantes
 
+## AST-01 — Herramientas, equipos y material de uso propio, 22/12/2026
+
+**Estado: implantado y probado en la rama `claude/erp-purchase-functionality-2a9015`; sin integrar en local ni publicar.**
+Compras (pedidos e inventario) y Gastos (facturas recibidas) ya existían, pero nada decía qué
+posee la empresa. Almacén y compras › **Herramientas y equipos** (`/company-items`) lo cubre.
+
+- **Compra:** varias líneas por compra; una ficha por herramienta o equipo y una por material con
+  su cantidad. Admite fechas pasadas, para poner al día lo comprado durante el año.
+- **Factura:** se enlaza un gasto o una factura de proveedor ya registrados. Aquí no se crean
+  gastos, pagos ni asientos, y lo enlazado no puede superar la base imponible (1 € de margen).
+- **Gastos por revisar:** gastos de «Herramientas y equipos», «Materiales» o con cuenta del grupo 2
+  que no tienen ficha. «Sin factura» lista las fichas a las que les falta.
+- **Movimientos:** entrega, devolución, reparación, consumo de material, pérdida y baja, con historial.
+- **Permisos:** `manage-catalog`; costes, facturas y gastos por revisar exigen además `view-finance`.
+- **Datos:** migración aditiva `2026_12_22_180000` (tres tablas, privadas en PostgreSQL).
+- **Verificación:** 1.721 pruebas en SQLite, 1.636 correctas, 85 omitidas y ninguna fallida;
+  `CompanyItemTest` 8/8 también en PostgreSQL; 114 pruebas de frontend, tipos, lint y build.
+  Pantallas revisadas con datos de ejemplo en escritorio y móvil, fuera del ERP.
+
+| ID | Pendiente | Depende de | Criterio de aceptación |
+| --- | --- | --- | --- |
+| AST-02 | Amortización del inmovilizado | ACC-PGC.04; criterio de la asesoría (umbral y coeficientes) | Cuadro por bien y asiento periódico revisable; nada automático sin confirmar |
+| AST-03 | «Mis herramientas» para técnicos | Permiso propio de consulta | Cada técnico ve solo lo que tiene entregado, sin costes |
+| AST-04 | Fotos y documentos de la ficha | Almacenamiento privado existente | Subir, ver y borrar con permisos; la factura sigue en el gasto |
+| AST-05 | Avisos de garantía y revisiones periódicas | Notificaciones existentes | Aviso antes del vencimiento, sin duplicados |
+
 ## FIN-PUB — trabajo fiscal puesto al día con `main`, 22/12/2026
 
 **Estado: fusionado y probado en la rama `claude/erp-fiscal-adaptation-6336ca`; sin subir ni publicar.**
