@@ -48,7 +48,7 @@ class WorkOrderEvidenceRequirementsTest extends TestCase
         $this->assertSame([true, false], array_column($progress, 'is_complete'));
         $this->assertSame($progress, app(WorkOrderEvidenceRequirements::class)->progress($order->fresh()->load('attachments')));
 
-        $this->actingAs($user)->from('/work-orders/manage?work_order='.$order->id)
+        $this->actingAs($user)->from('/work-orders/'.$order->id)
             ->withHeader('X-Inertia', 'true')
             ->patch(route('work-orders.update', $order), ['status' => 'completed', 'completion_notes' => 'Ready'])
             ->assertRedirect()->assertSessionHasErrors('status');

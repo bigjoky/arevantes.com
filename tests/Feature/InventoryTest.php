@@ -199,7 +199,7 @@ class InventoryTest extends TestCase
         FieldServiceProfile::create(['user_id' => $otherTechnician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $warehouse = Warehouse::create(['code' => 'MAIN', 'name' => 'Main warehouse']);
         $product = $this->product(false);
-        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Sol 2']);
+        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Sol 2', 'commercial_user_id' => $commercial->id]);
         $order = WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $technician->id, 'created_by' => $commercial->id, 'number' => 'WO-2026-00100', 'title' => 'Install solar array', 'kind' => 'installation']);
         $installation->materialRequirements()->create([
             'product_id' => $product->id,
@@ -241,15 +241,14 @@ class InventoryTest extends TestCase
         $this->assertSame('8.000', $reservation->consumed_quantity);
         $this->assertSame(2.0, (float) StockMovementLine::where('warehouse_id', $warehouse->id)->where('product_id', $product->id)->sum('quantity'));
         $this->assertSame('500.00', StockMovementLine::where('product_id', $product->id)->where('quantity', '<', 0)->firstOrFail()->unit_cost);
-        $this->get(route('work-orders.manage', ['work_order' => $order->id]))
-            ->assertInertia(fn (Assert $page) => $page->where('selected.material_plan.planned_cost', null)->where('selected.material_plan.rows.0.actual_quantity', 8));
-        $this->actingAs($commercial)->get(route('work-orders.manage', ['work_order' => $order->id]))
+        $this->get(route('work-orders.show', ['workOrder' => $order->id, 'tab' => 'materials']))
+            ->assertInertia(fn (Assert $page) => $page->where('materialPlan.totals', null)->missing('materialPlan.rows.0.planned_cost')->missing('materialPlan.rows.0.actual_cost')->missing('materialPlan.rows.0.cost_variance')->where('materialPlan.rows.0.actual_quantity', 8));
+        $this->actingAs($commercial)->get(route('work-orders.show', ['workOrder' => $order->id, 'tab' => 'materials']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('selected.material_plan.planned_cost', 4000)
-                ->where('selected.material_plan.actual_cost', 4000)
-                ->where('selected.material_plan.variance', 0)
-                ->where('selected.material_plan.rows.0.actual_quantity', 8));
+                ->where('materialPlan.totals.planned_cost', 4000)
+                ->where('materialPlan.totals.actual_cost', 4000)
+                ->where('materialPlan.rows.0.actual_quantity', 8));
     }
 
     public function test_a_project_shortage_creates_one_traceable_purchase_request(): void
@@ -258,7 +257,7 @@ class InventoryTest extends TestCase
         $supplier = Supplier::create(['legal_name' => 'Solar Supply SL', 'country' => 'ES', 'payment_terms_days' => 30, 'is_active' => true]);
         $warehouse = Warehouse::create(['code' => 'MAIN', 'name' => 'Main warehouse']);
         $product = $this->product(false);
-        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Sol 3']);
+        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Sol 3', 'commercial_user_id' => $commercial->id]);
         $order = WorkOrder::create(['installation_id' => $installation->id, 'created_by' => $commercial->id, 'number' => 'WO-2026-00101', 'title' => 'Install solar array', 'kind' => 'installation']);
         $installation->materialRequirements()->create([
             'product_id' => $product->id,
@@ -274,11 +273,10 @@ class InventoryTest extends TestCase
             'warehouse_id' => $warehouse->id,
             'lines' => [['product_id' => $product->id, 'quantity' => 3, 'unit_cost' => 500]],
         ])->assertRedirect();
-        $this->get(route('work-orders.manage', ['work_order' => $order->id]))
+        $this->get(route('work-orders.show', ['workOrder' => $order->id, 'tab' => 'materials']))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('selected.material_plan.rows.0.available_quantity', 3)
-                ->where('selected.material_plan.rows.0.shortage_quantity', 7)
-                ->where('selected.material_plan.shortage_items', 1));
+                ->where('materialPlan.rows.0.available_quantity', 3)
+                ->where('materialPlan.rows.0.shortage_quantity', 7));
 
         $this->post(route('work-orders.materials.procure', $order), ['supplier_id' => $supplier->id])->assertRedirect();
         $request = PurchaseDocument::where('type', 'purchase_rfq')->firstOrFail();
@@ -290,11 +288,11 @@ class InventoryTest extends TestCase
         $purchaseOrder = PurchaseDocument::where('type', 'purchase_order')->firstOrFail();
         $this->assertSame($installation->id, $purchaseOrder->installation_id);
         $this->assertSame($order->id, $purchaseOrder->work_order_id);
-        $this->get(route('work-orders.manage', ['work_order' => $order->id]))
+        $this->get(route('work-orders.show', ['workOrder' => $order->id, 'tab' => 'materials']))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('selected.material_plan.rows.0.inbound_quantity', 7)
-                ->where('selected.material_plan.rows.0.shortage_quantity', 0)
-                ->has('selected.purchase_documents', 2));
+                ->where('materialPlan.rows.0.inbound_quantity', 7)
+                ->where('materialPlan.rows.0.shortage_quantity', 0)
+                ->has('purchases', 2));
 
         $this->post(route('work-orders.materials.procure', $order), ['supplier_id' => $supplier->id])
             ->assertSessionHasErrors('materials');
@@ -308,12 +306,12 @@ class InventoryTest extends TestCase
         $reservation = StockReservation::where('work_order_id', $order->id)->firstOrFail();
         $this->assertSame('7.000', $reservation->quantity);
         $this->assertSame('received', $purchaseOrder->refresh()->status);
-        $this->get(route('work-orders.manage', ['work_order' => $order->id]))
+        $this->get(route('work-orders.show', ['workOrder' => $order->id, 'tab' => 'materials']))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('selected.material_plan.rows.0.available_quantity', 3)
-                ->where('selected.material_plan.rows.0.reserved_quantity', 7)
-                ->where('selected.material_plan.rows.0.inbound_quantity', 0)
-                ->where('selected.material_plan.rows.0.shortage_quantity', 0));
+                ->where('materialPlan.rows.0.available_quantity', 3)
+                ->where('materialPlan.rows.0.reserved_quantity', 7)
+                ->where('materialPlan.rows.0.inbound_quantity', 0)
+                ->where('materialPlan.rows.0.shortage_quantity', 0));
     }
 
     private function product(bool $serialized): Product

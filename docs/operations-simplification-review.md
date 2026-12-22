@@ -168,4 +168,39 @@ Menú: «Agenda» deja de ser una entrada propia y queda dentro de Planificació
 «Equipo y vehículos» (horarios, plantillas y vehículos), con el permiso
 `manage-installations`.
 
-Pendiente: aceptación del usuario; OPS-SIMPLE-05 y OPS-SIMPLE-06 del roadmap. La firma sigue también en «Gestionar orden» hasta la fase 2.
+Pendiente: aceptación del usuario; OPS-SIMPLE-05 y OPS-SIMPLE-06 del roadmap.
+
+## 8. Fase 2 — resultado
+
+22/12/2026. Implantada en la copia local, sin migraciones y sin publicar.
+
+La orden tiene una sola pantalla. Arriba, siempre, «Qué falta para cerrar» con enlace a cada
+requisito y el botón que toca: «Empezar», «Finalizar» o «Reanudar». Debajo, cuatro pestañas:
+
+| Pestaña | Contiene |
+| --- | --- |
+| Trabajo | Datos, instrucciones, avisos de planificación, tareas, fotos y documentos, firma |
+| Materiales | Preparación, material previsto y su coste, compras, reservas y consumo |
+| Horas | Temporizador, horas y kilómetros, alta manual, borrado y coste |
+| Historial | Cambios de planificación y de vehículo, actividad |
+
+De «Gestionar orden» (2.391 líneas, eliminada) han pasado a la ficha: editar datos, reservar
+todo lo previsto, pedir lo que falta a un proveedor, liberar reservas, horas a mano, publicar y
+retirar documentos, versiones del paquete de entrega, enviar PDF a validación y borrar archivos.
+La reprogramación en bloque está en el listado y admite confirmar avisos con motivo.
+
+No se han trasladado, por estar ya en otras pantallas: tira semanal, nueva orden, programar,
+firma y tareas duplicadas.
+
+Direcciones antiguas: `/work-orders/manage`, `/work-orders?create=1` y las ocho pestañas
+anteriores llevan a su sitio nuevo. Los costes siguen ocultos sin `view-finance`.
+
+Cambios de comportamiento:
+
+- Un comercial solo abre órdenes propias o de sus instalaciones. La pantalla retirada le dejaba
+  abrir cualquiera; el listado y la ficha ya no.
+- Solo se ofrece reservar material a quien el servidor se lo permite: el técnico asignado o un
+  administrador.
+- Los contadores del listado siguen los demás filtros.
+
+Pendiente: aceptación del usuario; OPS-SIMPLE-05, 06 y 07 del roadmap.

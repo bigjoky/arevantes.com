@@ -1844,7 +1844,7 @@ function ServiceCommitmentDialog({
                 {currentCommitment.work_order ? (
                     <Button size="sm" variant="outline" asChild>
                         <Link
-                            href={`/work-orders?work_order=${currentCommitment.work_order.id}`}
+                            href={`/work-orders/${currentCommitment.work_order.id}`}
                         >
                             {currentCommitment.work_order.number}
                         </Link>

@@ -162,7 +162,7 @@ class RecurringServiceImprovementMonitor
         $presentedOther = $otherConsumersArePresented ? $otherConsumers : $otherConsumers->map(fn (WorkOrder $order): array => [
             'type' => 'work_order', 'id' => $order->id, 'label' => $order->number,
             'status' => $order->status, 'used_at' => $order->created_at?->toISOString(),
-            'href' => '/work-orders?search='.urlencode($order->number),
+            'href' => '/work-orders/'.$order->id,
         ]);
         $consumers = $cycleConsumers->concat($presentedOther)->sortBy('used_at')->values();
 

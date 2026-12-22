@@ -164,7 +164,7 @@ class CustomerProfile
             'title' => $workOrder->number.' · '.$workOrder->title,
             'subtitle' => $workOrder->status.' · '.($workOrder->installation?->project_reference ?: $workOrder->installation?->site_name ?: __('Installation')),
             'date' => ($workOrder->completed_at ?? $workOrder->scheduled_start ?? $workOrder->created_at)?->toIso8601String(),
-            'href' => route('work-orders.index', ['work_order' => $workOrder->id], false),
+            'href' => route('work-orders.show', $workOrder->id, false),
         ]));
         $opportunities->each(fn (Opportunity $opportunity) => $items->push([
             'id' => 'opportunity-'.$opportunity->id,

@@ -43,7 +43,7 @@ class GlobalSearchController extends Controller
             if ($user->can('manage-operations')) {
                 $access->scope(WorkOrder::query(), $user, 'assigned_user_id')
                     ->where(fn ($q) => $q->whereSearch('number', $term)->orWhereSearch('title', $term)->orWhereSearch('status', $term))
-                    ->limit(5)->get()->each(fn ($item) => $results->push(['group' => 'Work orders', 'title' => $item->number.' · '.$item->title, 'subtitle' => $item->status, 'href' => route('work-orders.index', ['work_order' => $item->id], false)]));
+                    ->limit(5)->get()->each(fn ($item) => $results->push(['group' => 'Work orders', 'title' => $item->number.' · '.$item->title, 'subtitle' => $item->status, 'href' => route('work-orders.show', $item->id, false)]));
             }
             if ($user->can('view-purchases')) {
                 $access->scope(PurchaseDocument::query(), $user, 'assigned_to')
@@ -65,7 +65,7 @@ class GlobalSearchController extends Controller
         }
 
         if (Gate::forUser($request->user())->allows('manage-operations')) {
-            WorkOrder::where(fn ($q) => $q->whereSearch('number', $term)->orWhereSearch('title', $term)->orWhereSearch('status', $term))->limit(5)->get()->each(fn ($item) => $results->push(['group' => 'Work orders', 'title' => $item->number.' · '.$item->title, 'subtitle' => $item->status, 'href' => route('work-orders.index', ['work_order' => $item->id], false)]));
+            WorkOrder::where(fn ($q) => $q->whereSearch('number', $term)->orWhereSearch('title', $term)->orWhereSearch('status', $term))->limit(5)->get()->each(fn ($item) => $results->push(['group' => 'Work orders', 'title' => $item->number.' · '.$item->title, 'subtitle' => $item->status, 'href' => route('work-orders.show', $item->id, false)]));
         }
 
         if (Gate::forUser($request->user())->allows('manage-installations')) {

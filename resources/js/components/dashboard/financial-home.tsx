@@ -105,7 +105,7 @@ export function FinancialHome({ overview }: { overview: FinancialOverview }) {
             ? [
                   {
                       label: 'Orden de trabajo',
-                      href: '/work-orders?create=1',
+                      href: '/work-orders/create',
                       icon: ClipboardList,
                   },
               ]

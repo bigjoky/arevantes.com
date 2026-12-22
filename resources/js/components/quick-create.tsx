@@ -56,7 +56,7 @@ export const quickCreateActions = [
     },
     {
         label: 'Work order',
-        href: '/work-orders?create=1',
+        href: '/work-orders/create',
         icon: ClipboardPlus,
         group: 'Operations',
         abilities: ['manageOperations', 'manageInstallations'],

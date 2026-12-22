@@ -105,11 +105,12 @@ del usuario del 22/12/2026: ejecutar la fase 1. Implantada en
 | ID | Elemento | Dependencias | Estado | Criterio de aceptación |
 | --- | --- | --- | --- | --- |
 | OPS-SIMPLE-01 | Desbloquear planificación y cierre (B1–B8), salto de mes, motivo de bloqueo y órdenes finalizadas protegidas | Conciliado con SEC-ASSIGN: permisos y firma se comprueban sobre el registro bloqueado | Implantado en local (fase 1), sin publicar | `OperationsUnblockedPlanningTest` (una prueba por fallo). Suite Laravel 22/12/2026: 1.865 pruebas, 1.749 superadas, 115 omitidas y 1 error previo ajeno (`StorePaymentTest`, reembolso); interfaz 113 de 114, con 1 fallo previo ajeno (gestión de cuentas); tsc y eslint sin errores. Revisado en `localhost:8000` en escritorio y móvil, con la ficha sobre datos de ejemplo no guardados. Pendiente aceptación del usuario |
-| OPS-SIMPLE-02 | Una sola ficha de orden con «Qué falta para cerrar»; retirar `/work-orders/manage` | OPS-SIMPLE-01; continúa UI-OPS-05/06 | Propuesto (fase 2) | Ninguna función perdida; URL antiguas redirigidas; permisos sin cambios |
+| OPS-SIMPLE-02 | Una sola ficha de orden con «Qué falta para cerrar»; retirar `/work-orders/manage` | OPS-SIMPLE-01; continúa UI-OPS-05/06 | Implantado en local (fase 2), sin publicar | Ninguna función perdida; URL antiguas redirigidas; costes ocultos sin `view-finance`. `OperationsSingleOrderPageTest` y pruebas de la pantalla antigua trasladadas a la ficha. Acceso: un comercial solo abre órdenes propias o de sus instalaciones, igual que en el listado; la pantalla retirada no lo comprobaba. Pendiente aceptación del usuario |
 | OPS-SIMPLE-03 | Un calendario que une Planificación, Agenda, calendarios individuales y visitas; menú nuevo | OPS-SIMPLE-01; continúa UI-OPS-08 | Propuesto (fase 3) | Sin duplicados; consultas estables al crecer las órdenes; escritorio y móvil |
 | OPS-SIMPLE-04 | Equipo y ajustes, horario rápido, edición de plantillas y nueva orden guiada | OPS-SIMPLE-03 | Propuesto (fase 4). Adelantado en la fase 1: menú «Equipo y vehículos» con horarios, plantillas y vehículos | Técnico configurable desde el menú; plantillas editables; textos ES/EN completos |
-| OPS-SIMPLE-05 | Confirmar avisos de capacidad, horario o datos incompletos también en visitas y actividades de CRM, conversión de oportunidades, visita desde presupuesto, ciclos de posventa, expedientes de ingeniería y reprogramación en bloque | OPS-SIMPLE-01 | Capacidad no disponible: esos flujos rechazan el aviso sin ofrecer confirmarlo | Confirmación con motivo auditado en cada flujo, o rechazo mantenido por decisión expresa |
+| OPS-SIMPLE-05 | Confirmar avisos de capacidad, horario o datos incompletos también en visitas y actividades de CRM, conversión de oportunidades, visita desde presupuesto, ciclos de posventa y expedientes de ingeniería | OPS-SIMPLE-01 | Reprogramación en bloque resuelta en la fase 2. En el resto, capacidad no disponible: esos flujos rechazan el aviso sin ofrecer confirmarlo | Confirmación con motivo auditado en cada flujo, o rechazo mantenido por decisión expresa |
 | OPS-SIMPLE-06 | Obra de varios días que incluye un festivo | OPS-SIMPLE-01; decisión del usuario | Pendiente de decisión: hoy un festivo intermedio bloquea toda la orden | Regla acordada y con prueba |
+| OPS-SIMPLE-07 | Las acciones de guardar de una orden (datos, estado, tareas, archivos, firma, horas) comprueban la asignación solo para técnicos; un comercial que conozca la dirección puede modificar una orden ajena que no puede ver | SEC-ASSIGN; anterior a esta fase | Pendiente | 403 en cada acción sobre una orden ajena, con una prueba por acción; administrador y persona asignada sin cambios |
 
 ## ACC-SIMPLE — Simplificación de Contabilidad, 19/12/2026
 
@@ -4193,7 +4194,7 @@ Estado: implantación local, sin commit/push/merge. Operaciones es padre navegab
 Planificación (`/operations/planning`), Órdenes de trabajo (`/work-orders`) y
 Agenda (`/operations/agenda`). Se conserva la gestión de actividades en
 `/operations/activities` y las herramientas documentales, firma, cronómetro y
-consumos en `/work-orders/manage`. Enlaces antiguos con `work_order` abren la
+consumos en `/work-orders/manage` (retirada el 22/12/2026, ver OPS-SIMPLE-02). Enlaces antiguos con `work_order` abren la
 ficha independiente; parámetros históricos de Operaciones conservan su destino.
 
 El panel usa fechas de ejecución y completed_at, conteos SQL y proyección semanal
@@ -7318,7 +7319,7 @@ Estado: implantación local, sin commit/push/merge. Operaciones es padre navegab
 Planificación (`/operations/planning`), Órdenes de trabajo (`/work-orders`) y
 Agenda (`/operations/agenda`). Se conserva la gestión de actividades en
 `/operations/activities` y las herramientas documentales, firma, cronómetro y
-consumos en `/work-orders/manage`. Enlaces antiguos con `work_order` abren la
+consumos en `/work-orders/manage` (retirada el 22/12/2026, ver OPS-SIMPLE-02). Enlaces antiguos con `work_order` abren la
 ficha independiente; parámetros históricos de Operaciones conservan su destino.
 
 El panel usa fechas de ejecución y completed_at, conteos SQL y proyección semanal

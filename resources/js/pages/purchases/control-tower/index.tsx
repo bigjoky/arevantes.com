@@ -551,7 +551,7 @@ function MaterialRiskPanel({ risk }: { risk: MaterialRisk }) {
                             <div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Link
-                                        href={`/work-orders?work_order=${row.work_order_id}`}
+                                        href={`/work-orders/${row.work_order_id}`}
                                         className="font-medium underline underline-offset-2"
                                     >
                                         {row.work_order_number}

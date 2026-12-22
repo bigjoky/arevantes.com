@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import { Card, date } from '@/components/operations/workspace';
 import { Button } from '@/components/ui/button';
 
@@ -24,52 +24,60 @@ export type Completion = {
 /** The same rules the server applies when closing, so nothing is discovered at the last step. */
 export function MissingToClose({
     completion,
+    tab,
     tabLink,
+    children,
 }: {
     completion: Completion;
+    tab: string;
     tabLink: (tab: string) => string;
+    children?: ReactNode;
 }) {
-    const missing: { text: string; href: string }[] = [];
+    const missing: { text: string; tab: string; anchor: string }[] = [];
+    const work = (text: string, anchor: string) =>
+        missing.push({ text, tab: 'work', anchor });
 
     if (completion.timer_running) {
         missing.push({
             text: 'Detener el temporizador en curso',
-            href: tabLink('reports'),
+            tab: 'hours',
+            anchor: 'horas',
         });
     }
 
     if (completion.pending_tasks) {
-        missing.push({
-            text: `Tareas obligatorias pendientes: ${completion.pending_tasks}`,
-            href: tabLink('tasks'),
-        });
+        work(
+            `Tareas obligatorias pendientes: ${completion.pending_tasks}`,
+            'tareas',
+        );
     }
 
     completion.evidence
         .filter((item) => !item.is_complete)
         .forEach((item) =>
-            missing.push({
-                text: `${item.label}: ${item.captured_count} de ${item.min_count}`,
-                href: tabLink('photos'),
-            }),
+            work(
+                `${item.label}: ${item.captured_count} de ${item.min_count}`,
+                'fotos',
+            ),
         );
 
     if (
         !completion.photos &&
         completion.evidence.every((item) => item.is_complete)
     ) {
-        missing.push({ text: 'Al menos una foto', href: tabLink('photos') });
+        work('Al menos una foto', 'fotos');
     }
 
     if (completion.materials_pending) {
         missing.push({
             text: 'Registrar el consumo de los materiales previstos',
-            href: tabLink('materials'),
+            tab: 'materials',
+            anchor: 'materiales',
         });
     }
 
     if (!completion.signed_at) {
-        missing.push({ text: 'Firma del cliente', href: '#firma-cliente' });
+        work('Firma del cliente', 'firma-cliente');
     }
 
     return (
@@ -78,20 +86,25 @@ export function MissingToClose({
                 <ul className="ops-missing">
                     {missing.map((item) => (
                         <li key={item.text}>
-                            {item.href.startsWith('#') ? (
-                                <a href={item.href}>{item.text} →</a>
+                            {item.tab === tab ? (
+                                <a href={`#${item.anchor}`}>{item.text} →</a>
                             ) : (
-                                <Link href={item.href}>{item.text} →</Link>
+                                <Link
+                                    href={`${tabLink(item.tab)}#${item.anchor}`}
+                                >
+                                    {item.text} →
+                                </Link>
                             )}
                         </li>
                     ))}
                 </ul>
             ) : (
                 <p role="status">
-                    Todo listo. Escribe las notas de finalización y marca la
-                    orden como finalizada.
+                    Todo listo. Pulsa «Finalizar» y escribe las notas de
+                    finalización.
                 </p>
             )}
+            {children}
         </Card>
     );
 }
