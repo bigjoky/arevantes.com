@@ -49,13 +49,14 @@ class OperationalAvailabilityTest extends TestCase
         $user->fieldServiceProfile->update(['weekly_schedule' => null]);
         $this->assertSame('unknown', $this->decision($user)['status']);
         $user->fieldServiceProfile->update(['weekly_schedule' => []]);
-        $this->assertSame('unavailable', $this->decision($user)['status']);
+        $this->assertSame('warning', $this->decision($user)['status']);
     }
 
-    public function test_breaks_holidays_skills_and_approved_leave_block_without_private_details(): void
+    public function test_holidays_skills_and_approved_leave_block_without_private_details_but_breaks_do_not(): void
     {
         $user = $this->technician();
-        $this->assertSame('unavailable', $this->decision($user, '2026-11-02 13:30', '2026-11-02 15:30')['status']);
+        $this->assertSame('available', $this->decision($user, '2026-11-02 13:30', '2026-11-02 15:30')['status']);
+        $this->assertSame('warning', $this->decision($user, '2026-11-02 14:15', '2026-11-02 15:30')['status']);
         HrCalendarHoliday::create(['holiday_date' => '2026-11-02', 'name' => 'Synthetic holiday']);
         $this->assertSame('unavailable', $this->decision($user)['status']);
         HrCalendarHoliday::query()->delete();
@@ -91,7 +92,7 @@ class OperationalAvailabilityTest extends TestCase
         $order->update(['status' => 'cancelled']);
         $user->fieldServiceProfile->update(['daily_capacity_minutes' => 60]);
         CrmActivity::create(['title' => 'Synthetic', 'type' => 'visit', 'status' => 'pending', 'assigned_user_id' => $user->id, 'starts_at' => '2026-11-02 11:00', 'due_at' => '2026-11-02 12:00']);
-        $this->assertSame('unavailable', $this->decision($user)['status']);
+        $this->assertSame('warning', $this->decision($user)['status']);
         CrmActivity::query()->delete();
         CrmActivity::create(['title' => 'Incomplete synthetic visit', 'type' => 'visit', 'status' => 'pending', 'assigned_user_id' => $user->id, 'due_at' => '2026-11-02 12:00']);
         $this->assertSame('unknown', $this->decision($user)['status']);

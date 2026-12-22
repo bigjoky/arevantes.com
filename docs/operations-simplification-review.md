@@ -1,0 +1,173 @@
+# Operaciones — diagnóstico y propuesta de simplificación
+
+22/12/2026. Revisión del código (rama `claude/operaciones-module-review-6c241f`, igual a
+`main` en `53c4667d`) y de la interfaz servida en `http://localhost:8000` (copia
+`local/integracion`, que tiene cambios propios en esta área). El diagnóstico
+(apartados 1–4) describe el estado anterior a la fase 1, cuyo resultado está en el
+apartado 7. Los fallos marcados **[probado]** se reprodujeron con pruebas
+desechables en SQLite en memoria, ya eliminadas.
+
+Límite: la base local tiene 0 órdenes de trabajo, 0 vehículos y 0 perfiles de técnico, así
+que las fichas con datos se han revisado en código y pruebas, no visualmente. No se ha
+consultado producción.
+
+## 1. Conclusión
+
+La sensación de caos tiene dos causas distintas:
+
+1. **Capa de producto:** conviven dos generaciones de pantallas, la misma tarea está en
+   varios sitios y para cerrar una orden hay que saltar de una generación a la otra.
+2. **Reglas demasiado rígidas:** a diferencia de Contabilidad, aquí también falla el
+   fondo. Las validaciones de disponibilidad impiden planificar y cerrar trabajos normales.
+
+El orden correcto es desbloquear primero y reordenar después.
+
+## 2. Fallos que impiden trabajar
+
+| ID | Fallo | Origen |
+| --- | --- | --- |
+| B1 | **[probado]** No se puede planificar una obra de más de un día. La noche cuenta como trabajo: supera la capacidad diaria y, aun ampliándola, queda «fuera del horario laboral» | `TechnicianSchedule::assertAvailable` y `assertWorkingHours` |
+| B2 | **[probado]** Con jornada partida (8–14 y 15–17) no se puede planificar una orden de 8 a 17: la pausa cuenta como trabajo | Igual |
+| B3 | **[probado]** Una orden asignada sin fecha bloquea al técnico para cualquier día futuro. Con dos, ninguna se puede programar para ese técnico | `TechnicianSchedule`, «horario incompleto» |
+| B4 | **[probado]** Una llamada antigua pendiente con inicio y sin fin bloquea también su agenda | Igual, actividades CRM |
+| B5 | **[probado]** Cerrar una instalación o puesta en marcha vuelve a comprobar la disponibilidad: sin fecha prevista no se cierra fuera de horario, y tampoco si el técnico tiene otra orden sin fecha | `WorkOrderStateManager::transition` |
+| B6 | **[probado]** Las 15 plantillas activas en local exigen fotos clasificadas, pero la ficha nueva sube archivos sin clasificar. La orden no se puede cerrar con ellos | `OrderEvidenceUpload` frente a `WorkOrderCompletionGuard` |
+| B7 | La firma del cliente es obligatoria para cerrar y no está en la ficha nueva; solo en «Gestionar orden» (y en la API móvil) | `work-orders/show.tsx` |
+| B8 | **[probado]** Un técnico sin horario configurado nunca aparece disponible y no se puede confirmar la planificación. El horario se configura en una pantalla fuera del menú | `ScheduleForm`, `/operations/field-service` |
+
+## 3. Fallos de datos y comportamiento
+
+- **[probado]** En vista Mes, pulsar «Mes» en Agenda o «Filtrar» en Planificación salta al
+  mes anterior: diciembre pasa a noviembre. Se reenvía el primer día visible (30/11).
+- **[probado]** Al bloquear una orden desde la web se pierde el motivo: ni se pide ni se
+  guarda. La API móvil sí lo exige.
+- **[probado]** En una orden finalizada se pueden desmarcar tareas obligatorias, sustituir
+  la firma del cliente y cambiar título y tipo.
+- **[probado]** «Próximos trabajos» del móvil solo muestra instalaciones: un mantenimiento
+  dentro de dos días no aparece.
+- **[probado]** Planificación pasa de 39 a 109 consultas con 20 órdenes y el panel de 49 a
+  128: unas 4 más por orden. Agenda y lista se mantienen estables (15 y 16).
+- «Reprogramar» aparece en órdenes en curso, finalizadas y canceladas, donde el servidor
+  lo rechaza.
+- La disponibilidad informa de un solo impedimento cada vez; se corrige uno y sale otro.
+- Asignar por primera vez exige un «motivo» de reprogramación.
+- Los contadores por estado de la lista no respetan los filtros aplicados.
+
+## 4. Por qué resulta caótico
+
+### A. Dos aplicaciones en una
+
+Las pantallas y componentes del área suman 8.812 líneas. Más de la mitad son dos pantallas
+antiguas: `operations/index.tsx` (2.471) y `work-orders/index.tsx` (2.396).
+
+| Tarea | Sitios actuales |
+| --- | --- |
+| Ver qué hay esta semana | Panel, Planificación, Agenda, calendario por técnico, «Gestionar orden» y Semana/Mes de Actividades |
+| Ver la orden | Ficha nueva (8 pestañas) y «Gestionar orden» (todo en una columna) |
+| Resumen con contadores | Panel (6), Actividades (6 distintos) y Gestionar orden (4 distintos) |
+| Reprogramar | 4 formularios: planificación/ficha, gestión, por lotes y arrastrando |
+| Crear una orden | Pantalla nueva, diálogo antiguo, desde actividad, incidencia e ingeniería |
+
+- «Actividades» se titula «Operaciones» y pierde las pestañas de la sección. Sus vistas
+  Semana y Mes llevan a Planificación **[probado]**, así que la previsión de capacidad, el
+  arrastre y el calendario mensual ya no son accesibles desde su navegación.
+- Solo en la pantalla antigua: firma, clasificar evidencias, publicar documentos al
+  cliente, reservar el kit, pedir material, horas manuales, editar los datos de la orden y
+  reprogramar en bloque. No se puede retirar sin trasladarlo.
+
+### B. Navegación
+
+- Vehículos, calendarios de técnicos y servicio de campo no marcan sección. Planificación
+  muestra un enlace suelto «Calendario · nombre» por cada persona.
+- «Escenarios» y «Solicitudes de planificación» (3.446 líneas) son simulaciones de cartera
+  comercial. Comparten nivel con el trabajo diario sin ser la misma tarea.
+- La matriz mensual tiene 28–42 columnas de 100 px: hay que desplazarse en horizontal.
+- La «Agenda» no es un calendario, sino dos listas. «Semana» y «Lista» muestran lo mismo.
+- Los administradores aparecen siempre como técnicos aunque no hagan trabajo de campo.
+- «Próximas instalaciones › Ver todos» lleva a Instalaciones y «Requieren atención › Ver
+  todos» a la lista completa, sin filtro.
+
+### C. Idioma
+
+«Servicio de campaña» (campo), «Junta» (tablero), «1 actividades paralelas»
+(coincidentes), «Cuadro» (fecha), «encuesta» (visita técnica), «comisionado» (puesta en
+marcha), «Pruebas requeridas (key sobre la vidalabel)». Quedan en inglés `Task`, `Visit`,
+`Meeting`, `All priorities`, `All owners`, y se ven códigos como `pending` o `high`.
+
+### D. Formularios
+
+- Nueva orden: 11 campos sin orden lógico. La fecha va después del botón que la necesita,
+  la búsqueda de instalación recarga la página y borra lo escrito, y se pide título aunque
+  la plantilla ya lo tiene.
+- Horario del técnico: hasta 56 campos por persona, sin «copiar a todos los días» ni un
+  horario habitual de partida.
+- Plantillas: se crean, pero no hay pantalla para editarlas ni desactivarlas, aunque el
+  servidor lo permite.
+
+## 5. Propuesta
+
+```
+Operaciones            Hoy: qué se hace, qué va tarde y qué falta por planificar
+├── Calendario         único: día / semana / mes / lista, por técnico, con pendientes al lado
+├── Órdenes            lista y una sola ficha
+└── Equipo y ajustes   técnicos y horarios · vehículos · plantillas
+```
+
+1. **Un calendario.** Une Planificación, Agenda, calendarios individuales y las visitas de
+   Actividades. Las tareas y llamadas sin visita quedan como lista «Tareas».
+2. **Una ficha de orden** con cuatro pestañas: Trabajo (tareas, fotos, firma), Materiales,
+   Horas e Historial. Arriba, siempre, **«Qué falta para cerrar»** con acceso directo a
+   cada requisito y un botón principal según el estado: Empezar, Finalizar.
+3. **Avisar en vez de bloquear.** Siguen bloqueando el solape real, la ausencia, el
+   festivo, la baja laboral y la cualificación. Capacidad, horario y datos incompletos
+   pasan a aviso, que se confirma con un motivo registrado.
+4. **Horas de trabajo reales:** solo cuentan las que caen dentro del turno. Así son válidas
+   las obras de varios días y la jornada partida.
+5. **Disponibilidad automática** al elegir fecha, sin botón de consulta y con todos los
+   motivos a la vez.
+6. **Nueva orden en tres pasos:** instalación y tipo → plantilla propuesta → cuándo y
+   quién. El título se rellena solo.
+7. **Escenarios y Solicitudes** salen de las pestañas diarias; la URL y los datos se
+   conservan. Conviene mirar antes su uso real en Empresa › Uso de la plataforma.
+
+## 6. Fases
+
+| Fase | Contenido | Riesgo |
+| --- | --- | --- |
+| 1. Desbloquear | B1–B8, salto de mes, motivo de bloqueo y protección de órdenes finalizadas; prueba por cada fallo | Medio: cambia reglas de validación, sin migraciones previstas |
+| 2. Una sola ficha | Trasladar lo exclusivo de «Gestionar orden», «Qué falta para cerrar», retirar la pantalla antigua y redirigir sus URL | Medio |
+| 3. Un calendario | Unir las vistas, retirar la pantalla antigua de Actividades, menú nuevo y consultas estables | Medio |
+| 4. Equipo y altas | Equipo y ajustes, horario rápido, edición de plantillas y nueva orden guiada | Bajo |
+
+La corrección de textos se hace en cada pantalla que se toca. Antes de integrar hay que
+conciliar con `local/integracion`, que cambia el alcance por usuario (SEC-ASSIGN) y la
+firma en los mismos archivos. Cada fase exige suite Laravel, TypeScript, ESLint, catálogo
+ES/EN y revisión visual en `localhost:8000`. Probar en local no equivale a publicar.
+
+## 7. Fase 1 — resultado
+
+22/12/2026. Implementada en la rama, sin migraciones, sin integrar en la copia local y sin
+publicar. Cada fallo tiene su prueba en `OperationsUnblockedPlanningTest`.
+
+| Antes | Ahora |
+| --- | --- |
+| B1, B2: la noche y la pausa contaban como trabajo | Solo cuentan los minutos dentro del turno |
+| B3, B4: trabajo sin fecha bloqueaba la agenda | Sin fecha no influye; con solo inicio o fin, avisa únicamente ese día |
+| B5: cerrar comprobaba la disponibilidad | Se comprueba al empezar, no al cerrar; la cualificación sí se exige |
+| B6, B7: fotos sin clasificar y firma en otra pantalla | La ficha clasifica las fotos, recoge la firma y muestra «Qué falta para cerrar» |
+| B8: sin horario no se podía planificar | Aviso que se confirma con un motivo, guardado en el historial |
+| El filtro de mes saltaba al anterior | Conserva la fecha elegida |
+| Se perdía el motivo de bloqueo | Obligatorio, guardado y visible |
+| Una orden finalizada se podía alterar | Tareas, firma, datos y evidencias protegidos, en web y móvil; los archivos añadidos después del cierre sí se pueden eliminar |
+| «Próximos trabajos» solo mostraba instalaciones | Muestra todos los tipos |
+
+Bloquean sin excepción: solape, ausencia, festivo, baja laboral, técnico no disponible, zona
+de servicio, cualificación, fechas inválidas y más de 31 días. Avisan: capacidad, horario y
+datos incompletos.
+
+Menú: «Agenda» deja de ser una entrada propia y queda dentro de Planificación; se añade
+«Equipo y vehículos» (horarios, plantillas y vehículos), con el permiso
+`manage-installations`.
+
+Pendiente: revisión visual en `localhost:8000`, que exige integrar antes; OPS-SIMPLE-05 y
+OPS-SIMPLE-06 del roadmap. La firma sigue también en «Gestionar orden» hasta la fase 2.

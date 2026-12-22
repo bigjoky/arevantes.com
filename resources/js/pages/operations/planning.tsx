@@ -42,7 +42,7 @@ export default function PlanningPage(data: Workspace) {
             </nav>
             <Range data={data} path="/operations/planning" />
             <form className="ops-filters" method="get">
-                <input type="hidden" name="week" value={data.range.start} />
+                <input type="hidden" name="week" value={data.range.anchor} />
                 <label>
                     Técnico
                     <select

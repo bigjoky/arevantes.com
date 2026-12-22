@@ -30,6 +30,12 @@ class WorkOrder extends Model
         return $this->hasMany(OperationalVehicleAssignmentHistory::class, 'work_order_id')->latest('id');
     }
 
+    /** A finished or cancelled order is a record: its evidence cannot be rewritten afterwards. */
+    public function assertOpen(): void
+    {
+        abort_if(in_array($this->status, ['completed', 'cancelled'], true), 422, __('This work order is closed and can no longer be changed.'));
+    }
+
     public function installation(): BelongsTo
     {
         return $this->belongsTo(Installation::class);

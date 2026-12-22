@@ -17,6 +17,7 @@ use App\Services\Inventory\ProjectMaterialPlanner;
 use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\InstallationWorkOrderSynchronizer;
+use App\Services\Work\ScheduleWarningException;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderFactory;
@@ -113,16 +114,17 @@ class WorkOrderController extends Controller
         $data = $this->validatedSchedule($request, true);
         $data['kind'] ??= 'installation';
         $data = $factory->prepare($data);
+        $warningReason = $request->validate(['schedule_warning_reason' => ['nullable', 'string', 'max:1000']])['schedule_warning_reason'] ?? null;
         $ownerId = isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null;
-        $order = DB::transaction(function () use ($schedule, $factory, $data, $request, $ownerId): WorkOrder {
+        $order = $this->explainingWarnings(fn (): WorkOrder => DB::transaction(function () use ($schedule, $factory, $data, $request, $ownerId, $warningReason): WorkOrder {
             $query = Installation::whereKey($data['installation_id']);
             $installation = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->firstOrFail();
             abort_unless(app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation), 403);
             $schedule->lockTechnicians([$ownerId]);
-            $schedule->assertAvailable($ownerId, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? [], $data['service_zone'] ?? null);
+            $schedule->assertAvailable($ownerId, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? [], $data['service_zone'] ?? null, acceptWarnings: filled($warningReason));
 
-            return $factory->create($data, $request->user()->id);
-        });
+            return $factory->create([...$data, 'schedule_warning_reason' => $warningReason], $request->user()->id);
+        }));
         $installations->sync($order);
 
         return to_route('work-orders.index', ['work_order' => $order->id])->with('toast', ['type' => 'success', 'message' => __('Work order created.')]);
@@ -133,7 +135,8 @@ class WorkOrderController extends Controller
         app(AssignedRecordAccess::class)->authorize($request->user(), $workOrder, 'assigned_user_id');
         $data = $this->validatedSchedule($request);
         $reason = $request->validate(['reschedule_reason' => ['required', 'string', 'max:1000']])['reschedule_reason'];
-        $rescheduler->reschedule($workOrder, $data, $reason, $request->user()->id, authorizeLocked: fn (WorkOrder $locked) => app(AssignedRecordAccess::class)->authorize($request->user(), $locked, 'assigned_user_id'));
+        $confirmed = $request->validate(['confirm_warnings' => ['sometimes', 'boolean']])['confirm_warnings'] ?? false;
+        $this->explainingWarnings(fn () => $rescheduler->reschedule($workOrder, $data, $reason, $request->user()->id, authorizeLocked: fn (WorkOrder $locked) => app(AssignedRecordAccess::class)->authorize($request->user(), $locked, 'assigned_user_id'), confirmWarnings: (bool) $confirmed));
         $installations->sync($workOrder);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work order schedule updated.')]);
@@ -159,9 +162,9 @@ class WorkOrderController extends Controller
     public function update(Request $request, WorkOrder $workOrder, WorkOrderStateManager $states): RedirectResponse
     {
         $this->ensureAccess($request, $workOrder);
-        $data = $request->validate(['status' => ['required', Rule::in(['planned', 'in_progress', 'blocked', 'completed', 'cancelled'])], 'completion_notes' => ['nullable', 'string']]);
+        $data = $request->validate(['status' => ['required', Rule::in(['planned', 'in_progress', 'blocked', 'completed', 'cancelled'])], 'completion_notes' => ['nullable', 'string'], 'blocked_reason' => ['nullable', 'string', 'max:1000', 'required_if:status,blocked']], ['blocked_reason.required_if' => __('Explain why the work order is blocked.')]);
         try {
-            $states->transition($workOrder, $data['status'], $data['completion_notes'] ?? null, expectedUpdatedAt: $request->validate(['expected_updated_at' => ['nullable', 'date']])['expected_updated_at'] ?? null, actorId: $request->user()->id);
+            $states->transition($workOrder, $data['status'], $data['completion_notes'] ?? null, $data['blocked_reason'] ?? null, expectedUpdatedAt: $request->validate(['expected_updated_at' => ['nullable', 'date']])['expected_updated_at'] ?? null, actorId: $request->user()->id);
         } catch (HttpResponseException $e) {
             if ($e->getResponse()->getStatusCode() !== 409) {
                 throw $e;
@@ -204,6 +207,7 @@ class WorkOrderController extends Controller
         unset($data['required_skills']);
         DB::transaction(function () use ($workOrder, $data, $skills): void {
             $locked = WorkOrder::query()->lockForUpdate()->findOrFail($workOrder->id);
+            $locked->assertOpen();
             $locked->update([...$data, 'required_skills' => $skills->all()]);
             $locked->activities()->update([
                 'type' => in_array($locked->kind, ['survey', 'maintenance', 'repair'], true) ? 'visit' : 'task',
@@ -271,6 +275,7 @@ class WorkOrderController extends Controller
         $this->ensureAccess($request, $workOrder);
         abort_unless($item->work_order_id === $workOrder->id, 404);
         $data = $request->validate(['completed' => ['required', 'boolean'], 'notes' => ['nullable', 'string']]);
+        $workOrder->assertOpen();
         $item->update(['completed_at' => $data['completed'] ? BusinessTime::now() : null, 'completed_by' => $data['completed'] ? $request->user()->id : null, 'notes' => $data['notes'] ?? $item->notes]);
 
         return back();
@@ -372,6 +377,10 @@ class WorkOrderController extends Controller
         $this->ensureAccess($request, $workOrder);
         abort_unless($attachment->work_order_id === $workOrder->id, 404);
         abort_if(in_array($attachment->publication_status, ['published', 'replaced'], true), 422, __('Published document versions cannot be deleted.'));
+        if (! $workOrder->completed_at || $attachment->created_at->lte($workOrder->completed_at)) {
+            // Files added after closing, such as handover documents, can still be corrected.
+            $workOrder->assertOpen();
+        }
         Storage::disk(config('filesystems.private'))->delete($attachment->path);
         $attachment->delete();
 
@@ -381,6 +390,7 @@ class WorkOrderController extends Controller
     public function sign(Request $request, WorkOrder $workOrder): RedirectResponse
     {
         $this->ensureAccess($request, $workOrder);
+        $workOrder->assertOpen();
         $data = $request->validate(['signed_by_name' => ['required', 'string', 'max:255'], 'signature' => ['required', 'string', 'max:1500000']]);
         abort_unless(preg_match('/^data:image\/png;base64,(.+)$/', $data['signature'], $matches), 422, __('Invalid signature data.'));
         $binary = base64_decode($matches[1], true);
@@ -396,6 +406,16 @@ class WorkOrderController extends Controller
         abort_unless($workOrder->signature_path && Storage::disk(config('filesystems.private'))->exists($workOrder->signature_path), 404);
 
         return Storage::disk(config('filesystems.private'))->download($workOrder->signature_path, "{$workOrder->number}-signature.png", ['Content-Type' => 'image/png', 'Content-Disposition' => 'inline']);
+    }
+
+    /** Tells the form which rejections a person may confirm with a reason. */
+    private function explainingWarnings(\Closure $action): mixed
+    {
+        try {
+            return $action();
+        } catch (ScheduleWarningException $e) {
+            throw ValidationException::withMessages(['schedule_warnings' => collect($e->errors())->flatten()->join(' ')]);
+        }
     }
 
     private function ensureAccess(Request $request, WorkOrder $workOrder): void

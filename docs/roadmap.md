@@ -95,6 +95,23 @@ Decisión del usuario del 22/12/2026: ejecutar la fase 0, publicada ese día con
 | FISCAL-SIMPLE-16 | Autorrepercusión que se declara en un trimestre y se deduce en otro | Asiento manual; la pantalla lo avisa y el cuadre lo reclama | El asiento se genera repartido entre los dos trimestres |
 | FISCAL-SIMPLE-17 | Primera revisión del censo de un año con presentaciones ya registradas | Implementado en la rama `claude/fiscal-fase-1` (22/12/2026), sin publicar | `CompanyCensusTest`: la primera revisión se permite; desde entonces el año queda protegido |
 
+## OPS-SIMPLE — Simplificación de Operaciones, 22/12/2026
+
+Diagnóstico, evidencias y fases en
+[operations-simplification-review.md](operations-simplification-review.md). Decisión
+del usuario del 22/12/2026: ejecutar la fase 1. Implementada en la rama
+`claude/operaciones-module-review-6c241f`, sin migraciones, sin integrar en
+`local/integracion` y sin publicar. Fases 2–4 sin empezar.
+
+| ID | Elemento | Dependencias | Estado | Criterio de aceptación |
+| --- | --- | --- | --- | --- |
+| OPS-SIMPLE-01 | Desbloquear planificación y cierre (B1–B8), salto de mes, motivo de bloqueo y órdenes finalizadas protegidas | Conciliar SEC-ASSIGN de `local/integracion` (conflictos en 7 archivos) | Implementado en rama (fase 1), sin integrar ni publicar | `OperationsUnblockedPlanningTest` (una prueba por fallo). Suite Laravel 22/12/2026: 1.737 pruebas, 0 fallos, 85 omitidas; 114 pruebas de interfaz; tsc y eslint sin errores. Pendiente aceptación visual en `localhost:8000` |
+| OPS-SIMPLE-02 | Una sola ficha de orden con «Qué falta para cerrar»; retirar `/work-orders/manage` | OPS-SIMPLE-01; continúa UI-OPS-05/06 | Propuesto (fase 2) | Ninguna función perdida; URL antiguas redirigidas; permisos sin cambios |
+| OPS-SIMPLE-03 | Un calendario que une Planificación, Agenda, calendarios individuales y visitas; menú nuevo | OPS-SIMPLE-01; continúa UI-OPS-08 | Propuesto (fase 3) | Sin duplicados; consultas estables al crecer las órdenes; escritorio y móvil |
+| OPS-SIMPLE-04 | Equipo y ajustes, horario rápido, edición de plantillas y nueva orden guiada | OPS-SIMPLE-03 | Propuesto (fase 4). Adelantado en la fase 1: menú «Equipo y vehículos» con horarios, plantillas y vehículos | Técnico configurable desde el menú; plantillas editables; textos ES/EN completos |
+| OPS-SIMPLE-05 | Confirmar avisos de capacidad, horario o datos incompletos también en visitas y actividades de CRM, conversión de oportunidades, visita desde presupuesto, ciclos de posventa, expedientes de ingeniería y reprogramación en bloque | OPS-SIMPLE-01 | Capacidad no disponible: esos flujos rechazan el aviso sin ofrecer confirmarlo | Confirmación con motivo auditado en cada flujo, o rechazo mantenido por decisión expresa |
+| OPS-SIMPLE-06 | Obra de varios días que incluye un festivo | OPS-SIMPLE-01; decisión del usuario | Pendiente de decisión: hoy un festivo intermedio bloquea toda la orden | Regla acordada y con prueba |
+
 ## ACC-SIMPLE — Simplificación de Contabilidad, 19/12/2026
 
 Diagnóstico y fases en [accounting-simplification-review.md](accounting-simplification-review.md).

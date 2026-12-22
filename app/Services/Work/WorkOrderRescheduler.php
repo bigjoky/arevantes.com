@@ -16,9 +16,9 @@ class WorkOrderRescheduler
     public function __construct(private TechnicianSchedule $schedule, private ServiceCycleScheduleWorkflow $serviceCycles, private VehicleAvailability $vehicles) {}
 
     /** @param array<string, mixed> $changes */
-    public function reschedule(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid = null, ?\Closure $authorizeLocked = null): void
+    public function reschedule(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid = null, ?\Closure $authorizeLocked = null, bool $confirmWarnings = false): void
     {
-        DB::transaction(function () use ($order, $changes, $reason, $userId, $batchUuid, $authorizeLocked): void {
+        DB::transaction(function () use ($order, $changes, $reason, $userId, $batchUuid, $authorizeLocked, $confirmWarnings): void {
             Installation::whereKey($order->installation_id)->lockForUpdate()->firstOrFail();
             $lockedOrder = WorkOrder::query()->lockForUpdate()->findOrFail($order->id);
             $authorizeLocked?->__invoke($lockedOrder);
@@ -29,7 +29,7 @@ class WorkOrderRescheduler
             $newOwner = array_key_exists('assigned_user_id', $changes) ? $changes['assigned_user_id'] : $lockedOrder->assigned_user_id;
             $this->schedule->lockTechnicians([$lockedOrder->assigned_user_id, $newOwner]);
             $this->vehicles->lockVehicles([$lockedOrder->vehicle_id, $changes['vehicle_id'] ?? null]);
-            $this->rescheduleLocked($lockedOrder, $changes, $reason, $userId, $batchUuid);
+            $this->rescheduleLocked($lockedOrder, $changes, $reason, $userId, $batchUuid, $confirmWarnings);
         });
         $order->refresh();
     }
@@ -65,7 +65,7 @@ class WorkOrderRescheduler
     }
 
     /** @param array<string, mixed> $changes */
-    private function rescheduleLocked(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid): void
+    private function rescheduleLocked(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid, bool $confirmWarnings = false): void
     {
         abort_unless(in_array($order->status, ['planned', 'blocked'], true), 422, __('Only planned or blocked work orders can be rescheduled.'));
         abort_if($order->loadMissing('installation')->installation->dossier_closed_at && in_array($order->kind, ['installation', 'commissioning'], true), 422, 'Reabre el expediente antes de reprogramar la ejecución.');
@@ -88,17 +88,18 @@ class WorkOrderRescheduler
         if ($commitment && $newStart && ($newStart->toDateString() < $commitment->period_starts_on->toDateString() || $newStart->toDateString() > $commitment->period_ends_on->toDateString())) {
             throw ValidationException::withMessages(['scheduled_start' => __('The visit must remain within its approved service cycle.')]);
         }
-        $this->schedule->assertAvailable(
+        $warnings = $this->schedule->assertAvailable(
             $newOwner ? (int) $newOwner : null,
             $newStart,
             $newEnd,
             $order->id,
             $order->required_skills ?? [],
             $order->service_zone,
+            acceptWarnings: $confirmWarnings,
         );
 
         if (($newVehicle || $newRequired) && $newStart && $newEnd) {
-            $this->schedule->assertStaffRecord($newOwner ? (int) $newOwner : null);
+            $warnings = [...$warnings, ...$this->schedule->assertStaffRecord($newOwner ? (int) $newOwner : null, $confirmWarnings)];
         }
         if ($newVehicle || $newStart || $newEnd) {
             $this->vehicles->assertAvailable($newVehicle ? (int) $newVehicle : null, $newStart, $newEnd, $order->id, $newRequired);
@@ -132,6 +133,7 @@ class WorkOrderRescheduler
             'reason' => $reason,
         ]);
         $order->update($changes);
+        $this->schedule->recordConfirmedWarnings($order, $warnings, $reason, $userId);
         app(InstallationWorkOrderSynchronizer::class)->sync($order);
         $this->serviceCycles->recordRevision($order, $reason, $userId);
         $order->activities()->update(['assigned_user_id' => $newOwner, 'starts_at' => $newStart, 'due_at' => $newEnd, 'vehicle_id' => $newVehicle, 'vehicle_required' => $newRequired]);

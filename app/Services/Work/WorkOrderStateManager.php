@@ -65,15 +65,21 @@ class WorkOrderStateManager
                 if (! $locked->assigned_user_id) {
                     throw ValidationException::withMessages(['status' => 'Asigna un técnico cualificado antes de iniciar o completar la instalación.']);
                 }
-                $start = $locked->scheduled_start ?: BusinessTime::now();
-                $end = $locked->scheduled_end ?: $start->copy()->addMinutes($locked->estimated_duration_minutes ?: 120);
-                app(TechnicianSchedule::class)->assertAvailable($locked->assigned_user_id, $start, $end, $locked->id, $locked->required_skills ?? [], $locked->service_zone);
+                // Closing records work already done, so the agenda no longer matters; the qualification was
+                // checked when it started and is only checked here if it never was started.
+                if ($status === 'in_progress') {
+                    $start = $locked->scheduled_start ?: BusinessTime::now();
+                    $end = $locked->scheduled_end ?: $start->copy()->addMinutes($locked->estimated_duration_minutes ?: 120);
+                    app(TechnicianSchedule::class)->assertAvailable($locked->assigned_user_id, $start, $end, $locked->id, $locked->required_skills ?? [], $locked->service_zone, acceptWarnings: true);
+                } elseif ($locked->status === 'planned') {
+                    app(TechnicianSchedule::class)->assertAvailable($locked->assigned_user_id, null, null, $locked->id, $locked->required_skills ?? [], $locked->service_zone);
+                }
             }
             $enteringExecution = $status === 'in_progress' || ($status === 'completed' && $locked->status === 'planned');
             $reopening = $status === 'planned' && $locked->status === 'cancelled';
             if (($enteringExecution || ($reopening && ($locked->vehicle_id || $locked->scheduled_start || $locked->scheduled_end))) && ($locked->vehicle_id || $locked->vehicle_required)) {
                 app(TechnicianSchedule::class)->lockTechnicians([$locked->assigned_user_id]);
-                app(TechnicianSchedule::class)->assertStaffRecord($locked->assigned_user_id);
+                app(TechnicianSchedule::class)->assertStaffRecord($locked->assigned_user_id, acceptWarnings: true);
                 $vehicles = app(VehicleAvailability::class);
                 $vehicles->lockVehicles([$locked->vehicle_id]);
                 $vehicles->assertAvailable($locked->vehicle_id, $locked->scheduled_start, $locked->scheduled_end, $locked->id, $locked->vehicle_required);

@@ -41,7 +41,7 @@ export default function Agenda(data: Workspace & { activities: Activity[] }) {
                 {agendaViews.map(([view, label]) => (
                     <Link
                         key={view}
-                        href={`/operations/agenda?view=${view}&week=${data.range.start}`}
+                        href={`/operations/agenda?view=${view}&week=${data.range.anchor}`}
                     >
                         {label}
                     </Link>

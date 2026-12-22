@@ -23,6 +23,7 @@ class WorkOrderSignatureWriter
                 $locked = WorkOrder::query()->lockForUpdate()->findOrFail($order->id);
                 abort_unless($locked->installation_id === $order->installation_id, 409);
                 $authorize($locked);
+                $locked->assertOpen();
                 $previous = $locked->signature_path;
                 $path = 'work-orders/'.$locked->id.'/signatures/'.Str::uuid().'.png';
                 if (! $disk->put($path, $binary)) {

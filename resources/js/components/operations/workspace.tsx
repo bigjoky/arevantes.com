@@ -54,7 +54,7 @@ export type Order = {
     };
     checklist_items_count: number;
     completed_tasks_count: number;
-    activities?: { priority: string }[];
+    activities?: { priority: string; blocked_reason?: string | null }[];
     planning_issues?: { message: string }[];
     instructions: string | null;
     completion_notes: string | null;
@@ -88,7 +88,13 @@ export type Workspace = {
     statuses: string[];
     kinds: string[];
     timezone: string;
-    range: { start: string; end: string; previous: string; next: string };
+    range: {
+        start: string;
+        end: string;
+        anchor: string;
+        previous: string;
+        next: string;
+    };
     days: string[];
     backlog: Page<Order>;
     activities?: {
@@ -273,6 +279,15 @@ export function Range({ data, path }: { data: Workspace; path: string }) {
         </div>
     );
 }
+export function availabilityLabel(status: string) {
+    return (
+        {
+            available: 'Disponible',
+            warning: 'Disponible con avisos',
+            unknown: 'Faltan datos para confirmarlo',
+        }[status] ?? 'No disponible'
+    );
+}
 export function ScheduleForm({
     order,
     users,
@@ -321,6 +336,7 @@ export function ScheduleForm({
     } | null>(null);
     const [checking, setChecking] = useState(false);
     const [checkError, setCheckError] = useState('');
+    const [confirmedProposal, setConfirmedProposal] = useState('');
     const signature = JSON.stringify([
         form.data.scheduled_start,
         form.data.scheduled_end,
@@ -333,6 +349,13 @@ export function ScheduleForm({
               (tech) => String(tech.id) === form.data.assigned_user_id,
           )
         : undefined;
+    // Confirming a warning only counts for the exact proposal that was checked.
+    const proposal = `${signature}·${form.data.assigned_user_id}`;
+    const needsConfirmation =
+        candidate?.status === 'warning' || candidate?.status === 'unknown';
+    const technicianReady =
+        candidate?.status === 'available' ||
+        (needsConfirmation && confirmedProposal === proposal);
     const vehicleDecision = checked
         ? availability.vehicles.find(
               (item) => String(item.id) === form.data.vehicle_id,
@@ -352,7 +375,7 @@ export function ScheduleForm({
                     e.preventDefault();
 
                     if (
-                        candidate?.status !== 'available' ||
+                        !technicianReady ||
                         !vehicleReady ||
                         !protection.beginSubmit()
                     ) {
@@ -361,6 +384,7 @@ export function ScheduleForm({
 
                     form.transform((d) => ({
                         ...d,
+                        confirm_warnings: needsConfirmation,
                         scheduled_start: scheduleInput(
                             d.scheduled_start,
                             order.scheduled_start,
@@ -522,23 +546,14 @@ export function ScheduleForm({
                                 <strong>
                                     {vehicle.registration} · {vehicle.name}
                                 </strong>{' '}
-                                ·{' '}
-                                {vehicle.status === 'available'
-                                    ? 'Disponible'
-                                    : vehicle.status === 'unknown'
-                                      ? 'Disponibilidad desconocida'
-                                      : 'No disponible'}{' '}
+                                · {availabilityLabel(vehicle.status)}{' '}
                                 {vehicle.issues.join(' ')}
                             </p>
                         ))}
                         {availability.technicians.map((tech) => (
                             <div key={tech.id} className="mb-2 text-foreground">
                                 <strong>{tech.name}</strong> ·{' '}
-                                {tech.status === 'available'
-                                    ? 'Disponible'
-                                    : tech.status === 'unknown'
-                                      ? 'Disponibilidad desconocida'
-                                      : 'No disponible'}
+                                {availabilityLabel(tech.status)}
                                 {tech.required_skills.length > 0 &&
                                     ` · ${tech.required_skills.join(', ')}`}
                                 {tech.daily_capacity_minutes != null &&
@@ -559,11 +574,30 @@ export function ScheduleForm({
                         ))}
                     </div>
                 )}
+                {needsConfirmation && candidate && (
+                    <div className="ops-warning">
+                        <strong>{candidate.name}</strong>
+                        {candidate.issues.map((issue) => (
+                            <span key={issue}>{issue}</span>
+                        ))}
+                        <label>
+                            <input
+                                type="checkbox"
+                                checked={confirmedProposal === proposal}
+                                onChange={(e) =>
+                                    setConfirmedProposal(
+                                        e.target.checked ? proposal : '',
+                                    )
+                                }
+                            />{' '}
+                            Planificar igualmente. Quedará registrado con el
+                            motivo indicado.
+                        </label>
+                    </div>
+                )}
                 <Button
                     disabled={
-                        form.processing ||
-                        candidate?.status !== 'available' ||
-                        !vehicleReady
+                        form.processing || !technicianReady || !vehicleReady
                     }
                 >
                     Confirmar planificación
@@ -967,6 +1001,7 @@ export function Transition({
     const form = useForm({
         status: '',
         completion_notes: order.completion_notes ?? '',
+        blocked_reason: '',
         expected_updated_at: order.updated_at,
     });
 
@@ -995,6 +1030,7 @@ export function Transition({
                             protection.saved(() => {
                                 const clean = {
                                     status: '',
+                                    blocked_reason: '',
                                     completion_notes:
                                         updated.completion_notes ?? '',
                                     expected_updated_at: updated.updated_at,
@@ -1022,6 +1058,19 @@ export function Transition({
                         ))}
                     </select>
                 </label>
+                {form.data.status === 'blocked' && (
+                    <label>
+                        Motivo del bloqueo
+                        <input
+                            required
+                            maxLength={1000}
+                            value={form.data.blocked_reason}
+                            onChange={(e) =>
+                                form.setData('blocked_reason', e.target.value)
+                            }
+                        />
+                    </label>
+                )}
                 <label>
                     Notas de finalización
                     <textarea

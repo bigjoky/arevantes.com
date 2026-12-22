@@ -5,6 +5,11 @@ import {
     OrderTimer,
 } from '@/components/operations/mobile-execution';
 import {
+    CustomerSignature,
+    MissingToClose,
+} from '@/components/operations/order-closing';
+import type { Completion } from '@/components/operations/order-closing';
+import {
     Frame,
     Card,
     Badge,
@@ -45,10 +50,13 @@ type Item = {
     ended_at?: string;
     duration_minutes?: number;
     notes?: string;
-    user?: { name: string };
+    user?: { name: string } | null;
+    evidence_key?: string | null;
+    confirmation?: { reason: string; warnings: string[] } | null;
 };
 type Props = Workspace & {
     order: Order;
+    completion: Completion;
     vehicleHistory?: {
         id: number;
         reason: string;
@@ -92,6 +100,12 @@ const tabs = [
     ['reports', 'Partes'],
     ['activity', 'Actividad'],
 ];
+const events: Record<string, string> = {
+    created: 'Orden creada',
+    updated: 'Orden modificada',
+    deleted: 'Orden eliminada',
+    schedule_warning_confirmed: 'Planificada con avisos confirmados',
+};
 export default function Detail(data: Props) {
     const o = data.order;
     const { url } = usePage();
@@ -102,9 +116,21 @@ export default function Detail(data: Props) {
     );
     const orderLink = (tab?: string) => operationsOrderUrl(o.id, returnTo, tab);
     const [scheduling, setScheduling] = useState(false);
+    const open = !['completed', 'cancelled'].includes(o.status);
     const summary = data.tab === tabs[0][0];
     const tasks = data.tab === tabs[1][0];
     const files = [tabs[4][0], tabs[5][0]].includes(data.tab);
+    const evidence = data.completion.evidence.filter(
+        (item): item is typeof item & { key: string } => !!item.key,
+    );
+    const evidenceOptions = [
+        ...evidence,
+        ...(data.tab === 'documents' ? data.completion.documents : []),
+    ];
+    const blockedReason =
+        o.status === 'blocked'
+            ? o.activities?.find((item) => item.blocked_reason)?.blocked_reason
+            : null;
 
     return (
         <Frame
@@ -112,15 +138,16 @@ export default function Detail(data: Props) {
             description={`${o.title} · ${kinds[o.kind] ?? o.kind}`}
             actions={
                 <div className="flex flex-wrap gap-2">
-                    {data.canManage && (
-                        <Button
-                            variant="outline"
-                            disabled={scheduling}
-                            onClick={() => setScheduling(true)}
-                        >
-                            Reprogramar
-                        </Button>
-                    )}
+                    {data.canManage &&
+                        ['planned', 'blocked'].includes(o.status) && (
+                            <Button
+                                variant="outline"
+                                disabled={scheduling}
+                                onClick={() => setScheduling(true)}
+                            >
+                                Reprogramar
+                            </Button>
+                        )}
                     <Button asChild variant="outline">
                         <Link href={`/work-orders/manage?work_order=${o.id}`}>
                             Gestionar orden
@@ -131,6 +158,11 @@ export default function Detail(data: Props) {
         >
             <Link href={returnTo}>← Volver al listado o agenda</Link>
             <Badge status={o.status} />
+            {blockedReason && (
+                <p className="ops-warning">
+                    Motivo del bloqueo: {blockedReason}
+                </p>
+            )}
             <nav className="ops-tabs">
                 {tabs.map(([key, label]) => (
                     <Link
@@ -257,6 +289,17 @@ export default function Detail(data: Props) {
                             {o.instructions ?? 'Sin instrucciones registradas'}
                         </p>
                     </Card>
+                    {open && (
+                        <MissingToClose
+                            completion={data.completion}
+                            tabLink={orderLink}
+                        />
+                    )}
+                    <CustomerSignature
+                        orderId={o.id}
+                        completion={data.completion}
+                        open={open}
+                    />
                     {!scheduling && !!data.transitions.length && (
                         <Card title="Estado de la orden">
                             <Transition
@@ -279,7 +322,18 @@ export default function Detail(data: Props) {
                         tabs.find(([key]) => key === data.tab)?.[1] ?? data.tab
                     }
                 >
-                    {files && <OrderEvidenceUpload orderId={o.id} />}
+                    {files && (
+                        <OrderEvidenceUpload
+                            orderId={o.id}
+                            options={evidenceOptions}
+                            suggested={
+                                data.tab === 'photos'
+                                    ? evidence.find((item) => !item.is_complete)
+                                          ?.key
+                                    : ''
+                            }
+                        />
+                    )}
                     {data.tab === 'reports' && (
                         <OrderTimer
                             orderId={o.id}
@@ -356,6 +410,7 @@ export default function Detail(data: Props) {
                                     <input
                                         type="checkbox"
                                         checked={!!item.completed_at}
+                                        disabled={!open}
                                         onChange={(e) =>
                                             completeTask(
                                                 o.id,
@@ -375,6 +430,19 @@ export default function Detail(data: Props) {
                                 <>
                                     <span>
                                         {item.original_name}
+                                        {item.evidence_key && (
+                                            <small>
+                                                {[
+                                                    ...evidence,
+                                                    ...data.completion
+                                                        .documents,
+                                                ].find(
+                                                    (option) =>
+                                                        option.key ===
+                                                        item.evidence_key,
+                                                )?.label ?? item.evidence_key}
+                                            </small>
+                                        )}
                                         <small>
                                             {Math.round(
                                                 (item.size ?? 0) / 1024,
@@ -410,8 +478,23 @@ export default function Detail(data: Props) {
                                 </>
                             ) : item.event ? (
                                 <>
-                                    <b>{item.event}</b>
-                                    <span>{date(item.created_at ?? null)}</span>
+                                    <div>
+                                        <b>
+                                            {events[item.event] ?? item.event}
+                                        </b>
+                                        {item.confirmation && (
+                                            <p>
+                                                {item.confirmation.reason} ·{' '}
+                                                {item.confirmation.warnings.join(
+                                                    ' ',
+                                                )}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <span>
+                                        {item.user?.name} ·{' '}
+                                        {date(item.created_at ?? null)}
+                                    </span>
                                 </>
                             ) : (
                                 <>
