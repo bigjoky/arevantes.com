@@ -2407,5 +2407,6 @@
     "email": "correo electrónico",
     "Withdrawal marked as resolved.": "Desistimiento marcado como resuelto.",
     "A customer has withdrawn from web order :reference.": "Un cliente ha desistido del pedido web :reference.",
-    "If you buy as a consumer you can withdraw within 14 calendar days of receiving the order. Withdraw from the contract here: :url": "Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a recibir el pedido. Desistir del contrato aquí: :url"
+    "If you buy as a consumer you can withdraw within 14 calendar days of receiving the order. Withdraw from the contract here: :url": "Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a recibir el pedido. Desistir del contrato aquí: :url",
+    "This image could not be processed. Use a JPG, PNG or WebP of up to 50 megapixels.": "No se ha podido preparar esta imagen. Usa un JPG, PNG o WebP de hasta 50 megapíxeles."
 }

@@ -100,6 +100,7 @@ use App\Services\Mailbox\NativeImapPurchaseMailboxClient;
 use App\Services\Security\PermissionResolver;
 use App\Services\Security\SecurityEventRecorder;
 use App\Services\Store\StorePanelAccess;
+use App\Services\Store\StoreProductImage;
 use App\Support\SearchText;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
@@ -118,6 +119,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -250,6 +252,7 @@ class AppServiceProvider extends ServiceProvider
         PurchaseDocument::observe(AuditableObserver::class);
         PurchaseDocumentLine::observe(SupplierPriceObserver::class);
         User::observe(AuditableObserver::class);
+        Event::listen(MediaHasBeenAddedEvent::class, fn (MediaHasBeenAddedEvent $event) => app(StoreProductImage::class)->prepareAdded($event->media));
         Event::listen(Login::class, function (Login $event): void {
             // Solo cuentas de Arevantes: la sesión del panel de Lunar (guard «staff») deriva de una ya registrada.
             if ($event->user !== null && ! $event->user instanceof User) {
