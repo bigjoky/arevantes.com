@@ -2,16 +2,19 @@
 
 namespace Tests\Feature\Store;
 
+use App\Services\Store\StoreImageTooLarge;
 use App\Services\Store\StoreProductImage;
 use App\Services\Store\StoreSetup;
 use GdImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Lunar\FieldTypes\Text;
 use Lunar\FieldTypes\TranslatedText;
 use Lunar\Models\Product;
 use Lunar\Models\ProductType;
 use RuntimeException;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
 
 class StoreProductImageTest extends TestCase
@@ -23,7 +26,7 @@ class StoreProductImageTest extends TestCase
         $images = app(StoreProductImage::class);
         // [ancho, alto, recuadro del artículo, formato]
         $cases = [
-            [3000, 1000, [100, 100, 1000, 800], 'jpeg'],
+            [2400, 1000, [100, 100, 1000, 800], 'jpeg'],
             [600, 1800, [200, 1000, 300, 240], 'png'],
             [400, 400, [0, 40, 400, 320], 'webp'],
         ];
@@ -120,6 +123,32 @@ class StoreProductImageTest extends TestCase
         $this->get('/imagenes-tienda/'.$old->id.'/antigua.jpg')->assertNotFound();
         $this->artisan('store:prepare-images')->assertSuccessful();
         $this->assertSame($old->file_name, $panel->fresh()->file_name);
+    }
+
+    public function test_a_huge_photo_is_rejected_without_opening_it(): void
+    {
+        Storage::fake(config('media-library.disk_name'));
+        app(StoreSetup::class)->ensure();
+        $product = Product::create(['product_type_id' => ProductType::firstOrFail()->id, 'status' => 'published',
+            'attribute_data' => collect(['name' => new TranslatedText(collect(['es' => new Text('Diferencial')]))])]);
+        // Solo la cabecera de un PNG de 3633 × 5000: si se intentara abrir, daría otro error.
+        $header = 'IHDR'.pack('NN', 3633, 5000)."\x08\x02\0\0\0";
+        $huge = "\x89PNG\r\n\x1a\n".pack('N', 13).$header.pack('N', crc32($header));
+        try {
+            app(StoreProductImage::class)->encode($huge);
+            $this->fail('Se ha intentado abrir una foto enorme.');
+        } catch (StoreImageTooLarge) {
+            $this->assertSame(0, Media::count());
+        }
+
+        // Desde el panel tampoco se guarda ni se le crea miniatura.
+        try {
+            $product->addMediaFromString($huge)->usingFileName('enorme.png')->toMediaCollection('images');
+            $this->fail('El panel ha aceptado una foto enorme.');
+        } catch (ValidationException) {
+            $this->assertSame(0, Media::count());
+            $this->assertSame([], Storage::disk(config('media-library.disk_name'))->allFiles());
+        }
     }
 
     private function photo(int $width, int $height, array $box, string $format): string

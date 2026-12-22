@@ -1,4 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import StoreFormatsForm from '@/components/supply/product-formats';
 import type { StoreFormats } from '@/components/supply/product-formats';
 import { money, Panel } from '@/components/supply/workspace';
@@ -7,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 import {
     euros,
     marginSources,
@@ -417,7 +419,30 @@ function StoreContentForm({
         description: content.description,
     });
     const upload = useForm<{ image: File | null }>({ image: null });
+    const [preparing, setPreparing] = useState(false);
     const base = `/catalog/products/${productId}/store-images`;
+
+    async function choosePhoto(file: File | null) {
+        upload.clearErrors();
+        upload.setData('image', null);
+
+        if (!file) {
+            return;
+        }
+
+        setPreparing(true);
+
+        try {
+            upload.setData('image', await shrinkPhoto(file));
+        } catch {
+            upload.setError(
+                'image',
+                'No se puede abrir esta foto. Usa un JPG, PNG o WebP.',
+            );
+        } finally {
+            setPreparing(false);
+        }
+    }
 
     return (
         <div className="grid gap-4 border-t p-4">
@@ -527,10 +552,9 @@ function StoreContentForm({
                     </ul>
                 )}
                 <p className="text-sm text-muted-foreground">
-                    JPG, PNG o WebP de hasta 15 MB. Al añadirla se comprime y se
-                    ajusta sola: cuadrada, con el artículo entero y centrado
-                    sobre blanco. Las fotos con fondo blanco quedan todas
-                    iguales.
+                    JPG, PNG o WebP. Al añadirla se comprime y se ajusta sola:
+                    cuadrada, con el artículo entero y centrado sobre blanco.
+                    Las fotos con fondo blanco quedan todas iguales.
                 </p>
                 <form
                     className="flex flex-wrap items-center gap-2"
@@ -547,20 +571,20 @@ function StoreContentForm({
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         aria-label="Imagen para la web"
+                        disabled={preparing}
                         className="max-w-xs"
                         onChange={(event) =>
-                            upload.setData(
-                                'image',
-                                event.target.files?.[0] ?? null,
-                            )
+                            choosePhoto(event.target.files?.[0] ?? null)
                         }
                     />
                     <Button
                         type="submit"
                         variant="outline"
-                        disabled={!upload.data.image || upload.processing}
+                        disabled={
+                            !upload.data.image || preparing || upload.processing
+                        }
                     >
-                        {upload.processing
+                        {preparing || upload.processing
                             ? 'Preparando imagen…'
                             : 'Añadir imagen'}
                     </Button>
