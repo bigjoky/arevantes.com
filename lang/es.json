@@ -2241,5 +2241,7 @@
     ":count prices calculated with their margin.": "Artículos con el precio calculado con su margen: :count.",
     ":count prices calculated. :skipped unchanged because the purchase price or the margin is missing.": "Artículos calculados: :count. Sin cambios: :skipped, porque les falta el precio de compra o el margen.",
     "The product has no purchase price, so its margin cannot be applied.": "El artículo no tiene precio de compra: no se puede aplicar un margen.",
-    "Enter a margin: neither the brand nor the store has one.": "Escribe un margen: ni la marca ni la tienda tienen uno."
+    "Enter a margin: neither the brand nor the store has one.": "Escribe un margen: ni la marca ni la tienda tienen uno.",
+    "private customer price": "precio de particular",
+    "business price": "precio de empresa"
 }
