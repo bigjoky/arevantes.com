@@ -102,7 +102,7 @@ class WorkspaceNavigation
                 ['inventory', 'Inventario', ['/inventory' => 'Inventario', '/inventory/reservations' => null, '/inventory/movements' => null, '/inventory/warehouses' => null, '/inventory/serials' => null, '/inventory/counts' => null, '/inventory/losses' => null, '/inventory/requests' => null], null, []],
                 ['suppliers', 'Proveedores', ['/suppliers' => 'Proveedores', '/supplier-intelligence' => null, '/supplier-quality' => null], null, []],
                 ['purchases', 'Compras', ['/purchases' => 'Compras', '/purchase-receipts' => null, '/purchase-inbox' => null, '/supply-control' => null, '/supply-analytics' => null, '/replenishment' => null], null, []],
-                ['store', 'Tienda online', ['/store/web-orders' => 'Pedidos web', '/store/web-orders/summary' => 'Resumen del mes', '/store/customers' => 'Clientes', '/store/discounts' => 'Descuentos', '/store/products' => 'Artículos de la tienda', '/store/collections' => 'Colecciones', '/store/admin/settings' => 'Configuración de la tienda'], null, []],
+                ['store', 'Tienda online', ['/store/web-orders' => 'Pedidos web', '/store/web-orders/summary' => 'Resumen del mes', '/store/customers' => 'Clientes', '/store/discounts' => 'Descuentos', '/store/products' => 'Artículos de la tienda', '/store/pricing' => 'Precios y márgenes', '/store/collections' => 'Colecciones', '/store/admin/settings' => 'Configuración de la tienda'], null, []],
             ], '/supply'],
             ['billing', 'Facturación', 'badge-euro', [
                 ['customers', 'Facturas de clientes', ['/sales' => 'Facturas de clientes'], null, []],
@@ -207,6 +207,7 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Clientes', route('store.customers.index', absolute: false))),
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Descuentos', route('store.discounts.index', absolute: false))),
                 $this->when($user, 'manage-store-catalog', fn () => $this->item('Artículos de la tienda', route('store.products.index', absolute: false))),
+                $this->when($user, 'manage-store-catalog', fn () => $this->when($user, 'view-finance', fn () => $this->item('Precios y márgenes', route('store.pricing.index', absolute: false)))),
                 $this->when($user, 'manage-store-catalog', fn () => $this->item('Colecciones', route('store.collections.index', absolute: false))),
                 $this->when($user, 'manage-store-settings', fn () => $this->item('Configuración de la tienda', route('store.admin.settings', absolute: false))),
                 $this->when($user, 'view-purchases', fn () => $this->item('Serial traceability', route('inventory.serials.index', absolute: false))),

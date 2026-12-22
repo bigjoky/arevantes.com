@@ -7,6 +7,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import {
+    euros,
+    marginSources,
+    percent,
+    priceWithMargin,
+} from '@/lib/store-margins';
 
 export type ProductStore = {
     status: 'not_published' | 'published' | 'withdrawn';
@@ -31,6 +37,20 @@ export type ProductStore = {
         images: { id: number; url: string; primary: boolean }[];
     } | null;
     formats?: StoreFormats;
+    pricing?: {
+        margins_visible: boolean;
+        cost: number | null;
+        retail: PriceRule;
+        business: PriceRule;
+    } | null;
+};
+
+type PriceMode = 'manual' | 'margin';
+
+type PriceRule = {
+    mode: PriceMode;
+    margin: number | null;
+    inherited: { margin: number; source: string } | null;
 };
 
 const statusLabels: Record<ProductStore['status'], string> = {
@@ -121,7 +141,12 @@ export default function ProductStorePanel({
                 )}
             </div>
             {store.status !== 'not_published' && (
-                <StorePricesForm productId={productId} store={store} />
+                <StorePricesForm
+                    // Tras recalcular, el formulario parte de los precios nuevos.
+                    key={`${store.web_price}-${store.business_price}`}
+                    productId={productId}
+                    store={store}
+                />
             )}
             {store.formats && (
                 <StoreFormatsForm
@@ -130,6 +155,9 @@ export default function ProductStorePanel({
                     productId={productId}
                     formats={store.formats}
                     unitPrice={store.web_price}
+                    businessPrice={store.business_price ?? null}
+                    cost={store.pricing?.cost ?? null}
+                    marginsVisible={store.pricing?.margins_visible ?? false}
                 />
             )}
             {store.content && (
@@ -149,9 +177,14 @@ function StorePricesForm({
     productId: number;
     store: ProductStore;
 }) {
+    const pricing = store.pricing;
     const form = useForm({
         base: store.web_price?.toFixed(2) ?? '',
         business: store.business_price?.toFixed(2) ?? '',
+        retail_mode: pricing?.retail.mode ?? 'manual',
+        business_mode: pricing?.business.mode ?? 'manual',
+        margin_retail: pricing?.retail.margin?.toString() ?? '',
+        margin_business: pricing?.business.margin?.toString() ?? '',
         collections: store.collections ?? [],
     });
     const collections = store.available_collections ?? [];
@@ -174,50 +207,45 @@ function StorePricesForm({
             }}
         >
             <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-1.5">
-                    <Label htmlFor="store-base-price">
-                        Precio web sin IVA (€)
-                    </Label>
-                    <Input
-                        id="store-base-price"
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        min="0.01"
-                        required
-                        value={form.data.base}
-                        onChange={(event) =>
-                            form.setData('base', event.target.value)
-                        }
-                    />
-                    {form.errors.base && (
-                        <p className="text-sm text-destructive">
-                            {form.errors.base}
-                        </p>
-                    )}
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="store-business-price">
-                        Precio de empresa sin IVA (€)
-                    </Label>
-                    <Input
-                        id="store-business-price"
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        min="0.01"
-                        placeholder="Igual que el precio web"
-                        value={form.data.business}
-                        onChange={(event) =>
-                            form.setData('business', event.target.value)
-                        }
-                    />
-                    {form.errors.business && (
-                        <p className="text-sm text-destructive">
-                            {form.errors.business}
-                        </p>
-                    )}
-                </div>
+                <PriceField
+                    id="retail"
+                    title="Particular"
+                    cost={pricing?.cost ?? null}
+                    rule={pricing?.retail}
+                    marginsVisible={pricing?.margins_visible ?? false}
+                    current={store.web_price}
+                    mode={form.data.retail_mode}
+                    margin={form.data.margin_retail}
+                    price={form.data.base}
+                    required
+                    errors={[
+                        form.errors.base,
+                        form.errors.retail_mode,
+                        form.errors.margin_retail,
+                    ]}
+                    onMode={(value) => form.setData('retail_mode', value)}
+                    onMargin={(value) => form.setData('margin_retail', value)}
+                    onPrice={(value) => form.setData('base', value)}
+                />
+                <PriceField
+                    id="business"
+                    title="Empresa (instaladores)"
+                    cost={pricing?.cost ?? null}
+                    rule={pricing?.business}
+                    marginsVisible={pricing?.margins_visible ?? false}
+                    current={store.business_price ?? null}
+                    mode={form.data.business_mode}
+                    margin={form.data.margin_business}
+                    price={form.data.business}
+                    errors={[
+                        form.errors.business,
+                        form.errors.business_mode,
+                        form.errors.margin_business,
+                    ]}
+                    onMode={(value) => form.setData('business_mode', value)}
+                    onMargin={(value) => form.setData('margin_business', value)}
+                    onPrice={(value) => form.setData('business', value)}
+                />
             </div>
             <fieldset className="grid gap-2">
                 <legend className="mb-1 text-sm font-medium">
@@ -259,6 +287,121 @@ function StorePricesForm({
                 </Button>
             </div>
         </form>
+    );
+}
+
+/** Un precio de venta sin IVA: con margen sobre el precio de compra o puesto a mano. */
+function PriceField({
+    id,
+    title,
+    cost,
+    rule,
+    marginsVisible,
+    current,
+    mode,
+    margin,
+    price,
+    required = false,
+    errors,
+    onMode,
+    onMargin,
+    onPrice,
+}: {
+    id: string;
+    title: string;
+    cost: number | null;
+    rule?: PriceRule;
+    marginsVisible: boolean;
+    current: number | null;
+    mode: PriceMode;
+    margin: string;
+    price: string;
+    required?: boolean;
+    errors: (string | undefined)[];
+    onMode: (value: PriceMode) => void;
+    onMargin: (value: string) => void;
+    onPrice: (value: string) => void;
+}) {
+    const inherited = rule?.inherited ?? null;
+    const applied = margin === '' ? (inherited?.margin ?? null) : margin;
+    const result = priceWithMargin(cost, applied);
+    const error = errors.find(Boolean);
+
+    return (
+        <fieldset className="grid content-start gap-3 rounded-md border p-3">
+            <legend className="px-1 text-sm font-medium">{title}</legend>
+            <div className="grid gap-1.5">
+                <Label htmlFor={`store-${id}-mode`}>Cómo se calcula</Label>
+                <select
+                    id={`store-${id}-mode`}
+                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                    value={mode}
+                    onChange={(event) =>
+                        onMode(event.target.value as PriceMode)
+                    }
+                >
+                    <option value="margin">Margen sobre la compra</option>
+                    <option value="manual">Precio a mano</option>
+                </select>
+            </div>
+            {mode === 'manual' ? (
+                <div className="grid gap-1.5">
+                    <Label htmlFor={`store-${id}-price`}>
+                        Precio sin IVA (€)
+                    </Label>
+                    <Input
+                        id={`store-${id}-price`}
+                        type="number"
+                        inputMode="decimal"
+                        step="0.01"
+                        min="0.01"
+                        required={required}
+                        placeholder={
+                            required ? undefined : 'Igual que particular'
+                        }
+                        value={price}
+                        onChange={(event) => onPrice(event.target.value)}
+                    />
+                </div>
+            ) : marginsVisible ? (
+                <div className="grid gap-1.5">
+                    <Label htmlFor={`store-${id}-margin`}>
+                        Margen propio (%)
+                    </Label>
+                    <Input
+                        id={`store-${id}-margin`}
+                        type="number"
+                        inputMode="decimal"
+                        step="0.01"
+                        min="0"
+                        max="1000"
+                        placeholder={
+                            inherited
+                                ? `${percent(inherited.margin)} ${marginSources[inherited.source] ?? ''}`
+                                : 'Sin margen general ni de marca'
+                        }
+                        value={margin}
+                        onChange={(event) => onMargin(event.target.value)}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                        {cost === null
+                            ? 'El artículo no tiene precio de compra.'
+                            : result === null
+                              ? 'Escribe un margen para calcular el precio.'
+                              : `${euros(cost)} de compra → ${euros(result)} sin IVA`}
+                    </p>
+                </div>
+            ) : (
+                <p className="text-sm text-muted-foreground">
+                    Se calcula con su margen: {euros(current)} sin IVA.
+                </p>
+            )}
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
+        </fieldset>
     );
 }
 

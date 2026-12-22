@@ -2346,5 +2346,10 @@
     "A filing is already recorded for this file.": "Ya hay una presentación registrada para este fichero.",
     "The file does not belong to this declaration, period and type of filing.": "El fichero no corresponde a esta declaración, periodo y tipo de presentación.",
     "Confirm that the boxes match the receipt of the AEAT.": "Confirma que las casillas coinciden con el justificante de la AEAT.",
-    "Filing recorded with its receipt.": "Presentación registrada con su justificante."
+    "Filing recorded with its receipt.": "Presentación registrada con su justificante.",
+    "Margins saved and prices recalculated.": "Márgenes guardados y precios recalculados.",
+    ":count prices calculated with their margin.": "Artículos con el precio calculado con su margen: :count.",
+    ":count prices calculated. :skipped unchanged because the purchase price or the margin is missing.": "Artículos calculados: :count. Sin cambios: :skipped, porque les falta el precio de compra o el margen.",
+    "The product has no purchase price, so its margin cannot be applied.": "El artículo no tiene precio de compra: no se puede aplicar un margen.",
+    "Enter a margin: neither the brand nor the store has one.": "Escribe un margen: ni la marca ni la tienda tienen uno."
 }

@@ -31162,5 +31162,177 @@
     "substitute_insolvency": {
         "en": "substitute (insolvency)",
         "es": "sustitutiva por concurso"
+    },
+    "Empresa (instaladores)": {
+        "en": "Business (installers)",
+        "es": "Empresa (instaladores)"
+    },
+    "Este pack tiene un margen propio. Un precio a mano lo sustituye.": {
+        "en": "This pack has its own margin. A manual price replaces it.",
+        "es": "Este pack tiene un margen propio. Un precio a mano lo sustituye."
+    },
+    "Automático, según la unidad": {
+        "en": "Automatic, based on the unit",
+        "es": "Automático, según la unidad"
+    },
+    "Margen propio del pack": {
+        "en": "Pack's own margin",
+        "es": "Margen propio del pack"
+    },
+    "Precio a mano": {
+        "en": "Manual price",
+        "es": "Precio a mano"
+    },
+    "sin IVA": {
+        "en": "excl. VAT",
+        "es": "sin IVA"
+    },
+    "sin IVA.": {
+        "en": "excl. VAT.",
+        "es": "sin IVA."
+    },
+    "Margen (%)": {
+        "en": "Margin (%)",
+        "es": "Margen (%)"
+    },
+    "El artículo no tiene precio de compra.": {
+        "en": "The product has no purchase price.",
+        "es": "El artículo no tiene precio de compra."
+    },
+    "Cómo se calcula": {
+        "en": "How it is calculated",
+        "es": "Cómo se calcula"
+    },
+    "Margen sobre la compra": {
+        "en": "Margin on purchase price",
+        "es": "Margen sobre la compra"
+    },
+    "Margen propio (%)": {
+        "en": "Own margin (%)",
+        "es": "Margen propio (%)"
+    },
+    "Escribe un margen para calcular el precio.": {
+        "en": "Enter a margin to calculate the price.",
+        "es": "Escribe un margen para calcular el precio."
+    },
+    "Se calcula con su margen:": {
+        "en": "Calculated with its margin:",
+        "es": "Se calcula con su margen:"
+    },
+    "Precios y márgenes": {
+        "en": "Prices and margins",
+        "es": "Precios y márgenes"
+    },
+    "El precio de venta es el precio de compra sin IVA más el margen. Manda el margen del artículo, después el de su marca y después el general.": {
+        "en": "The sale price is the purchase price excluding VAT plus the margin. The product's margin comes first, then its brand's, then the general one.",
+        "es": "El precio de venta es el precio de compra sin IVA más el margen. Manda el margen del artículo, después el de su marca y después el general."
+    },
+    "Margen general": {
+        "en": "General margin",
+        "es": "Margen general"
+    },
+    "Particular es el cliente general. Empresa son los instaladores con cuenta de empresa. Al guardar se recalculan los artículos que siguen un margen.": {
+        "en": "Private customer is the general public. Business is installers with a business account. Saving recalculates the products that follow a margin.",
+        "es": "Particular es el cliente general. Empresa son los instaladores con cuenta de empresa. Al guardar se recalculan los artículos que siguen un margen."
+    },
+    "Ejemplo: con un margen del 25 %, un artículo que compras a 100 € se vende a 125 € sin IVA.": {
+        "en": "Example: with a 25% margin, a product you buy for €100 sells for €125 excl. VAT.",
+        "es": "Ejemplo: con un margen del 25 %, un artículo que compras a 100 € se vende a 125 € sin IVA."
+    },
+    "Margen por marca": {
+        "en": "Margin by brand",
+        "es": "Margen por marca"
+    },
+    "Déjalo vacío para usar el margen general.": {
+        "en": "Leave it empty to use the general margin.",
+        "es": "Déjalo vacío para usar el margen general."
+    },
+    "1 artículo en la tienda": {
+        "en": "1 product in the store",
+        "es": "1 artículo en la tienda"
+    },
+    "Los precios a mano no cambian solos. Selecciona artículos para que sigan su margen; los packs con precio a mano no se tocan.": {
+        "en": "Manual prices do not change on their own. Select products to make them follow their margin; packs with a manual price are left alone.",
+        "es": "Los precios a mano no cambian solos. Selecciona artículos para que sigan su margen; los packs con precio a mano no se tocan."
+    },
+    "Calcular con margen (": {
+        "en": "Calculate with margin (",
+        "es": "Calcular con margen ("
+    },
+    "Seleccionar todos": {
+        "en": "Select all",
+        "es": "Seleccionar todos"
+    },
+    "Compra sin IVA": {
+        "en": "Purchase excl. VAT",
+        "es": "Compra sin IVA"
+    },
+    "Particular sin IVA": {
+        "en": "Private customer excl. VAT",
+        "es": "Particular sin IVA"
+    },
+    "Empresa sin IVA": {
+        "en": "Business excl. VAT",
+        "es": "Empresa sin IVA"
+    },
+    "Sin precio de compra": {
+        "en": "No purchase price",
+        "es": "Sin precio de compra"
+    },
+    "Todavía no hay artículos en la tienda.": {
+        "en": "There are no products in the store yet.",
+        "es": "Todavía no hay artículos en la tienda."
+    },
+    "Sin precio": {
+        "en": "No price",
+        "es": "Sin precio"
+    },
+    "Igual que particular": {
+        "en": "Same as private customer",
+        "es": "Igual que particular"
+    },
+    "Por debajo del coste": {
+        "en": "Below cost",
+        "es": "Por debajo del coste"
+    },
+    "Más caro que particular": {
+        "en": "More expensive than private customer",
+        "es": "Más caro que particular"
+    },
+    "Particular (%)": {
+        "en": "Private customer (%)",
+        "es": "Particular (%)"
+    },
+    "Empresa (%)": {
+        "en": "Business (%)",
+        "es": "Empresa (%)"
+    },
+    "A mano": {
+        "en": "Manual",
+        "es": "A mano"
+    },
+    "Sin margen": {
+        "en": "No margin",
+        "es": "Sin margen"
+    },
+    "Sin margen general ni de marca": {
+        "en": "No general or brand margin",
+        "es": "Sin margen general ni de marca"
+    },
+    "Sin margen: precio anterior": {
+        "en": "No margin: previous price",
+        "es": "Sin margen: precio anterior"
+    },
+    "Sin coste: precio anterior": {
+        "en": "No cost: previous price",
+        "es": "Sin coste: precio anterior"
+    },
+    "propio": {
+        "en": "own",
+        "es": "propio"
+    },
+    "de la marca": {
+        "en": "from the brand",
+        "es": "de la marca"
     }
 }

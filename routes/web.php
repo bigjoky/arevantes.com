@@ -127,6 +127,7 @@ use App\Http\Controllers\Store\StoreDiscountController;
 use App\Http\Controllers\Store\StoreOpeningController;
 use App\Http\Controllers\Store\StorePanelController;
 use App\Http\Controllers\Store\WebOrderController;
+use App\Http\Controllers\Store\StorePricingController;
 use App\Http\Controllers\Store\StoreProductPublicationController;
 use App\Http\Controllers\Store\StoreWebCatalogController;
 use App\Http\Controllers\SupplierContactController;
@@ -463,6 +464,12 @@ Route::middleware(['auth'])->group(function () {
     Route::post('store/discounts', [StoreDiscountController::class, 'store'])->middleware('can:manage-store-orders')->name('store.discounts.store');
     Route::post('store/discounts/{discount}/end', [StoreDiscountController::class, 'end'])->whereNumber('discount')->middleware('can:manage-store-orders')->name('store.discounts.end');
     Route::get('store/products', [StoreWebCatalogController::class, 'products'])->middleware('can:manage-store-catalog')->name('store.products.index');
+    Route::middleware(['can:manage-store-catalog', 'can:view-finance'])->prefix('store/pricing')->name('store.pricing.')->group(function () {
+        Route::get('/', [StorePricingController::class, 'index'])->name('index');
+        Route::put('general', [StorePricingController::class, 'updateGeneral'])->name('general');
+        Route::put('brands/{brand}', [StorePricingController::class, 'updateBrand'])->whereNumber('brand')->name('brands.update');
+        Route::post('apply', [StorePricingController::class, 'apply'])->name('apply');
+    });
     Route::get('store/collections', [StoreWebCatalogController::class, 'collections'])->middleware('can:manage-store-catalog')->name('store.collections.index');
     Route::post('store/collections', [StoreWebCatalogController::class, 'storeCollection'])->middleware('can:manage-store-catalog')->name('store.collections.store');
     Route::put('store/collections/{collection}', [StoreWebCatalogController::class, 'updateCollection'])->whereNumber('collection')->middleware('can:manage-store-catalog')->name('store.collections.update');
