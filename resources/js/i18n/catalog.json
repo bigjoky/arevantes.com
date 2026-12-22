@@ -30678,5 +30678,93 @@
     "Desistimiento": {
         "en": "Withdrawal",
         "es": "Desistimiento"
+    },
+    "Déjala vacía para quitarla de este artículo.": {
+        "en": "Leave it empty to remove it from this product.",
+        "es": "Déjala vacía para quitarla de este artículo."
+    },
+    "Gestionar marcas": {
+        "en": "Manage brands",
+        "es": "Gestionar marcas"
+    },
+    "Marcas": {
+        "en": "Brands",
+        "es": "Marcas"
+    },
+    "Una sola lista para el catálogo y la tienda. El logotipo se ve en la ficha de los artículos de la tienda.": {
+        "en": "One list for the catalog and the store. The logo is shown on the store's product pages.",
+        "es": "Una sola lista para el catálogo y la tienda. El logotipo se ve en la ficha de los artículos de la tienda."
+    },
+    "Nueva marca": {
+        "en": "New brand",
+        "es": "Nueva marca"
+    },
+    "Buscar marcas...": {
+        "en": "Search brands...",
+        "es": "Buscar marcas..."
+    },
+    "Ninguna marca coincide con la búsqueda.": {
+        "en": "No brands match the search.",
+        "es": "Ninguna marca coincide con la búsqueda."
+    },
+    "Todavía no hay marcas.": {
+        "en": "There are no brands yet.",
+        "es": "Todavía no hay marcas."
+    },
+    "El nombre se cambia también en la tienda.": {
+        "en": "The name also changes in the store.",
+        "es": "El nombre se cambia también en la tienda."
+    },
+    "Logotipo": {
+        "en": "Logo",
+        "es": "Logotipo"
+    },
+    "Logotipo de": {
+        "en": "Logo for",
+        "es": "Logotipo de"
+    },
+    "JPG, PNG o WebP de hasta 2 MB. Se muestra sobre fondo blanco.": {
+        "en": "JPG, PNG or WebP up to 2 MB. Shown on a white background.",
+        "es": "JPG, PNG o WebP de hasta 2 MB. Se muestra sobre fondo blanco."
+    },
+    "Quitar logotipo": {
+        "en": "Remove logo",
+        "es": "Quitar logotipo"
+    },
+    "Guardar logotipo": {
+        "en": "Save logo",
+        "es": "Guardar logotipo"
+    },
+    "Unir": {
+        "en": "Merge",
+        "es": "Unir"
+    },
+    "con otra": {
+        "en": "with another",
+        "es": "con otra"
+    },
+    "Sus artículos pasan a la marca que elijas y esta se borra. No se puede deshacer.": {
+        "en": "Its products move to the brand you choose and this one is deleted. This cannot be undone.",
+        "es": "Sus artículos pasan a la marca que elijas y esta se borra. No se puede deshacer."
+    },
+    "Marca que se queda": {
+        "en": "Brand to keep",
+        "es": "Marca que se queda"
+    },
+    "Elige una marca": {
+        "en": "Choose a brand",
+        "es": "Elige una marca"
+    },
+    "Unir marcas": {
+        "en": "Merge brands",
+        "es": "Unir marcas"
+    },
+    "No tiene artículos. Se borran la marca y su logotipo, y no se puede deshacer.": {
+        "en": "It has no products. The brand and its logo are deleted, and this cannot be undone.",
+        "es": "No tiene artículos. Se borran la marca y su logotipo, y no se puede deshacer."
+    },
+    "Borrar marca": {
+        "en": "Delete brand",
+        "es": "Borrar marca"
     }
 }

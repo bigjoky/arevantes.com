@@ -15,6 +15,12 @@ class ProductBrand extends Model
         return $this->hasMany(Product::class, 'brand_id');
     }
 
+    /** URL pública del logotipo, o null si no tiene. */
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? route('product-brands.logo', ['brand' => $this->id, 'file' => basename($this->logo_path)]) : null;
+    }
+
     /** Busca la marca sin distinguir mayúsculas ni espacios sobrantes, o la crea. */
     public static function named(string $name): self
     {
