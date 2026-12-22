@@ -29,19 +29,20 @@ class ProjectJourney
         $canQuote = $user->can('manage-quotes');
         $ownsProject = $user->hasRole('admin') || ($installation?->commercial_user_id !== null && (string) $installation->commercial_user_id === (string) $user->id);
         $seesQuote = $canQuote && ($ownsProject || ! $quote || app(AssignedRecordAccess::class)->ownsQuote($user, $quote));
+        $seesOpportunity = $user->can('manage-customers') && (! $opportunity || app(AssignedRecordAccess::class)->ownsOpportunity($user, $opportunity));
         $blocks = [];
         $materialRows = [];
         $block = function (string $key, string $title, string $state, string $detail, ?string $owner, ?string $href, ?string $action = null) use (&$blocks) {
             $blocks[] = compact('key', 'title', 'state', 'detail', 'owner', 'href', 'action');
         };
-        if ($user->can('manage-customers')) {
+        if ($seesOpportunity) {
             $block('commercial', 'Situación comercial', $opportunity ? ($opportunity->stage === 'won' ? 'complete' : 'pending') : 'unrecorded', $opportunity ? $opportunity->code.' · '.(OpportunityCatalog::STAGES[$opportunity->stage] ?? $opportunity->stage) : 'Sin oportunidad vinculada.', $opportunity?->owner?->name, $opportunity ? '/opportunities/'.$opportunity->id : null, 'Abrir oportunidad');
         } else {
-            $block('commercial', 'Situación comercial', 'unavailable', 'Sin permiso para consultar el CRM.', null, null);
+            $block('commercial', 'Situación comercial', 'unavailable', $user->can('manage-customers') ? 'Solo lo ven administración y el comercial responsable.' : 'Sin permiso para consultar el CRM.', null, null);
         }
         if ($seesQuote) {
             $history = $quote?->statusHistory()->where('to_status', 'accepted')->latest('id')->first();
-            $block('quote', 'Presupuesto y aceptación', $quote ? ($quote->status === 'accepted' ? 'complete' : 'pending') : 'unrecorded', $quote ? $quote->number.' · '.(['draft' => 'Borrador', 'sent' => 'Enviado', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado', 'expired' => 'Caducado'][$quote->status] ?? $quote->status).($history?->channel === 'paper' ? ' · firmado en papel por '.$history->signed_by_name : '') : 'Sin presupuesto registrado.', $quote?->creator?->name, $quote ? '/quotes/'.$quote->id : ($opportunity ? '/quotes/create?opportunity='.$opportunity->id : '/quotes/create'), $quote ? 'Revisar presupuesto' : 'Preparar presupuesto');
+            $block('quote', 'Presupuesto y aceptación', $quote ? ($quote->status === 'accepted' ? 'complete' : 'pending') : 'unrecorded', $quote ? $quote->number.' · '.(['draft' => 'Borrador', 'sent' => 'Enviado', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado', 'expired' => 'Caducado'][$quote->status] ?? $quote->status).($history?->channel === 'paper' ? ' · firmado en papel por '.$history->signed_by_name : '') : 'Sin presupuesto registrado.', $quote?->creator?->name, $quote ? '/quotes/'.$quote->id : ($opportunity && $seesOpportunity ? '/quotes/create?opportunity='.$opportunity->id : '/quotes/create'), $quote ? 'Revisar presupuesto' : 'Preparar presupuesto');
         } else {
             $block('quote', 'Presupuesto y aceptación', 'unavailable', $canQuote ? 'Solo lo ven administración y el comercial responsable.' : 'Sin permiso para consultar presupuestos.', null, null);
         }
