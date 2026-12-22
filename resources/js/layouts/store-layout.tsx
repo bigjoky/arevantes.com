@@ -50,7 +50,7 @@ export default function StoreLayout({
     const accountLabel = store.buyer ? 'Mi cuenta' : 'Entrar';
 
     return (
-        <div className="flex min-h-dvh flex-col bg-[#fafaf7] font-sans text-[#092d30]">
+        <div className="flex min-h-dvh flex-col bg-[#fafaf7] font-sans text-[#092d30] scheme-light">
             <Head title={`${title} · ${store.name}`} />
             {band && (
                 <div className="bg-[#003c32] px-4 py-2 text-center text-[13px] text-[#e4f0eb] sm:px-6 sm:text-sm">
@@ -149,6 +149,10 @@ export default function StoreLayout({
                                   },
                               ]
                             : []),
+                        {
+                            href: `${store.base}/desistir`,
+                            label: 'Desistir del contrato aquí',
+                        },
                     ]}
                 />
             </div>

@@ -467,6 +467,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('store/web-orders/{order}/status', [WebOrderController::class, 'updateStatus'])->whereNumber('order')->middleware('can:manage-store-orders')->name('store.web-orders.status');
     Route::post('store/web-orders/{order}/ready-for-pickup', [WebOrderController::class, 'readyForPickup'])->whereNumber('order')->middleware('can:manage-store-orders')->name('store.web-orders.ready');
     Route::post('store/web-orders/{order}/refund', [WebOrderController::class, 'refund'])->whereNumber('order')->middleware(['can:manage-store-orders', 'throttle:10,1'])->name('store.web-orders.refund');
+    Route::post('store/withdrawals/{withdrawal}/resolve', [WebOrderController::class, 'resolveWithdrawal'])->whereNumber('withdrawal')->middleware('can:manage-store-orders')->name('store.withdrawals.resolve');
     Route::get('store/customers', [StoreCustomerController::class, 'index'])->middleware('can:manage-store-orders')->name('store.customers.index');
     Route::post('store/customers/{buyer}/business', [StoreCustomerController::class, 'grant'])->whereNumber('buyer')->middleware('can:manage-store-orders')->name('store.customers.grant');
     Route::delete('store/customers/{buyer}/business', [StoreCustomerController::class, 'revoke'])->whereNumber('buyer')->middleware('can:manage-store-orders')->name('store.customers.revoke');

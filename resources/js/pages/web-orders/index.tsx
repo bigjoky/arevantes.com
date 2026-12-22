@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { ModuleNavigation } from '@/components/module-navigation';
 import { Badge } from '@/components/ui/badge';
+import { WithdrawalItem } from '@/components/web-orders/withdrawals';
+import type { Withdrawal } from '@/components/web-orders/withdrawals';
 
 type WebOrder = {
     id: number;
@@ -35,6 +37,7 @@ type Props = {
     orders: WebOrder[];
     counts: Record<string, number>;
     tab: string;
+    withdrawals: Withdrawal[];
     panelUrl: string | null;
 };
 
@@ -57,7 +60,13 @@ const fulfillment: Record<string, string> = {
 const money = (value: number) =>
     value.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 
-export default function WebOrders({ orders, counts, tab, panelUrl }: Props) {
+export default function WebOrders({
+    orders,
+    counts,
+    tab,
+    withdrawals,
+    panelUrl,
+}: Props) {
     return (
         <>
             <Head title="Pedidos web" />
@@ -91,6 +100,21 @@ export default function WebOrders({ orders, counts, tab, panelUrl }: Props) {
                     </div>
                 </header>
                 <ModuleNavigation />
+                {withdrawals.length > 0 && (
+                    <section className="divide-y rounded-md border border-amber-300 dark:border-amber-900">
+                        <h2 className="px-4 py-3 text-sm font-medium">
+                            Desistimientos sin pedido reconocido
+                        </h2>
+                        {withdrawals.map((withdrawal) => (
+                            <div key={withdrawal.id}>
+                                <p className="px-4 pt-3 text-sm">
+                                    {`Pedido indicado: ${withdrawal.reference}`}
+                                </p>
+                                <WithdrawalItem withdrawal={withdrawal} />
+                            </div>
+                        ))}
+                    </section>
+                )}
                 <nav className="grid grid-cols-2 border-y sm:grid-cols-4">
                     {Object.entries(tabs).map(([name, label]) => (
                         <Link

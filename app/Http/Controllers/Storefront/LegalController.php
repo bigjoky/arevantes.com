@@ -26,16 +26,17 @@ class LegalController extends Controller
         $settings = StoreSetting::read();
         abort_unless($settings->hasWithdrawal(), 404);
 
-        return $this->render('Desistimiento y devoluciones', $settings->withdrawal_policy, $settings->withdrawal_updated_at);
+        return $this->render('Desistimiento y devoluciones', $settings->withdrawal_policy, $settings->withdrawal_updated_at, true);
     }
 
-    private function render(string $title, string $text, $updatedAt): Response
+    private function render(string $title, string $text, $updatedAt, bool $withdraw = false): Response
     {
         return Inertia::render('store/legal', [
             'store' => $this->storefront->shared(),
             'title' => $title,
             'text' => $text,
             'updatedAt' => $updatedAt?->toIso8601String(),
+            'withdraw' => $withdraw,
         ]);
     }
 }

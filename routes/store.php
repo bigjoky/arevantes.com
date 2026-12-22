@@ -8,6 +8,7 @@ use App\Http\Controllers\Storefront\LegalController;
 use App\Http\Controllers\Storefront\OrderInvoiceController;
 use App\Http\Controllers\Storefront\PaymentController;
 use App\Http\Controllers\Storefront\SitemapController;
+use App\Http\Controllers\Storefront\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -44,3 +45,8 @@ Route::get('cuenta/pedidos/{reference}', [BuyerController::class, 'order'])->whe
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('condiciones', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('desistimiento', [LegalController::class, 'withdrawal'])->name('legal.withdrawal');
+Route::get('desistir', [WithdrawalController::class, 'create'])->name('withdrawal.create');
+// Contador propio: los límites sin prefijo comparten el del visitante en toda la web.
+Route::post('desistir', [WithdrawalController::class, 'store'])->middleware('throttle:20,10,store-withdrawal')->name('withdrawal.store');
+Route::get('desistir/recibido', [WithdrawalController::class, 'received'])->name('withdrawal.received');
+Route::get('desistir/justificante', [WithdrawalController::class, 'receipt'])->name('withdrawal.receipt');

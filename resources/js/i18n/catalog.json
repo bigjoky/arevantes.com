@@ -31622,5 +31622,129 @@
     "En la empresa": {
         "en": "In the company",
         "es": "En la empresa"
+    },
+    "Todo el pedido": {
+        "en": "The whole order",
+        "es": "Todo el pedido"
+    },
+    "Parte del pedido": {
+        "en": "Part of the order",
+        "es": "Parte del pedido"
+    },
+    "Acuse sin enviar por correo: escribe al cliente para confirmarle que lo has recibido.": {
+        "en": "Acknowledgement not emailed: write to the customer to confirm you have received it.",
+        "es": "Acuse sin enviar por correo: escribe al cliente para confirmarle que lo has recibido."
+    },
+    "Pedido": {
+        "en": "Order",
+        "es": "Pedido"
+    },
+    "existe, pero se compró con otro correo.": {
+        "en": "exists, but it was bought with another email address.",
+        "es": "existe, pero se compró con otro correo."
+    },
+    "Cómo se ha resuelto": {
+        "en": "How it was resolved",
+        "es": "Cómo se ha resuelto"
+    },
+    "Marcar como resuelto": {
+        "en": "Mark as resolved",
+        "es": "Marcar como resuelto"
+    },
+    "Desistir del contrato aquí": {
+        "en": "Withdraw from contract here",
+        "es": "Desistir del contrato aquí"
+    },
+    "Desististe de todo el pedido el": {
+        "en": "You withdrew from the whole order on",
+        "es": "Desististe de todo el pedido el"
+    },
+    "Desististe de parte del pedido el": {
+        "en": "You withdrew from part of the order on",
+        "es": "Desististe de parte del pedido el"
+    },
+    "Tienes 14 días naturales desde que recibes el pedido, sin dar explicaciones.": {
+        "en": "You have 14 calendar days from receiving the order, without giving reasons.",
+        "es": "Tienes 14 días naturales desde que recibes el pedido, sin dar explicaciones."
+    },
+    "Desistimiento recibido": {
+        "en": "Withdrawal received",
+        "es": "Desistimiento recibido"
+    },
+    "Hemos recibido tu desistimiento": {
+        "en": "We have received your withdrawal",
+        "es": "Hemos recibido tu desistimiento"
+    },
+    "Descarga el justificante y guárdalo: acredita lo que has presentado, con su fecha y hora.": {
+        "en": "Download the receipt and keep it: it proves what you submitted, with its date and time.",
+        "es": "Descarga el justificante y guárdalo: acredita lo que has presentado, con su fecha y hora."
+    },
+    "Te escribiremos con la dirección de devolución y el reembolso. No envíes los artículos antes.": {
+        "en": "We will write to you with the return address and the refund. Do not send the products before that.",
+        "es": "Te escribiremos con la dirección de devolución y el reembolso. No envíes los artículos antes."
+    },
+    "Solo algunos artículos": {
+        "en": "Only some products",
+        "es": "Solo algunos artículos"
+    },
+    "Desistir del contrato": {
+        "en": "Withdraw from contract",
+        "es": "Desistir del contrato"
+    },
+    "Revisa y confirma el desistimiento": {
+        "en": "Review and confirm the withdrawal",
+        "es": "Revisa y confirma el desistimiento"
+    },
+    "Nos comunicas que desistes del contrato de compra con estos datos:": {
+        "en": "You are telling us that you withdraw from the purchase contract with these details:",
+        "es": "Nos comunicas que desistes del contrato de compra con estos datos:"
+    },
+    "Confirmar desistimiento": {
+        "en": "Confirm withdrawal",
+        "es": "Confirmar desistimiento"
+    },
+    "Corregir los datos": {
+        "en": "Correct the details",
+        "es": "Corregir los datos"
+    },
+    "Si compraste como consumidor, puedes desistir en los 14 días naturales siguientes a recibir el pedido, sin dar explicaciones.": {
+        "en": "If you bought as a consumer, you can withdraw within 14 calendar days of receiving the order, without giving reasons.",
+        "es": "Si compraste como consumidor, puedes desistir en los 14 días naturales siguientes a recibir el pedido, sin dar explicaciones."
+    },
+    "Plazos, gastos y excepciones": {
+        "en": "Deadlines, costs and exceptions",
+        "es": "Plazos, gastos y excepciones"
+    },
+    "Número de pedido": {
+        "en": "Order number",
+        "es": "Número de pedido"
+    },
+    "Correo electrónico de la compra": {
+        "en": "Email used for the purchase",
+        "es": "Correo electrónico de la compra"
+    },
+    "¿Qué quieres devolver?": {
+        "en": "What do you want to return?",
+        "es": "¿Qué quieres devolver?"
+    },
+    "Artículos y cantidades": {
+        "en": "Products and quantities",
+        "es": "Artículos y cantidades"
+    },
+    "Desistimientos sin pedido reconocido": {
+        "en": "Withdrawals without a recognised order",
+        "es": "Desistimientos sin pedido reconocido"
+    },
+    "El pedido no consta como entregado: no lo envíes sin hablar con el cliente.": {
+        "en": "The order is not recorded as delivered: do not ship it without talking to the customer.",
+        "es": "El pedido no consta como entregado: no lo envíes sin hablar con el cliente."
+    },
+    "Compra de empresa: no tiene derecho de desistimiento.": {
+        "en": "Business purchase: no right of withdrawal.",
+        "es": "Compra de empresa: no tiene derecho de desistimiento."
+    },
+    "Continuar": {
+        "en": "Continue",
+        "es": "Continuar"
     }
 }
