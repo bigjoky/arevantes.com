@@ -6,6 +6,7 @@ use App\Models\CrmActivity;
 use App\Models\Installation;
 use App\Models\InstallationAsset;
 use App\Models\MonitoringAlert;
+use App\Models\Opportunity;
 use App\Models\Permission;
 use App\Models\PermissionProfile;
 use App\Models\Person;
@@ -124,5 +125,23 @@ class ProjectSinglePageTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         [$admin] = $blocks();
         $this->assertStringContainsString('PRE-AJENO', $admin['quote']['detail']);
+    }
+
+    public function test_only_administration_and_its_owner_see_the_opportunity_of_a_project(): void
+    {
+        $project = $this->project();
+        $owner = $this->viewer('manage-customers');
+        $opportunity = Opportunity::create(['person_id' => $project->person_id, 'installation_id' => $project->id, 'owner_user_id' => $owner->id, 'code' => 'OPO-AJENA', 'title' => 'Venta reservada', 'stage' => 'won', 'service_type' => 'solar']);
+        $url = '/execution/projects/'.$project->id;
+
+        $this->actingAs($this->viewer('manage-customers'))->get($url)->assertOk()->assertDontSee('OPO-AJENA')->assertDontSee('Venta reservada')
+            ->assertInertia(fn (Assert $page) => $page->where('opportunity', null)
+                ->where('journey.blocks.0.key', 'commercial')->where('journey.blocks.0.state', 'unavailable')
+                ->where('journey.blocks.0.owner', null)->where('journey.blocks.0.href', null));
+        foreach ([$owner, User::factory()->create(['role' => 'admin'])] as $user) {
+            $this->actingAs($user)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('opportunity.id', $opportunity->id)->where('journey.blocks.0.state', 'complete')
+                ->where('journey.blocks.0.href', '/opportunities/'.$opportunity->id));
+        }
     }
 }

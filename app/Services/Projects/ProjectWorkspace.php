@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
 use App\Services\Operations\ProjectProfitability;
+use App\Services\Security\AssignedRecordAccess;
 use App\Support\BusinessLineCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -231,6 +232,9 @@ class ProjectWorkspace
         }
         $quote = $canSeeQuotes ? $installation->quotes()->where('status', 'accepted')->latest('id')->first($quoteFields) : null;
         $opportunity = Gate::allows('manage-customers') ? ($quote?->opportunity_id ? $quote->opportunity()->first(['id', 'code', 'title']) : $installation->opportunities()->latest('id')->first(['id', 'code', 'title'])) : null;
+        if ($opportunity && ! app(AssignedRecordAccess::class)->ownsOpportunity($request->user(), $opportunity)) {
+            $opportunity = null;
+        }
         $records = null;
         if ($tab === 'planning') {
             $records = $this->assigned($installation->workOrders())->with('assignedUser:id,name')->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'status', 'scheduled_start', 'scheduled_end'])->latest('scheduled_start')->paginate(15, ['*'], 'section_page')->withQueryString();
