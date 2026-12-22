@@ -218,7 +218,10 @@ class MunicipalProcedureFollowUpTest extends TestCase
         ['url' => $url] = app(MunicipalSignatureRequests::class)->create($procedure->fresh(), 'link', null, $this->user);
         $this->travel(MunicipalSignatureRequests::EXPIRES_DAYS + 1)->days();
         auth()->logout();
-        $this->get($url)->assertStatus(410);
+        $this->get($url)->assertStatus(410)->assertInertia(fn (Assert $page) => $page->component('shared/municipal-signature')
+            ->where('unavailable', 'Este enlace ha caducado o ya no está activo. Pide uno nuevo a quien te lo envió.')
+            ->missing('documents'));
+        $this->get($url.'/official_form')->assertStatus(410);
         $this->get(route('municipal-signatures.show', str_repeat('x', 64)))->assertNotFound();
 
         $submitted = $this->procedure('icio_bonus', [], 'submitted');

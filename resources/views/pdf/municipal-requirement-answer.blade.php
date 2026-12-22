@@ -21,8 +21,8 @@
         h2 { margin: 5mm 0 2mm; font-size: 10.5pt; }
         .quote { margin: 2mm 0 3mm; padding: 2mm 3mm; border-left: 2px solid #cfd9d3; white-space: pre-line; }
         .pending { color: #9b2c1c; }
-        .sign { margin-top: 14mm; }
-        .sign td { width: 50%; padding-top: 20mm; vertical-align: top; font-size: 9pt; border-top: 0; }
+        .sign { margin-top: 8mm; }
+        .sign td { width: 50%; padding-top: 16mm; vertical-align: top; font-size: 9pt; border-top: 0; }
         .line { border-top: 1px solid #1c2922; padding-top: 1.5mm; margin-right: 8mm; }
         .muted { color: #65736b; font-size: 8pt; }
     </style>

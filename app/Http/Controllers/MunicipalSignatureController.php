@@ -10,8 +10,8 @@ use App\Support\MunicipalProcedures\MunicipalityCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Página pública del enlace de firma: el titular descarga los impresos rellenos
@@ -21,9 +21,19 @@ class MunicipalSignatureController extends Controller
 {
     private const MAX_KILOBYTES = 10240;
 
-    public function show(string $token, MunicipalSignatureRequests $requests, MunicipalityCatalog $catalog): Response
+    public function show(Request $httpRequest, string $token, MunicipalSignatureRequests $requests, MunicipalityCatalog $catalog): HttpResponse
     {
-        $request = $requests->resolve($token);
+        try {
+            $request = $requests->resolve($token);
+        } catch (HttpException $exception) {
+            // Enlace caducado o anulado: el titular ve la explicación en la misma página, no un error genérico.
+            abort_unless($exception->getStatusCode() === HttpResponse::HTTP_GONE, $exception->getStatusCode());
+
+            return Inertia::render('shared/municipal-signature', [
+                'company' => CompanyProfile::first()?->only(['legal_name', 'trade_name', 'email', 'phone']),
+                'unavailable' => $exception->getMessage(),
+            ])->toResponse($httpRequest)->setStatusCode(HttpResponse::HTTP_GONE);
+        }
         $requests->markViewed($request);
         $procedure = $request->procedure;
         $pending = $requests->pending($request);
@@ -48,7 +58,7 @@ class MunicipalSignatureController extends Controller
             'completed' => $request->status === 'completed',
             'expiresAt' => $request->expires_at->toIso8601String(),
             'maxKilobytes' => self::MAX_KILOBYTES,
-        ]);
+        ])->toResponse($httpRequest);
     }
 
     public function download(string $token, string $kind, MunicipalSignatureRequests $requests, MunicipalOfficialForm $forms): HttpResponse
