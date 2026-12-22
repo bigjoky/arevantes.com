@@ -2,7 +2,7 @@
 
 ## AST-01 — Herramientas, equipos y material de uso propio, 22/12/2026
 
-**Estado: implantado y probado en la rama `claude/erp-purchase-functionality-2a9015`; sin integrar en local ni publicar.**
+**Estado: implantado y probado en la rama `claude/erp-purchase-functionality-2a9015`; integrado en `local/integracion`; sin publicar.**
 Compras (pedidos e inventario) y Gastos (facturas recibidas) ya existían, pero nada decía qué
 posee la empresa. Almacén y compras › **Herramientas y equipos** (`/company-items`) lo cubre.
 
