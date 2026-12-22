@@ -392,6 +392,9 @@ export default function Create(data: Props) {
                         Crear orden de trabajo
                     </Button>
                 </form>
+                {data.installations.length === 0 && (
+                    <p>No hay instalaciones disponibles para ti.</p>
+                )}
                 {data.installations.length === 100 && (
                     <p>
                         Se muestran las últimas 100 instalaciones. Busca para

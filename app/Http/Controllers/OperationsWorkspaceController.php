@@ -9,6 +9,7 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderTemplate;
 use App\Services\Operations\IndividualCalendar;
 use App\Services\Operations\OperationsWorkspace;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
 use App\Support\Time\BusinessTime;
@@ -81,9 +82,14 @@ class OperationsWorkspaceController extends Controller
     public function create(Request $r, OperationsWorkspace $w)
     {
         $filters = $r->validate(['kind' => ['nullable', Rule::in(['survey', 'installation', 'commissioning', 'maintenance', 'repair'])], 'installation' => ['nullable', 'integer', 'exists:installations,id'], 'q' => ['nullable', 'string', 'max:150']]);
-        $installations = Installation::query()->where('status', '!=', 'cancelled')->when($filters['installation'] ?? null, fn ($q, $id) => $q->whereKey($id))->when($filters['q'] ?? null, fn ($q, $search) => $q->where(fn ($s) => $s->whereSearch('project_reference', $search)->orWhereSearch('site_name', $search)))->orderByDesc('id')->limit(100)->get(['id', 'project_reference', 'site_name', 'service_type']);
+        $access = app(AssignedRecordAccess::class);
+        $selected = $filters['installation'] ?? null;
+        if ($selected && ! $access->ownsInstallation($r->user(), $selected)) {
+            $selected = null;
+        }
+        $installations = $access->installations(Installation::query(), $r->user())->where('status', '!=', 'cancelled')->when($selected, fn ($q, $id) => $q->whereKey($id))->when($filters['q'] ?? null, fn ($q, $search) => $q->where(fn ($s) => $s->whereSearch('project_reference', $search)->orWhereSearch('site_name', $search)))->orderByDesc('id')->limit(100)->get(['id', 'project_reference', 'site_name', 'service_type']);
 
-        return Inertia::render('work-orders/create', [...$w->common($r), 'installations' => $installations, 'selectedInstallation' => $filters['installation'] ?? null, 'selectedKind' => $filters['kind'] ?? 'installation', 'templates' => WorkOrderTemplate::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'kind', 'service_type'])]);
+        return Inertia::render('work-orders/create', [...$w->common($r), 'installations' => $installations, 'selectedInstallation' => $selected, 'selectedKind' => $filters['kind'] ?? 'installation', 'templates' => WorkOrderTemplate::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'kind', 'service_type'])]);
     }
 
     public function show(Request $r, WorkOrder $workOrder, OperationsWorkspace $w)

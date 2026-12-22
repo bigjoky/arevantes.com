@@ -145,6 +145,27 @@ class WorkOrderActionAccessTest extends TestCase
         $this->actingAs($colleague)->get("/work-orders/{$order->id}")->assertForbidden();
     }
 
+    public function test_the_creation_form_only_offers_installations_the_server_accepts(): void
+    {
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $customer = Person::create(['category' => 'customer', 'first_name' => 'Elena']);
+        $customer->forceFill(['owner_user_id' => $commercial->id])->save();
+        $site = fn (string $reference, array $data = []) => Installation::create(['project_reference' => $reference, 'service_type' => 'electrical', 'status' => 'survey_booked', 'site_address_line_1' => 'Calle Prueba 3', ...$data]);
+        $sites = [$site('SYN-OWN', ['commercial_user_id' => $commercial->id]), $site('SYN-CUSTOMER', ['person_id' => $customer->id]), $site('SYN-FOREIGN', ['commercial_user_id' => User::factory()->create(['role' => 'commercial'])->id]), $site('SYN-NOBODY')];
+        $offered = fn (string $query = '') => collect($this->get('/work-orders/create'.$query)->assertOk()->inertiaProps('installations'))->pluck('project_reference')->sort()->values()->all();
+
+        $this->actingAs($commercial);
+        $this->assertSame(['SYN-CUSTOMER', 'SYN-OWN'], $offered());
+        $this->assertSame([], $offered('?q=SYN-FOREIGN'));
+        $this->get('/work-orders/create?installation='.$sites[2]->id)->assertDontSee('SYN-FOREIGN')->assertInertia(fn ($page) => $page->where('selectedInstallation', null));
+        foreach ($sites as $item) {
+            $response = $this->post('/work-orders', ['installation_id' => $item->id, 'kind' => 'survey', 'title' => 'Visita']);
+            in_array($item->project_reference, ['SYN-CUSTOMER', 'SYN-OWN'], true) ? $response->assertRedirect()->assertSessionHasNoErrors() : $response->assertForbidden();
+        }
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->assertCount(4, $offered());
+    }
+
     public function test_the_commercial_of_the_installation_the_assignee_and_an_administrator_keep_access(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
