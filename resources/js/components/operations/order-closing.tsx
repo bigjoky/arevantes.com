@@ -113,10 +113,12 @@ export function CustomerSignature({
     orderId,
     completion,
     open,
+    canSign,
 }: {
     orderId: number;
     completion: Completion;
     open: boolean;
+    canSign: boolean;
 }) {
     return (
         <div id="firma-cliente">
@@ -133,8 +135,10 @@ export function CustomerSignature({
                             Ver firma
                         </a>
                     </p>
-                ) : open ? (
+                ) : open && canSign ? (
                     <SignaturePad orderId={orderId} />
+                ) : open ? (
+                    <p>La recoge quien tiene asignada la orden.</p>
                 ) : (
                     <p>Sin firma registrada</p>
                 )}

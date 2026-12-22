@@ -64,7 +64,7 @@ class OperationsWorkspace
 
     public function common(Request $request): array
     {
-        return ['vehicles' => $request->user()->can('manage-operations') ? OperationalVehicle::orderBy('name')->get(['id', 'registration', 'name', 'status']) : collect(), 'canManage' => $request->user()->can('manage-installations'), 'users' => User::query()->whereIn('role', ['technician', 'admin'])->when(! $request->user()->hasRole('admin'), fn ($q) => $q->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name']), 'timezone' => config('app.timezone'), 'statuses' => array_keys(WorkOrderWorkflow::DEFAULT_TRANSITIONS), 'kinds' => ['survey', 'installation', 'commissioning', 'maintenance', 'repair']];
+        return ['vehicles' => $request->user()->can('manage-operations') ? OperationalVehicle::orderBy('name')->get(['id', 'registration', 'name', 'status']) : collect(), 'canManage' => $request->user()->can('manage-installations'), 'canAssign' => $request->user()->hasRole('admin'), 'users' => User::query()->whereIn('role', ['technician', 'admin'])->when(! $request->user()->hasRole('admin'), fn ($q) => $q->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name']), 'timezone' => config('app.timezone'), 'statuses' => array_keys(WorkOrderWorkflow::DEFAULT_TRANSITIONS), 'kinds' => ['survey', 'installation', 'commissioning', 'maintenance', 'repair']];
     }
 
     public function planning(Request $request): array
@@ -191,6 +191,7 @@ class OperationsWorkspace
         return [
             'planningIssues' => $issues,
             'canPublish' => $user->can('publish-customer-documents'),
+            'canSign' => $user->hasRole('admin') || $order->assigned_user_id === $user->id,
             'tasks' => $order->checklistItems()->get(['id', 'work_order_id', 'label', 'is_required', 'completed_at', 'notes']),
             'files' => $order->attachments()->with('reviewer:id,name')->get()->map(fn (WorkOrderAttachment $file) => [
                 ...$file->only(['id', 'kind', 'original_name', 'size', 'caption', 'evidence_key', 'document_version', 'publication_status', 'created_at']),

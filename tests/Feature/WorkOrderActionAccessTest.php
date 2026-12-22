@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\FieldServiceProfile;
 use App\Models\Installation;
+use App\Models\Person;
 use App\Models\Product;
 use App\Models\StockReservation;
 use App\Models\Supplier;
@@ -82,6 +84,65 @@ class WorkOrderActionAccessTest extends TestCase
         $this->assertSame('active', $reservation->refresh()->status);
         $this->assertDatabaseCount('purchase_documents', 0);
         Storage::disk(config('filesystems.private'))->assertExists('cie.pdf');
+    }
+
+    public function test_the_commercial_moves_the_dates_but_not_the_technician_or_the_vehicle(): void
+    {
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $technician = User::factory()->create(['role' => 'technician']);
+        FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '12:00', 'end' => '20:00']]), 'user_id' => $technician->id, 'daily_capacity_minutes' => 480]);
+        $order = $this->order(['commercial_user_id' => $commercial->id]);
+        $order->update(['assigned_user_id' => $technician->id]);
+        $url = "/work-orders/{$order->id}";
+        $dates = fn (string $day) => ['scheduled_start' => "$day 09:00", 'scheduled_end' => "$day 10:00"];
+
+        $this->actingAs($commercial)->get($url)->assertInertia(fn ($page) => $page->where('canManage', true)->where('canAssign', false)->where('canSign', false));
+        $this->patch("$url/schedule", [...$dates('2027-02-08'), 'reschedule_reason' => 'Lo pide el cliente'])->assertSessionHasErrors('schedule_warnings');
+        $this->patch("$url/schedule", [...$dates('2027-02-08'), 'reschedule_reason' => 'Lo pide el cliente', 'confirm_warnings' => true])->assertSessionHasNoErrors();
+        $this->assertSame(['2027-02-08', $technician->id], [$order->refresh()->scheduled_start->toDateString(), $order->assigned_user_id]);
+
+        $other = $this->order();
+        foreach (['assigned_user_id' => null, 'vehicle_required' => true, 'installation_id' => $other->installation_id] as $field => $value) {
+            $this->patch("$url/schedule", [...$dates('2027-02-09'), 'reschedule_reason' => 'x', 'confirm_warnings' => true, $field => $value])->assertSessionHasErrors($field);
+        }
+        $bulk = fn (?int $user, WorkOrder ...$orders) => ['reason' => 'x', 'confirm_warnings' => true, 'items' => array_map(fn ($item) => ['work_order_id' => $item->id, 'assigned_user_id' => $user, ...$dates('2027-02-09')], $orders)];
+        $this->patch('/work-orders/bulk-reschedule', $bulk(null, $order))->assertSessionHasErrors('assigned_user_id');
+        $this->patch('/work-orders/bulk-reschedule', $bulk($technician->id, $order, $other))->assertForbidden();
+        $this->assertSame('2027-02-08', $order->refresh()->scheduled_start->toDateString());
+        $this->patch('/work-orders/bulk-reschedule', $bulk($technician->id, $order))->assertSessionHasNoErrors();
+        $this->assertSame(['2027-02-09', $technician->id], [$order->refresh()->scheduled_start->toDateString(), $order->assigned_user_id]);
+    }
+
+    public function test_only_the_assignee_or_an_administrator_collects_the_signature(): void
+    {
+        Storage::fake(config('filesystems.private'));
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $technician = User::factory()->create(['role' => 'technician']);
+        $order = $this->order(['commercial_user_id' => $commercial->id]);
+        $order->update(['assigned_user_id' => $technician->id]);
+        $data = ['signed_by_name' => 'Ana', 'signature' => self::PNG];
+
+        $this->actingAs($commercial)->post("/work-orders/{$order->id}/signature", $data)->assertForbidden();
+        $this->assertNull($order->refresh()->signed_at);
+        foreach ([$technician, User::factory()->create(['role' => 'admin'])] as $user) {
+            $this->actingAs($user)->get("/work-orders/{$order->id}")->assertInertia(fn ($page) => $page->where('canSign', true));
+            $this->post("/work-orders/{$order->id}/signature", $data)->assertRedirect()->assertSessionHasNoErrors();
+        }
+        $this->assertNotNull($order->refresh()->signed_at);
+    }
+
+    public function test_whoever_creates_an_order_for_their_customer_can_open_it(): void
+    {
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $colleague = User::factory()->create(['role' => 'commercial']);
+        $customer = Person::create(['category' => 'customer', 'first_name' => 'Elena']);
+        $customer->forceFill(['owner_user_id' => $commercial->id])->save();
+        $site = Installation::create(['person_id' => $customer->id, 'commercial_user_id' => User::factory()->create(['role' => 'commercial'])->id, 'service_type' => 'electrical', 'status' => 'survey_booked', 'site_address_line_1' => 'Calle Prueba 2']);
+
+        $this->actingAs($commercial)->followingRedirects()->post('/work-orders', ['installation_id' => $site->id, 'kind' => 'survey', 'title' => 'Visita'])->assertOk();
+        $order = WorkOrder::where('installation_id', $site->id)->firstOrFail();
+        $this->get('/work-orders')->assertInertia(fn ($page) => $page->where('orders.data.0.id', $order->id));
+        $this->actingAs($colleague)->get("/work-orders/{$order->id}")->assertForbidden();
     }
 
     public function test_the_commercial_of_the_installation_the_assignee_and_an_administrator_keep_access(): void

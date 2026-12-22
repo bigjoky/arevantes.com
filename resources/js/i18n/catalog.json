@@ -34694,5 +34694,17 @@
     "Solo lo ven administración y el comercial responsable.": {
         "en": "Only administration and the responsible salesperson can see this.",
         "es": "Solo lo ven administración y el comercial responsable."
+    },
+    "La orden conserva su técnico y su vehículo. Solo administración puede cambiarlos.": {
+        "en": "The order keeps its technician and vehicle. Only administrators can change them.",
+        "es": "La orden conserva su técnico y su vehículo. Solo administración puede cambiarlos."
+    },
+    "La recoge quien tiene asignada la orden.": {
+        "en": "It is collected by the person assigned to the order.",
+        "es": "La recoge quien tiene asignada la orden."
+    },
+    "· Reprogramar": {
+        "en": "· Reschedule",
+        "es": "· Reprogramar"
     }
 }
