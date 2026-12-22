@@ -12,6 +12,7 @@ use App\Services\Inventory\ProjectProcurement;
 use App\Services\Inventory\WorkOrderKitAllocator;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
 use App\Services\Operations\FinancialClearanceGuard;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,7 @@ class WorkOrderMaterialsController extends Controller
 
     public function procure(Request $request, WorkOrder $workOrder, ProjectProcurement $procurement): RedirectResponse
     {
+        app(AssignedRecordAccess::class)->authorizeWorkOrder($request->user(), $workOrder);
         $data = $request->validate([
             'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('is_active', true)],
         ]);
@@ -119,8 +121,9 @@ class WorkOrderMaterialsController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Material consumption recorded.')]);
     }
 
-    public function release(WorkOrder $workOrder, StockReservation $reservation): RedirectResponse
+    public function release(Request $request, WorkOrder $workOrder, StockReservation $reservation): RedirectResponse
     {
+        app(AssignedRecordAccess::class)->authorizeWorkOrder($request->user(), $workOrder);
         abort_unless($reservation->work_order_id === $workOrder->id && $reservation->status === 'active', 422);
         $reservation->update(['status' => 'released']);
 

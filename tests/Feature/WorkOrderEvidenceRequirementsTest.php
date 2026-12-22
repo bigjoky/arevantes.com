@@ -26,6 +26,7 @@ class WorkOrderEvidenceRequirementsTest extends TestCase
             ],
         ]);
         $user = User::factory()->create(['role' => 'commercial']);
+        $installation->update(['commercial_user_id' => $user->id]);
         foreach (['overview', 'overview', null] as $index => $key) {
             $order->attachments()->create([
                 'uploaded_by' => $user->id, 'kind' => 'photo', 'evidence_key' => $key,
