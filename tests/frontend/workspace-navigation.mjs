@@ -98,43 +98,50 @@ const fiscalItems = [
         navigable: true,
         children: [
             {
-                id: 'tax.taxes',
-                href: '/fiscal/impuestos',
-                links: [{ href: '/tax' }],
+                id: 'tax.vat',
+                href: '/tax',
+                links: [{ href: '/tax' }, { href: '/tax/models/303' }],
+            },
+            {
+                id: 'tax.invoices',
+                href: '/tax/issued',
+                links: [{ href: '/tax/issued' }, { href: '/tax/received' }],
             },
             {
                 id: 'tax.models',
                 href: '/fiscal/modelos',
-                links: [
-                    { href: '/tax/models/303' },
-                    { href: '/corporate-tax' },
-                ],
+                links: [{ href: '/corporate-tax' }],
             },
-            { id: 'tax.periods', href: '/fiscal/periodos', links: [] },
+            { id: 'tax.settings', href: '/fiscal/ajustes', links: [] },
         ],
     },
 ];
-assert.equal(activeNavigation(fiscalItems, '/fiscal'), 'tax');
-assert.equal(
-    activeNavigation(fiscalItems, '/fiscal/impuestos?year=2025'),
-    'tax.taxes',
-);
-assert.equal(
-    activeNavigation(fiscalItems, '/fiscal/declaraciones/303/4'),
-    'tax.models',
-);
-assert.equal(
-    activeNavigation(fiscalItems, '/tax/declarations?model=347&year=2026'),
-    'tax.models',
-);
-assert.equal(
-    activeNavigation(fiscalItems, '/tax/models/303?year=2026'),
-    'tax.models',
-);
+for (const [url, expected] of [
+    ['/fiscal', 'tax'],
+    ['/fiscal?year=2026&quarter=4', 'tax'],
+    ['/tax?year=2026', 'tax.vat'],
+    ['/tax/models/303?year=2026', 'tax.vat'],
+    ['/tax/declarations?model=303&year=2026', 'tax.vat'],
+    ['/tax/declarations', 'tax.vat'],
+    ['/fiscal/declaraciones/303/4', 'tax.vat'],
+    ['/tax/issued?year=2026', 'tax.invoices'],
+    ['/tax/received', 'tax.invoices'],
+    ['/tax/issued/7/classification', 'tax.invoices'],
+    ['/tax/expenses/7/classification', 'tax.invoices'],
+    ['/tax/purchases/7/classification', 'tax.invoices'],
+    ['/fiscal/modelos', 'tax.models'],
+    ['/tax/declarations?model=347&year=2026', 'tax.models'],
+    ['/fiscal/declaraciones/200/4', 'tax.models'],
+    ['/corporate-tax?year=2026', 'tax.models'],
+    ['/fiscal/ajustes', 'tax.settings'],
+    ['/company-fiscal/census?year=2026', 'tax.settings'],
+]) {
+    assert.equal(activeNavigation(fiscalItems, url), expected, url);
+}
 assert.equal(activeNavigation([], '/fiscal/declaraciones/303/4'), undefined);
 assert.equal(
-    contextualHref('/fiscal/periodos?tab=vat', 2025),
-    '/fiscal/periodos?tab=vat&year=2025',
+    contextualHref('/fiscal/ajustes', 2025),
+    '/fiscal/ajustes?year=2025',
 );
 
 assert.equal(

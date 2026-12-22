@@ -87,6 +87,11 @@ export default function ExpenseEdit({
         ['operation_date', 'Operation date', 'date'],
         ['due_date', 'Due date', 'date'],
         ['currency_code', 'Currency', 'text'],
+        [
+            'exchange_rate',
+            'Exchange rate: units per euro (other currencies only)',
+            'number',
+        ],
         ['deductible_expense_percent', 'Deductible expense (%)', 'number'],
         ['withholding_rate', 'Withholding rate', 'number'],
         ['withholding_amount', 'Withholding amount', 'number'],
@@ -234,7 +239,11 @@ export default function ExpenseEdit({
                                                 : undefined
                                         }
                                         defaultValue={String(
-                                            expense[name] ?? '',
+                                            // Converted expenses are already in euros.
+                                            (name === 'exchange_rate' &&
+                                            expense.currency_code === 'EUR'
+                                                ? ''
+                                                : expense[name]) ?? '',
                                         ).slice(
                                             0,
                                             type === 'date' ? 10 : undefined,

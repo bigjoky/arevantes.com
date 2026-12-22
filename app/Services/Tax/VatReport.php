@@ -6,6 +6,7 @@ use App\Models\Expense;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -21,8 +22,11 @@ class VatReport
             : $this->period($year, $quarter);
         $issued = $this->issued($from, $to);
         $received = $this->received($from, $to);
-        $output = round((float) $issued->sum('vat'), 2);
-        $input = round((float) $received->sum('deductible_vat'), 2);
+        // Monthly periods have no reviewed deductions: reviews record a quarter.
+        $special = $month ? ['operations' => [], 'deferrals' => []] : app(VatAdjustments::class)->make($from, $to);
+        $output = round((float) $issued->sum('vat') + array_sum(array_column($special['operations'], 'output')), 2);
+        $input = round((float) $received->sum('deductible_vat') + array_sum(array_column($special['operations'], 'input')), 2);
+        $deductible = round($input + array_sum(array_column($special['deferrals'], 'amount')), 2);
         $ledger = app(VatLedger::class)->make($from, $to);
         $ledgerOutput = $ledger['output']['total'];
         $ledgerInput = $ledger['input']['total'];
@@ -32,12 +36,14 @@ class VatReport
                 // Quarterly reports keep their exact shape: saved settlement fingerprints depend on it.
                 ...($month ? ['month' => $month] : [])],
             'issued' => $issued->values(), 'received' => $received->values(),
+            // Present only when there is something to show, for the same reason.
+            ...array_filter($special),
             'summary' => [
                 'taxableBaseIssued' => round((float) $issued->sum('base'), 2), 'outputVat' => $output,
-                'taxableBaseReceived' => round((float) $received->sum('base'), 2), 'deductibleVat' => $input,
+                'taxableBaseReceived' => round((float) $received->sum('base'), 2), 'deductibleVat' => $deductible,
                 'supportedVat' => round((float) $received->sum('vat'), 2),
                 'nonDeductibleVat' => round((float) $received->sum('non_deductible_vat'), 2),
-                'result' => round($output - $input, 2),
+                'result' => round($output - $deductible, 2),
             ],
             'rates' => $issued->concat($received)->groupBy('rate')->map(fn ($rows, $rate) => [
                 'rate' => (float) $rate,
@@ -55,6 +61,15 @@ class VatReport
                 'matches' => abs($output - $ledgerOutput) < 0.01 && abs($input - $ledgerInput) < 0.01,
             ],
         ];
+    }
+
+    /** Expenses of the quarter left out of the books until their exchange rate is entered. */
+    public function foreignExpenses(int $year, int $quarter): Builder
+    {
+        [$from, $to] = $this->period($year, $quarter);
+
+        return Expense::where('currency_code', '<>', 'EUR')
+            ->whereRaw('coalesce(registered_on, expense_date) between ? and ?', [$from->toDateString(), $to->toDateString()]);
     }
 
     private function issued(Carbon $from, Carbon $to): Collection
@@ -93,7 +108,8 @@ class VatReport
                 return $this->row('received', $document->issue_date, $document->supplier_number ?: $document->number, $party, $taxId, (float) $rate, $base, $vat, $base + $vat, 'purchase_document', $document->id);
             });
             $shippingBase = (float) $document->shipping_cost;
-            $shippingVat = round($shippingBase * 0.21, 2);
+            $shippingRate = $document->shippingTaxRate();
+            $shippingVat = round($shippingBase * $shippingRate / 100, 2);
             $unallocatedBase = round((float) $document->subtotal - (float) $document->lines->sum('subtotal') - $shippingBase, 2);
             $unallocatedVat = round((float) $document->tax_amount - (float) $document->lines->sum('tax_amount') - $shippingVat, 2);
 
@@ -102,14 +118,15 @@ class VatReport
                 $rows->push($this->row('received', $document->issue_date, $document->supplier_number ?: $document->number, $party, $taxId, $rate, $unallocatedBase, $unallocatedVat, $unallocatedBase + $unallocatedVat, 'purchase_document', $document->id));
             }
             if (abs($shippingBase) > 0.005) {
-                $rows->push($this->row('received', $document->issue_date, $document->supplier_number ?: $document->number, $party, $taxId, 21, $shippingBase, $shippingVat, $shippingBase + $shippingVat, 'purchase_document', $document->id));
+                $rows->push($this->row('received', $document->issue_date, $document->supplier_number ?: $document->number, $party, $taxId, $shippingRate, $shippingBase, $shippingVat, $shippingBase + $shippingVat, 'purchase_document', $document->id));
             }
 
             return $this->booked($rows, $document->issue_date, $document->registered_on);
         });
         // RIVA art. 69: received invoices are booked in the period of their
         // registration (declared receipt). Legacy rows without it keep the issue date.
-        $expenses = Expense::with(['supplier', 'taxLines'])->whereRaw('coalesce(registered_on, expense_date) between ? and ?', [$from->toDateString(), $to->toDateString()])->orderByRaw('coalesce(registered_on, expense_date)')->get()->flatMap(function ($expense) {
+        // An expense in another currency joins the books once converted to euros (ForeignCurrency).
+        $expenses = Expense::with(['supplier', 'taxLines'])->where('currency_code', 'EUR')->whereRaw('coalesce(registered_on, expense_date) between ? and ?', [$from->toDateString(), $to->toDateString()])->orderByRaw('coalesce(registered_on, expense_date)')->get()->flatMap(function ($expense) {
             $party = $expense->issuer_legal_name ?: $expense->supplier?->legal_name ?: ($expense->merchant_name ?: __('Unknown merchant'));
             $taxId = $expense->issuer_tax_id ?: $expense->supplier?->tax_id;
             if ($expense->taxLines->isEmpty()) {

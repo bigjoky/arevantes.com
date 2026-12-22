@@ -66,11 +66,18 @@ class CompanyCensus
         if (! FiscalYear::where('year', $year)->where('status', 'open')->exists()) {
             $issues[] = 'The fiscal year is not open.';
         }
-        if (TaxReturn::where('tax_type', 'vat')->where('year', $year)->whereIn('status', ['prepared', 'filed'])->exists()) {
+        if ($this->isProtected($year)) {
             $issues[] = 'A prepared or filed VAT return protects this census year.';
         }
 
         return $issues;
+    }
+
+    /** A filed return protects the census it was made with; a year never reviewed can still get its first review. */
+    private function isProtected(int $year): bool
+    {
+        return TaxReturn::where('tax_type', 'vat')->where('year', $year)->whereIn('status', ['prepared', 'filed'])->exists()
+            && CompanyCensusVersion::where('year', $year)->where('status', 'reviewed')->exists();
     }
 
     public function save(array $data, Request $request): void
@@ -87,7 +94,7 @@ class CompanyCensus
             if (! $year || $year->status !== 'open') {
                 $this->fail('The fiscal year is not open.');
             }
-            if (TaxReturn::where('tax_type', 'vat')->where('year', $data['year'])->whereIn('status', ['prepared', 'filed'])->exists()) {
+            if ($this->isProtected($data['year'])) {
                 $this->fail('A prepared or filed VAT return protects this census year.');
             }
             $settings = [];

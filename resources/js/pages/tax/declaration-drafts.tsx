@@ -1,5 +1,6 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
+import { VatTabs } from '@/components/fiscal/shared';
 import DeclarationFiling from '@/components/tax/declaration-filing';
 import type {
     AeatLink,
@@ -8,6 +9,7 @@ import type {
 } from '@/components/tax/declaration-filing';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
+import '@/../css/fiscal.css';
 
 type Target = {
     model: string;
@@ -232,7 +234,18 @@ export default function DeclarationDrafts(props: Props) {
     return (
         <main className="mx-auto flex max-w-6xl flex-col gap-5 p-4">
             <Head title={t('AEAT filing files')} />
-            <h1 className="text-xl font-semibold">{t('AEAT filing files')}</h1>
+            <h1 className="text-xl font-semibold">
+                {t('Model')} {target.model} · {t('File and filing')}
+            </h1>
+            {target.model === '303' && (
+                <VatTabs
+                    current="filing"
+                    year={target.year}
+                    quarter={Number(target.period[0]) || null}
+                    canManage
+                    canFile
+                />
+            )}
             <p className="text-sm">
                 {t(
                     'The file is imported in the AEAT form for review and final filing. Arevantes does not file it. Files are produced from 2026 onwards; earlier years remain as registered history.',
@@ -268,7 +281,19 @@ export default function DeclarationDrafts(props: Props) {
                             go({ year: Number(event.target.value) })
                         }
                     >
-                        <option value={2026}>2026</option>
+                        {Array.from(
+                            new Set([
+                                2026,
+                                new Date().getFullYear(),
+                                target.year,
+                            ]),
+                        )
+                            .sort()
+                            .map((year) => (
+                                <option key={year} value={year}>
+                                    {year}
+                                </option>
+                            ))}
                     </select>
                 </label>
                 <label className="flex flex-col text-sm">
@@ -297,7 +322,8 @@ export default function DeclarationDrafts(props: Props) {
                     >
                         {kinds.map((kind) => (
                             <option key={kind} value={kind}>
-                                {t(kind)}
+                                {t(kind).charAt(0).toUpperCase() +
+                                    t(kind).slice(1)}
                             </option>
                         ))}
                     </select>
@@ -318,9 +344,6 @@ export default function DeclarationDrafts(props: Props) {
                         />
                     </label>
                 )}
-                <Link className="text-sm underline" href="/tax/models/303">
-                    {t('Model 303 preview')}
-                </Link>
             </section>
 
             {!available ? (
@@ -344,10 +367,13 @@ export default function DeclarationDrafts(props: Props) {
                                   )}
                         </p>
                         {props.layout && (
-                            <p className="text-xs break-all">
+                            <details className="mt-1 text-xs break-all">
+                                <summary className="cursor-pointer">
+                                    {t('Technical detail')}
+                                </summary>
                                 {t('Record layout')} {props.layout.version} ·
                                 SHA-256 {props.layout.sha256}
-                            </p>
+                            </details>
                         )}
                     </section>
 
@@ -386,9 +412,20 @@ export default function DeclarationDrafts(props: Props) {
                         )}
                     </section>
 
-                    <section className="flex flex-col gap-2">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="font-semibold">{t('Fields')}</h2>
+                    {/* The boxes are filled from the invoices: they open by themselves only when one needs an answer. */}
+                    <details
+                        open={
+                            props.zero_rate_required ||
+                            checks.some(
+                                (check) =>
+                                    check.code === 'required_field_missing',
+                            )
+                        }
+                    >
+                        <summary className="cursor-pointer font-semibold">
+                            {t('Fields')}
+                        </summary>
+                        <div className="my-2 flex flex-wrap items-center gap-3">
                             <label className="flex items-center gap-1 text-sm">
                                 <input
                                     type="checkbox"
@@ -532,7 +569,7 @@ export default function DeclarationDrafts(props: Props) {
                                 </tbody>
                             </table>
                         </div>
-                    </section>
+                    </details>
 
                     {target.model === '347' && (
                         <section className="flex flex-col gap-2">

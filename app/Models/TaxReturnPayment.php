@@ -9,16 +9,21 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class TaxReturnPayment extends Model
 {
-    protected $fillable = ['tax_return_id', 'created_by', 'journal_entry_id', 'paid_on', 'amount', 'method', 'reference', 'notes'];
+    protected $fillable = ['tax_return_id', 'created_by', 'journal_entry_id', 'paid_on', 'amount', 'method', 'reference', 'notes', 'bank_account_id'];
 
     protected function casts(): array
     {
-        return ['paid_on' => 'date', 'amount' => 'decimal:2'];
+        return ['paid_on' => 'date:Y-m-d', 'amount' => 'decimal:2'];
     }
 
     public function taxReturn(): BelongsTo
     {
         return $this->belongsTo(TaxReturn::class);
+    }
+
+    public function bankAccount(): BelongsTo
+    {
+        return $this->belongsTo(BankAccount::class);
     }
 
     public function journalEntry(): BelongsTo

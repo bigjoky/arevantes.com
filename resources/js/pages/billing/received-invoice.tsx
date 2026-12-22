@@ -318,6 +318,7 @@ function ExpenseInvoiceForm({
         },
     ]);
     const [withholdingRate, setWithholdingRate] = useState(0);
+    const [currency, setCurrency] = useState('EUR');
     const subtotal = taxLines
         .filter((line) => line.kind === 'vat')
         .reduce((sum, line) => sum + line.base, 0);
@@ -345,7 +346,6 @@ function ExpenseInvoiceForm({
                         available={canUseGroupedCalculation}
                         lineIds={taxLines.map((line) => line.calculationId)}
                     />
-                    <input name="currency_code" type="hidden" value="EUR" />
                     <input name="intake" type="hidden" value="unified" />
                     <input
                         name="subtotal"
@@ -758,6 +758,53 @@ function ExpenseInvoiceForm({
                             locale,
                         )}
                     >
+                        <div className="mb-4 grid gap-4 sm:grid-cols-3">
+                            <div className="grid content-start gap-2">
+                                <Label htmlFor="expense-currency">
+                                    {translate('Invoice currency', locale)}
+                                </Label>
+                                <Input
+                                    id="expense-currency"
+                                    name="currency_code"
+                                    required
+                                    minLength={3}
+                                    maxLength={3}
+                                    value={currency}
+                                    onChange={(event) =>
+                                        setCurrency(
+                                            event.target.value.toUpperCase(),
+                                        )
+                                    }
+                                />
+                                <InputError message={errors.currency_code} />
+                            </div>
+                            {currency !== 'EUR' && (
+                                <div className="grid gap-2 sm:col-span-2">
+                                    <Label htmlFor="expense-rate">
+                                        {translate(
+                                            'Exchange rate: units per euro',
+                                            locale,
+                                        )}
+                                    </Label>
+                                    <Input
+                                        id="expense-rate"
+                                        name="exchange_rate"
+                                        type="number"
+                                        min="0.000001"
+                                        step="0.000001"
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        {translate(
+                                            'Type the amounts of the invoice in its currency: they are saved in euros. Without the rate the expense waits outside VAT and accounting.',
+                                            locale,
+                                        )}
+                                    </p>
+                                    <InputError
+                                        message={errors.exchange_rate}
+                                    />
+                                </div>
+                            )}
+                        </div>
                         <div className="grid gap-4 sm:grid-cols-3">
                             <FiscalNumber
                                 label={translate('Withholding (%)', locale)}
@@ -771,7 +818,10 @@ function ExpenseInvoiceForm({
                                     {translate('Withholding amount', locale)}
                                 </span>
                                 <strong>
-                                    {money(withholdingAmount.toFixed(2))}
+                                    {money(
+                                        withholdingAmount.toFixed(2),
+                                        currency,
+                                    )}
                                 </strong>
                             </div>
                             <div className="grid gap-2 text-sm">
@@ -779,7 +829,7 @@ function ExpenseInvoiceForm({
                                     {translate('Document total', locale)}
                                 </span>
                                 <strong className="text-lg">
-                                    {money(total.toFixed(2))}
+                                    {money(total.toFixed(2), currency)}
                                 </strong>
                             </div>
                         </div>
@@ -927,10 +977,11 @@ function Field({
     );
 }
 
-const money = (v: string) =>
+const money = (v: string, currency = 'EUR') =>
     new Intl.NumberFormat(document.documentElement.lang, {
         style: 'currency',
-        currency: 'EUR',
+        // An unfinished code is not a valid currency yet.
+        currency: /^[A-Z]{3}$/.test(currency) ? currency : 'EUR',
     }).format(Number(v));
 
 ReceivedInvoice.layout = {
