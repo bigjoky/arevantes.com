@@ -63,7 +63,6 @@ export default function StoreDiscounts({
                 <PageHeader
                     title="Promociones de la tienda"
                     description="Descuentos que se aplican solos en el carrito de Suministros Arevantes, para particulares, empresas o ambos. Los importes son sin IVA."
-                    secondaryNavigation={null}
                     actions={
                         <NewDiscount collections={collections} today={today} />
                     }

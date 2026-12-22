@@ -105,7 +105,7 @@ export function activeNavigation(
     // details) belong to the Tienda online section.
     if (
         best < 0 &&
-        current.pathname.startsWith('/store/admin/') &&
+        current.pathname.startsWith('/store/') &&
         items.some((module) =>
             module.children?.some((child) => child.id === 'supply.store'),
         )
