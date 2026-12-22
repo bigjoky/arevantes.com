@@ -92,6 +92,8 @@ class FiscalRedesignTest extends TestCase
     public function test_pending_steps_are_the_blockers_of_the_filing_file(): void
     {
         $this->admin();
+        // The seeded company has no tax id unless the environment provides one.
+        CompanyProfile::query()->update(['legal_name' => 'Empresa de Prueba SL', 'tax_id' => 'B12345674']);
         $this->reviewCensus();
         $this->invoice('21.00');
         $of = ['census_not_supported' => ['census'], 'documents_pending_review' => ['issued', 'received'], 'books_do_not_match_accounting' => ['accounting'],
