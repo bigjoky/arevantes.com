@@ -153,7 +153,9 @@ export default function Detail(data: Props) {
             }
         >
             <div className="flex flex-wrap items-center gap-3">
-                <Link href={returnTo}>← Volver al listado o agenda</Link>
+                <Link className="ops-back" href={returnTo}>
+                    ← Volver al listado o agenda
+                </Link>
                 <Badge status={o.status} />
             </div>
             {blockedReason && (

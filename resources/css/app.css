@@ -4214,6 +4214,10 @@
 .ops-missing {
     display: grid;
     gap: 10px;
+    margin-bottom: 16px;
+    font-size: 13px;
+}
+.ops-back {
     font-size: 13px;
 }
 .ops-signature {
@@ -4250,8 +4254,22 @@
     gap: 8px;
 }
 .ops-progress progress {
-    accent-color: #00875d;
+    appearance: none;
     width: 100%;
+    height: 8px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 4px;
+    background: var(--muted);
+}
+.ops-progress progress::-webkit-progress-bar {
+    background: var(--muted);
+}
+.ops-progress progress::-webkit-progress-value {
+    background: #00875d;
+}
+.ops-progress progress::-moz-progress-bar {
+    background: #00875d;
 }
 .ops-agenda {
     display: grid;
@@ -4577,6 +4595,12 @@
 }
 .dark .arevantes-shell .ops-workspace .ops-tabs .active {
     color: var(--dk-accent);
+}
+.dark
+    .arevantes-shell
+    .ops-workspace
+    :is(.ops-tabs, .ops-backlog, .ops-schedule-form, .ops-order-card) {
+    border-color: var(--border);
 }
 
 /* Dark chart series: the light brand greens disappear on the dark canvas. */
