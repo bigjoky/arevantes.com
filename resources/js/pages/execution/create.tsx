@@ -117,7 +117,7 @@ export default function CreateProject({
     return (
         <>
             <Head title="Nuevo proyecto" />
-            <PageShell className="projects-workspace">
+            <PageShell>
                 <PageHeader
                     title="Nuevo proyecto"
                     description="Lo imprescindible para empezar. La referencia se asigna sola y el resto se completa en la ficha."

@@ -121,7 +121,7 @@ class ProjectWorkspace
             ->paginate((int) ($filters['per_page'] ?? 15))->withQueryString();
         $items = $records->getCollection()->map(fn ($record) => $this->row($record))->all();
 
-        return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => $filters,
+        return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => (object) $filters,
             'counts' => $counts, 'customers' => Person::withTrashed()->whereIn('id', Installation::query()->select('person_id'))->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),
             'technicians' => User::whereIn('id', Installation::query()->select('technician_user_id'))->orderBy('name')->get(['id', 'name']),
             'attention' => app(ProjectAttention::class)->available($request->user()), 'permissions' => $this->permissions()];
@@ -180,7 +180,7 @@ class ProjectWorkspace
             $dates = $dates->concat($plans->map(fn ($plan) => ['title' => $plan->name, 'reference' => $plan->installation?->project_reference, 'date' => $plan->next_due_on->toISOString(), 'href' => '/maintenance?installation='.$plan->installation_id]));
         }
 
-        return ['filters' => $filters, 'period' => ['from' => $start->toDateString(), 'to' => $end->toDateString()],
+        return ['filters' => (object) $filters, 'period' => ['from' => $start->toDateString(), 'to' => $end->toDateString()],
             'total' => (int) $groups->sum('total'), 'groups' => $groups->map(fn ($g) => ['total' => (int) $g->total])->all(),
             'value' => $canSeeQuoteValues ? (string) $groups->reject(fn ($group, $key) => $key === 'cancelled')->sum('value') : null,
             'valueMissingCount' => $canSeeQuoteValues ? (clone $query)->where('status', '!=', 'cancelled')->whereDoesntHave('quotes', fn ($q) => $q->where('status', 'accepted')->whereNotNull('amount'))->count() : null,
@@ -368,6 +368,6 @@ class ProjectWorkspace
         $upcoming = (clone $plans)->whereIn('installation_id', $scope)->with('installation:id,project_reference,site_name')->orderBy('next_due_on')->limit(6)->get(['id', 'installation_id', 'name', 'next_due_on']);
         $tickets = $this->assigned(ServiceTicket::query())->whereIn('installation_id', $scope)->whereNotIn('status', ['resolved', 'closed'])->with('installation:id,project_reference,site_name')->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END")->oldest()->limit(6)->get(['id', 'installation_id', 'number', 'title', 'priority', 'status', 'created_at']);
 
-        return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => $filters, 'counts' => $counts, 'upcoming' => $upcoming, 'tickets' => $tickets, 'permissions' => $this->permissions()];
+        return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => (object) $filters, 'counts' => $counts, 'upcoming' => $upcoming, 'tickets' => $tickets, 'permissions' => $this->permissions()];
     }
 }
