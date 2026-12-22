@@ -408,6 +408,21 @@ confirmada por Stripe, rectificativa y reserva liberada. Stripe Checkout queda
 limitado a tarjeta (con Apple Pay y Google Pay): sin fijarlo ofrecía también
 Klarna, Amazon Pay, Bancontact y EPS.
 
+Packs e imágenes (21/12/2026): guardar dos veces los formatos sin recargar la
+ficha daba error 500 en producción (el pack nuevo se enviaba otra vez sin su
+identificador); ahora se reconoce por tipo y unidades, se puede quitar y volver a
+añadir, e intercambiar unidades entre packs. Las imágenes de la web se guardaban
+en el disco local del servidor, que en producción no se publica y se borra en
+cada despliegue: van al almacén privado permanente (`PRIVATE_FILESYSTEM_DISK`) y
+se sirven por `/imagenes-tienda/{id}/{archivo}`. Verificación: `StorePaymentTest`.
+
+Gestión de marcas (22/12/2026): «Almacén y compras → Productos → Marcas»
+(`/catalog/brands`, permiso `manage-catalog`) crea, renombra, une y borra marcas
+(solo las que no tienen artículos) y les pone logotipo (JPG, PNG o WebP, 2 MB,
+almacén privado). Los cambios se reflejan en la marca equivalente de la tienda y
+el logotipo se ve en la ficha del artículo del escaparate. Verificación:
+`ProductBrandTest`. Pendiente: filtrar por marca en el catálogo y en la tienda.
+
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
 sin expedir se libera (vuelve a la venta en la web); el pedido de venta de

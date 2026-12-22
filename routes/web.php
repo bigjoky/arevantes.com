@@ -98,6 +98,7 @@ use App\Http\Controllers\ReceivedInvoiceController;
 use App\Http\Controllers\PurchaseInboxController;
 use App\Http\Controllers\PurchaseMailboxController;
 use App\Http\Controllers\ProductBarcodeController;
+use App\Http\Controllers\ProductBrandController;
 use App\Http\Controllers\ProductPhysicalController;
 use App\Http\Controllers\PurchaseReceiptController;
 use App\Http\Controllers\PurchaseSettingsController;
@@ -144,6 +145,7 @@ use App\Http\Controllers\WorkOrderMaterialsController;
 use App\Http\Controllers\WorkspaceModuleController;
 use App\Http\Controllers\WorkspaceShortcutController;
 use App\Http\Middleware\AccountingCompanyContext;
+use App\Http\Controllers\Storefront\StoreMediaController;
 use App\Http\Middleware\CompanyWorkspaceContext;
 use App\Http\Middleware\ProtectCustomerPortalLinks;
 use Illuminate\Http\Request;
@@ -154,6 +156,8 @@ Route::patch('locale', [LocaleController::class, 'update'])->name('locale.update
 Route::get('proyectos', [PublicProjectController::class, 'index'])->name('projects.index');
 Route::get('proyectos/{project}', [PublicProjectController::class, 'show'])->name('projects.show');
 Route::get('proyectos/imagenes/{portfolioProjectImage}', PortfolioProjectImageController::class)->name('project-images.show');
+Route::get('imagenes-tienda/{media}/{file}', StoreMediaController::class)->whereNumber('media')->where('file', '[A-Za-z0-9._-]+')->name('store-media.show');
+Route::get('marcas/{brand}/logotipo/{file}', [ProductBrandController::class, 'logo'])->whereNumber('brand')->where('file', '[A-Za-z0-9._-]+')->name('product-brands.logo');
 // Public corporate pages; keep authenticated workspace routes unchanged.
 foreach (['servicios', 'empresa', 'proceso', 'contacto'] as $section) {
     Route::get($section, PublicPageController::class)
@@ -427,6 +431,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('billing/suppliers/{kind}/{id}', [BillingWorkspaceController::class, 'supplierShow'])->middleware('can:view-finance')->whereIn('kind', ['purchase', 'expense'])->whereNumber('id')->name('billing.supplier');
     Route::get('billing/payments', [BillingWorkspaceController::class, 'payments'])->middleware('can:view-finance')->name('billing.payments');
     Route::get('supply', [SupplyWorkspaceController::class, 'dashboard'])->name('supply.index');
+    Route::middleware('can:manage-catalog')->prefix('catalog/brands')->name('catalog.brands.')->group(function () {
+        Route::get('/', [ProductBrandController::class, 'index'])->name('index');
+        Route::post('/', [ProductBrandController::class, 'store'])->name('store');
+        Route::put('{brand}', [ProductBrandController::class, 'update'])->whereNumber('brand')->name('update');
+        Route::delete('{brand}', [ProductBrandController::class, 'destroy'])->whereNumber('brand')->name('destroy');
+        Route::post('{brand}/merge', [ProductBrandController::class, 'merge'])->whereNumber('brand')->name('merge');
+        Route::post('{brand}/logo', [ProductBrandController::class, 'storeLogo'])->whereNumber('brand')->middleware('throttle:30,1')->name('logo.store');
+        Route::delete('{brand}/logo', [ProductBrandController::class, 'destroyLogo'])->whereNumber('brand')->name('logo.destroy');
+    });
     Route::get('catalog', [SupplyWorkspaceController::class, 'products'])->middleware('can:manage-catalog')->name('catalog.index');
     Route::get('store/panel', StorePanelController::class)->name('store.panel');
     Route::middleware('can:manage-store-settings')->group(function () {
