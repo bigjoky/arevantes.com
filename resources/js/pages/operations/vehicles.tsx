@@ -419,11 +419,6 @@ export default function Vehicles({
         >
             <Link href="/operations/planning">Volver a planificación</Link>
             {canManage && (
-                <Link href="/operations/field-service">
-                    Horarios y plantillas
-                </Link>
-            )}
-            {canManage && (
                 <Card title="Crear vehículo">
                     <VehicleForm />
                 </Card>
