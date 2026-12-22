@@ -200,6 +200,7 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-catalog', fn () => $this->item('Reservations', route('inventory.reservations.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Movements', route('inventory.movements.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Warehouses', route('inventory.warehouses.index', absolute: false))),
+                $this->when($user, 'manage-catalog', fn () => $this->item('Marcas', route('catalog.brands.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Configuration', route('catalog.settings', absolute: false))),
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Pedidos web', route('store.web-orders.index', absolute: false))),
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Resumen del mes', route('store.web-orders.summary', absolute: false))),
