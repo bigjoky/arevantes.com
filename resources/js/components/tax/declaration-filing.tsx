@@ -223,8 +223,8 @@ export default function DeclarationFiling({
                         {filings.map((filing) => (
                             <li key={filing.id}>
                                 {filing.filed_on} · {t(filing.filing_kind)} ·{' '}
-                                {t('Receipt')} {filing.receipt_number} · CSV{' '}
-                                {filing.csv} · {filing.author}
+                                {t('Filing receipt')} {filing.receipt_number} ·
+                                CSV {filing.csv} · {filing.author}
                                 {filing.file_name &&
                                     ` · ${filing.file_name} (v${filing.version})`}
                                 <span className="block">
@@ -239,7 +239,8 @@ export default function DeclarationFiling({
                                         {filing.comparison.differences.map(
                                             (item) => (
                                                 <li key={item.box}>
-                                                    [{item.box}] {t('Receipt')}:{' '}
+                                                    [{item.box}]{' '}
+                                                    {t('Filing receipt')}:{' '}
                                                     {item.filed ??
                                                         t('Not informed')}{' '}
                                                     · {t('File')}:{' '}

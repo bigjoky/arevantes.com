@@ -21,7 +21,11 @@ Son diez migraciones aditivas, de `2026_11_27_200000` a `2026_12_15_100000`.
   Vista general y los enlaces antiguos siguen abriendo. Fiscal › Modelos enlaza con los ficheros
   de presentación del 303, 390 y 347, solo para administradores con `manage-tax`.
   Suite completa repetida: 1.695 pruebas, 1.610 correctas, 85 omitidas y ninguna fallida.
-- **Sin comprobar:** datos reales, revisión visual en localhost e importación en la AEAT.
+- **Revisión visual en localhost (22/12/2026):** Previsiones, Fiscal › Modelos y los ficheros del
+  303, 390 y 347. Corregido: el tipo de presentación sale ahora del diseño oficial (el 303 de 2026
+  ofrecía complementaria y sustitutiva, no rectificativa), etiquetas sin traducir y menú activo.
+- **Sin comprobar:** datos reales (la base local solo tiene datos de prueba), guardar, confirmar y
+  generar ficheros desde la pantalla, e importación en la AEAT.
 
 | Código | Carencia | Depende de | Criterio de aceptación |
 |---|---|---|---|

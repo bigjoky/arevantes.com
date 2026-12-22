@@ -1093,7 +1093,7 @@ export default function FiscalWorkspace(p: Props) {
                     )}
                     {p.filingFiles && (
                         <Panel title="Ficheros de presentación AEAT">
-                            <p>
+                            <p className="fiscal-note">
                                 Revisa las casillas, genera el fichero y el
                                 borrador PDF, y registra el justificante. La
                                 presentación se hace en la Sede de la AEAT.

@@ -8801,7 +8801,7 @@
     },
     "Filing receipt": {
         "en": "Filing receipt",
-        "es": "Recibimiento de llenado"
+        "es": "Justificante de presentación"
     },
     "Filing reference": {
         "en": "Filing reference",
@@ -31150,5 +31150,13 @@
     "· CSV": {
         "en": "· CSV",
         "es": "· CSV"
+    },
+    "rectifying": {
+        "en": "rectifying",
+        "es": "rectificativa"
+    },
+    "substitute_insolvency": {
+        "en": "substitute (insolvency)",
+        "es": "sustitutiva por concurso"
     }
 }

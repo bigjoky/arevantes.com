@@ -167,6 +167,7 @@ class DeclarationFilingFileTest extends TestCase
         $this->actingAs($this->admin)->get('/tax/declarations?model=303&year=2026&period=1T')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('tax/declaration-drafts')
                 ->where('available', true)->where('draft', null)->where('revision', 'new')
+                ->where('filing.kinds', ['original', 'rectifying'])
                 ->where('rows', fn ($rows) => collect($rows)->firstWhere('key', 'DP30301#43')['origin'] === 'erp'
                     && collect($rows)->firstWhere('key', 'DP30301#43')['value'] === '210.00'
                     && collect($rows)->firstWhere('key', 'DP30303#20')['required'] === true));

@@ -130,8 +130,6 @@ const periods: Record<string, string[]> = {
     '347': ['0A'],
 };
 
-const kinds = ['original', 'complementary', 'substitute'];
-
 function detail(check: Check): string {
     const parts = Object.entries(check)
         .filter(([key]) => key !== 'code')
@@ -157,6 +155,8 @@ export default function DeclarationDrafts(props: Props) {
     } = props;
     const { locale } = useLocale();
     const t = (key: string) => translate(key, locale);
+    // The official design decides the types: a 303 of 2026 is corrected with a rectifying filing.
+    const kinds = props.filing?.kinds ?? ['original'];
     const [onlyFilled, setOnlyFilled] = useState(true);
     const [search, setSearch] = useState('');
     const form = useForm<{
