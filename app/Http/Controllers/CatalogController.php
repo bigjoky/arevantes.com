@@ -10,6 +10,7 @@ use App\Models\TaxRate;
 use App\Models\Unit;
 use App\Services\Accounting\AccountingAccountPolicy;
 use App\Services\Accounting\ThirdPartyAccounts;
+use App\Services\Store\StoreProductPricing;
 use App\Services\SupplierCreation;
 use App\Support\BusinessLineCatalog;
 use App\Support\DecimalInput;
@@ -168,6 +169,7 @@ class CatalogController extends Controller
             $costs = Product::whereIn('id', collect($components)->pluck('component_product_id'))->pluck('cost_price', 'id');
             $cost = collect($components)->sum(fn (array $component) => (float) ($costs->get((int) $component['component_product_id']) ?? 0) * (float) $component['quantity']);
             $product->updateQuietly(['cost_price' => round($cost, 2)]);
+            app(StoreProductPricing::class)->recalculateProduct($product->id);
         }
         $this->refreshParentCosts($product->id);
 
@@ -186,6 +188,7 @@ class CatalogController extends Controller
             $costs = Product::whereIn('id', $rows->pluck('component_product_id'))->pluck('cost_price', 'id');
             $cost = $rows->sum(fn ($row) => (float) ($costs->get((int) $row->component_product_id) ?? 0) * (float) $row->quantity);
             Product::whereKey($parentId)->update(['cost_price' => round($cost, 2), 'track_stock' => false, 'track_serials' => false]);
+            app(StoreProductPricing::class)->recalculateProduct((int) $parentId);
             $this->refreshParentCosts((int) $parentId, $visited);
         }
     }
