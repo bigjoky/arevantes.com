@@ -113,6 +113,7 @@ Decisión del usuario del 22/12/2026: ejecutar la fase 0, publicada ese día con
 | FISCAL-SIMPLE-09 | Fase 4: calendario visible y conectado a Tesorería; 390, 347 y 200 con plazo, estado y conciliación | Propuesto; servicios existentes sin interfaz | Próximo vencimiento real en el Resumen e importe en la previsión; sin calendario cargado se indica «no disponible» |
 | FISCAL-SIMPLE-10 | Retenciones (111/115/190), modelo 202 y bases negativas de Sociedades | Capacidad no disponible, sin planificar | Fuera del menú hasta tener backend |
 | FISCAL-SIMPLE-11 | El panel financiero (`FinancialDashboardSummary`) y la comparación por categorías (`FinancialTaxonomyComparison`) excluyen también la reversión del cierre | Publicado (22/12/2026, PR 222) | `AccountingTest::test_closing_regularizes_income_and_generates_next_year_opening`: tras reabrir, ambas mantienen los 100 € de ingresos en lugar de 200 € |
+| FISCAL-SIMPLE-12 | Las tablas `issued_fiscal_*` retiran el acceso de la API pública de Supabase, como el resto de tablas fiscales | Implementado en la rama del PR 220 (22/12/2026), sin publicar | Migración `2026_12_22_160000`, idempotente y sin cambios de datos. En PostgreSQL desechable con los permisos por defecto de Supabase, `anon` y `authenticated` pierden el acceso y la seguridad por filas queda activa; `BackendTableSecurityTest` incluye las cuatro tablas |
 
 ## ACC-SIMPLE — Simplificación de Contabilidad, 19/12/2026
 
