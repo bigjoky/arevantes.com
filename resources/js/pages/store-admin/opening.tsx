@@ -94,7 +94,6 @@ export default function StoreOpening({
                 <PageHeader
                     title="Preparar la apertura"
                     description="Qué está listo y qué falta para abrir Suministros Arevantes al público. Se calcula con la configuración real de la tienda."
-                    secondaryNavigation={null}
                 />
                 <div
                     role="status"

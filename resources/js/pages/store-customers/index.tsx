@@ -70,7 +70,6 @@ export default function StoreCustomers({
                 <PageHeader
                     title="Clientes de la tienda"
                     description="Compradores registrados en Suministros Arevantes. La cuenta de empresa les muestra precios sin IVA y las tarifas de empresa."
-                    secondaryNavigation={null}
                 />
                 {!mailEnabled && (
                     <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">

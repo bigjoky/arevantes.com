@@ -49,7 +49,6 @@ export default function StoreLegalSettings({
                 <PageHeader
                     title="Textos legales de la tienda"
                     description="El comprador los acepta antes de pagar y se enlazan en el pie de la tienda. Mientras falte alguno, no se puede pagar. Aviso legal, privacidad y cookies son los de la web principal."
-                    secondaryNavigation={null}
                 />
                 <form onSubmit={submit} className="grid gap-6">
                     {fields.map((field) => (

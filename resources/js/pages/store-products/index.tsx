@@ -47,7 +47,6 @@ export default function StoreProducts({
                 <PageHeader
                     title="Artículos de la tienda"
                     description="Artículos de Arevantes enlazados con Suministros Arevantes. Precios, colecciones, textos e imágenes se cambian en la ficha de cada artículo; para publicar uno nuevo, ábrelo en Productos."
-                    secondaryNavigation={null}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <nav className="billing-tabs flex-1 !px-0">

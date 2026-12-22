@@ -71,7 +71,6 @@ export default function StorePricing({
                 <PageHeader
                     title="Precios y márgenes"
                     description="El precio de venta es el precio de compra sin IVA más el margen. Manda el margen del artículo, después el de su marca y después el general."
-                    secondaryNavigation={null}
                 />
                 <section className="grid gap-4 rounded-md border bg-card p-4">
                     <div>

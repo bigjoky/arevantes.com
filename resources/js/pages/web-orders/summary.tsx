@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Landmark } from 'lucide-react';
+import { ModuleNavigation } from '@/components/module-navigation';
 import { Input } from '@/components/ui/input';
 
 type Group = { key: string; orders: number; base: number };
@@ -98,6 +99,7 @@ export default function WebOrdersSummary({
                         />
                     </label>
                 </header>
+                <ModuleNavigation />
 
                 <section className="grid grid-cols-2 border-y lg:grid-cols-4">
                     <Figure label="Pedidos facturados" value={totals.orders} />

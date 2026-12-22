@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
+import { ModuleNavigation } from '@/components/module-navigation';
 
 type Group = {
     title: string;
@@ -21,6 +22,7 @@ export default function StoreSettings({ groups }: { groups: Group[] }) {
                         menú de la tienda.
                     </p>
                 </header>
+                <ModuleNavigation />
                 <div className="grid gap-6 lg:grid-cols-2">
                     {groups.map((group) => (
                         <section key={group.title} className="grid gap-2">

@@ -36,7 +36,6 @@ export default function StoreCollections({
                 <PageHeader
                     title="Colecciones de la tienda"
                     description="Las colecciones son las categorías del escaparate. Cada artículo se asigna a sus colecciones desde su ficha."
-                    secondaryNavigation={null}
                     actions={
                         <NameDialog
                             title="Nueva colección"

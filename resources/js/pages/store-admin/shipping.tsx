@@ -51,7 +51,6 @@ export default function StoreShippingSettings({
                 <PageHeader
                     title="Envíos y recogida"
                     description="Tarifas que paga el comprador, con IVA incluido. Una tarifa vacía no se ofrece en la tienda. Canarias, Ceuta y Melilla no se sirven."
-                    secondaryNavigation={null}
                 />
                 <form onSubmit={submit} className="grid max-w-xl gap-5">
                     {rates.map((rate) => (
