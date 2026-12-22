@@ -2367,5 +2367,19 @@
     "Movement recorded.": "Movimiento registrado.",
     "Expense removed from the pending list.": "Gasto quitado de la lista de pendientes.",
     "The selected invoice does not exist.": "La factura elegida no existe.",
-    "Herramientas y equipos": "Herramientas y equipos"
+    "Herramientas y equipos": "Herramientas y equipos",
+    "We have received your withdrawal · order :reference": "Hemos recibido tu desistimiento · pedido :reference",
+    "This is the acknowledgement of receipt of your withdrawal. This is what you sent us:": "Este es el acuse de recibo de tu desistimiento. Esto es lo que nos has enviado:",
+    "We will write to you with the return address and the refund. Do not send the products before that.": "Te escribiremos con la dirección de devolución y el reembolso. No envíes los artículos antes.",
+    "If you did not send this, let us know.": "Si no lo has enviado tú, avísanos.",
+    "Tell us which products you want to return.": "Indica qué artículos quieres devolver.",
+    "Links are not allowed here.": "No se admiten enlaces en este campo.",
+    "order number": "número de pedido",
+    "resolution": "resolución",
+    "products": "artículos",
+    "name": "nombre",
+    "email": "correo electrónico",
+    "Withdrawal marked as resolved.": "Desistimiento marcado como resuelto.",
+    "A customer has withdrawn from web order :reference.": "Un cliente ha desistido del pedido web :reference.",
+    "If you buy as a consumer you can withdraw within 14 calendar days of receiving the order. Withdraw from the contract here: :url": "Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a recibir el pedido. Desistir del contrato aquí: :url"
 }

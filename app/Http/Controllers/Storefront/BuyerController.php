@@ -10,6 +10,7 @@ use App\Services\Store\StoreCart;
 use App\Services\Store\Storefront;
 use App\Services\Store\StoreSetup;
 use App\Services\Store\StoreStaffAlerts;
+use App\Services\Store\StoreWithdrawals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -169,6 +170,7 @@ class BuyerController extends Controller
                     'address' => ! $pickup && $address ? collect([$address->line_one, $address->line_two, trim($address->postcode.' '.$address->city)])->filter()->implode(', ') : null,
                 ],
                 'totals' => ['shipping' => $order->shipping_total->value / 100, 'tax' => $order->tax_total->value / 100, 'total' => $order->total->value / 100],
+                'withdrawal' => app(StoreWithdrawals::class)->forBuyer($order),
                 ...$this->documents($order, $invoice),
             ],
         ]);

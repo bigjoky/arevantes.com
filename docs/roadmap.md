@@ -550,11 +550,17 @@ Pendiente (dependencias → criterio de aceptación):
   `docs/tienda-textos-legales/`, contrastada con el TRLGDCU consolidado del BOE →
   pendiente de revisión por la asesoría y de que el usuario la publique.
 - Función de desistimiento en línea (art. 106 bis TRLGDCU, añadido por el Real
-  Decreto-ley 44/2026, en vigor el 25/01/2027) → sin hacer. Depende de: textos
-  publicados y correo a compradores activado. Aceptado cuando el consumidor pueda
-  desistir desde la tienda durante todo el plazo («desistir del contrato aquí» y
-  «confirmar desistimiento»), reciba acuse con contenido, fecha y hora, y el
-  apartado 3 del texto de desistimiento lo explique.
+  Decreto-ley 44/2026, en vigor el 25/01/2027) → implementada en rama el
+  22/12/2026, sin publicar. «Desistir del contrato aquí» en el pie de la tienda,
+  en la página de desistimiento, en el pedido de «Mi cuenta» y en el correo de
+  confirmación; formulario sin cuenta (`/desistir`) en dos pasos con «Confirmar
+  desistimiento», justificante descargable con contenido, fecha y hora, acuse por
+  correo y aviso al personal. Se guarda toda declaración (`store_withdrawals`),
+  aunque no se reconozca el pedido o parezca fuera de plazo; se gestiona en
+  «Pedidos web» y no devuelve dinero por sí sola. Verificación:
+  `StoreWithdrawalTest` (8 pruebas). Pendiente: activar
+  `STORE_CUSTOMER_MAIL_APPROVED` en producción (sin él, el acuse solo se ve y se
+  descarga en pantalla, y la ley exige enviarlo) y publicar los textos.
 - Condiciones en soporte duradero → el correo de confirmación no las incluye y
   solo sale con `STORE_CUSTOMER_MAIL_APPROVED`. Aceptado cuando todo pedido pagado
   envíe la confirmación con las condiciones y el modelo de desistimiento.
