@@ -28,7 +28,6 @@
     .projects-mobile-card small {
         grid-column: 1/-1;
     }
-    .projects-workspace .projects-dashboard-grid,
     .projects-workspace .projects-summary-grid,
     .projects-workspace .projects-after-sales-grid {
         grid-template-columns: 1fr;

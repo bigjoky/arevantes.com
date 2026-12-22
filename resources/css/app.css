@@ -3217,11 +3217,6 @@
 .projects-kpis > :last-child strong {
     font-size: 20px;
 }
-.projects-dashboard-grid {
-    display: grid;
-    grid-template-columns: 1.05fr 1.4fr 1fr 1.15fr;
-    gap: 12px;
-}
 .projects-panel {
     min-width: 0;
     padding: 16px;
@@ -3244,11 +3239,6 @@
     display: flex;
     gap: 8px;
     justify-content: space-between;
-}
-.projects-distribution {
-    display: flex;
-    align-items: center;
-    gap: 12px;
 }
 .projects-donut {
     position: relative;
@@ -3283,9 +3273,6 @@
 }
 .projects-legend strong {
     margin-left: auto;
-}
-.projects-power-chart {
-    height: 190px;
 }
 .projects-event {
     display: flex;
@@ -3573,9 +3560,6 @@
     .projects-kpis {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .projects-dashboard-grid {
-        grid-template-columns: 1fr 1fr;
-    }
 }
 @media (max-width: 1000px) {
     .projects-summary-grid {
@@ -3606,7 +3590,6 @@
     .projects-kpis > :last-child strong {
         font-size: 18px;
     }
-    .projects-dashboard-grid,
     .projects-summary-grid,
     .projects-after-sales-grid {
         grid-template-columns: 1fr;
@@ -3659,27 +3642,6 @@
     .projects-detail-tabs {
         gap: 18px;
     }
-}
-.projects-distribution-legend {
-    flex: 1;
-    min-width: 0;
-    font-size: 10px;
-}
-.projects-distribution-legend li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 0;
-}
-.projects-distribution-legend li > span {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-.projects-distribution-legend b {
-    margin-left: auto;
-    font-weight: 500;
 }
 @media (min-width: 1200px) {
     .projects-kpis {
