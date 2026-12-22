@@ -5,6 +5,7 @@ import {
     ExternalLink,
     PackageCheck,
 } from 'lucide-react';
+import { ModuleNavigation } from '@/components/module-navigation';
 import { Badge } from '@/components/ui/badge';
 
 type WebOrder = {
@@ -89,6 +90,7 @@ export default function WebOrders({ orders, counts, tab, panelUrl }: Props) {
                         )}
                     </div>
                 </header>
+                <ModuleNavigation />
                 <nav className="grid grid-cols-2 border-y sm:grid-cols-4">
                     {Object.entries(tabs).map(([name, label]) => (
                         <Link

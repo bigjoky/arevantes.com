@@ -40,15 +40,16 @@ class StoreProductPublicationController extends Controller
     {
         $link = StoreProductLink::where('product_id', $product->id)->firstOrFail();
         $data = $request->validate([
-            'base' => ['nullable', 'required_unless:retail_mode,margin', 'numeric', 'gt:0', 'decimal:0,2', 'max:1000000'],
-            'business' => ['nullable', 'numeric', 'gt:0', 'decimal:0,2', 'max:1000000'],
+            // Con margen, el precio a mano que aún lleve el formulario no cuenta.
+            'base' => ['exclude_if:retail_mode,margin', 'required', 'numeric', 'gt:0', 'decimal:0,2', 'max:1000000'],
+            'business' => ['exclude_if:business_mode,margin', 'nullable', 'numeric', 'gt:0', 'decimal:0,2', 'max:1000000'],
             'retail_mode' => ['sometimes', Rule::in(['manual', 'margin'])],
             'business_mode' => ['sometimes', Rule::in(['manual', 'margin'])],
             'margin_retail' => StoreMargins::RULE,
             'margin_business' => StoreMargins::RULE,
             'collections' => ['array'],
             'collections.*' => ['integer'],
-        ]);
+        ], [], ['base' => __('private customer price'), 'business' => __('business price')]);
         $rules = Arr::only($data, ['retail_mode', 'business_mode', ...(Gate::allows('view-finance') ? self::MARGINS : [])]);
         $pricing->update($link, filled($data['base'] ?? null) ? (float) $data['base'] : null, filled($data['business'] ?? null) ? (float) $data['business'] : null, array_map('intval', $data['collections'] ?? []), $rules);
 
