@@ -166,7 +166,7 @@ class StoreServiceProvider extends ServiceProvider
         }
 
         Product::saved(static function (Product $product): void {
-            if ($product->wasChanged(['sku', 'tax_rate_id', 'is_active', 'business_lines', 'type', 'track_stock'])
+            if ($product->wasChanged(['sku', 'tax_rate_id', 'is_active', 'business_lines', 'type', 'track_stock', 'cost_price'])
                 && self::linksReady() && StoreProductLink::where('product_id', $product->id)->exists()) {
                 app(StoreCatalogPublisher::class)->followArevantes($product->fresh('taxRate'));
             }

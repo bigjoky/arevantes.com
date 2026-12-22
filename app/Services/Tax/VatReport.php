@@ -61,12 +61,13 @@ class VatReport
                 $groups = collect(['0.00' => collect()]);
             }
 
+            // values(): keyed by rate, flatMap would keep only the last document of each rate.
             return $groups->map(function ($lines, $rate) use ($document, $snapshot, $party, $sign) {
                 $base = $lines->isEmpty() ? (float) $document->subtotal - (float) $document->discount_amount : $lines->sum(fn ($line) => (float) $line->subtotal - (float) $line->discount_amount);
                 $vat = $lines->isEmpty() ? (float) $document->tax_amount : $lines->sum('tax_amount');
 
                 return $this->row('issued', $document->issue_date, $document->number, $party ?: __('Unknown customer'), $snapshot['tax_id'] ?? $snapshot['document_number'] ?? null, (float) $rate, $sign * abs($base), $sign * abs($vat), $sign * (abs($base) + abs($vat)), 'sales_document', $document->id);
-            });
+            })->values();
         });
     }
 

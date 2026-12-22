@@ -36,7 +36,7 @@ class FinancialDashboardSummary
             ->join('ledger_accounts', 'ledger_accounts.id', '=', 'journal_lines.ledger_account_id')
             ->whereBetween('journal_entries.entry_date', [$from->subYear()->toDateString(), $to->endOfDay()->toDateTimeString()])
             ->where('journal_entries.status', 'posted')
-            ->where('journal_entries.entry_kind', '!=', 'closing')
+            ->whereNotIn('journal_entries.entry_kind', ['closing', 'closing_reversal'])
             ->selectRaw('ledger_accounts.code, ledger_accounts.type, journal_entries.entry_date, sum(journal_lines.debit) debit, sum(journal_lines.credit) credit')
             ->groupBy('ledger_accounts.code', 'ledger_accounts.type', 'journal_entries.entry_date')
             ->get();

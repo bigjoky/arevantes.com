@@ -157,6 +157,35 @@ class TaxTest extends TestCase
         $this->assertTrue($report['accountingCheck']['matches']);
     }
 
+    public function test_issued_book_keeps_every_document_that_shares_a_vat_rate(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $documents = [['FAC-RATE-1', 'invoice', '2026-07-10', [[1000, 21], [500, 10]]], ['FAC-RATE-2', 'invoice', '2026-08-10', [[2000, 21]]],
+            ['FAC-RATE-3', 'invoice', '2026-09-10', [[100, 21], [200, 10]]], ['REC-RATE-1', 'credit_note', '2026-09-20', [[300, 21]]]];
+        foreach ($documents as [$number, $type, $date, $lines]) {
+            $base = array_sum(array_column($lines, 0));
+            $vat = array_sum(array_map(fn ($line) => $line[0] * $line[1] / 100, $lines));
+            $document = SalesDocument::create(['type' => $type, 'number' => $number, 'status' => 'issued', 'issue_date' => $date, 'issued_at' => now(), 'locked_at' => now(), 'subtotal' => $base, 'discount_amount' => 0, 'tax_amount' => $vat, 'amount' => $base + $vat, 'paid_amount' => 0, 'customer_snapshot' => ['company_name' => 'Solar Client SL', 'tax_id' => 'B12345678']]);
+            foreach ($lines as $index => [$amount, $rate]) {
+                $document->lines()->create(['position' => $index + 1, 'description' => 'Installation', 'quantity' => 1, 'unit_price' => $amount, 'discount_percent' => 0, 'tax_percent' => $rate, 'subtotal' => $amount, 'discount_amount' => 0, 'tax_amount' => $amount * $rate / 100, 'total' => $amount * (1 + $rate / 100)]);
+            }
+        }
+        app(AccountingSynchronizer::class)->sync($user->id);
+
+        $report = app(VatReport::class)->make(2026, 3);
+        $this->assertCount(6, $report['issued']);
+        $this->assertEqualsWithDelta(3500, $report['summary']['taxableBaseIssued'], 0.001);
+        $this->assertEqualsWithDelta(658, $report['summary']['outputVat'], 0.001);
+        $this->assertEqualsWithDelta(588, $report['rates']->firstWhere('rate', 21)['outputVat'], 0.001);
+        $this->assertEqualsWithDelta(70, $report['rates']->firstWhere('rate', 10)['outputVat'], 0.001);
+        $this->assertTrue($report['accountingCheck']['matches']);
+
+        $csv = $this->actingAs($user)->get(route('tax.export', ['year' => 2026, 'quarter' => 3, 'book' => 'issued']))->assertOk()->streamedContent();
+        foreach (array_column($documents, 0) as $number) {
+            $this->assertStringContainsString($number, $csv);
+        }
+    }
+
     public function test_quarterly_vat_registers_match_accounting_and_export_to_csv(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
