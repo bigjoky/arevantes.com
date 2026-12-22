@@ -1,7 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
-import { CheckCircle2, Download, Upload } from 'lucide-react';
+import { CheckCircle2, CircleAlert, Download, Upload } from 'lucide-react';
 import { useId } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import BrandLogo from '@/components/brand-logo';
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import { Button } from '@/components/ui/button';
@@ -10,29 +10,43 @@ import { Label } from '@/components/ui/label';
 
 type SignatureDocument = { kind: string; label: string; received: boolean };
 
-export default function MunicipalSignature({
-    company,
-    token,
-    procedure,
-    documents,
-    completed,
-    expiresAt,
-    maxKilobytes,
-}: {
-    company: {
-        legal_name: string;
-        trade_name: string | null;
-        email: string | null;
-        phone: string | null;
-    } | null;
-    token: string;
-    procedure: { label: string; municipality: string; site: string | null };
-    documents: SignatureDocument[];
-    completed: boolean;
-    expiresAt: string;
-    maxKilobytes: number;
-}) {
+type Company = {
+    legal_name: string;
+    trade_name: string | null;
+    email: string | null;
+    phone: string | null;
+} | null;
+
+export default function MunicipalSignature(
+    props:
+        | {
+              company: Company;
+              unavailable: string;
+          }
+        | {
+              company: Company;
+              unavailable?: undefined;
+              token: string;
+              procedure: {
+                  label: string;
+                  municipality: string;
+                  site: string | null;
+              };
+              documents: SignatureDocument[];
+              completed: boolean;
+              expiresAt: string;
+              maxKilobytes: number;
+          },
+) {
+    const { company } = props;
     const name = company?.trade_name || company?.legal_name || 'Arevantes';
+    const contact = (
+        <>
+            contacta con {name}
+            {company?.phone && ' en el ' + company.phone}
+            {company?.email && ' o en ' + company.email}.
+        </>
+    );
 
     return (
         <>
@@ -44,62 +58,100 @@ export default function MunicipalSignature({
                         <span className="sr-only">{name}</span>
                     </div>
                 </header>
-                <div className="mx-auto grid max-w-3xl gap-6 px-4 py-8">
-                    <section className="space-y-1">
+                {props.unavailable !== undefined ? (
+                    <div className="mx-auto grid max-w-3xl gap-4 px-4 py-8">
                         <h1 className="text-2xl font-semibold">
-                            Documentos para firmar
+                            Enlace no disponible
                         </h1>
+                        <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm dark:bg-amber-950/30">
+                            <CircleAlert className="mt-0.5 size-5 shrink-0 text-amber-600" />
+                            {props.unavailable}
+                        </p>
                         <p className="text-sm text-muted-foreground">
-                            {procedure.label} · {procedure.municipality}
-                            {procedure.site && ' · ' + procedure.site}
+                            Para recibir un enlace nuevo, {contact}
                         </p>
-                    </section>
-
-                    {completed ? (
-                        <p className="flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-4 text-sm dark:bg-emerald-950/30">
-                            <CheckCircle2 className="size-5 text-emerald-600" />
-                            Hemos recibido todos los documentos firmados.
-                            Gracias: {name} se encarga de presentarlos.
-                        </p>
-                    ) : (
-                        <ol className="list-decimal space-y-1 pl-5 text-sm">
-                            <li>Descarga cada documento: ya está relleno.</li>
-                            <li>
-                                Revisa los datos y completa lo que queda en
-                                blanco (teléfono, correo, fecha y, si procede,
-                                cuenta bancaria).
-                            </li>
-                            <li>
-                                Fírmalo a mano y escanéalo, o fírmalo con tu
-                                certificado digital (por ejemplo, con
-                                AutoFirma).
-                            </li>
-                            <li>Súbelo aquí en PDF.</li>
-                        </ol>
-                    )}
-
-                    <ul className="space-y-3">
-                        {documents.map((document) => (
-                            <DocumentRow
-                                key={document.kind}
-                                document={document}
-                                token={token}
-                                open={!completed}
-                                maxKilobytes={maxKilobytes}
-                            />
-                        ))}
-                    </ul>
-
-                    <p className="text-xs text-muted-foreground">
-                        Este enlace es personal y caduca el{' '}
-                        {new Date(expiresAt).toLocaleDateString('es-ES')}. Si
-                        tienes dudas, contacta con {name}
-                        {company?.phone && ' en el ' + company.phone}
-                        {company?.email && ' o en ' + company.email}.
-                    </p>
-                </div>
+                    </div>
+                ) : (
+                    <SignatureDocuments {...props} name={name}>
+                        {contact}
+                    </SignatureDocuments>
+                )}
             </main>
         </>
+    );
+}
+
+function SignatureDocuments({
+    token,
+    procedure,
+    documents,
+    completed,
+    expiresAt,
+    maxKilobytes,
+    name,
+    children,
+}: {
+    token: string;
+    procedure: { label: string; municipality: string; site: string | null };
+    documents: SignatureDocument[];
+    completed: boolean;
+    expiresAt: string;
+    maxKilobytes: number;
+    name: string;
+    children: ReactNode;
+}) {
+    return (
+        <div className="mx-auto grid max-w-3xl gap-6 px-4 py-8">
+            <section className="space-y-1">
+                <h1 className="text-2xl font-semibold">
+                    Documentos para firmar
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                    {procedure.label} · {procedure.municipality}
+                    {procedure.site && ' · ' + procedure.site}
+                </p>
+            </section>
+
+            {completed ? (
+                <p className="flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-4 text-sm dark:bg-emerald-950/30">
+                    <CheckCircle2 className="size-5 text-emerald-600" />
+                    Hemos recibido todos los documentos firmados. Gracias:{' '}
+                    {name} se encarga de presentarlos.
+                </p>
+            ) : (
+                <ol className="list-decimal space-y-1 pl-5 text-sm">
+                    <li>Descarga cada documento: ya está relleno.</li>
+                    <li>
+                        Revisa los datos y completa lo que queda en blanco
+                        (teléfono, correo, fecha y, si procede, cuenta
+                        bancaria).
+                    </li>
+                    <li>
+                        Fírmalo a mano y escanéalo, o fírmalo con tu certificado
+                        digital (por ejemplo, con AutoFirma).
+                    </li>
+                    <li>Súbelo aquí en PDF.</li>
+                </ol>
+            )}
+
+            <ul className="space-y-3">
+                {documents.map((document) => (
+                    <DocumentRow
+                        key={document.kind}
+                        document={document}
+                        token={token}
+                        open={!completed}
+                        maxKilobytes={maxKilobytes}
+                    />
+                ))}
+            </ul>
+
+            <p className="text-xs text-muted-foreground">
+                Este enlace es personal y caduca el{' '}
+                {new Date(expiresAt).toLocaleDateString('es-ES')}. Si tienes
+                dudas, {children}
+            </p>
+        </div>
     );
 }
 

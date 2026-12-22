@@ -101,7 +101,11 @@ export function SignaturePanel({
                 'El titular ya no podrá usar este enlace. ¿Anularlo?',
             )
         ) {
-            router.delete(url + '/' + request.id, { preserveScroll: true });
+            router.delete(url + '/' + request.id, {
+                preserveScroll: true,
+                // Solo hay un enlace abierto por trámite: el que se mostraba ya no sirve.
+                onSuccess: () => setLink(null),
+            });
         }
     };
     const copy = async () => {
@@ -224,9 +228,10 @@ export function SignaturePanel({
                                     type="radio"
                                     name="channel"
                                     checked={form.data.channel === 'email'}
-                                    onChange={() =>
-                                        form.setData('channel', 'email')
-                                    }
+                                    onChange={() => {
+                                        form.clearErrors();
+                                        form.setData('channel', 'email');
+                                    }}
                                 />
                                 <Mail className="size-4" /> Enviar por correo
                             </label>
@@ -235,9 +240,10 @@ export function SignaturePanel({
                                     type="radio"
                                     name="channel"
                                     checked={form.data.channel === 'link'}
-                                    onChange={() =>
-                                        form.setData('channel', 'link')
-                                    }
+                                    onChange={() => {
+                                        form.clearErrors();
+                                        form.setData('channel', 'link');
+                                    }}
                                 />
                                 <Link2 className="size-4" /> Copiar enlace
                             </label>
