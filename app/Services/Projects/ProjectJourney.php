@@ -9,6 +9,7 @@ use App\Models\Quote;
 use App\Models\User;
 use App\Services\Inventory\ProjectMaterialPlanner;
 use App\Services\Quotes\QuoteMaterialReadiness;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\TechnicalExecutionGuard;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Support\Crm\OpportunityCatalog;
@@ -24,6 +25,10 @@ class ProjectJourney
         $quotes = Quote::query()->when($installation, fn ($q) => $q->where('installation_id', $installation->id), fn ($q) => $q->where('opportunity_id', $opportunity?->id));
         $quote = (clone $quotes)->where('status', 'accepted')->latest('id')->first() ?? $quotes->latest('id')->first();
         $opportunity ??= $quote?->opportunity ?? $installation?->opportunities()->latest('id')->first();
+        // Same rule as opening the quote: commercials only see the quotes and the money of their own projects.
+        $canQuote = $user->can('manage-quotes');
+        $ownsProject = $user->hasRole('admin') || ($installation?->commercial_user_id !== null && (string) $installation->commercial_user_id === (string) $user->id);
+        $seesQuote = $canQuote && ($ownsProject || ! $quote || app(AssignedRecordAccess::class)->ownsQuote($user, $quote));
         $blocks = [];
         $materialRows = [];
         $block = function (string $key, string $title, string $state, string $detail, ?string $owner, ?string $href, ?string $action = null) use (&$blocks) {
@@ -34,13 +39,13 @@ class ProjectJourney
         } else {
             $block('commercial', 'Situación comercial', 'unavailable', 'Sin permiso para consultar el CRM.', null, null);
         }
-        if ($user->can('manage-quotes')) {
+        if ($seesQuote) {
             $history = $quote?->statusHistory()->where('to_status', 'accepted')->latest('id')->first();
             $block('quote', 'Presupuesto y aceptación', $quote ? ($quote->status === 'accepted' ? 'complete' : 'pending') : 'unrecorded', $quote ? $quote->number.' · '.(['draft' => 'Borrador', 'sent' => 'Enviado', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado', 'expired' => 'Caducado'][$quote->status] ?? $quote->status).($history?->channel === 'paper' ? ' · firmado en papel por '.$history->signed_by_name : '') : 'Sin presupuesto registrado.', $quote?->creator?->name, $quote ? '/quotes/'.$quote->id : ($opportunity ? '/quotes/create?opportunity='.$opportunity->id : '/quotes/create'), $quote ? 'Revisar presupuesto' : 'Preparar presupuesto');
         } else {
-            $block('quote', 'Presupuesto y aceptación', 'unavailable', 'Sin permiso para consultar presupuestos.', null, null);
+            $block('quote', 'Presupuesto y aceptación', 'unavailable', $canQuote ? 'Solo lo ven administración y el comercial responsable.' : 'Sin permiso para consultar presupuestos.', null, null);
         }
-        $block('project', 'Proyecto', $installation ? 'complete' : 'unrecorded', $installation?->project_reference ?: ($installation ? 'Proyecto sin referencia.' : 'El presupuesto aceptado todavía no tiene proyecto.'), $installation?->commercial?->name, $installation && $user->can('view-installations') ? '/execution/projects/'.$installation->id : ($quote && $user->can('manage-quotes') && $user->can('manage-installations') ? '/quotes/'.$quote->id : null), $installation ? 'Abrir proyecto' : 'Crear proyecto desde el presupuesto');
+        $block('project', 'Proyecto', $installation ? 'complete' : 'unrecorded', $installation?->project_reference ?: ($installation ? 'Proyecto sin referencia.' : 'El presupuesto aceptado todavía no tiene proyecto.'), $installation?->commercial?->name, $installation && $user->can('view-installations') ? '/execution/projects/'.$installation->id : ($quote && $seesQuote && $user->can('manage-installations') ? '/quotes/'.$quote->id : null), $installation ? 'Abrir proyecto' : 'Crear proyecto desde el presupuesto');
         if (! $installation) {
             return ['status' => null, 'blocks' => $blocks, 'closure' => null, 'next' => collect($blocks)->first(fn ($b) => in_array($b['state'], ['pending', 'unrecorded'], true) && $b['href'])];
         }
@@ -55,17 +60,18 @@ class ProjectJourney
         $technicalHref = $survey ? '/work-orders/manage?work_order='.$survey->id : '/work-orders/create?installation='.$installation->id.'&kind=survey';
         $materialsHref = $execution->first() ? '/work-orders/manage?work_order='.$execution->first()->id : '/work-orders/create?installation='.$installation->id;
         $block('technical', 'Visita y validación técnica', ! $canOperate ? 'unavailable' : ($technical ? 'complete' : ($required === false ? 'not_required' : ($required === true ? 'blocked' : 'unrecorded'))), ! $canOperate ? 'Sin permiso para consultar operaciones.' : ($technical ? 'Hay una visita completada o un expediente de ingeniería aprobado.' : ($required === false ? 'Este proyecto no requiere validación técnica previa.' : ($required === true ? 'Completa una visita técnica o aprueba ingeniería antes de ejecutar.' : 'El requisito técnico todavía no está definido.'))), $technicalOwner, $canOperate ? $technicalHref : null, 'Revisar validación técnica');
-        $finance = $user->can('view-finance');
-        if ($finance) {
+        // Finance profiles without quotes keep the totals of every project.
+        $foreignProject = $canQuote && ! $ownsProject && ! ($quote && $seesQuote);
+        if ($user->can('view-finance') && ! $foreignProject) {
             ['invoiced' => $issued, 'collected' => $collected, 'drafts' => $drafts] = app(ProjectBilling::class)->for($installation);
             $collectedDrafts = $drafts->filter(fn ($d) => (float) $d->collected >= (float) $d->amount && (float) $d->amount > 0)->count();
             $financialPending = in_array($installation->financial_status, ['pending', 'partial'], true);
             $expected = $quote && $quote->status === 'accepted' ? (float) $quote->amount : null;
             $financeState = $financialPending ? 'blocked' : ($expected === null ? 'unrecorded' : ($expected <= 0 ? 'not_required' : ($issued < $expected || $collected < $expected || $drafts->isNotEmpty() ? 'pending' : 'complete')));
             $advanceLabel = $quote && (float) $quote->acceptance_payment_percentage <= 0 ? 'no requerido' : (['pending' => 'pendiente', 'partial' => 'parcialmente cobrado', 'cleared' => 'confirmado', 'not_required' => 'no requerido'][$installation->financial_status] ?? 'sin definir');
-            $block('finance', 'Cobros y facturas', $financeState, sprintf('Cobrado: %s € · Facturado: %s €%s. Anticipo: %s.', number_format($collected, 2, ',', '.'), number_format($issued, 2, ',', '.'), $collectedDrafts ? ' · '.$collectedDrafts.' hitos cobrados pendientes de facturar' : '', $advanceLabel), null, $quote && $user->can('manage-quotes') ? '/quotes/'.$quote->id.'?tab=billing' : '/billing/payments', 'Revisar cobros y facturación');
+            $block('finance', 'Cobros y facturas', $financeState, sprintf('Cobrado: %s € · Facturado: %s €%s. Anticipo: %s.', number_format($collected, 2, ',', '.'), number_format($issued, 2, ',', '.'), $collectedDrafts ? ' · '.$collectedDrafts.' hitos cobrados pendientes de facturar' : '', $advanceLabel), null, $quote && $seesQuote ? '/quotes/'.$quote->id.'?tab=billing' : '/billing/payments', 'Revisar cobros y facturación');
         } else {
-            $block('finance', 'Cobros y facturas', 'unavailable', 'Sin permiso para consultar importes ni cobros.', null, null);
+            $block('finance', 'Cobros y facturas', 'unavailable', $foreignProject ? 'Solo lo ven administración y el comercial responsable.' : 'Sin permiso para consultar importes ni cobros.', null, null);
         }
         if ($canOperate) {
             $plan = app(ProjectMaterialPlanner::class)->summary($installation);

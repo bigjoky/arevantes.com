@@ -33926,5 +33926,9 @@
     "No se pudo crear": {
         "en": "Could not be created",
         "es": "No se pudo crear"
+    },
+    "Solo lo ven administración y el comercial responsable.": {
+        "en": "Only administration and the responsible salesperson can see this.",
+        "es": "Solo lo ven administración y el comercial responsable."
     }
 }
