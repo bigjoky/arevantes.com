@@ -41,7 +41,7 @@ export const quickCreateActions = [
         abilities: ['manageCustomers'],
     },
     {
-        label: 'Installation',
+        label: 'Proyecto',
         href: '/installations/create',
         icon: Wrench,
         group: 'CRM',

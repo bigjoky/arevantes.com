@@ -123,6 +123,23 @@ export function activeNavigation(
     // Legacy accounting deep links retain their destination without requiring new query keys.
     const current = new URL(url, 'http://localhost');
 
+    // Project forms and after-sales screens without a menu entry of their own.
+    for (const [path, section] of [
+        ['/installations', 'projects.projects'],
+        ['/after-sales', 'projects.after-sales'],
+    ]) {
+        if (
+            best < 0 &&
+            (current.pathname === path ||
+                current.pathname.startsWith(`${path}/`)) &&
+            items.some((module) =>
+                module.children?.some((child) => child.id === section),
+            )
+        ) {
+            return section;
+        }
+    }
+
     // Store screens without a menu entry of their own (technical settings, record
     // details) belong to the Tienda online section.
     if (

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Installation;
-use App\Models\MunicipalProcedureAttachment;
 use App\Models\Person;
 use App\Models\RemoteStation;
 use App\Models\SerialNumber;
@@ -12,12 +11,11 @@ use App\Rules\ValidCadastralReference;
 use App\Rules\ValidSupplyPointCode;
 use App\Services\MunicipalProcedures\MunicipalProcedureWorkflow;
 use App\Services\Operations\ProjectProfitability;
-use App\Services\Projects\ProjectWorkspace;
+use App\Services\Projects\ProjectDeletion;
 use App\Support\BusinessLineCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,11 +24,11 @@ use Inertia\Response;
 class InstallationController extends Controller
 {
     /**
-     * List installations across all customers.
+     * An installation is the same record as a project: there is a single list.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): RedirectResponse
     {
-        return Inertia::render('installations/index', app(ProjectWorkspace::class)->listing($request, false));
+        return to_route('execution.projects.index', $request->query());
     }
 
     /**
@@ -67,14 +65,12 @@ class InstallationController extends Controller
     }
 
     /**
-     * Show an installation profile.
+     * Advanced management of a project; any other tab lives in the project page.
      */
-    public function show(Request $request, Installation $installation, ProjectProfitability $profitability): Response
+    public function show(Request $request, Installation $installation, ProjectProfitability $profitability, ProjectDeletion $deletion): Response|RedirectResponse
     {
         if ($request->query('tab') !== 'manage') {
-            $workspace = app(ProjectWorkspace::class)->detail($request, $installation, false);
-
-            return Inertia::render('installations/show', ['workspace' => $workspace, 'installation' => $workspace['installation']]);
+            return to_route('execution.projects.show', [...$request->query(), 'installation' => $installation->id]);
         }
         $installation->load(['customer', 'people', 'remoteStation', 'assets.product:id,name,sku', 'assets.serial:id,serial_number', 'assets.sourcePurchase:id,number', 'assets.replacement:id,asset_tag,name', 'assets.events', 'assets.rmas.workOrder:id,number,title', 'assets.rmas.serviceTicket:id,number,title']);
 
@@ -101,6 +97,7 @@ class InstallationController extends Controller
             'canManageAssets' => $request->user()->can('manage-installation-assets'),
             'latestAiGeneration' => InstallationAiController::payload($installation->aiGenerations()->latest()->first()),
             'customers' => $this->customerOptions(),
+            'deletionBlockers' => $request->user()->can('manage-installations') ? $deletion->blockers($installation) : null,
         ]);
     }
 
@@ -127,6 +124,7 @@ class InstallationController extends Controller
         [$data, $remoteStation] = $this->validatedInstallationData($request);
         $installation = DB::transaction(function () use ($data, $remoteStation): Installation {
             $installation = Installation::create($data);
+            $installation->ensureProjectReference();
             $this->bindRemoteStation($installation, $remoteStation);
 
             return $installation;
@@ -134,7 +132,7 @@ class InstallationController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Installation added.')]);
 
-        return to_route('installations.show', $installation);
+        return to_route('execution.projects.show', $installation);
     }
 
     /**
@@ -143,6 +141,10 @@ class InstallationController extends Controller
     public function update(Request $request, Installation $installation, MunicipalProcedureWorkflow $procedures): RedirectResponse
     {
         [$data, $remoteStation] = $this->validatedInstallationData($request, $installation);
+        // The amount is hidden without this permission: an empty field is not a decision to erase it.
+        if (! $request->user()->can('view-finance')) {
+            unset($data['estimated_budget']);
+        }
         DB::transaction(function () use ($request, $installation, $data, $remoteStation, $procedures): void {
             $installation->update($data);
             $this->bindRemoteStation($installation, $remoteStation);
@@ -151,23 +153,21 @@ class InstallationController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Installation updated.')]);
 
-        return to_route('installations.show', $installation);
+        return to_route('execution.projects.show', $installation);
     }
 
     /**
      * Delete an installation.
      */
-    public function destroy(Installation $installation): RedirectResponse
+    public function destroy(Installation $installation, ProjectDeletion $deletion): RedirectResponse
     {
         $person = $installation->customer;
-        $municipalFiles = MunicipalProcedureAttachment::whereIn('municipal_procedure_id', $installation->municipalProcedures()->select('id'))->pluck('path')->all();
 
-        $installation->delete();
-        Storage::disk(config('filesystems.private'))->delete($municipalFiles);
+        $deletion->delete($installation);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Installation deleted.')]);
 
-        return $person ? to_route('people.show', $person) : to_route('dashboard');
+        return $person ? to_route('people.show', $person) : to_route('execution.projects.index');
     }
 
     /**
@@ -454,6 +454,8 @@ class InstallationController extends Controller
             'huawei_status_message' => $installation->huawei_status_message,
             'huawei_synced_at' => $installation->huawei_synced_at?->toIso8601String(),
             'status' => $installation->status,
+            'financial_status' => request()->user()->can('view-finance') ? $installation->financial_status : null,
+            'financially_cleared_at' => request()->user()->can('view-finance') ? $installation->financially_cleared_at?->toIso8601String() : null,
             'project_reference' => $installation->project_reference,
             'site_name' => $installation->site_name,
             'site_address_line_1' => $installation->site_address_line_1,

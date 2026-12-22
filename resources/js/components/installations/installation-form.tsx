@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Check, Loader2, MapPin, PlugZap, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -138,14 +139,14 @@ const textareaClassName =
     'rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 export const statusLabels = {
-    lead: 'Lead',
-    survey_booked: 'Survey booked',
-    quoted: 'Quoted',
-    approved: 'Approved',
-    scheduled: 'Scheduled',
-    in_progress: 'In progress',
-    completed: 'Completed',
-    cancelled: 'Cancelled',
+    lead: 'Pendiente',
+    survey_booked: 'Visita programada',
+    quoted: 'Presupuestado',
+    approved: 'Aprobado',
+    scheduled: 'Programado',
+    in_progress: 'En ejecución',
+    completed: 'Finalizado',
+    cancelled: 'Cancelado',
 };
 
 export default function InstallationForm({
@@ -158,6 +159,8 @@ export default function InstallationForm({
     submitLabel = 'Add installation',
 }: InstallationFormProps) {
     const { locale, t } = useLocale();
+    // Without this permission the server hides the amount and keeps the stored one.
+    const canSeeBudget = usePage().props.auth.abilities.viewFinance;
     const [serviceType, setServiceType] = useState<ServiceType>(
         installation?.service_type ?? 'solar',
     );
@@ -171,16 +174,12 @@ export default function InstallationForm({
         electrical: t.electricalInstallation,
         security: t.securityInstallation,
     };
-    const localizedStatusLabels = {
-        lead: t.lead,
-        survey_booked: t.surveyBooked,
-        quoted: t.quoted,
-        approved: t.approved,
-        scheduled: t.scheduled,
-        in_progress: t.inProgress,
-        completed: t.completed,
-        cancelled: t.cancelled,
-    };
+    const localizedStatusLabels = Object.fromEntries(
+        Object.entries(statusLabels).map(([value, label]) => [
+            value,
+            translate(label, locale),
+        ]),
+    );
     const finalSubmitLabel =
         submitLabel === 'Add installation'
             ? t.addInstallation
@@ -547,15 +546,19 @@ export default function InstallationForm({
                                 defaultValue={installation?.completed_date}
                                 error={errors.completed_date}
                             />
-                            <Field
-                                id="estimated_budget"
-                                label={t.budgetEstimate}
-                                type="number"
-                                step="0.01"
-                                placeholder="0.00"
-                                defaultValue={installation?.estimated_budget}
-                                error={errors.estimated_budget}
-                            />
+                            {canSeeBudget && (
+                                <Field
+                                    id="estimated_budget"
+                                    label={t.budgetEstimate}
+                                    type="number"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                    defaultValue={
+                                        installation?.estimated_budget
+                                    }
+                                    error={errors.estimated_budget}
+                                />
+                            )}
                         </div>
 
                         <ServiceSpecificFields

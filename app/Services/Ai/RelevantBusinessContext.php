@@ -39,7 +39,7 @@ class RelevantBusinessContext
         $recurringRequested = preg_match('/after-sales|maintenance|service plan|renewal|sla|supply|stock|spare|posventa|mantenimiento|renovaci|repuesto|inventario/u', mb_strtolower($query.' '.($pageUrl ?? ''))) === 1;
 
         if (Gate::forUser($user)->allows('view-installations')) {
-            $installationId = preg_match('#/installations/(\d+)#', (string) $pageUrl, $match) ? (int) $match[1] : match ($contextType) {
+            $installationId = preg_match('#/(?:installations|execution/projects)/(\d+)#', (string) $pageUrl, $match) ? (int) $match[1] : match ($contextType) {
                 'work_order' => WorkOrder::whereKey($contextId)->value('installation_id'),
                 'activity' => CrmActivity::whereKey($contextId)->value('installation_id'),
                 default => null,

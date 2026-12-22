@@ -6,7 +6,6 @@ use App\Models\AuditLog;
 use App\Models\Installation;
 use App\Models\Opportunity;
 use App\Models\Quote;
-use App\Models\SalesDocument;
 use App\Models\User;
 use App\Services\Inventory\ProjectMaterialPlanner;
 use App\Services\Quotes\QuoteMaterialReadiness;
@@ -41,9 +40,9 @@ class ProjectJourney
         } else {
             $block('quote', 'Presupuesto y aceptación', 'unavailable', 'Sin permiso para consultar presupuestos.', null, null);
         }
-        $block('project', 'Proyecto', $installation ? 'complete' : 'unrecorded', $installation?->project_reference ?: ($installation ? 'Instalación vinculada sin referencia de proyecto.' : 'El presupuesto aceptado todavía no tiene proyecto.'), $installation?->commercial?->name, $installation && $user->can('view-installations') ? '/execution/projects/'.$installation->id : ($quote && $user->can('manage-quotes') && $user->can('manage-installations') ? '/quotes/'.$quote->id : null), $installation ? 'Abrir proyecto' : 'Crear proyecto desde el presupuesto');
+        $block('project', 'Proyecto', $installation ? 'complete' : 'unrecorded', $installation?->project_reference ?: ($installation ? 'Proyecto sin referencia.' : 'El presupuesto aceptado todavía no tiene proyecto.'), $installation?->commercial?->name, $installation && $user->can('view-installations') ? '/execution/projects/'.$installation->id : ($quote && $user->can('manage-quotes') && $user->can('manage-installations') ? '/quotes/'.$quote->id : null), $installation ? 'Abrir proyecto' : 'Crear proyecto desde el presupuesto');
         if (! $installation) {
-            return ['blocks' => $blocks, 'closure' => null, 'next' => collect($blocks)->first(fn ($b) => in_array($b['state'], ['pending', 'unrecorded'], true) && $b['href'])];
+            return ['status' => null, 'blocks' => $blocks, 'closure' => null, 'next' => collect($blocks)->first(fn ($b) => in_array($b['state'], ['pending', 'unrecorded'], true) && $b['href'])];
         }
         $canOperate = $user->can('manage-operations');
         $orders = $canOperate ? $installation->workOrders()->when($user->hasRole('technician'), fn ($q) => $q->where('assigned_user_id', $user->id))->with('assignedUser:id,name')->orderBy('id')->get() : collect();
@@ -58,16 +57,13 @@ class ProjectJourney
         $block('technical', 'Visita y validación técnica', ! $canOperate ? 'unavailable' : ($technical ? 'complete' : ($required === false ? 'not_required' : ($required === true ? 'blocked' : 'unrecorded'))), ! $canOperate ? 'Sin permiso para consultar operaciones.' : ($technical ? 'Hay una visita completada o un expediente de ingeniería aprobado.' : ($required === false ? 'Este proyecto no requiere validación técnica previa.' : ($required === true ? 'Completa una visita técnica o aprueba ingeniería antes de ejecutar.' : 'El requisito técnico todavía no está definido.'))), $technicalOwner, $canOperate ? $technicalHref : null, 'Revisar validación técnica');
         $finance = $user->can('view-finance');
         if ($finance) {
-            $docs = SalesDocument::where('installation_id', $installation->id)->where('type', 'invoice')->withSum('payments as collected', 'amount')->get();
-            $issued = (float) $docs->where('status', '!=', 'draft')->sum('amount');
-            $collected = (float) $docs->sum('collected');
-            $drafts = $docs->where('status', 'draft');
+            ['invoiced' => $issued, 'collected' => $collected, 'drafts' => $drafts] = app(ProjectBilling::class)->for($installation);
             $collectedDrafts = $drafts->filter(fn ($d) => (float) $d->collected >= (float) $d->amount && (float) $d->amount > 0)->count();
             $financialPending = in_array($installation->financial_status, ['pending', 'partial'], true);
             $expected = $quote && $quote->status === 'accepted' ? (float) $quote->amount : null;
             $financeState = $financialPending ? 'blocked' : ($expected === null ? 'unrecorded' : ($expected <= 0 ? 'not_required' : ($issued < $expected || $collected < $expected || $drafts->isNotEmpty() ? 'pending' : 'complete')));
             $advanceLabel = $quote && (float) $quote->acceptance_payment_percentage <= 0 ? 'no requerido' : (['pending' => 'pendiente', 'partial' => 'parcialmente cobrado', 'cleared' => 'confirmado', 'not_required' => 'no requerido'][$installation->financial_status] ?? 'sin definir');
-            $block('finance', 'Cobros y facturas', $financeState, sprintf('Cobrado: %.2f € · Facturado: %.2f € · %d hitos cobrados pendientes de facturar. Anticipo: %s.', $collected, $issued, $collectedDrafts, $advanceLabel), null, $quote && $user->can('manage-quotes') ? '/quotes/'.$quote->id.'?tab=billing' : '/billing/payments', 'Revisar cobros y facturación');
+            $block('finance', 'Cobros y facturas', $financeState, sprintf('Cobrado: %s € · Facturado: %s €%s. Anticipo: %s.', number_format($collected, 2, ',', '.'), number_format($issued, 2, ',', '.'), $collectedDrafts ? ' · '.$collectedDrafts.' hitos cobrados pendientes de facturar' : '', $advanceLabel), null, $quote && $user->can('manage-quotes') ? '/quotes/'.$quote->id.'?tab=billing' : '/billing/payments', 'Revisar cobros y facturación');
         } else {
             $block('finance', 'Cobros y facturas', 'unavailable', 'Sin permiso para consultar importes ni cobros.', null, null);
         }
@@ -114,6 +110,32 @@ class ProjectJourney
         $economicException = $installation->dossier_closed_at && (bool) data_get(AuditLog::where('auditable_type', $installation->getMorphClass())->where('auditable_id', $installation->id)->where('event', 'project_dossier_close')->latest('id')->first()?->new_values, 'closure_basis.economic_exception', false);
         $block('closure', 'Cierre del expediente', $installation->dossier_closed_at ? 'complete' : 'pending', $installation->dossier_closed_at ? ($economicException ? 'Cerrado con excepción económica. ' : '').'Cerrado el '.$installation->dossier_closed_at->format('d/m/Y H:i').'. '.$installation->dossier_closure_reason : 'Abierto. El cierre administrativo es una acción expresa posterior a la ejecución.', null, null);
 
-        return ['materials' => $materialRows, 'blocks' => $blocks, 'next' => collect($blocks)->first(fn ($b) => in_array($b['state'], ['blocked', 'pending', 'unrecorded'], true) && $b['href']), 'closure' => ['closed_at' => $installation->dossier_closed_at?->toISOString(), 'can_manage' => $user->can('manage-admin'), 'installation_id' => $installation->id, 'technical_required' => $required, 'revision' => (int) $installation->dossier_revision, 'updated_at' => $installation->updated_at->toISOString(), 'delivery_confirmed_at' => $installation->dossier_delivery_confirmed_at?->toISOString(), 'tasks' => $user->can('manage-admin') ? $installation->activities()->whereNull('work_order_id')->orderBy('id')->get(['id', 'title', 'status', 'required_for_closure'])->toArray() : []]];
+        return ['status' => $installation->status, 'materials' => $materialRows, 'blocks' => $blocks, 'next' => $this->next($installation, $blocks), 'closure' => ['closed_at' => $installation->dossier_closed_at?->toISOString(), 'can_manage' => $user->can('manage-admin'), 'installation_id' => $installation->id, 'technical_required' => $required, 'revision' => (int) $installation->dossier_revision, 'updated_at' => $installation->updated_at->toISOString(), 'delivery_confirmed_at' => $installation->dossier_delivery_confirmed_at?->toISOString(), 'tasks' => $user->can('manage-admin') ? $installation->activities()->whereNull('work_order_id')->orderBy('id')->get(['id', 'title', 'status', 'required_for_closure'])->toArray() : []]];
+    }
+
+    /**
+     * What to do now depends on how far the work is: a finished project is never asked for a quote.
+     *
+     * @param  list<array<string, mixed>>  $blocks
+     * @return array<string, mixed>|null
+     */
+    private function next(Installation $installation, array $blocks): ?array
+    {
+        if ($installation->dossier_closed_at || $installation->status === 'cancelled') {
+            return null;
+        }
+        $steps = match ($installation->status) {
+            'completed' => ['finance' => ['blocked', 'pending'], 'delivery' => ['blocked', 'pending'], 'closure' => ['pending']],
+            'in_progress' => ['technical' => ['blocked'], 'finance' => ['blocked'], 'materials' => ['blocked', 'pending'], 'planning' => ['blocked'], 'execution' => ['pending', 'unrecorded']],
+            default => ['quote' => ['pending', 'unrecorded'], 'technical' => ['blocked', 'unrecorded'], 'finance' => ['blocked'], 'materials' => ['blocked', 'pending'], 'planning' => ['blocked', 'unrecorded'], 'execution' => ['pending', 'unrecorded']],
+        };
+        $blocks = array_column($blocks, null, 'key');
+        foreach ($steps as $key => $states) {
+            if (in_array($blocks[$key]['state'] ?? null, $states, true)) {
+                return $blocks[$key];
+            }
+        }
+
+        return null;
     }
 }

@@ -318,7 +318,8 @@ export default function AfterSalesOverview({
                                         <td>
                                             <Link
                                                 href={projectEntityUrl(
-                                                    '/installations/' + i.id,
+                                                    '/execution/projects/' +
+                                                        i.id,
                                                     context,
                                                 )}
                                             >
@@ -362,7 +363,7 @@ export default function AfterSalesOverview({
                             <Link
                                 className="projects-mobile-card"
                                 href={projectEntityUrl(
-                                    '/installations/' + i.id,
+                                    '/execution/projects/' + i.id,
                                     context,
                                 )}
                                 key={i.id}

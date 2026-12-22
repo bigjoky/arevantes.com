@@ -294,7 +294,7 @@ class QuoteController extends Controller
     {
         abort_unless($quote->status === 'accepted', 422, __('Only accepted quotes can start a project.'));
         if ($quote->installation_id) {
-            return to_route('installations.show', $quote->installation_id);
+            return to_route('execution.projects.show', $quote->installation_id);
         }
 
         $data = $request->validate([
@@ -344,7 +344,7 @@ class QuoteController extends Controller
                 abort_if($existing->dossier_closed_at || in_array($existing->status, ['cancelled', 'completed'], true), 422, 'El proyecto existente está finalizado o cancelado. Revisa su reapertura antes de vincular la propuesta.');
                 abort_unless($existing->person_id === $lockedQuote->person_id && $existing->service_type === $data['service_type'], 422, 'El proyecto existente no corresponde al cliente o servicio del presupuesto.');
                 abort_if($existing->quotes()->where('status', 'accepted')->whereKeyNot($lockedQuote->id)->exists(), 422, 'El proyecto ya tiene otro presupuesto aceptado. Revisa la vinculación antes de continuar.');
-                $existing->update(['cadastral_reference' => $existing->cadastral_reference ?: ($data['cadastral_reference'] ?? null), 'project_reference' => $existing->project_reference ?: 'PRJ-'.now()->format('Y').'-'.str_pad((string) $existing->id, 5, '0', STR_PAD_LEFT), 'financial_status' => $lockedQuote->financial_status, 'financially_cleared_at' => $lockedQuote->financially_cleared_at]);
+                $existing->update(['cadastral_reference' => $existing->cadastral_reference ?: ($data['cadastral_reference'] ?? null), 'project_reference' => $existing->project_reference ?: $existing->generatedProjectReference(), 'financial_status' => $lockedQuote->financial_status, 'financially_cleared_at' => $lockedQuote->financially_cleared_at]);
                 $opportunity?->update(['installation_id' => $existing->id]);
                 if ($existing->technical_validation_required === null) {
                     $existing->update(['technical_validation_required' => $data['technical_validation_required'] ?? true]);
@@ -378,9 +378,9 @@ class QuoteController extends Controller
                 'estimated_budget' => $lockedQuote->amount,
                 'financial_status' => $lockedQuote->financial_status,
                 'financially_cleared_at' => $lockedQuote->financially_cleared_at,
-                'site_notes' => __('Created from accepted quote :number.', ['number' => $lockedQuote->number]).(! ($data['technical_validation_required'] ?? true) ? '\nDispensa técnica: '.$data['technical_validation_reason'] : ''),
+                'site_notes' => __('Created from accepted quote :number.', ['number' => $lockedQuote->number]).(! ($data['technical_validation_required'] ?? true) ? "\nDispensa técnica: ".$data['technical_validation_reason'] : ''),
             ]);
-            $installation->update(['project_reference' => 'PRJ-'.now()->format('Y').'-'.str_pad((string) $installation->id, 5, '0', STR_PAD_LEFT)]);
+            $installation->ensureProjectReference();
 
             if ($scheduledAt) {
                 $order = $orders->create([
@@ -408,7 +408,7 @@ class QuoteController extends Controller
             GeocodeInstallation::dispatch($installation->id)->afterCommit();
         }
 
-        return to_route('installations.show', $installation)->with('toast', ['type' => 'success', 'message' => 'Proyecto disponible. Programa una visita o la instalación cuando corresponda.']);
+        return to_route('execution.projects.show', $installation)->with('toast', ['type' => 'success', 'message' => 'Proyecto disponible. Programa una visita o la instalación cuando corresponda.']);
     }
 
     public function saveTemplate(Request $request, ?QuoteTemplate $quoteTemplate = null): RedirectResponse

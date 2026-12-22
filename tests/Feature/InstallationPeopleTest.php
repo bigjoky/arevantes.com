@@ -47,7 +47,7 @@ class InstallationPeopleTest extends TestCase
             'is_primary' => false,
         ]);
 
-        $this->get(route('installations.show', $installation))
+        $this->get(route('installations.show', [$installation, 'tab' => 'manage']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('installations/show')

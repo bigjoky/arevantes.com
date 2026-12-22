@@ -477,7 +477,7 @@ function WorkOrderDetail({
                     </div>
                     <Link
                         className="text-sm text-muted-foreground underline underline-offset-2"
-                        href={`/installations/${order.installation.id}`}
+                        href={`/execution/projects/${order.installation.id}`}
                     >
                         {order.installation.project_reference ||
                             order.installation.site_name}

@@ -97,7 +97,9 @@ class QuoteStatusWorkflow
             ]);
 
             if ($status === 'accepted' && $quote->installation) {
-                $quote->installation->update(['status' => 'approved', 'estimated_budget' => $quote->amount]);
+                // An accepted quote never sends work already scheduled, started or finished back to approved.
+                $advanced = in_array($quote->installation->status, ['scheduled', 'in_progress', 'completed'], true);
+                $quote->installation->update([...($advanced ? [] : ['status' => 'approved']), 'estimated_budget' => $quote->amount]);
                 $this->materials->syncFromQuote($quote, $quote->installation);
                 $this->operations->sync($quote, $quote->installation, $actor?->id);
             }

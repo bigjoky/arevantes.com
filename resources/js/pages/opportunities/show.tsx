@@ -417,7 +417,7 @@ export default function OpportunityShow({
                                     }
                                     href={
                                         opportunity.installation
-                                            ? `/installations/${opportunity.installation.id}`
+                                            ? `/execution/projects/${opportunity.installation.id}`
                                             : null
                                     }
                                 />

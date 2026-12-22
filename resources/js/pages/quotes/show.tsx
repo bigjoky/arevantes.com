@@ -567,7 +567,7 @@ export default function QuoteShow({
                         <section className="quote-panel">
                             <h2>Proyecto / Instalación</h2>
                             <Link
-                                href={`/installations/${quote.installation.id}`}
+                                href={`/execution/projects/${quote.installation.id}`}
                             >
                                 {quote.installation.project_reference ||
                                     quote.installation.site_name}
@@ -627,7 +627,7 @@ export default function QuoteShow({
                     </section>
                 )}
                 {!!materialPreview.classification_warnings?.length && (
-                    <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+                    <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/15">
                         <h2 className="font-semibold">
                             Revisa la clasificación de materiales antes de
                             aceptar
@@ -2345,7 +2345,7 @@ function QuoteOverview({
             <section className="quote-panel">
                 <h2>Conversión</h2>
                 {relationPermissions.installation && quote.installation ? (
-                    <Link href={`/installations/${quote.installation.id}`}>
+                    <Link href={`/execution/projects/${quote.installation.id}`}>
                         Ver proyecto
                     </Link>
                 ) : capabilities.startProject ? (

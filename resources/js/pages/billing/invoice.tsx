@@ -651,7 +651,7 @@ export default function InvoiceDetail({
                                             </strong>
                                         </p>
                                         <Link
-                                            href={`/installations/${invoice.installation_id}`}
+                                            href={`/execution/projects/${invoice.installation_id}`}
                                         >
                                             Ver instalación →
                                         </Link>

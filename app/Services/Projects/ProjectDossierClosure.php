@@ -5,8 +5,6 @@ namespace App\Services\Projects;
 use App\Models\AuditLog;
 use App\Models\Installation;
 use App\Models\Quote;
-use App\Models\SalesDocument;
-use App\Models\SalesDocumentPayment;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -61,19 +59,15 @@ class ProjectDossierClosure
                     throw ValidationException::withMessages(['action' => 'Revisa los requisitos documentales y confirma expresamente la entrega antes de cerrar.']);
                 }
                 $quote = $locked->quotes()->where('status', 'accepted')->latest('id')->first();
-                $documents = SalesDocument::where('installation_id', $locked->id)->whereIn('type', ['invoice', 'credit_note'])->lockForUpdate()->get();
-                $issued = $documents->where('status', '!=', 'draft');
-                $invoiced = round((float) $issued->sum('amount'), 2);
-                $invoiceIds = $documents->where('type', 'invoice')->pluck('id');
-                $collected = round((float) SalesDocumentPayment::whereIn('sales_document_id', $invoiceIds)->sum('amount'), 2);
+                ['invoiced' => $invoiced, 'collected' => $collected, 'drafts' => $drafts] = app(ProjectBilling::class)->for($locked, lock: true);
                 if (! $quote) {
                     throw ValidationException::withMessages(['action' => 'Se requiere un presupuesto aceptado para cerrar el expediente.']);
                 }
-                $economicPending = $invoiced < round((float) $quote->amount, 2) || $collected < round((float) $quote->amount, 2) || $documents->where('type', 'invoice')->where('status', 'draft')->isNotEmpty();
+                $economicPending = $invoiced < round((float) $quote->amount, 2) || $collected < round((float) $quote->amount, 2) || $drafts->isNotEmpty();
                 if ($economicPending && ! ($data['economic_exception'] ?? false)) {
                     throw ValidationException::withMessages(['action' => 'Hay cobros o facturas pendientes. Resuélvelos o autoriza expresamente una excepción económica con motivo como administrador.']);
                 }
-                $basis = ['economic_exception' => $economicPending, 'economic_exception_reason' => $economicPending ? $data['reason'] : null, 'draft_invoice_ids' => $documents->where('type', 'invoice')->where('status', 'draft')->pluck('id')->all(), 'quote_id' => $quote->id, 'quote_version' => $quote->version, 'contract_amount' => $quote->amount, 'invoiced_amount' => $invoiced, 'collected_amount' => $collected, 'completed_order_ids' => $orders->where('status', 'completed')->pluck('id')->all()];
+                $basis = ['economic_exception' => $economicPending, 'economic_exception_reason' => $economicPending ? $data['reason'] : null, 'draft_invoice_ids' => $drafts->pluck('id')->all(), 'quote_id' => $quote->id, 'quote_version' => $quote->version, 'contract_amount' => $quote->amount, 'invoiced_amount' => $invoiced, 'collected_amount' => $collected, 'completed_order_ids' => $orders->where('status', 'completed')->pluck('id')->all()];
                 $locked->update(['dossier_closed_at' => now(), 'dossier_closed_by' => $actor->id, 'dossier_closure_reason' => $data['reason']]);
             }
             $locked->increment('dossier_revision');

@@ -13,6 +13,7 @@ export type JourneyBlock = {
     action: string | null;
 };
 export type Journey = {
+    status?: string | null;
     materials?: {
         description: string;
         planned: number;
@@ -48,6 +49,54 @@ const labels: Record<string, string> = {
     unavailable: 'No disponible',
     not_required: 'No necesario',
 };
+const phases = [
+    'Preparación',
+    'Aprobado',
+    'Programado',
+    'En ejecución',
+    'Finalizado',
+    'Cerrado',
+];
+const phaseOf: Record<string, number> = {
+    lead: 0,
+    survey_booked: 0,
+    quoted: 0,
+    approved: 1,
+    scheduled: 2,
+    in_progress: 3,
+    completed: 4,
+};
+const quietStates = ['unrecorded', 'not_required', 'unavailable'];
+
+function Block({ block }: { block: JourneyBlock }) {
+    return (
+        <article className="min-w-0 rounded-lg border p-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 className="font-medium">{block.title}</h3>
+                <span
+                    className={`rounded px-2 py-1 text-xs ${block.state === 'blocked' ? 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-muted text-muted-foreground'}`}
+                >
+                    {labels[block.state] || block.state}
+                </span>
+            </div>
+            <p className="mt-2 text-sm break-words text-muted-foreground">
+                {block.detail}
+            </p>
+            {block.owner && (
+                <p className="mt-2 text-xs">Responsable: {block.owner}</p>
+            )}
+            {block.href && (
+                <Link
+                    className="mt-2 inline-block text-sm underline"
+                    href={block.href}
+                >
+                    {block.action || 'Consultar'}
+                </Link>
+            )}
+        </article>
+    );
+}
+
 export default function ProjectJourney({ journey }: { journey?: Journey }) {
     const form = useForm({
         action: journey?.closure?.closed_at ? 'reopen' : 'close',
@@ -64,20 +113,40 @@ export default function ProjectJourney({ journey }: { journey?: Journey }) {
         return null;
     }
 
+    // Inside a project, the «Proyecto» block would only link to itself.
+    const blocks = journey.closure
+        ? journey.blocks.filter((block) => block.key !== 'project')
+        : journey.blocks;
+    const active = blocks.filter((b) => !quietStates.includes(b.state));
+    const quiet = blocks.filter((b) => quietStates.includes(b.state));
+    const cancelled = journey.status === 'cancelled';
+    const phase = journey.closure?.closed_at
+        ? 5
+        : phaseOf[journey.status || ''];
+
     return (
         <section
             className="my-5 grid min-w-0 grid-cols-1 gap-4 rounded-xl border p-4 sm:p-5"
-            aria-label="Recorrido del expediente"
+            aria-label="Situación del proyecto"
         >
-            <div>
-                <h2 className="text-lg font-semibold">
-                    Recorrido del expediente
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                    Aceptación, cobro, preparación, ejecución y cierre son
-                    hechos distintos.
-                </p>
-            </div>
+            <h2 className="text-lg font-semibold">Situación</h2>
+            {cancelled && <p className="text-sm">Proyecto cancelado.</p>}
+            {!cancelled && phase !== undefined && (
+                <ol
+                    className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-6"
+                    aria-label="Fase del proyecto"
+                >
+                    {phases.map((label, index) => (
+                        <li
+                            key={label}
+                            aria-current={index === phase ? 'step' : undefined}
+                            className={`border-t-4 pt-1 ${index <= phase ? 'border-primary' : 'border-muted text-muted-foreground'} ${index === phase ? 'font-semibold' : ''}`}
+                        >
+                            {label}
+                        </li>
+                    ))}
+                </ol>
+            )}
             {journey.next && (
                 <div className="rounded-lg bg-muted p-3 text-sm">
                     <strong>Siguiente paso: {journey.next.title}</strong>
@@ -92,37 +161,25 @@ export default function ProjectJourney({ journey }: { journey?: Journey }) {
                     )}
                 </div>
             )}
-            <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {journey.blocks.map((block) => (
-                    <article
-                        key={block.key}
-                        className="min-w-0 rounded-lg border p-3"
-                    >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                            <h3 className="font-medium">{block.title}</h3>
-                            <span
-                                className={`rounded px-2 py-1 text-xs ${block.state === 'blocked' ? 'bg-amber-100 text-amber-900' : 'bg-muted text-muted-foreground'}`}
-                            >
-                                {labels[block.state] || block.state}
-                            </span>
-                        </div>
-                        <p className="mt-2 text-sm break-words text-muted-foreground">
-                            {block.detail}
-                        </p>
-                        <p className="mt-2 text-xs">
-                            Responsable: {block.owner || 'Sin asignar'}
-                        </p>
-                        {block.href && (
-                            <Link
-                                className="mt-2 inline-block text-sm underline"
-                                href={block.href}
-                            >
-                                {block.action || 'Consultar'}
-                            </Link>
-                        )}
-                    </article>
-                ))}
-            </div>
+            {!!active.length && (
+                <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {active.map((block) => (
+                        <Block key={block.key} block={block} />
+                    ))}
+                </div>
+            )}
+            {!!quiet.length && (
+                <details className="min-w-0 rounded-lg border p-3">
+                    <summary className="cursor-pointer text-sm">
+                        Apartados sin datos o no necesarios ({quiet.length})
+                    </summary>
+                    <div className="mt-3 grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                        {quiet.map((block) => (
+                            <Block key={block.key} block={block} />
+                        ))}
+                    </div>
+                </details>
+            )}
             {!!journey.materials?.length && (
                 <details className="min-w-0 rounded-lg border p-3">
                     <summary className="cursor-pointer font-medium">
@@ -274,7 +331,7 @@ export default function ProjectJourney({ journey }: { journey?: Journey }) {
                                                     )
                                                 }
                                             />
-                                            {task.title} · {task.status}
+                                            {task.title}
                                         </label>
                                     ))
                                 ) : (

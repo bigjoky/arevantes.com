@@ -1332,7 +1332,7 @@
         "es": "Confirmar pago"
     },
     "Anular": {
-        "en": "Cancel",
+        "en": "Void",
         "es": "Anular"
     },
     "Liquidar": {
@@ -4945,7 +4945,7 @@
     },
     "Add asset": {
         "en": "Add asset",
-        "es": "Añadir activo"
+        "es": "Añadir equipo"
     },
     "Add catalog product": {
         "en": "Add catalog product",
@@ -4973,7 +4973,7 @@
     },
     "Add installation": {
         "en": "Add installation",
-        "es": "Añadir instalación"
+        "es": "Nuevo proyecto"
     },
     "Add line": {
         "en": "Add line",
@@ -5137,7 +5137,7 @@
     },
     "All installations": {
         "en": "All installations",
-        "es": "Todas las instalaciones"
+        "es": "Todos los proyectos"
     },
     "All services": {
         "en": "All services",
@@ -5525,11 +5525,11 @@
     },
     "Assign commercial": {
         "en": "Assign commercial",
-        "es": "Asignación comercial"
+        "es": "Asignar comercial"
     },
     "Assign technician": {
         "en": "Assign technician",
-        "es": "Técnico de asignación"
+        "es": "Asignar técnico"
     },
     "Assign the final fiscal number and lock its financial content.": {
         "en": "Assign the final fiscal number and lock its financial content.",
@@ -5637,7 +5637,7 @@
     },
     "Available stations update automatically every 5 minutes.": {
         "en": "Available stations update automatically every 5 minutes.",
-        "es": "Las estaciones disponibles actualizan automáticamente cada 5 minutos."
+        "es": "Las estaciones se actualizan solas cada 5 minutos."
     },
     "Average quality": {
         "en": "Average quality",
@@ -5985,7 +5985,7 @@
     },
     "CRM action items": {
         "en": "CRM action items",
-        "es": "Temas de acción de la CRM"
+        "es": "Tareas propuestas"
     },
     "CSV": {
         "en": "CSV",
@@ -6405,7 +6405,7 @@
     },
     "Commercial angle": {
         "en": "Commercial angle",
-        "es": "Ángulo comercial"
+        "es": "Enfoque comercial"
     },
     "Commercial consent": {
         "en": "Commercial consent",
@@ -6425,7 +6425,7 @@
     },
     "Commercial owner": {
         "en": "Commercial owner",
-        "es": "Propietario comercial"
+        "es": "Comercial responsable"
     },
     "Commercial profile": {
         "en": "Commercial profile",
@@ -6437,7 +6437,7 @@
     },
     "Commissioned": {
         "en": "Commissioned",
-        "es": "Comisión"
+        "es": "Puesta en marcha"
     },
     "Commissioning": {
         "en": "Commissioning",
@@ -6597,7 +6597,7 @@
     },
     "Confirm CRM changes": {
         "en": "Confirm CRM changes",
-        "es": "Confirme cambios CRM"
+        "es": "Confirmar tareas"
     },
     "Confirm ETA": {
         "en": "Confirm ETA",
@@ -7537,7 +7537,7 @@
     },
     "Define the site and technical scope. Assigning a customer is optional.": {
         "en": "Define the site and technical scope. Assigning a customer is optional.",
-        "es": "Definir el sitio y el alcance técnico. Asignar un cliente es opcional."
+        "es": "Indica el emplazamiento y los datos técnicos. El cliente es opcional."
     },
     "Definiciones y población": {
         "en": "Definitions and population",
@@ -7561,7 +7561,7 @@
     },
     "Delete installation": {
         "en": "Delete installation",
-        "es": "Eliminar la instalación"
+        "es": "Eliminar proyecto"
     },
     "Delete staff": {
         "en": "Delete staff",
@@ -7729,7 +7729,7 @@
     },
     "Deye Cloud monitoring": {
         "en": "Deye Cloud monitoring",
-        "es": "Monitoreo de Deye Cloud"
+        "es": "Monitorización Deye Cloud"
     },
     "Diario": {
         "en": "Journal",
@@ -8001,7 +8001,7 @@
     },
     "Edit installation": {
         "en": "Edit installation",
-        "es": "Editar instalación"
+        "es": "Editar proyecto"
     },
     "Edit item": {
         "en": "Edit item",
@@ -8373,7 +8373,7 @@
     },
     "Equipment, warranty and technical traceability.": {
         "en": "Equipment, warranty and technical traceability.",
-        "es": "Equipo, garantía y trazabilidad técnica."
+        "es": "Equipos, garantías e historial técnico."
     },
     "Equipos cubiertos:": {
         "en": "Closed equipment:",
@@ -9221,7 +9221,7 @@
     },
     "Help Arevia improve": {
         "en": "Help Arevia improve",
-        "es": "Ayuda a Arevia mejorar"
+        "es": "Ayuda a mejorar Arevia"
     },
     "Hide": {
         "en": "Hide",
@@ -9277,7 +9277,7 @@
     },
     "Huawei FusionSolar monitoring": {
         "en": "Huawei FusionSolar monitoring",
-        "es": "Seguimiento de Huawei FusionSolar"
+        "es": "Monitorización Huawei FusionSolar"
     },
     "Huawei, Fronius, SolarEdge...": {
         "en": "Huawei, Fronius, SolarEdge...",
@@ -9541,7 +9541,7 @@
     },
     "Installed assets": {
         "en": "Installed assets",
-        "es": "Activos instalados"
+        "es": "Equipos instalados"
     },
     "Installed at": {
         "en": "Installed at",
@@ -9585,7 +9585,7 @@
     },
     "Inventory serial": {
         "en": "Inventory serial",
-        "es": "Inventario serial"
+        "es": "Número de serie de almacén"
     },
     "Inventory views": {
         "en": "Inventory views",
@@ -10109,7 +10109,7 @@
     },
     "Manual / no serial": {
         "en": "Manual / no serial",
-        "es": "Manual / no serie"
+        "es": "Manual o sin número de serie"
     },
     "Manual reservation": {
         "en": "Manual reservation",
@@ -10124,8 +10124,8 @@
         "es": "Mappings"
     },
     "Margen comprometido": {
-        "en": "Margen comprometido",
-        "es": "Margen committed"
+        "en": "Committed margin",
+        "es": "Margen comprometido"
     },
     "Margen por ciclo de servicio": {
         "en": "Margin by service cycle",
@@ -10349,7 +10349,7 @@
     },
     "Missing information": {
         "en": "Missing information",
-        "es": "Falta de información"
+        "es": "Información que falta"
     },
     "Missing reference": {
         "en": "Missing reference",
@@ -10377,7 +10377,7 @@
     },
     "Monitoring incidents": {
         "en": "Monitoring incidents",
-        "es": "Vigilancia de incidentes"
+        "es": "Avisos de monitorización"
     },
     "Monitoring not connected": {
         "en": "Monitoring not connected",
@@ -10781,7 +10781,7 @@
     },
     "No commercial angle was returned.": {
         "en": "No commercial angle was returned.",
-        "es": "No se devolvió ningún ángulo comercial."
+        "es": "Sin enfoque comercial."
     },
     "No commercial documents yet.": {
         "en": "No commercial documents yet.",
@@ -10877,7 +10877,7 @@
     },
     "No health assessment was returned.": {
         "en": "No health assessment was returned.",
-        "es": "No se devolvió ninguna evaluación de la salud."
+        "es": "Sin valoración del estado."
     },
     "No historical events are available for this unit.": {
         "en": "No historical events are available for this unit.",
@@ -10905,7 +10905,7 @@
     },
     "No installed assets registered.": {
         "en": "No installed assets registered.",
-        "es": "No hay activos instalados registrados."
+        "es": "No hay equipos instalados registrados."
     },
     "No interests recorded": {
         "en": "No interests recorded",
@@ -10917,11 +10917,11 @@
     },
     "No linked ticket": {
         "en": "No linked ticket",
-        "es": "No hay billete enlazado"
+        "es": "Sin incidencia vinculada"
     },
     "No linked work order": {
         "en": "No linked work order",
-        "es": "No hay orden de trabajo vinculado"
+        "es": "Sin orden de trabajo vinculada"
     },
     "No location": {
         "en": "No location",
@@ -10949,7 +10949,7 @@
     },
     "No monitoring incidents.": {
         "en": "No monitoring incidents.",
-        "es": "No hay incidentes de vigilancia."
+        "es": "No hay avisos de monitorización."
     },
     "No movements": {
         "en": "No movements",
@@ -11045,7 +11045,7 @@
     },
     "No site notes": {
         "en": "No site notes",
-        "es": "No hay notas del sitio"
+        "es": "Sin notas del emplazamiento"
     },
     "No staff profiles have been added yet.": {
         "en": "No staff profiles have been added yet.",
@@ -11089,7 +11089,7 @@
     },
     "No technical notes": {
         "en": "No technical notes",
-        "es": "No hay notas técnicas"
+        "es": "Sin notas técnicas"
     },
     "No templates yet.": {
         "en": "No templates yet.",
@@ -11109,7 +11109,7 @@
     },
     "No warranty claims registered.": {
         "en": "No warranty claims registered.",
-        "es": "No hay reclamaciones de garantía registradas."
+        "es": "No hay reclamaciones de garantía."
     },
     "No, group only": {
         "en": "No, group only",
@@ -11165,7 +11165,7 @@
     },
     "Not enough historical readings yet.": {
         "en": "Not enough historical readings yet.",
-        "es": "Todavía no hay suficiente lectura histórica."
+        "es": "Todavía no hay lecturas suficientes."
     },
     "Not extracted": {
         "en": "Not extracted",
@@ -11173,7 +11173,7 @@
     },
     "Not linked": {
         "en": "Not linked",
-        "es": "No vinculado"
+        "es": "Sin vincular"
     },
     "Not sent": {
         "en": "Not sent",
@@ -11389,7 +11389,7 @@
     },
     "Open agenda": {
         "en": "Open agenda",
-        "es": "Programa abierto"
+        "es": "Abrir agenda"
     },
     "Open all work orders": {
         "en": "Open all work orders",
@@ -11485,7 +11485,7 @@
     },
     "Operational plan": {
         "en": "Operational plan",
-        "es": "Plan operacional"
+        "es": "Plan de trabajo"
     },
     "Operations": {
         "en": "Operations",
@@ -12309,7 +12309,7 @@
     },
     "Power and daily energy history": {
         "en": "Power and daily energy history",
-        "es": "Historia del poder y la energía diaria"
+        "es": "Historial de potencia y energía diaria"
     },
     "Power now": {
         "en": "Power now",
@@ -12401,7 +12401,7 @@
     },
     "Preparing the briefing…": {
         "en": "Preparing the briefing…",
-        "es": "Preparando la reunión informativa..."
+        "es": "Preparando el resumen…"
     },
     "Presupuestos": {
         "en": "Budgets",
@@ -12513,7 +12513,7 @@
     },
     "Private analysis using CRM data and indexed knowledge.": {
         "en": "Private analysis using CRM data and indexed knowledge.",
-        "es": "Análisis privado con datos de CRM y conocimiento indexado."
+        "es": "Análisis privado con los datos del CRM y la documentación indexada."
     },
     "Private evidence and assisted accounting validation.": {
         "en": "Private evidence and assisted accounting validation.",
@@ -12569,7 +12569,7 @@
     },
     "Production history": {
         "en": "Production history",
-        "es": "Historia de producción"
+        "es": "Historial de producción"
     },
     "Producto o servicio": {
         "en": "Product or service",
@@ -12989,7 +12989,7 @@
     },
     "Reason and observed fault": {
         "en": "Reason and observed fault",
-        "es": "Razón y falta observada"
+        "es": "Motivo y avería observada"
     },
     "Reason for change": {
         "en": "Reason for change",
@@ -13081,7 +13081,7 @@
     },
     "Recent synchronized power and daily energy readings.": {
         "en": "Recent synchronized power and daily energy readings.",
-        "es": "Recientes lecturas de energía sincronizadas y diarias."
+        "es": "Últimas lecturas de potencia y energía diaria."
     },
     "Rechazar": {
         "en": "Reject",
@@ -13249,7 +13249,7 @@
     },
     "Refresh available stations": {
         "en": "Refresh available stations",
-        "es": "Estaciones disponibles"
+        "es": "Actualizar estaciones"
     },
     "Refund": {
         "en": "Refund",
@@ -13269,7 +13269,7 @@
     },
     "Register asset": {
         "en": "Register asset",
-        "es": "Activo de registro"
+        "es": "Registrar equipo"
     },
     "Register credit note": {
         "en": "Register credit note",
@@ -13285,7 +13285,7 @@
     },
     "Register installed asset": {
         "en": "Register installed asset",
-        "es": "Activo instalado"
+        "es": "Registrar equipo instalado"
     },
     "Register invoice": {
         "en": "Register invoice",
@@ -13305,7 +13305,7 @@
     },
     "Register replacement": {
         "en": "Register replacement",
-        "es": "Sustitución del registro"
+        "es": "Registrar sustitución"
     },
     "Register response": {
         "en": "Register response",
@@ -13525,11 +13525,11 @@
     },
     "Replace asset": {
         "en": "Replace asset",
-        "es": "Reemplazar el activo"
+        "es": "Sustituir equipo"
     },
     "Replaced by": {
         "en": "Replaced by",
-        "es": "Reemplazado por"
+        "es": "Sustituido por"
     },
     "Replacement": {
         "en": "Replacement",
@@ -13857,7 +13857,7 @@
     },
     "Review each proposal before it can modify CRM data.": {
         "en": "Review each proposal before it can modify CRM data.",
-        "es": "Revise cada propuesta antes de que pueda modificar los datos de CRM."
+        "es": "Revisa cada propuesta antes de crear tareas."
     },
     "Review incoming supplier invoices before posting.": {
         "en": "Review incoming supplier invoices before posting.",
@@ -13869,7 +13869,7 @@
     },
     "Review tasks": {
         "en": "Review tasks",
-        "es": "Tareas de revisión"
+        "es": "Revisar tareas"
     },
     "Review the highlighted knowledge fields.": {
         "en": "Review the highlighted knowledge fields.",
@@ -13885,7 +13885,7 @@
     },
     "Reviewer note": {
         "en": "Reviewer note",
-        "es": "Nota de revisión"
+        "es": "Nota para revisión"
     },
     "Reviewer note:": {
         "en": "Reviewer note:",
@@ -14393,7 +14393,7 @@
     },
     "Select the tasks to create. This action will write to CRM and will be fully audited.": {
         "en": "Select the tasks to create. This action will write to CRM and will be fully audited.",
-        "es": "Seleccione las tareas para crear. Esta acción escribirá a la CRM y será totalmente auditada."
+        "es": "Selecciona las tareas que quieres crear. Quedará registrado en la auditoría."
     },
     "Selected dates:": {
         "en": "Selected dates:",
@@ -14741,11 +14741,11 @@
     },
     "Site notes": {
         "en": "Site notes",
-        "es": "Notas del sitio"
+        "es": "Notas del emplazamiento"
     },
     "Site observations and technical notes.": {
         "en": "Site observations and technical notes.",
-        "es": "Observaciones del sitio y notas técnicas."
+        "es": "Observaciones del emplazamiento y notas técnicas."
     },
     "Sitio web": {
         "en": "Sitio web",
@@ -14865,7 +14865,7 @@
     },
     "Source purchase": {
         "en": "Source purchase",
-        "es": "Compra de fuentes"
+        "es": "Compra de origen"
     },
     "Sources": {
         "en": "Sources",
@@ -15161,7 +15161,7 @@
     },
     "Sync now": {
         "en": "Sync now",
-        "es": "Sincronización ahora"
+        "es": "Sincronizar ahora"
     },
     "System": {
         "en": "System",
@@ -15273,7 +15273,7 @@
     },
     "Technical owner": {
         "en": "Technical owner",
-        "es": "Propietario técnico"
+        "es": "Técnico responsable"
     },
     "Technical planning, time and travel by installation.": {
         "en": "Technical planning, time and travel by installation.",
@@ -15281,7 +15281,7 @@
     },
     "Technical survey": {
         "en": "Technical survey",
-        "es": "Encuesta técnica"
+        "es": "Visita técnica"
     },
     "Technical visit": {
         "en": "Technical visit",
@@ -15881,7 +15881,7 @@
     },
     "Update project status, site details, and the service-specific technical fields.": {
         "en": "Update project status, site details, and the service-specific technical fields.",
-        "es": "Actualizar el estado del proyecto, los detalles del sitio y los campos técnicos específicos del servicio."
+        "es": "Estado, emplazamiento y datos técnicos del proyecto."
     },
     "Update the appearance settings for your account": {
         "en": "Update the appearance settings for your account",
@@ -15913,7 +15913,7 @@
     },
     "Use a quick summary for daily checks or an operational plan to create CRM tasks.": {
         "en": "Use a quick summary for daily checks or an operational plan to create CRM tasks.",
-        "es": "Utilice un resumen rápido para cheques diarios o un plan operativo para crear tareas de CRM."
+        "es": "Pide un resumen rápido o un plan de trabajo con tareas."
     },
     "Use separate sessions for quantity-tracked and serial-number-tracked products.": {
         "en": "Use separate sessions for quantity-tracked and serial-number-tracked products.",
@@ -15997,7 +15997,7 @@
     },
     "Validate the answer or send a corrected version for review.": {
         "en": "Validate the answer or send a corrected version for review.",
-        "es": "Validar la respuesta o enviar una versión corregida para su revisión."
+        "es": "Valida la respuesta o envía una versión corregida."
     },
     "Validate the file and inspect duplicates before creating any bank movement.": {
         "en": "Validate the file and inspect duplicates before creating any bank movement.",
@@ -16197,7 +16197,7 @@
     },
     "Warranty ends": {
         "en": "Warranty ends",
-        "es": "Finales de garantía"
+        "es": "Fin de garantía"
     },
     "Web y proyectos": {
         "en": "Web and projects",
@@ -19049,11 +19049,11 @@
     },
     "Installation overview": {
         "en": "Installation overview",
-        "es": "Información general de la instalación"
+        "es": "Datos del proyecto"
     },
     "Identify the customer, service, workflow status and site reference.": {
         "en": "Identify the customer, service, workflow status and site reference.",
-        "es": "Identifica el cliente, el servicio, el estado del flujo y la referencia del emplazamiento."
+        "es": "Cliente, tipo de trabajo, estado y referencia."
     },
     "Responsible team": {
         "en": "Responsible team",
@@ -19061,7 +19061,7 @@
     },
     "Assign commercial and technical ownership without changing access permissions.": {
         "en": "Assign commercial and technical ownership without changing access permissions.",
-        "es": "Asigna responsables comerciales y técnicos sin modificar los permisos de acceso."
+        "es": "Quién lleva la venta y quién la ejecución. No cambia sus permisos."
     },
     "Site and geolocation": {
         "en": "Site and geolocation",
@@ -33410,5 +33410,205 @@
     "Crear enlace": {
         "en": "Create link",
         "es": "Crear enlace"
+    },
+    "Sin anticipo requerido": {
+        "en": "No payment required",
+        "es": "Sin anticipo requerido"
+    },
+    "Anticipo pendiente": {
+        "en": "Acceptance payment pending",
+        "es": "Anticipo pendiente"
+    },
+    "Anticipo cobrado en parte": {
+        "en": "Acceptance payment partial",
+        "es": "Anticipo cobrado en parte"
+    },
+    "Anticipo cobrado": {
+        "en": "Financially cleared",
+        "es": "Anticipo cobrado"
+    },
+    "No se ha podido generar el resumen.": {
+        "en": "Unable to generate briefing.",
+        "es": "No se ha podido generar el resumen."
+    },
+    "No se ha recibido ningún resumen.": {
+        "en": "No generation was returned.",
+        "es": "No se ha recibido ningún resumen."
+    },
+    "No se ha podido consultar el resumen.": {
+        "en": "Unable to check briefing status.",
+        "es": "No se ha podido consultar el resumen."
+    },
+    "No se han podido crear las tareas.": {
+        "en": "Unable to create activities.",
+        "es": "No se han podido crear las tareas."
+    },
+    "No se ha podido guardar la valoración.": {
+        "en": "Unable to save feedback.",
+        "es": "No se ha podido guardar la valoración."
+    },
+    "Marcado como útil.": {
+        "en": "Marked as useful for Arevia evaluation.",
+        "es": "Marcado como útil."
+    },
+    "Corrección enviada para revisión.": {
+        "en": "Correction saved for administrator review.",
+        "es": "Corrección enviada para revisión."
+    },
+    "Fecha de visita": {
+        "en": "Survey date",
+        "es": "Fecha de visita"
+    },
+    "Fin de la instalación": {
+        "en": "Installation finished on",
+        "es": "Fin de la instalación"
+    },
+    "Importe estimado": {
+        "en": "Estimated amount",
+        "es": "Importe estimado"
+    },
+    "Anticipo confirmado el": {
+        "en": "Financial clearance",
+        "es": "Anticipo confirmado el"
+    },
+    "Detalle de conexión": {
+        "en": "Connection detail",
+        "es": "Detalle de conexión"
+    },
+    "Potencia actual (kW)": {
+        "en": "Now (kW)",
+        "es": "Potencia actual (kW)"
+    },
+    "Energía de hoy (kWh)": {
+        "en": "Today (kWh)",
+        "es": "Energía de hoy (kWh)"
+    },
+    "Código de estación": {
+        "en": "Station ID",
+        "es": "Código de estación"
+    },
+    "Última sincronización": {
+        "en": "Last sync",
+        "es": "Última sincronización"
+    },
+    "Código de planta": {
+        "en": "Plant code",
+        "es": "Código de planta"
+    },
+    "Potencia (kW)": {
+        "en": "System kW",
+        "es": "Potencia (kW)"
+    },
+    "Paneles instalados": {
+        "en": "Installed panels",
+        "es": "Paneles instalados"
+    },
+    "Marca y modelo de inversor": {
+        "en": "Inverter brand and model",
+        "es": "Marca y modelo de inversor"
+    },
+    "Batería (kWh)": {
+        "en": "Battery kWh",
+        "es": "Batería (kWh)"
+    },
+    "Cargador (kW)": {
+        "en": "Charger kW",
+        "es": "Cargador (kW)"
+    },
+    "Sistema de clima": {
+        "en": "Clima system",
+        "es": "Sistema de clima"
+    },
+    "Tensión eléctrica": {
+        "en": "Electrical voltage",
+        "es": "Tensión eléctrica"
+    },
+    "Requiere certificado": {
+        "en": "Certificate required",
+        "es": "Requiere certificado"
+    },
+    "Tipo de sistema": {
+        "en": "System type",
+        "es": "Tipo de sistema"
+    },
+    "Zonas o cámaras": {
+        "en": "Zones / cameras",
+        "es": "Zonas o cámaras"
+    },
+    "Grado de seguridad": {
+        "en": "Security grade",
+        "es": "Grado de seguridad"
+    },
+    "Volver al proyecto": {
+        "en": "Back to project",
+        "es": "Volver al proyecto"
+    },
+    "Eliminar definitivamente": {
+        "en": "Delete project permanently",
+        "es": "Eliminar definitivamente"
+    },
+    "El proyecto está vacío y se eliminará definitivamente. No se puede deshacer.": {
+        "en": "The project is empty and will be permanently deleted. This cannot be undone.",
+        "es": "El proyecto está vacío y se eliminará definitivamente. No se puede deshacer."
+    },
+    "Situación del proyecto": {
+        "en": "Project status",
+        "es": "Situación del proyecto"
+    },
+    "Situación": {
+        "en": "Status",
+        "es": "Situación"
+    },
+    "Proyecto cancelado.": {
+        "en": "Project cancelled.",
+        "es": "Proyecto cancelado."
+    },
+    "Fase del proyecto": {
+        "en": "Project phase",
+        "es": "Fase del proyecto"
+    },
+    "Apartados sin datos o no necesarios (": {
+        "en": "Sections without data or not required (",
+        "es": "Apartados sin datos o no necesarios ("
+    },
+    "Más gestiones": {
+        "en": "More project tools",
+        "es": "Más gestiones"
+    },
+    "Datos del proyecto": {
+        "en": "Project details",
+        "es": "Datos del proyecto"
+    },
+    "Ver material necesario": {
+        "en": "View required material",
+        "es": "Ver material necesario"
+    },
+    "Ver postventa": {
+        "en": "Open after-sales",
+        "es": "Ver postventa"
+    },
+    "Notas del emplazamiento": {
+        "en": "Site notes",
+        "es": "Notas del emplazamiento"
+    },
+    "Notas técnicas": {
+        "en": "Technical notes",
+        "es": "Notas técnicas"
+    },
+    "Buscar proyectos": {
+        "en": "Search projects",
+        "es": "Buscar proyectos"
+    },
+    "Buscar por referencia, nombre, cliente o dirección": {
+        "en": "Search by reference, name, customer or address",
+        "es": "Buscar por referencia, nombre, cliente o dirección"
+    },
+    "Estado detallado": {
+        "en": "Detailed status",
+        "es": "Estado detallado"
+    },
+    "Cancelado": {
+        "en": "Canceled",
+        "es": "Cancelado"
     }
 }

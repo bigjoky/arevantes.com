@@ -83,7 +83,7 @@ export default function Dashboard(data: Props) {
                 </Card>
             </div>
             <div className="ops-dashboard-bottom">
-                <Card title="Próximas instalaciones" href="/installations">
+                <Card title="Próximas instalaciones" href="/execution/projects">
                     <OrderCards orders={data.upcoming} />
                 </Card>
                 <Card

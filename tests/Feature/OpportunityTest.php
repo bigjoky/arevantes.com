@@ -972,7 +972,7 @@ class OpportunityTest extends TestCase
         ]);
 
         $installation = Installation::latest('id')->firstOrFail();
-        $response->assertRedirect(route('installations.show', $installation));
+        $response->assertRedirect(route('execution.projects.show', $installation));
         $this->assertSame('survey_booked', $installation->status);
         $this->assertSame('solar', $installation->service_type);
         $this->assertSame('15', $installation->site_street_number);
@@ -999,7 +999,7 @@ class OpportunityTest extends TestCase
         ]);
         Queue::assertPushed(GeocodeInstallation::class, fn (GeocodeInstallation $job) => $job->installationId === $installation->id);
 
-        $this->post(route('quotes.project.store', $quote), [])->assertRedirect(route('installations.show', $installation));
+        $this->post(route('quotes.project.store', $quote), [])->assertRedirect(route('execution.projects.show', $installation));
         $this->assertSame(1, WorkOrder::where('installation_id', $installation->id)->count());
         $this->assertSame(1, Installation::where('person_id', $customer->id)->count());
     }

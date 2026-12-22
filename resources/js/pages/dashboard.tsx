@@ -193,7 +193,7 @@ export default function Dashboard({
                     <section className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 xl:grid-cols-4">
                         {abilities.viewInstallations && (
                             <OverviewMetric
-                                href="/installations"
+                                href="/execution/projects"
                                 label="Active installations"
                                 value={String(installationSummary.active)}
                                 detail={`${installationSummary.total} total`}

@@ -102,6 +102,19 @@ class Installation extends Model
         'extra_details',
     ];
 
+    public function generatedProjectReference(): string
+    {
+        return 'PRJ-'.now()->format('Y').'-'.str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    /** Every new project is identifiable; an existing reference is never replaced. */
+    public function ensureProjectReference(): void
+    {
+        if (blank($this->project_reference)) {
+            $this->update(['project_reference' => $this->generatedProjectReference()]);
+        }
+    }
+
     protected function cadastralReference(): Attribute
     {
         return Attribute::make(set: fn (?string $value) => CadastralReference::normalize($value));
