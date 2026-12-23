@@ -9,6 +9,7 @@ import {
     Wrench,
 } from 'lucide-react';
 import { useId, useState } from 'react';
+import { ScheduleWarningReason } from '@/components/operations/schedule-warning-reason';
 import Dialog, {
     ProjectDialogContent as DialogContent,
 } from '@/components/projects/protected-dialog';
@@ -840,23 +841,35 @@ function MaterializeServiceCycleDialog({
                     method="post"
                     className="grid gap-4"
                 >
-                    <Field
-                        label="Planned start"
-                        name="scheduled_start"
-                        type="datetime-local"
-                        value={`${commitment.period_starts_on.slice(0, 10)}T09:00`}
-                    />
-                    <div className="grid gap-2">
-                        <Label>Planning note</Label>
-                        <textarea
-                            name="planning_note"
-                            required
-                            minLength={5}
-                            className="min-h-24 rounded-md border bg-transparent p-3 text-sm"
-                            defaultValue="Revisados el alcance aprobado, la disponibilidad del técnico y la fecha de visita."
-                        />
-                    </div>
-                    <Button>Prepare ticket and work order</Button>
+                    {({ errors, processing, clearErrors }) => (
+                        <>
+                            <Field
+                                label="Planned start"
+                                name="scheduled_start"
+                                type="datetime-local"
+                                value={`${commitment.period_starts_on.slice(0, 10)}T09:00`}
+                            />
+                            <div className="grid gap-2">
+                                <Label>Planning note</Label>
+                                <textarea
+                                    name="planning_note"
+                                    required
+                                    minLength={5}
+                                    className="min-h-24 rounded-md border bg-transparent p-3 text-sm"
+                                    defaultValue="Revisados el alcance aprobado, la disponibilidad del técnico y la fecha de visita."
+                                />
+                            </div>
+                            <ScheduleWarningReason
+                                warnings={errors.schedule_warnings}
+                                onPlanChange={() =>
+                                    clearErrors('schedule_warnings')
+                                }
+                            />
+                            <Button disabled={processing}>
+                                Prepare ticket and work order
+                            </Button>
+                        </>
+                    )}
                 </Form>
             </DialogContent>
         </Dialog>

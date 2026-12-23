@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ConfirmsScheduleWarnings;
 use App\Models\CrmActivity;
 use App\Models\Installation;
 use App\Models\OperationalVehicle;
@@ -30,6 +31,8 @@ use Inertia\Response;
 
 class OperationsController extends Controller
 {
+    use ConfirmsScheduleWarnings;
+
     /** Tasks, calls and reminders without a slot on the calendar; administrators see the whole team's. */
     public function index(Request $request): Response
     {
@@ -105,18 +108,12 @@ class OperationsController extends Controller
         $status = $data['status'] ?? 'pending';
         abort_if((! empty($data['vehicle_id']) || ! empty($data['vehicle_required'])) && ! $request->user()->can('manage-installations'), 403);
         unset($data['vehicle_change_reason'], $data['expected_updated_at']);
-        DB::transaction(function () use ($data, $opportunity, $installation, $status, $request, $salesCycle, $responseSla): void {
-            $this->assertActivityAvailability($data);
+        $warningReason = $this->scheduleWarningReason($request);
+        $this->explainingWarnings(fn () => DB::transaction(function () use ($data, $opportunity, $installation, $status, $request, $salesCycle, $responseSla, $warningReason): void {
+            $withVehicle = (! empty($data['vehicle_id']) || ! empty($data['vehicle_required'])) && ! empty($data['starts_at']) && ! empty($data['due_at']);
+            $warnings = $this->assertActivityAvailability($data, $withVehicle, filled($warningReason));
             $vehicles = app(VehicleAvailability::class);
-            if ((! empty($data['vehicle_id']) || ! empty($data['vehicle_required'])) && ! empty($data['assigned_user_id']) && ! empty($data['starts_at']) && ! empty($data['due_at'])) {
-                $schedule = app(TechnicianSchedule::class);
-                $schedule->lockTechnicians([(int) $data['assigned_user_id']]);
-                $schedule->assertAvailable((int) $data['assigned_user_id'], $data['starts_at'], $data['due_at']);
-            }
             $vehicles->lockVehicles([$data['vehicle_id'] ?? null]);
-            if ((! empty($data['vehicle_id']) || ! empty($data['vehicle_required'])) && ! empty($data['starts_at']) && ! empty($data['due_at'])) {
-                app(TechnicianSchedule::class)->assertStaffRecord(isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null);
-            }
             if (! in_array($status, ['completed', 'cancelled'], true) && (! empty($data['vehicle_id']) || ! empty($data['starts_at']) || ! empty($data['due_at']) || $status === 'in_progress')) {
                 $vehicles->assertAvailable(isset($data['vehicle_id']) ? (int) $data['vehicle_id'] : null, $data['starts_at'] ?? null, $data['due_at'] ?? null, required: (bool) ($data['vehicle_required'] ?? false));
             }
@@ -134,12 +131,13 @@ class OperationsController extends Controller
                     'new_start_utc' => $activity->starts_at?->copy()->utc(), 'new_end_utc' => $activity->due_at?->copy()->utc(), 'old_required' => false, 'new_required' => $activity->vehicle_required,
                     'reason' => __('Vehicle assigned when creating the visit.'), 'changed_by' => $request->user()->id]);
             }
+            app(TechnicianSchedule::class)->recordConfirmedWarnings($activity, $warnings, (string) $warningReason, $request->user()->id);
             $responseSla->record($activity);
             if ($opportunity) {
                 $salesCycle->synchronizeStage($opportunity, $request->user());
                 $salesCycle->refreshScore($opportunity);
             }
-        });
+        }));
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Activity created.')]);
     }
@@ -180,7 +178,8 @@ class OperationsController extends Controller
         $reason = $data['vehicle_change_reason'] ?? null;
         $expected = $data['expected_updated_at'] ?? null;
         unset($data['vehicle_change_reason'], $data['expected_updated_at']);
-        DB::transaction(function () use ($activity, $data, $reason, $expected, $previousOpportunity, $targetOpportunity, $request, $salesCycle, $responseSla): void {
+        $warningReason = $this->scheduleWarningReason($request);
+        $this->explainingWarnings(fn () => DB::transaction(function () use ($activity, $data, $reason, $expected, $previousOpportunity, $targetOpportunity, $request, $salesCycle, $responseSla, $warningReason): void {
             $lockedActivity = CrmActivity::whereKey($activity->id)->lockForUpdate()->firstOrFail();
             if (! $request->user()->hasRole('admin')) {
                 $this->ensureOwnActivity($lockedActivity, $request->user());
@@ -205,19 +204,13 @@ class OperationsController extends Controller
             if (in_array($lockedActivity->status, ['completed', 'cancelled'], true) && ($changedVehicle || (($lockedActivity->vehicle_id || $newVehicle) && $changedTime))) {
                 throw ValidationException::withMessages(['vehicle_id' => __('Closed activities cannot have their vehicle assignment changed.')]);
             }
-            $this->assertActivityAvailability([...$lockedActivity->getAttributes(), 'starts_at' => $oldStart, 'due_at' => $oldEnd, ...$data], $lockedActivity->id);
+            // Warnings are asked about when the plan changes, not every time someone edits the notes or the status.
+            $replanned = $changedAssignee || $changedVehicle || $changedTime || ($data['type'] ?? $lockedActivity->type) !== $lockedActivity->type
+                || in_array($lockedActivity->status, ['completed', 'cancelled'], true);
+            $warnings = $this->assertActivityAvailability([...$lockedActivity->getAttributes(), 'starts_at' => $oldStart, 'due_at' => $oldEnd, ...$data],
+                ($newVehicle || $newRequired) && $newStart && $newEnd, ! $replanned || filled($warningReason), $lockedActivity->id);
             $vehicles = app(VehicleAvailability::class);
-            $ownerForVehicle = array_key_exists('assigned_user_id', $data) ? $data['assigned_user_id'] : $lockedActivity->assigned_user_id;
-            if (($newVehicle || $newRequired) && $ownerForVehicle && $newStart && $newEnd && ! in_array($data['status'] ?? $lockedActivity->status, ['completed', 'cancelled'], true)) {
-                $schedule = app(TechnicianSchedule::class);
-                $schedule->lockTechnicians([(int) $ownerForVehicle]);
-                $schedule->assertAvailable((int) $ownerForVehicle, $newStart, $newEnd, exceptActivityId: $lockedActivity->id);
-            }
             $vehicles->lockVehicles([$lockedActivity->vehicle_id, $newVehicle]);
-            $newOwner = array_key_exists('assigned_user_id', $data) ? $data['assigned_user_id'] : $lockedActivity->assigned_user_id;
-            if (($newVehicle || $newRequired) && $newStart && $newEnd && ! in_array($data['status'] ?? $lockedActivity->status, ['completed', 'cancelled'], true)) {
-                app(TechnicianSchedule::class)->assertStaffRecord($newOwner ? (int) $newOwner : null);
-            }
             if (! in_array($data['status'] ?? $lockedActivity->status, ['completed', 'cancelled'], true) && ($newVehicle || $newStart || $newEnd || ($data['status'] ?? $lockedActivity->status) === 'in_progress')) {
                 $vehicles->assertAvailable($newVehicle ? (int) $newVehicle : null, $newStart, $newEnd, required: $newRequired, exceptActivityId: $lockedActivity->id);
             }
@@ -232,31 +225,43 @@ class OperationsController extends Controller
                     'reason' => $reason, 'changed_by' => $request->user()->id]);
             }
             $lockedActivity->update($data);
+            if ($replanned) {
+                app(TechnicianSchedule::class)->recordConfirmedWarnings($lockedActivity, $warnings, (string) $warningReason, $request->user()->id);
+            }
             $activity = $lockedActivity;
             $responseSla->record($activity);
             collect([$previousOpportunity, $targetOpportunity])->filter()->unique('id')->each(function (Opportunity $opportunity) use ($request, $salesCycle): void {
                 $salesCycle->synchronizeStage($opportunity, $request->user());
                 $salesCycle->refreshScore($opportunity);
             });
-        });
+        }));
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Activity updated.')]);
     }
 
-    private function assertActivityAvailability(array $data, ?int $exceptActivityId = null): void
+    /**
+     * Whoever drives a vehicle is checked as a technician, whatever their role.
+     *
+     * @return array<int, string> Accepted warnings, to be recorded by the caller.
+     */
+    private function assertActivityAvailability(array $data, bool $withVehicle, bool $acceptWarnings, ?int $exceptActivityId = null): array
     {
         $owner = $data['assigned_user_id'] ?? null;
         if (! $owner || (! in_array($data['type'] ?? '', ['visit', 'meeting'], true) && (! filled($data['starts_at'] ?? null) || ! filled($data['due_at'] ?? null)))
             || in_array($data['status'] ?? 'pending', ['completed', 'cancelled'], true)) {
-            return;
+            return [];
         }
         $technicalUser = User::whereKey($owner)->where(fn ($q) => $q->where('role', 'technician')->orWhere(fn ($q) => $q->where('role', 'admin')->whereHas('fieldServiceProfile')))->exists();
-        if (! $technicalUser) {
-            return;
+        if (! $technicalUser && ! $withVehicle) {
+            return [];
         }
         $schedule = app(TechnicianSchedule::class);
         $schedule->lockTechnicians([$owner]);
-        $schedule->assertAvailable((int) $owner, $data['starts_at'] ?? null, $data['due_at'] ?? null, exceptActivityId: $exceptActivityId);
+
+        return $schedule->assertAll(
+            fn () => $schedule->assertAvailable((int) $owner, $data['starts_at'] ?? null, $data['due_at'] ?? null, exceptActivityId: $exceptActivityId, acceptWarnings: $acceptWarnings),
+            fn () => $withVehicle ? $schedule->assertStaffRecord((int) $owner, $acceptWarnings) : [],
+        );
     }
 
     public function destroy(Request $request, CrmActivity $activity, OpportunitySalesCycle $salesCycle): RedirectResponse
@@ -283,7 +288,7 @@ class OperationsController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Activity deleted.')]);
     }
 
-    public function convertToWorkOrder(Request $request, CrmActivity $activity, WorkOrderFactory $factory, TechnicianSchedule $schedule): RedirectResponse
+    public function convertToWorkOrder(Request $request, CrmActivity $activity, WorkOrderFactory $factory): RedirectResponse
     {
         Gate::authorize('convert', $activity);
         if (! $request->user()->hasRole('admin')) {
@@ -294,7 +299,8 @@ class OperationsController extends Controller
             'kind' => ['required', Rule::in(['survey', 'installation', 'commissioning', 'maintenance', 'repair'])],
             'scheduled_end' => ['nullable', 'date'],
         ]);
-        $order = DB::transaction(function () use ($request, $activity, $factory, $schedule, $data) {
+        $warningReason = $this->scheduleWarningReason($request);
+        $order = $this->explainingWarnings(fn () => DB::transaction(function () use ($request, $activity, $factory, $data, $warningReason) {
             Installation::whereKey($activity->installation_id)->lockForUpdate()->firstOrFail();
             $locked = CrmActivity::with('assignedUser')->whereKey($activity->id)->lockForUpdate()->firstOrFail();
             if ($locked->work_order_id) {
@@ -305,21 +311,19 @@ class OperationsController extends Controller
             $start = $locked->starts_at;
             $end = $data['scheduled_end'] ?? $locked->due_at;
             abort_if($start && $end && Carbon::parse($end)->lessThanOrEqualTo($start), 422, __('The scheduled end must be after the start.'));
-            if ($start && $end) {
-                $schedule->assertAvailable($technicalAssignee, $start, $end, exceptActivityId: $locked->id);
-            }
             $order = $factory->create([
                 'installation_id' => $locked->installation_id, 'activity_id' => $locked->id,
                 'vehicle_id' => $locked->vehicle_id, 'vehicle_required' => $locked->vehicle_required,
                 'assigned_user_id' => $technicalAssignee, 'title' => $locked->title, 'kind' => $data['kind'],
                 'scheduled_start' => $start, 'scheduled_end' => $end, 'instructions' => $locked->notes,
+                'schedule_warning_reason' => $warningReason,
             ], $request->user()->id);
             if ($start) {
                 app(InstallationWorkOrderSynchronizer::class)->sync($order);
             }
 
             return $order;
-        });
+        }));
 
         return to_route('work-orders.show', $order)
             ->with('toast', ['type' => 'success', 'message' => __('Work order created from activity.')]);

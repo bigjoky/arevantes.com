@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ConfirmsScheduleWarnings;
 use App\Models\EngineeringDossier;
 use App\Models\Installation;
 use App\Models\Opportunity;
@@ -16,6 +17,8 @@ use Inertia\Response;
 
 class EngineeringDossierController extends Controller
 {
+    use ConfirmsScheduleWarnings;
+
     public function index(Request $request): Response
     {
         $dossiers = EngineeringDossier::query()
@@ -165,7 +168,8 @@ class EngineeringDossierController extends Controller
             'start_time' => ['required', 'date_format:H:i'],
             'note' => ['required', 'string', 'min:10', 'max:1000'],
         ]);
-        $order = $workflow->createWorkOrder($engineeringDossier, $data, $request->user());
+        $data['schedule_warning_reason'] = $this->scheduleWarningReason($request);
+        $order = $this->explainingWarnings(fn () => $workflow->createWorkOrder($engineeringDossier, $data, $request->user()));
 
         return to_route('work-orders.show', $order)->with('toast', ['type' => 'success', 'message' => __('Work order created.')]);
     }

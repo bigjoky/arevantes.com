@@ -23,7 +23,7 @@ class TechnicalScheduleAvailabilityTest extends TestCase
         $user = User::factory()->create(['person_id' => $person->id, 'role' => 'technician']);
         $proposal = new EngineeringScheduleProposal(['assignee_id' => $user->id, 'proposed_on' => today()->addDays(2), 'estimated_hours' => 4]);
         $service = app(TechnicalScheduleAvailability::class);
-        $this->assertSame('blocked', $service->check($proposal, '09:00')['status']);
+        $this->assertSame('warning', $service->check($proposal, '09:00')['status']);
         FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $user->id, 'daily_capacity_minutes' => 480, 'is_available' => true]);
         $this->assertSame('clear', $service->check($proposal, '09:00')['status']);
         $leave = HrLeaveRequest::create(['person_id' => $person->id, 'type' => 'vacation', 'start_date' => $proposal->proposed_on, 'end_date' => $proposal->proposed_on, 'requested_days' => 1, 'status' => 'pending', 'notes' => 'PRIVATE MEDICAL REASON']);
@@ -50,7 +50,7 @@ class TechnicalScheduleAvailabilityTest extends TestCase
         $proposal = new EngineeringScheduleProposal(['assignee_id' => $user->id, 'proposed_on' => $day, 'estimated_hours' => 7]);
         $order = WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $user->id, 'created_by' => $user->id, 'number' => 'WO-AVAIL-1', 'title' => 'Existing work', 'kind' => 'installation', 'status' => 'scheduled', 'scheduled_start' => $day->copy()->subHour(), 'scheduled_end' => $day->copy()->addHours(2)]);
         $service = app(TechnicalScheduleAvailability::class);
-        $this->assertSame('blocked', $service->check($proposal, '09:00')['status']);
+        $this->assertSame('warning', $service->check($proposal, '09:00')['status']);
         $proposal->estimated_hours = 2;
         $this->assertSame('clear', $service->check($proposal, '09:00')['status']);
         $this->assertSame('blocked', $service->check($proposal, '01:00')['status']);

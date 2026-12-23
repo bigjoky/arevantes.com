@@ -24,9 +24,9 @@ class ServiceCycleWorkWorkflow
     ) {}
 
     /** @return array{work_order: WorkOrder, created: bool} */
-    public function materialize(ServiceCycleCommitment $commitment, string $scheduledStart, string $reason, User $actor): array
+    public function materialize(ServiceCycleCommitment $commitment, string $scheduledStart, string $reason, User $actor, ?string $warningReason = null): array
     {
-        return DB::transaction(function () use ($commitment, $scheduledStart, $reason, $actor): array {
+        return DB::transaction(function () use ($commitment, $scheduledStart, $reason, $actor, $warningReason): array {
             $locked = ServiceCycleCommitment::query()->with('maintenancePlan.installation')->lockForUpdate()->findOrFail($commitment->id);
             if ($locked->work_order_id && $locked->service_ticket_id) {
                 return ['work_order' => WorkOrder::findOrFail($locked->work_order_id), 'created' => false];
@@ -49,7 +49,7 @@ class ServiceCycleWorkWorkflow
                 throw ValidationException::withMessages(['assigned_user_id' => __('The approved capacity snapshot has no responsible technician.')]);
             }
             $this->schedule->lockTechnicians([$assignedUserId]);
-            $this->schedule->assertAvailable($assignedUserId, $start, $end, null, $template['required_skills'] ?? [], $locked->maintenancePlan->installation->site_postal_code);
+            $this->schedule->assertAvailable($assignedUserId, $start, $end, null, $template['required_skills'] ?? [], $locked->maintenancePlan->installation->site_postal_code, acceptWarnings: filled($warningReason));
 
             $ticket = $this->tickets->create([
                 'installation_id' => $locked->maintenancePlan->installation_id,
@@ -80,6 +80,7 @@ class ServiceCycleWorkWorkflow
                 'checklist' => $template['checklist'] ?? [],
                 'scheduled_start' => $start,
                 'scheduled_end' => $end,
+                'schedule_warning_reason' => $warningReason,
             ], $actor->id);
             $ticket->update(['work_order_id' => $order->id, 'status' => 'assigned']);
             $this->kits->reserveProducts($order, $plan['preventive_materials'] ?? []);

@@ -2,6 +2,7 @@ import { Form, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
+import { ScheduleWarningReason } from '@/components/operations/schedule-warning-reason';
 import {
     availabilityLabel,
     date,
@@ -140,7 +141,7 @@ export function ActivityDialog({
     const vehicleReady = vehicle
         ? check?.vehicles.find((item) => String(item.id) === vehicle)
               ?.status === 'available' &&
-          (!check.assignee || check.assignee.status === 'available')
+          check.assignee?.status !== 'unavailable'
         : !required;
     const untouchedVehicle =
         editing &&
@@ -150,6 +151,14 @@ export function ActivityDialog({
     const [datesTouched, setDatesTouched] = useState(false);
     const ready =
         vehicleReady || (untouchedVehicle && (closed || !datesTouched));
+    // Already consulted: ask for the reason now instead of after a rejected attempt.
+    const knownWarnings =
+        !closed &&
+        (vehicle || required) &&
+        !(untouchedVehicle && !datesTouched) &&
+        ['warning', 'unknown'].includes(check?.assignee?.status ?? '')
+            ? check?.assignee?.issues.join(' ')
+            : undefined;
 
     async function checkVehicles(form: HTMLFormElement) {
         const values = new FormData(form);
@@ -329,7 +338,7 @@ export function ActivityDialog({
                     })}
                     className="ops-dialog-form"
                 >
-                    {({ errors, processing }) => (
+                    {({ errors, processing, clearErrors }) => (
                         <>
                             {activity && canManage && (
                                 <input
@@ -719,6 +728,14 @@ export function ActivityDialog({
                                 </details>
                             )}
                             <InputError message={errors.expected_updated_at} />
+                            <ScheduleWarningReason
+                                warnings={
+                                    errors.schedule_warnings ?? knownWarnings
+                                }
+                                onPlanChange={() =>
+                                    clearErrors('schedule_warnings')
+                                }
+                            />
                             {canManage && !ready && (
                                 <p className="ops-wide">
                                     {vehicle
@@ -794,7 +811,7 @@ function ConvertDialog({
                     })}
                     className="ops-dialog-form"
                 >
-                    {({ errors, processing }) => (
+                    {({ errors, processing, clearErrors }) => (
                         <>
                             <Field label="Tipo de trabajo" error={errors.kind}>
                                 <select
@@ -825,6 +842,12 @@ function ConvertDialog({
                                     )}
                                 />
                             </Field>
+                            <ScheduleWarningReason
+                                warnings={errors.schedule_warnings}
+                                onPlanChange={() =>
+                                    clearErrors('schedule_warnings')
+                                }
+                            />
                             <div className="ops-wide ops-dialog-actions">
                                 <Button disabled={processing}>
                                     Crear orden

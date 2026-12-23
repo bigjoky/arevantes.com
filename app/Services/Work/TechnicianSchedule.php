@@ -207,6 +207,30 @@ class TechnicianSchedule
     }
 
     /**
+     * Runs every check before asking, so a person confirms all the warnings and not only the first.
+     *
+     * @param  \Closure(): array<int, string>  ...$checks
+     * @return array<int, string>
+     */
+    public function assertAll(\Closure ...$checks): array
+    {
+        $accepted = [];
+        $warnings = [];
+        foreach ($checks as $check) {
+            try {
+                array_push($accepted, ...$check());
+            } catch (ScheduleWarningException $exception) {
+                $warnings = array_merge_recursive($warnings, $exception->errors());
+            }
+        }
+        if ($warnings !== []) {
+            throw ScheduleWarningException::withMessages($warnings);
+        }
+
+        return array_values(array_unique($accepted));
+    }
+
+    /**
      * The same check for the person in charge and the rest of the team, telling everything at once.
      * Only the person in charge needs the required skills.
      *
@@ -435,12 +459,12 @@ class TechnicianSchedule
      *
      * @param  array<int, string>  $warnings
      */
-    public function recordConfirmedWarnings(WorkOrder $order, array $warnings, string $reason, ?int $userId): void
+    public function recordConfirmedWarnings(WorkOrder|CrmActivity $planned, array $warnings, string $reason, ?int $userId): void
     {
         if ($warnings === []) {
             return;
         }
-        AuditLog::create(['user_id' => $userId, 'event' => 'schedule_warning_confirmed', 'auditable_type' => $order->getMorphClass(), 'auditable_id' => $order->id,
+        AuditLog::create(['user_id' => $userId, 'event' => 'schedule_warning_confirmed', 'auditable_type' => $planned->getMorphClass(), 'auditable_id' => $planned->id,
             'new_values' => ['reason' => $reason, 'warnings' => array_values(array_unique($warnings))]]);
     }
 
