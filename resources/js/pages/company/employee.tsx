@@ -3,6 +3,9 @@ import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Empty, Panel, Pagination, date } from '@/components/billing/workspace';
 import type { Page } from '@/components/billing/workspace';
+import { ProfileForm } from '@/components/operations/profile-form';
+import type { Profile } from '@/components/operations/profile-form';
+import type { SkillOption } from '@/components/operations/skill-checklist';
 import { PageHeader, PageShell, PageTabs } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,8 +16,6 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { ProfileForm } from '@/pages/operations/field-service';
-import type { Profile, SkillOption } from '@/pages/operations/field-service';
 import { label, State, size } from './common';
 import type { Employee } from './common';
 import '@/../css/company.css';
@@ -423,13 +424,15 @@ function PlanningTab({
             {planning.user && (
                 <div id="horario">
                     {planning.canEditProfile ? (
-                        <ProfileForm
-                            user={{
-                                ...planning.user,
-                                field_service_profile: planning.profile,
-                            }}
-                            skillOptions={planning.skillOptions}
-                        />
+                        <Panel title="Horario y disponibilidad">
+                            <ProfileForm
+                                user={{
+                                    ...planning.user,
+                                    field_service_profile: planning.profile,
+                                }}
+                                skillOptions={planning.skillOptions}
+                            />
+                        </Panel>
                     ) : (
                         <Panel title="Horario y disponibilidad">
                             <p>

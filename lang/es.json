@@ -1340,6 +1340,7 @@
     "Work orders rescheduled. Batch: :batch": "Órdenes de trabajo reprogramadas. Lote: :batch",
     "Work-order activities cannot be deleted directly.": "Las actividades de la orden de trabajo no se pueden eliminar directamente.",
     "Work-order template created.": "Plantilla de orden de trabajo creada.",
+    "Active maintenance plans use this template. Change the template of those plans before deactivating it or changing its business line or work type.": "Hay contratos de mantenimiento activos que usan esta plantilla. Cambia su plantilla antes de desactivarla o de cambiar su línea de negocio o tipo de trabajo.",
     "Work-order template updated.": "Plantilla de orden de trabajo actualizada.",
     "You already have a running timer.": "Ya tienes un temporizador en funcionamiento.",
     "You cannot delete your own staff profile.": "No puede eliminar su propio perfil de personal.",

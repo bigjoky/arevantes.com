@@ -14,6 +14,7 @@ import { useCustomerNavigation } from '@/components/customers/use-customer-navig
 import { OrderDatesForm } from '@/components/operations/order-dates';
 import { PageShell, PageHeader } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
+import { useLiveQuery } from '@/hooks/use-live-query';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
 import { scheduleInput } from '@/lib/business-time';
 import { proposedDates } from '@/lib/operations/calendar';
@@ -275,6 +276,29 @@ export function RescheduleOrder({
         <OrderDatesForm order={order} onClose={onClose} proposal={proposal} />
     );
 }
+type Availability = {
+    vehicles: {
+        id: number;
+        name: string;
+        registration: string;
+        status: string;
+        issues: string[];
+    }[];
+    technicians: {
+        id: number;
+        name: string;
+        status: string;
+        issues: string[];
+        required_skills: string[];
+        daily_load: {
+            date: string;
+            occupied_minutes: number;
+            proposed_minutes: number;
+            capacity_minutes: number;
+        }[];
+        daily_capacity_minutes: number | null;
+    }[];
+};
 function ScheduleForm({
     order,
     users,
@@ -301,57 +325,38 @@ function ScheduleForm({
         expected_updated_at: order.updated_at,
     });
 
-    const [availability, setAvailability] = useState<{
-        signature: string;
-        vehicles: {
-            id: number;
-            name: string;
-            registration: string;
-            status: string;
-            issues: string[];
-        }[];
-        technicians: {
-            id: number;
-            name: string;
-            status: string;
-            issues: string[];
-            required_skills: string[];
-            daily_load: {
-                date: string;
-                occupied_minutes: number;
-                proposed_minutes: number;
-                capacity_minutes: number;
-            }[];
-            daily_capacity_minutes: number | null;
-        }[];
-    } | null>(null);
-    const [checking, setChecking] = useState(false);
-    const [checkError, setCheckError] = useState('');
     const [confirmedProposal, setConfirmedProposal] = useState('');
-    const signature = JSON.stringify([
-        form.data.scheduled_start,
-        form.data.scheduled_end,
-        form.data.vehicle_id,
-        form.data.vehicle_required,
-    ]);
-    const checked = availability?.signature === signature;
-    const candidate = checked
-        ? availability.technicians.find(
-              (tech) => String(tech.id) === form.data.assigned_user_id,
-          )
-        : undefined;
+    const query = new URLSearchParams({
+        scheduled_start: scheduleInput(
+            form.data.scheduled_start,
+            order.scheduled_start,
+        ),
+        scheduled_end: scheduleInput(
+            form.data.scheduled_end,
+            order.scheduled_end,
+        ),
+        vehicle_id: form.data.vehicle_id,
+        vehicle_required: form.data.vehicle_required ? '1' : '0',
+    }).toString();
+    const check = useLiveQuery<Availability>(
+        form.data.scheduled_start && form.data.scheduled_end
+            ? `/operations/planning/${order.id}/availability?${query}`
+            : null,
+    );
+    const availability = check.data;
+    const candidate = availability?.technicians.find(
+        (tech) => String(tech.id) === form.data.assigned_user_id,
+    );
     // Confirming a warning only counts for the exact proposal that was checked.
-    const proposal = `${signature}·${form.data.assigned_user_id}`;
+    const proposal = `${query}·${form.data.assigned_user_id}`;
     const needsConfirmation =
         candidate?.status === 'warning' || candidate?.status === 'unknown';
     const technicianReady =
         candidate?.status === 'available' ||
         (needsConfirmation && confirmedProposal === proposal);
-    const vehicleDecision = checked
-        ? availability.vehicles.find(
-              (item) => String(item.id) === form.data.vehicle_id,
-          )
-        : undefined;
+    const vehicleDecision = availability?.vehicles.find(
+        (item) => String(item.id) === form.data.vehicle_id,
+    );
     const vehicleReady = !form.data.vehicle_id
         ? !form.data.vehicle_required
         : vehicleDecision?.status === 'available';
@@ -473,64 +478,28 @@ function ScheduleForm({
                         {error}
                     </p>
                 ))}
-                <Button
-                    type="button"
-                    disabled={
-                        checking ||
-                        !form.data.scheduled_start ||
-                        !form.data.scheduled_end
-                    }
-                    onClick={async () => {
-                        setChecking(true);
-                        setCheckError('');
-
-                        try {
-                            const query = new URLSearchParams({
-                                scheduled_start: scheduleInput(
-                                    form.data.scheduled_start,
-                                    order.scheduled_start,
-                                ),
-                                scheduled_end: scheduleInput(
-                                    form.data.scheduled_end,
-                                    order.scheduled_end,
-                                ),
-                                vehicle_id: form.data.vehicle_id,
-                                vehicle_required: form.data.vehicle_required
-                                    ? '1'
-                                    : '0',
-                            });
-                            const response = await fetch(
-                                `/operations/planning/${order.id}/availability?${query}`,
-                                { headers: { Accept: 'application/json' } },
-                            );
-
-                            if (!response.ok) {
-                                throw new Error(
-                                    'No se pudo comprobar la disponibilidad. Revisa la franja horaria.',
-                                );
-                            }
-
-                            const result = await response.json();
-                            setAvailability({
-                                signature,
-                                technicians: result.technicians,
-                                vehicles: result.vehicles,
-                            });
-                        } catch (error) {
-                            setCheckError(
-                                error instanceof Error
-                                    ? error.message
-                                    : 'Error de disponibilidad',
-                            );
-                        } finally {
-                            setChecking(false);
-                        }
-                    }}
-                >
-                    Consultar disponibilidad
-                </Button>
-                {checkError && <p role="alert">{checkError}</p>}
-                {checked && (
+                {check.loading && (
+                    <p role="status" className="ops-hint">
+                        Comprobando disponibilidad…
+                    </p>
+                )}
+                {check.failed && (
+                    <p role="alert">
+                        <span>
+                            No se pudo comprobar la disponibilidad. Revisa la
+                            franja horaria.
+                        </span>{' '}
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={check.retry}
+                        >
+                            Reintentar
+                        </Button>
+                    </p>
+                )}
+                {availability && (
                     <div aria-live="polite">
                         {availability.vehicles.map((vehicle) => (
                             <p key={vehicle.id}>
