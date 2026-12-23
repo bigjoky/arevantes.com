@@ -547,7 +547,7 @@ export default function PeopleShow({
                                 </div>
                                 <Button size="sm" asChild>
                                     <Link
-                                        href={`/installations/create?customer=${person.id}`}
+                                        href={`/execution/projects/create?customer=${person.id}`}
                                     >
                                         Add installation
                                     </Link>
@@ -561,7 +561,7 @@ export default function PeopleShow({
                                                 (installation) => (
                                                     <Link
                                                         key={installation.id}
-                                                        href={`/installations/${installation.id}`}
+                                                        href={`/execution/projects/${installation.id}`}
                                                         className="grid gap-3 p-4 transition-colors hover:bg-muted/50 md:grid-cols-[1fr_auto]"
                                                     >
                                                         <div>
@@ -634,7 +634,7 @@ export default function PeopleShow({
                                             asChild
                                         >
                                             <Link
-                                                href={`/installations/create?customer=${person.id}`}
+                                                href={`/execution/projects/create?customer=${person.id}`}
                                             >
                                                 Create first installation
                                             </Link>

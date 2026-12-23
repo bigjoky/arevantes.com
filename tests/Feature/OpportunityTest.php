@@ -29,7 +29,7 @@ class OpportunityTest extends TestCase
     public function test_commercial_user_can_manage_the_opportunity_pipeline(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'company_name' => 'Solar Pipeline SL']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana', 'company_name' => 'Solar Pipeline SL']);
         $installation = Installation::create(['person_id' => $customer->id, 'service_type' => 'solar', 'status' => 'lead', 'site_address_line_1' => 'Calle Sol 1']);
 
         $this->actingAs($user)->post(route('opportunities.store'), [
@@ -101,8 +101,8 @@ class OpportunityTest extends TestCase
     public function test_opportunity_dossier_preserves_authorship_changes_notes_and_quote_versions(): void
     {
         $creator = User::factory()->create(['role' => 'commercial', 'name' => 'Creadora']);
-        $editor = User::factory()->create(['role' => 'commercial', 'name' => 'Editor']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $editor = User::factory()->create(['role' => 'admin', 'name' => 'Editor']);
+        $customer = Person::forceCreate(['owner_user_id' => $creator->id, 'category' => 'customer', 'first_name' => 'Ana']);
         $opportunity = Opportunity::create([
             'person_id' => $customer->id,
             'owner_user_id' => $creator->id,
@@ -197,7 +197,7 @@ class OpportunityTest extends TestCase
     public function test_opportunity_creation_finds_an_existing_customer_by_normalized_mobile(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create([
+        $customer = Person::forceCreate(['owner_user_id' => $user->id,
             'category' => 'customer',
             'first_name' => 'Ana',
             'phone' => '+34 600 123 123',
@@ -331,8 +331,8 @@ class OpportunityTest extends TestCase
     public function test_opportunity_rejects_an_installation_from_another_customer(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
-        $other = Person::create(['category' => 'customer', 'first_name' => 'Luis']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
+        $other = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Luis']);
         $installation = Installation::create(['person_id' => $other->id, 'service_type' => 'solar', 'status' => 'lead', 'site_address_line_1' => 'Calle Sol 2']);
 
         $this->actingAs($user)->post(route('opportunities.store'), [
@@ -425,7 +425,7 @@ class OpportunityTest extends TestCase
     public function test_other_source_and_loss_reason_preserve_their_details(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
         $payload = [
             'person_id' => $customer->id,
             'title' => 'Custom source lead',
@@ -535,7 +535,7 @@ class OpportunityTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $otherUser = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
         $opportunity = Opportunity::create([
             'person_id' => $customer->id,
             'owner_user_id' => $user->id,
@@ -575,7 +575,11 @@ class OpportunityTest extends TestCase
                 ->where('opportunities.0.next_activity.title', 'Call customer')
                 ->where('filters.owner', 'me'));
 
+        // Another commercial's opportunity stays outside this commercial's pipeline.
         $this->get(route('opportunities.index', ['attention' => 'no_action']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('opportunities', 0));
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('opportunities.index', ['attention' => 'no_action']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('opportunities', 1)
@@ -670,7 +674,7 @@ class OpportunityTest extends TestCase
     public function test_first_response_sla_is_started_measured_and_filterable(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
         CrmSetting::current()->update(['lead_response_sla_minutes' => 60]);
 
         $this->travelTo('2026-08-17 08:00:00');
@@ -968,7 +972,7 @@ class OpportunityTest extends TestCase
         ]);
 
         $installation = Installation::latest('id')->firstOrFail();
-        $response->assertRedirect(route('installations.show', $installation));
+        $response->assertRedirect(route('execution.projects.show', $installation));
         $this->assertSame('survey_booked', $installation->status);
         $this->assertSame('solar', $installation->service_type);
         $this->assertSame('15', $installation->site_street_number);
@@ -995,7 +999,7 @@ class OpportunityTest extends TestCase
         ]);
         Queue::assertPushed(GeocodeInstallation::class, fn (GeocodeInstallation $job) => $job->installationId === $installation->id);
 
-        $this->post(route('quotes.project.store', $quote), [])->assertRedirect(route('installations.show', $installation));
+        $this->post(route('quotes.project.store', $quote), [])->assertRedirect(route('execution.projects.show', $installation));
         $this->assertSame(1, WorkOrder::where('installation_id', $installation->id)->count());
         $this->assertSame(1, Installation::where('person_id', $customer->id)->count());
     }
@@ -1067,7 +1071,7 @@ class OpportunityTest extends TestCase
     public function test_recurring_opportunity_requires_periodicity_and_renewal_date(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana']);
         $payload = [
             'person_id' => $customer->id,
             'title' => 'Monitoring subscription',

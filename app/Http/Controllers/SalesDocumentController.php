@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Quote;
 use App\Models\SalesDocument;
 use App\Models\SalesDocumentPayment;
+use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Accounting\AccountingOperationInput;
 use App\Services\Accounting\AccountingSynchronizer;
@@ -27,6 +28,7 @@ use App\Services\Inventory\SalesStockAllocator;
 use App\Services\Inventory\StockLedger;
 use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Quotes\QuoteCalculator;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Security\SecurityEventRecorder;
 use App\Support\Documents\LineHierarchy;
 use App\Support\HistoricalDocumentDate;
@@ -47,11 +49,12 @@ class SalesDocumentController extends Controller
 {
     public function create(Request $request): Response
     {
-        $installation = Installation::whereKey($request->integer('installation'))->first(['id', 'person_id']);
+        $access = app(AssignedRecordAccess::class);
+        $installation = $access->installations(Installation::query(), $request->user())->whereKey($request->integer('installation'))->first(['id', 'person_id']);
 
         return Inertia::render('sales/form', [
-            ...$this->formData(),
-            'defaultCustomerId' => Person::where('category', 'customer')->whereKey($request->integer('customer'))->value('id') ?: $installation?->person_id,
+            ...$this->formData($request->user()),
+            'defaultCustomerId' => $access->customers(Person::query(), $request->user())->where('category', 'customer')->whereKey($request->integer('customer'))->value('id') ?: $installation?->person_id,
             'defaultInstallationId' => $installation?->id,
             'defaultType' => in_array($request->string('type')->toString(), ['order', 'delivery_note', 'invoice'], true) ? $request->string('type')->toString() : 'invoice',
         ]);
@@ -68,7 +71,8 @@ class SalesDocumentController extends Controller
             'type' => ['nullable', Rule::in(['order', 'delivery_note', 'invoice', 'credit_note'])],
             'status' => ['nullable', Rule::in(['draft', 'issued', 'partial', 'paid', 'overdue', 'delivered'])],
         ]);
-        $documents = SalesDocument::with('customer:id,first_name,last_name,company_name')
+        $own = fn () => app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $request->user());
+        $documents = $own()->with('customer:id,first_name,last_name,company_name')
             ->when($filters['search'] ?? null, function ($query, $search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->whereSearch('number', $search)
@@ -83,12 +87,12 @@ class SalesDocumentController extends Controller
 
         return Inertia::render('sales/index', [
             'documents' => $documents->latest('issue_date')->latest()->get(),
-            'counts' => SalesDocument::selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type'),
+            'counts' => $own()->selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type'),
             'filters' => $filters,
             'summary' => [
-                'billed' => (float) SalesDocument::whereIn('type', ['invoice', 'credit_note'])->whereNot('status', 'draft')->sum('amount'),
-                'outstanding' => (float) SalesDocument::where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])->selectRaw('coalesce(sum(amount - paid_amount), 0) as total')->value('total'),
-                'overdue' => (float) SalesDocument::where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])->whereDate('due_date', '<', now())->selectRaw('coalesce(sum(amount - paid_amount), 0) as total')->value('total'),
+                'billed' => (float) $own()->whereIn('type', ['invoice', 'credit_note'])->whereNot('status', 'draft')->sum('amount'),
+                'outstanding' => (float) $own()->where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])->selectRaw('coalesce(sum(amount - paid_amount), 0) as total')->value('total'),
+                'overdue' => (float) $own()->where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])->whereDate('due_date', '<', now())->selectRaw('coalesce(sum(amount - paid_amount), 0) as total')->value('total'),
             ],
         ]);
     }
@@ -109,17 +113,18 @@ class SalesDocumentController extends Controller
         $salesDocument->setAttribute('correction_revision', $canCorrectDate ? IssuedInvoiceCorrection::revision($salesDocument) : null);
         $salesDocument->setAttribute('outstanding_balance', app(OutstandingBalanceCalculator::class)->receivableDecimal($salesDocument));
         $salesDocument->setAttribute('can_record_payment', $request->user()->can('manage-treasury'));
+        $salesDocument->setAttribute('can_edit_installation', app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $salesDocument->installation_id));
         $salesDocument->setAttribute('can_prepare_credit_note', $request->user()->can('prepare-credit-notes'));
 
         return Inertia::render('sales/show', ['reconstructionHref' => $request->user()->hasRole('admin') && $request->user()->can('manage-admin') && app(DocumentPdf::class)->custody($salesDocument) === 'historical_original_missing' ? '/sales/'.$salesDocument->id.'/informative-pdf' : null, 'custodyStatus' => app(DocumentPdf::class)->custody($salesDocument), 'document' => $salesDocument->load(['customer', 'installation', 'quote:id,number', 'sourceDocument:id,number,type', 'lines.product:id,name,track_stock,track_serials', 'accountingEntry:id,source_type,source_id,number,status', 'payments.accountingEntry:id,source_type,source_id,number,status', 'deliveries:id,sales_document_id,recipient_email,status,sent_at,first_viewed_at,responded_at,revoked_at', 'recurringServiceBilling.serviceCycleCommitment.maintenancePlan:id,name']), 'corrections' => $request->user()->hasRole('admin') && $request->user()->can('manage-admin') ? AuditLog::where('auditable_type', $salesDocument->getMorphClass())->where('auditable_id', $salesDocument->id)->where('event', 'issued_invoice_corrected')->with('user:id,name')->latest()->get() : [], 'conversion' => $conversion->summary($salesDocument), 'operationKey' => (string) Str::uuid(), 'warehouses' => Warehouse::where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get(['id', 'code', 'name'])]);
     }
 
-    public function edit(SalesDocument $salesDocument): Response
+    public function edit(Request $request, SalesDocument $salesDocument): Response
     {
         abort_unless($salesDocument->status === 'draft' && ! $salesDocument->locked_at && ! $salesDocument->quote_id && ! $salesDocument->source_document_id && ! $salesDocument->recurringServiceBilling()->exists() && in_array($salesDocument->type, ['order', 'delivery_note', 'invoice'], true), 422, __('Only direct draft documents can be edited.'));
 
         return Inertia::render('sales/form', [
-            ...$this->formData(),
+            ...$this->formData($request->user(), $salesDocument),
             'document' => $salesDocument->load('lines'),
         ]);
     }
@@ -129,7 +134,7 @@ class SalesDocumentController extends Controller
         abort_unless($request->user()->hasRole('admin') && $request->user()->can('manage-admin') && IssuedInvoiceCorrection::eligible($salesDocument), 403);
 
         return Inertia::render('sales/form', [
-            ...$this->formData(), 'document' => $salesDocument->load('lines'),
+            ...$this->formData($request->user(), $salesDocument), 'document' => $salesDocument->load('lines'),
             'issuedCorrection' => true, 'revision' => IssuedInvoiceCorrection::revision($salesDocument),
         ]);
     }
@@ -166,6 +171,7 @@ class SalesDocumentController extends Controller
     public function store(Request $request, QuoteCalculator $calculator): RedirectResponse
     {
         $data = $this->validateDirectDocument($request);
+        app(AssignedRecordAccess::class)->authorizeDocumentParties($request->user(), $data);
         $document = app(SalesDocumentCreation::class)->run($request, 'direct', $data, fn () => [$this->persistDirectDocument(new SalesDocument, $data, $request, $calculator), true])[0];
 
         return to_route('sales-documents.show', $document)->with('toast', ['type' => 'success', 'message' => __('Sales document created.')]);
@@ -175,6 +181,7 @@ class SalesDocumentController extends Controller
     {
         abort_unless($salesDocument->status === 'draft' && ! $salesDocument->locked_at && ! $salesDocument->quote_id && ! $salesDocument->source_document_id && ! $salesDocument->recurringServiceBilling()->exists() && in_array($salesDocument->type, ['order', 'delivery_note', 'invoice'], true), 422, __('Only direct draft documents can be edited.'));
         $data = $this->validateDirectDocument($request);
+        app(AssignedRecordAccess::class)->authorizeDocumentParties($request->user(), $data, $salesDocument);
         abort_unless($data['type'] === $salesDocument->type, 422, __('The document type cannot be changed after creation.'));
         DB::transaction(function () use ($salesDocument, $data, $request, $calculator) {
             $document = SalesDocument::query()->lockForUpdate()->findOrFail($salesDocument->id);
@@ -513,11 +520,10 @@ class SalesDocumentController extends Controller
         app(OutstandingBalanceCalculator::class)->refreshSalesDocument($document);
     }
 
-    private function formData(): array
+    private function formData(User $user, ?SalesDocument $current = null): array
     {
         return [
-            'customers' => Person::where('category', 'customer')->orderBy('company_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name', 'payment_terms_days']),
-            'installations' => Installation::orderBy('project_reference')->get(['id', 'person_id', 'project_reference', 'site_name']),
+            ...app(AssignedRecordAccess::class)->documentParties($user, $current),
             'products' => Product::with(['unit:id,symbol', 'taxRate:id,rate'])->where('is_active', true)->orderBy('name')->get(),
         ];
     }

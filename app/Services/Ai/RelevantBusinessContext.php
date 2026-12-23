@@ -17,6 +17,7 @@ use App\Models\WorkOrder;
 use App\Services\Mobile\CommercialAccess;
 use App\Services\Mobile\MobileInstallationAccess;
 use App\Services\Operations\ProjectMarginPortfolio;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Supply\PreventiveDemandForecast;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -39,7 +40,7 @@ class RelevantBusinessContext
         $recurringRequested = preg_match('/after-sales|maintenance|service plan|renewal|sla|supply|stock|spare|posventa|mantenimiento|renovaci|repuesto|inventario/u', mb_strtolower($query.' '.($pageUrl ?? ''))) === 1;
 
         if (Gate::forUser($user)->allows('view-installations')) {
-            $installationId = preg_match('#/installations/(\d+)#', (string) $pageUrl, $match) ? (int) $match[1] : match ($contextType) {
+            $installationId = preg_match('#/(?:installations|execution/projects)/(\d+)#', (string) $pageUrl, $match) ? (int) $match[1] : match ($contextType) {
                 'work_order' => WorkOrder::whereKey($contextId)->value('installation_id'),
                 'activity' => CrmActivity::whereKey($contextId)->value('installation_id'),
                 default => null,
@@ -71,6 +72,7 @@ class RelevantBusinessContext
                     ->where('is_active', true)
                     ->when($user->hasRole('technician'), fn ($builder) => $builder->where('assigned_user_id', $user->id))
                     ->when($scoped && ! $user->hasRole('technician'), fn ($builder) => $builder->whereIn('installation_id', $this->installations->visible($user)->select('id')))
+                    ->when($user->hasRole('commercial'), fn ($builder) => $builder->whereHas('installation', fn ($own) => app(AssignedRecordAccess::class)->installations($own, $user)))
                     ->orderBy('next_due_on')
                     ->limit(8)
                     ->get();
@@ -96,6 +98,7 @@ class RelevantBusinessContext
                     ->where('status', 'approved')
                     ->when($user->hasRole('technician'), fn ($builder) => $builder->whereHas('maintenancePlan', fn ($planQuery) => $planQuery->where('assigned_user_id', $user->id)))
                     ->when($scoped && ! $user->hasRole('technician'), fn ($builder) => $builder->whereHas('maintenancePlan', fn ($planQuery) => $planQuery->whereIn('installation_id', $this->installations->visible($user)->select('id'))))
+                    ->when($user->hasRole('commercial'), fn ($builder) => $builder->whereHas('maintenancePlan.installation', fn ($own) => app(AssignedRecordAccess::class)->installations($own, $user)))
                     ->orderBy('period_starts_on')->limit(8)->get();
                 if ($commitments->isNotEmpty()) {
                     $sections->push("[OPS-SVC-2] Human-approved recurring service capacity snapshots:\n".$commitments->map(fn (ServiceCycleCommitment $commitment) => sprintf(
@@ -112,13 +115,13 @@ class RelevantBusinessContext
         }
 
         if (Gate::forUser($user)->allows('manage-customers')) {
-            $customers = ($mobile ? $this->commercial->customers($user) : Person::where('category', 'customer'))
+            $customers = ($mobile ? $this->commercial->customers($user) : app(AssignedRecordAccess::class)->customers(Person::where('category', 'customer'), $user))
                 ->when($contextType === 'customer', fn ($builder) => $builder->whereKey($contextId), fn ($builder) => $this->whereTokens($builder, $tokens, ['first_name', 'last_name', 'company_name', 'email', 'phone', 'tax_id']))->limit(5)->get();
             if ($customers->isNotEmpty()) {
                 $sections->push("Relevant customers:\n".$customers->map(fn ($person) => sprintf('- #%d %s · %s · %s · %s · %d installations', $person->id, $this->shield->label($person, 'unnamed'), CustomerPrivacyShield::active() ? 'email not shared' : ($person->email ?: 'no email'), CustomerPrivacyShield::active() ? 'phone not shared' : ($person->phone ?: 'no phone'), collect([$person->city, $person->province_state])->filter()->implode(', ') ?: 'no location', $person->installations()->count()))->implode("\n"));
             }
 
-            $opportunities = Opportunity::with(['customer:id,first_name,last_name,company_name', 'owner:id,name'])->when($scoped, fn ($builder) => $builder->where('owner_user_id', $user->id))
+            $opportunities = Opportunity::with(['customer:id,first_name,last_name,company_name', 'owner:id,name'])->when(! $user->hasRole('admin'), fn ($builder) => $builder->where('owner_user_id', $user->id))
                 ->when($contextType === 'opportunity', fn ($builder) => $builder->whereKey($contextId), fn ($builder) => $this->whereTokens($builder, $tokens, ['code', 'title', 'stage', 'source', 'notes']))->latest()->limit(5)->get();
             if ($opportunities->isNotEmpty()) {
                 $sections->push("Relevant sales opportunities:\n".$opportunities->map(fn ($item) => sprintf('- %s %s · %s · %.2f EUR · %d%% · close %s · customer %s · owner %s', $item->code, $item->title, $item->stage, (float) $item->estimated_value, $item->probability, $item->expected_close_on?->format('Y-m-d') ?: 'not set', $this->shield->label($item->customer), $item->owner?->name ?: 'unassigned'))->implode("\n"));
@@ -157,10 +160,13 @@ class RelevantBusinessContext
                 }
                 $sections->push('[GOV-SVC-1] Governance: any renewal contact, stock reservation, purchasing document, schedule commitment or customer communication must remain a draft until an authorized person reviews and confirms it.');
             }
-            $sales = SalesDocument::with('customer:id,first_name,last_name,company_name')->when($scoped, fn ($builder) => $builder->whereIn('person_id', $this->commercial->customers($user)->select('people.id')))->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['number', 'status', 'notes']))->latest('issue_date')->limit(5)->get();
+            $sales = app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $user)->with('customer:id,first_name,last_name,company_name')->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['number', 'status', 'notes']))->latest('issue_date')->limit(5)->get();
             if ($sales->isNotEmpty()) {
                 $sections->push("Relevant sales documents:\n".$sales->map(fn ($doc) => sprintf('- %s %s · %s · %.2f EUR · paid %.2f EUR · due %s · customer %s', $doc->type, $doc->number, $doc->status, (float) $doc->amount, (float) $doc->paid_amount, $doc->due_date?->format('Y-m-d') ?: 'not set', $this->shield->label($doc->customer)))->implode("\n"));
             }
+        }
+
+        if (Gate::forUser($user)->allows('view-finance')) {
             $purchases = PurchaseDocument::with(['supplier:id,legal_name,trade_name', 'attachment:id,purchase_document_id,extraction_status'])->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['number', 'supplier_number', 'status', 'notes']))->latest('issue_date')->limit(5)->get();
             if ($purchases->isNotEmpty()) {
                 $sections->push("Relevant purchase documents:\n".$purchases->map(fn ($doc) => sprintf('- %s %s · %s · %.2f EUR · paid %.2f EUR · supplier %s · original document %s', $doc->type, $doc->number, $doc->status, (float) $doc->amount, (float) $doc->paid_amount, $doc->supplier?->trade_name ?: $doc->supplier?->legal_name ?: 'unassigned', $doc->attachment?->extraction_status ?: 'not attached'))->implode("\n"));

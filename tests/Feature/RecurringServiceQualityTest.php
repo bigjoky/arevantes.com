@@ -359,7 +359,7 @@ class RecurringServiceQualityTest extends TestCase
         $this->assertEquals(0.0, $plan->effectiveness_snapshot['after']['deviation_rate']);
         $this->assertEquals(0.0, $plan->effectiveness_snapshot['volume_change_percent']);
 
-        $this->get(route('after-sales.quality.index'))->assertInertia(fn (Assert $page) => $page
+        $this->get(route('after-sales.quality.index', ['view' => 'plans']))->assertInertia(fn (Assert $page) => $page
             ->has('correctivePlans', 1)
             ->where('correctivePlans.0.code', $plan->code)
             ->where('correctivePlans.0.effectiveness_result', 'effective')

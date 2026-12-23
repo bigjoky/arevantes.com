@@ -28,6 +28,14 @@ class WorkspaceNavigation
                 $links = [];
                 foreach ($paths as $path => $override) {
                     $base = strtok($path, '?#');
+                    if ($override === false) {
+                        // Reached from inside the previous destinations: neither a tab nor a loose tool.
+                        if ($links !== []) {
+                            $used[$base] = true;
+                        }
+
+                        continue;
+                    }
                     if ($destinations->has($base)) {
                         $link = $destinations[$base];
                         $link['href'] = $path;
@@ -89,8 +97,7 @@ class WorkspaceNavigation
             ], '/commercial'],
             ['projects', 'Proyectos', 'building-2', [
                 ['projects', 'Proyectos', ['/execution/projects' => 'Proyectos', '/engineering' => 'Expedientes técnicos', '/municipal-procedures' => 'Trámites municipales'], 'view-installations', []],
-                ['installations', 'Instalaciones', ['/installations' => 'Instalaciones', '/assets' => 'Installed equipment'], null, []],
-                ['after-sales', 'Postventa', ['/after-sales?view=installations' => 'Postventa', '/maintenance' => null, '/contracts-services' => null, '/quality/service' => null], null, []],
+                ['after-sales', 'Postventa', ['/after-sales' => 'Incidencias', '/maintenance' => 'Mantenimiento', '/assets' => 'Equipos y garantías', '/contracts-services' => 'Contratos', '/quality/service' => 'Calidad', '/improvement-decisions' => false], null, []],
             ], '/execution'],
             ['operations', 'Operaciones', 'wrench', [
                 ['planning', 'Planificación', ['/operations/planning' => 'Planificación', '/operations/activities' => 'Actividades', '/planning-scenarios' => null, '/planning-requests' => null], null, []],
@@ -174,9 +181,6 @@ class WorkspaceNavigation
                 $this->when($user, 'view-installations', fn () => $this->item('Technical dossiers', route('engineering.index', absolute: false))),
                 $this->when($user, 'view-installations', fn () => $this->item('Municipal procedures', route('municipal-procedures.index', absolute: false))),
             ]),
-            $this->section('PRJ', 'Projects', 'building-2', [
-                $this->when($user, 'view-installations', fn () => $this->item('Installations', route('installations.index', absolute: false))),
-            ]),
             $this->section('PLN', 'Planning', 'calendar-clock', [
                 $this->when($user, 'manage-admin', fn () => $this->item('Planning scenarios', route('planning-scenarios.index', absolute: false))),
                 $this->whenAny($user, ['manage-operations', 'manage-catalog', 'manage-purchases', 'manage-treasury'], fn () => $this->item('Planning requests', route('planning-scenario-requests.index', absolute: false))),
@@ -205,7 +209,7 @@ class WorkspaceNavigation
                 $this->when($user, 'manage-catalog', fn () => $this->item('Movements', route('inventory.movements.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Warehouses', route('inventory.warehouses.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Marcas', route('catalog.brands.index', absolute: false))),
-                $this->when($user, 'manage-catalog', fn () => $this->item('Configuration', route('catalog.settings', absolute: false))),
+                $this->when($user, 'manage-catalog', fn () => $this->when($user, 'view-finance', fn () => $this->item('Configuration', route('catalog.settings', absolute: false)))),
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Pedidos web', route('store.web-orders.index', absolute: false))),
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Resumen del mes', route('store.web-orders.summary', absolute: false))),
                 $this->when($user, 'manage-store-orders', fn () => $this->item('Clientes', route('store.customers.index', absolute: false))),

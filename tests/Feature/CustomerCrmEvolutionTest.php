@@ -31,7 +31,7 @@ class CustomerCrmEvolutionTest extends TestCase
 
     public function test_customer_can_have_multiple_contacts_with_one_primary_contact(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Arevantes', 'company_name' => 'Cliente Empresa SL']);
 
         $this->actingAs($user)->post(route('people.contacts.store', $customer), [
@@ -55,7 +55,7 @@ class CustomerCrmEvolutionTest extends TestCase
 
     public function test_first_contact_is_primary_and_deleting_it_promotes_the_next_contact(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Comunidad Centro']);
 
         $this->actingAs($user)->post(route('people.contacts.store', $customer), [
@@ -79,7 +79,7 @@ class CustomerCrmEvolutionTest extends TestCase
 
     public function test_contact_responsibilities_enforce_billing_and_signatory_requirements(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Empresa Norte']);
 
         $this->actingAs($user)->post(route('people.contacts.store', $customer), [
@@ -144,7 +144,7 @@ class CustomerCrmEvolutionTest extends TestCase
 
     public function test_customer_segmentation_consent_and_saved_filters_are_traceable(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
 
         $this->actingAs($user)->post(route('people.tags.store', $customer), [
@@ -182,7 +182,8 @@ class CustomerCrmEvolutionTest extends TestCase
         ServiceTicket::create(['installation_id' => $installation->id, 'number' => 'SAT-360-EVO', 'kind' => 'incident', 'priority' => 'normal', 'status' => 'open', 'title' => 'Inverter warning']);
         DocumentDelivery::create(['quote_id' => $quote->id, 'recipient_email' => 'ana@example.test', 'token_hash' => hash('sha256', 'delivery'), 'status' => 'sent', 'expires_at' => now()->addWeek(), 'sent_at' => now()]);
 
-        $profile = app(CustomerProfile::class)->build($customer);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $profile = app(CustomerProfile::class)->build($customer, $admin);
 
         $this->assertSame(50.0, $profile['metrics']['collected']);
         $this->assertSame(1, $profile['metrics']['open_tickets']);
@@ -193,7 +194,7 @@ class CustomerCrmEvolutionTest extends TestCase
 
     public function test_duplicate_customers_can_be_merged_without_losing_crm_history(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->create(['role' => 'admin']);
         $target = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.test']);
         $duplicate = Person::create(['category' => 'customer', 'first_name' => 'Ana duplicada', 'email' => 'ana@example.test', 'phone' => '600123123']);
         CustomerContact::create(['person_id' => $duplicate->id, 'first_name' => 'Luis', 'is_primary' => true]);

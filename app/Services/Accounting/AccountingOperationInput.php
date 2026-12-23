@@ -4,6 +4,9 @@ namespace App\Services\Accounting;
 
 use App\Models\FinancialCategory;
 use App\Models\LedgerAccount;
+use App\Models\Person;
+use App\Services\Security\AssignedRecordAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -45,6 +48,13 @@ class AccountingOperationInput
             return null;
         }
 
-        return ['accounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->orderBy('code')->get(['id', 'code', 'name', 'type']), 'categories' => FinancialCategory::where('is_active', true)->orderBy('name')->get(['id', 'name'])];
+        // Each customer has an account in their name: only list the user's own ones.
+        $codes = fn (Builder $people) => $people->whereNotNull('receivable_account_code')->select('receivable_account_code');
+        $accounts = LedgerAccount::where('is_active', true)->where('is_postable', true)
+            ->when(! $r->user()->hasRole('admin'), fn (Builder $q) => $q->where(fn (Builder $q) => $q
+                ->whereNotIn('code', $codes(Person::withTrashed()))
+                ->orWhereIn('code', $codes(app(AssignedRecordAccess::class)->customers(Person::withTrashed(), $r->user())))));
+
+        return ['accounts' => $accounts->orderBy('code')->get(['id', 'code', 'name', 'type']), 'categories' => FinancialCategory::where('is_active', true)->orderBy('name')->get(['id', 'name'])];
     }
 }

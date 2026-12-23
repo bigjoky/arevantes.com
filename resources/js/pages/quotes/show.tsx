@@ -1,5 +1,5 @@
 import '../../../css/commercial-mobile.css';
-import { Form, Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CircleDollarSign,
@@ -30,13 +30,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useDocumentCreation } from '@/hooks/use-document-creation';
 import { useLocale } from '@/hooks/use-locale';
@@ -167,19 +160,6 @@ const quoteStatuses = [
     ['rejected', 'Rechazado'],
     ['expired', 'Caducado'],
 ] as const;
-type ProjectDefaults = {
-    service_type: ServiceType | null;
-    site_name: string | null;
-    site_address_line_1: string | null;
-    site_street_number: string | null;
-    site_address_line_2: string | null;
-    site_city: string | null;
-    site_locality: string | null;
-    site_province_state: string | null;
-    site_postal_code: string | null;
-    site_country: string;
-    cadastral_reference: string | null;
-};
 type BillingPlan = {
     allocated_percentage: number;
     issued_percentage: number;
@@ -243,8 +223,6 @@ export default function QuoteShow({
     billing,
     profitability,
     materialPreview,
-    technicians,
-    projectDefaults,
     capabilities,
     availableStatuses,
     sectionLinks,
@@ -255,8 +233,6 @@ export default function QuoteShow({
     billing: BillingPlan;
     profitability: Profitability | null;
     materialPreview: MaterialPreview;
-    technicians: Array<{ id: number; name: string }>;
-    projectDefaults: ProjectDefaults;
     capabilities: QuoteCapabilities;
     availableStatuses: string[];
     quoteActivity: {
@@ -318,7 +294,6 @@ export default function QuoteShow({
         ['activity', 'Actividad'],
         ['workflow', 'Gestión'],
     ];
-    const [projectOpen, setProjectOpen] = useState(false);
     const [billingOpen, setBillingOpen] = useState(false);
     const [billingPercentage, setBillingPercentage] = useState(
         String(billing.remaining_percentage),
@@ -334,24 +309,6 @@ export default function QuoteShow({
     const canCompleteInstallation =
         billing.documents.length > 0 &&
         Math.abs(Number(billingAmount || 0) - billing.remaining_amount) < 0.005;
-    const projectForm = useForm({
-        service_type:
-            quote.service_type || projectDefaults.service_type || 'solar',
-        technician_user_id: '',
-        scheduled_at: '',
-        technical_validation_required: true,
-        technical_validation_reason: '',
-        site_name: projectDefaults.site_name || '',
-        site_address_line_1: projectDefaults.site_address_line_1 || '',
-        site_street_number: projectDefaults.site_street_number || '',
-        site_address_line_2: projectDefaults.site_address_line_2 || '',
-        site_city: projectDefaults.site_city || '',
-        site_locality: projectDefaults.site_locality || '',
-        site_province_state: projectDefaults.site_province_state || '',
-        site_postal_code: projectDefaults.site_postal_code || '',
-        site_country: projectDefaults.site_country || 'Spain',
-        cadastral_reference: projectDefaults.cadastral_reference || '',
-    });
     const snapshotName =
         quote.customer_snapshot?.company_name ||
         `${quote.customer_snapshot?.first_name || ''} ${quote.customer_snapshot?.last_name || ''}`.trim();
@@ -531,7 +488,6 @@ export default function QuoteShow({
                         billing={billing}
                         relationPermissions={relationPermissions}
                         capabilities={capabilities}
-                        onProject={() => setProjectOpen(true)}
                         filters={filters}
                     />
                 )}
@@ -567,7 +523,7 @@ export default function QuoteShow({
                         <section className="quote-panel">
                             <h2>Proyecto / Instalación</h2>
                             <Link
-                                href={`/installations/${quote.installation.id}`}
+                                href={`/execution/projects/${quote.installation.id}`}
                             >
                                 {quote.installation.project_reference ||
                                     quote.installation.site_name}
@@ -627,7 +583,7 @@ export default function QuoteShow({
                     </section>
                 )}
                 {!!materialPreview.classification_warnings?.length && (
-                    <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+                    <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/15">
                         <h2 className="font-semibold">
                             Revisa la clasificación de materiales antes de
                             aceptar
@@ -1438,11 +1394,12 @@ export default function QuoteShow({
                     {(capabilities.startProject || capabilities.convert) && (
                         <div className="flex flex-wrap gap-2">
                             {capabilities.startProject && (
-                                <Button
-                                    type="button"
-                                    onClick={() => setProjectOpen(true)}
-                                >
-                                    <Wrench /> Iniciar proyecto
+                                <Button asChild>
+                                    <Link
+                                        href={`/execution/projects/create?quote=${quote.id}`}
+                                    >
+                                        <Wrench /> Crear proyecto
+                                    </Link>
                                 </Button>
                             )}
                             {capabilities.convert &&
@@ -1501,284 +1458,6 @@ export default function QuoteShow({
                     />
                 )}
             </PageShell>
-            <Dialog open={projectOpen} onOpenChange={setProjectOpen}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            projectForm.post(`/quotes/${quote.id}/project`, {
-                                onSuccess: () => setProjectOpen(false),
-                            });
-                        }}
-                        className="grid gap-5"
-                    >
-                        <DialogHeader>
-                            <DialogTitle>
-                                Start installation project
-                            </DialogTitle>
-                            <DialogDescription>
-                                Crea el proyecto sin fecha ni técnico. Solo se
-                                crea una visita si introduces una fecha; una
-                                visita existente no se duplica.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <ProjectSelect
-                                label="Service"
-                                value={projectForm.data.service_type}
-                                error={projectForm.errors.service_type}
-                                onChange={(value) =>
-                                    projectForm.setData(
-                                        'service_type',
-                                        value as ServiceType,
-                                    )
-                                }
-                                options={[
-                                    ['solar', 'Solar photovoltaic'],
-                                    ['ev_charger', 'EV charging'],
-                                    ['hvac', 'Air conditioning / HVAC'],
-                                    ['electrical', 'Electrical installation'],
-                                    ['security', 'Alarm & security system'],
-                                ]}
-                            />
-                            <ProjectSelect
-                                label="Technician"
-                                value={
-                                    projectForm.data.technician_user_id ||
-                                    'none'
-                                }
-                                error={projectForm.errors.technician_user_id}
-                                onChange={(value) =>
-                                    projectForm.setData(
-                                        'technician_user_id',
-                                        value === 'none' ? '' : value,
-                                    )
-                                }
-                                options={[
-                                    ['none', 'Unassigned'],
-                                    ...technicians.map((item) => [
-                                        String(item.id),
-                                        item.name,
-                                    ]),
-                                ]}
-                            />
-                            <ProjectField
-                                label="Fecha de visita técnica (opcional)"
-                                error={projectForm.errors.scheduled_at}
-                            >
-                                <Input
-                                    type="datetime-local"
-                                    value={projectForm.data.scheduled_at}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'scheduled_at',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                                <input
-                                    type="checkbox"
-                                    checked={
-                                        projectForm.data
-                                            .technical_validation_required
-                                    }
-                                    onChange={(e) =>
-                                        projectForm.setData(
-                                            'technical_validation_required',
-                                            e.target.checked,
-                                        )
-                                    }
-                                />
-                                Requiere visita o ingeniería validada antes de
-                                ejecutar la instalación
-                            </label>
-                            {!projectForm.data
-                                .technical_validation_required && (
-                                <ProjectField
-                                    label="Motivo de dispensa técnica (solo administración)"
-                                    error={
-                                        projectForm.errors
-                                            .technical_validation_reason
-                                    }
-                                >
-                                    <Input
-                                        required
-                                        value={
-                                            projectForm.data
-                                                .technical_validation_reason
-                                        }
-                                        onChange={(e) =>
-                                            projectForm.setData(
-                                                'technical_validation_reason',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </ProjectField>
-                            )}
-                            <ProjectField
-                                label="Site name"
-                                error={projectForm.errors.site_name}
-                            >
-                                <Input
-                                    value={projectForm.data.site_name}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'site_name',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <ProjectField
-                                label="Street"
-                                error={projectForm.errors.site_address_line_1}
-                            >
-                                <Input
-                                    value={projectForm.data.site_address_line_1}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'site_address_line_1',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <ProjectField
-                                label="Number"
-                                error={projectForm.errors.site_street_number}
-                            >
-                                <Input
-                                    value={projectForm.data.site_street_number}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'site_street_number',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <ProjectField
-                                label="Address 2"
-                                error={projectForm.errors.site_address_line_2}
-                            >
-                                <Input
-                                    value={projectForm.data.site_address_line_2}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'site_address_line_2',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <ProjectField
-                                label="Municipality"
-                                error={projectForm.errors.site_city}
-                            >
-                                <Input
-                                    value={projectForm.data.site_city}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'site_city',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <ProjectField
-                                label="Locality"
-                                error={projectForm.errors.site_locality}
-                            >
-                                <Input
-                                    value={projectForm.data.site_locality}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'site_locality',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <ProjectField
-                                label="Province"
-                                error={projectForm.errors.site_province_state}
-                            >
-                                <Input
-                                    value={projectForm.data.site_province_state}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'site_province_state',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <ProjectField
-                                label="Postal code"
-                                error={projectForm.errors.site_postal_code}
-                            >
-                                <Input
-                                    value={projectForm.data.site_postal_code}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'site_postal_code',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <ProjectField
-                                label="Country"
-                                error={projectForm.errors.site_country}
-                            >
-                                <Input
-                                    value={projectForm.data.site_country}
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'site_country',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                            <ProjectField
-                                label="Cadastral reference"
-                                error={projectForm.errors.cadastral_reference}
-                            >
-                                <Input
-                                    value={projectForm.data.cadastral_reference}
-                                    maxLength={40}
-                                    autoComplete="off"
-                                    spellCheck={false}
-                                    className="font-mono uppercase"
-                                    placeholder="9872023VH5797S0001WX"
-                                    onChange={(event) =>
-                                        projectForm.setData(
-                                            'cadastral_reference',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </ProjectField>
-                        </div>
-                        <DialogFooter>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setProjectOpen(false)}
-                            >
-                                Cancel
-                            </Button>
-                            <Button disabled={projectForm.processing}>
-                                <Wrench /> Create project
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
             <Dialog open={billingOpen} onOpenChange={setBillingOpen}>
                 <DialogContent className="sm:max-w-lg">
                     <Form
@@ -2027,55 +1706,6 @@ export default function QuoteShow({
     }
 }
 
-function ProjectField({
-    label,
-    error,
-    children,
-}: {
-    label: string;
-    error?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
-    );
-}
-
-function ProjectSelect({
-    label,
-    value,
-    error,
-    onChange,
-    options,
-}: {
-    label: string;
-    value: string;
-    error?: string;
-    onChange: (value: string) => void;
-    options: string[][];
-}) {
-    return (
-        <ProjectField label={label} error={error}>
-            <Select value={value} onValueChange={onChange}>
-                <SelectTrigger>
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {options.map(([key, text]) => (
-                        <SelectItem key={key} value={key}>
-                            {text}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </ProjectField>
-    );
-}
-
 function financialStatusLabel(status: Quote['financial_status']) {
     return {
         not_required: 'Not required',
@@ -2234,7 +1864,6 @@ function QuoteOverview({
     billing,
     relationPermissions,
     capabilities,
-    onProject,
     filters,
 }: {
     quote: Quote;
@@ -2247,7 +1876,6 @@ function QuoteOverview({
         billing: boolean;
     };
     capabilities: QuoteCapabilities;
-    onProject: () => void;
     filters: Record<string, string>;
 }) {
     return (
@@ -2345,13 +1973,17 @@ function QuoteOverview({
             <section className="quote-panel">
                 <h2>Conversión</h2>
                 {relationPermissions.installation && quote.installation ? (
-                    <Link href={`/installations/${quote.installation.id}`}>
+                    <Link href={`/execution/projects/${quote.installation.id}`}>
                         Ver proyecto
                     </Link>
                 ) : capabilities.startProject ? (
-                    <Button onClick={onProject}>
-                        <Wrench />
-                        Crear proyecto
+                    <Button asChild>
+                        <Link
+                            href={`/execution/projects/create?quote=${quote.id}`}
+                        >
+                            <Wrench />
+                            Crear proyecto
+                        </Link>
                     </Button>
                 ) : (
                     <p>

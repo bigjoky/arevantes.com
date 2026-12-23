@@ -56,6 +56,7 @@ type Detail = {
     locked_at?: string | null;
     site_snapshot?: { cadastral_reference?: string | null } | null;
     installation?: { id: number; cadastral_reference?: string | null } | null;
+    can_edit_installation?: boolean;
     source_document?: { id: number; number: string; type?: string } | null;
     accounting_entry?: { id: number; number: string; status: string } | null;
     lines?: {
@@ -651,7 +652,7 @@ export default function InvoiceDetail({
                                             </strong>
                                         </p>
                                         <Link
-                                            href={`/installations/${invoice.installation_id}`}
+                                            href={`/execution/projects/${invoice.installation_id}`}
                                         >
                                             Ver instalación →
                                         </Link>
@@ -720,12 +721,14 @@ export default function InvoiceDetail({
                                             referencia catastral. Si se emite
                                             así, la factura se imprimirá sin
                                             ella.{' '}
-                                            <Link
-                                                className="font-medium underline"
-                                                href={`/installations/${detail.installation.id}/edit`}
-                                            >
-                                                Añadir referencia catastral
-                                            </Link>
+                                            {detail.can_edit_installation && (
+                                                <Link
+                                                    className="font-medium underline"
+                                                    href={`/installations/${detail.installation.id}/edit`}
+                                                >
+                                                    Añadir referencia catastral
+                                                </Link>
+                                            )}
                                         </p>
                                     )}
                                 <ActionDialog

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Installation;
 use App\Models\Product;
 use App\Models\StockReservation;
 use App\Models\Warehouse;
@@ -22,8 +23,18 @@ class WorkOrderMaterialsController extends Controller
 {
     public function reserveKit(Request $request, WorkOrder $workOrder, WorkOrderKitAllocator $allocator, FinancialClearanceGuard $financialClearance): RedirectResponse
     {
-        $financialClearance->assertAllows($workOrder->loadMissing('installation')->installation, 'reserve');
-        $created = $allocator->reserveAvailable($workOrder);
+        $this->ensureAccess($request, $workOrder);
+        $created = DB::transaction(function () use ($request, $workOrder, $allocator, $financialClearance): int {
+            $installation = Installation::query()->whereKey($workOrder->installation_id);
+            (DB::getDriverName() === 'pgsql' ? $installation->lock('for no key update') : $installation->lockForUpdate())->firstOrFail();
+            Warehouse::query()->where('is_active', true)->where('is_usable', true)->orderBy('id')->lockForUpdate()->get(['id']);
+            $locked = WorkOrder::query()->lockForUpdate()->findOrFail($workOrder->id);
+            abort_unless($locked->installation_id === $workOrder->installation_id, 409);
+            $this->ensureAccess($request, $locked);
+            $financialClearance->assertAllows($locked->loadMissing('installation')->installation, 'reserve');
+
+            return $allocator->reserveAvailable($locked);
+        });
 
         return back()->with('toast', ['type' => 'success', 'message' => $created > 0
             ? __('Available kit materials reserved.')
@@ -45,7 +56,7 @@ class WorkOrderMaterialsController extends Controller
 
     public function reserve(Request $request, WorkOrder $workOrder, FinancialClearanceGuard $financialClearance): RedirectResponse
     {
-        $financialClearance->assertAllows($workOrder->loadMissing('installation')->installation, 'reserve');
+        $this->ensureAccess($request, $workOrder);
         $data = $request->validate([
             'warehouse_id' => ['required', Rule::exists('warehouses', 'id')->where('is_usable', true)],
             'product_id' => ['required', Rule::exists('products', 'id')->where(fn ($query) => $query->where('track_stock', true)->where('is_active', true))],
@@ -53,8 +64,14 @@ class WorkOrderMaterialsController extends Controller
             'reserved_until' => ['nullable', 'date', 'after:now'],
         ]);
 
-        DB::transaction(function () use ($data, $workOrder): void {
+        DB::transaction(function () use ($data, $workOrder, $request, $financialClearance): void {
+            $installation = Installation::query()->whereKey($workOrder->installation_id);
+            (DB::getDriverName() === 'pgsql' ? $installation->lock('for no key update') : $installation->lockForUpdate())->firstOrFail();
             Warehouse::query()->whereKey($data['warehouse_id'])->lockForUpdate()->firstOrFail();
+            $locked = WorkOrder::query()->lockForUpdate()->findOrFail($workOrder->id);
+            abort_unless($locked->installation_id === $workOrder->installation_id, 409);
+            $this->ensureAccess($request, $locked);
+            $financialClearance->assertAllows($locked->loadMissing('installation')->installation, 'reserve');
             $product = Product::findOrFail($data['product_id']);
             if ($product->track_serials && floor((float) $data['quantity']) !== (float) $data['quantity']) {
                 throw ValidationException::withMessages(['quantity' => __('Serialized products must be reserved in whole units.')]);
@@ -65,8 +82,8 @@ class WorkOrderMaterialsController extends Controller
 
             StockReservation::create([
                 ...$data,
-                'installation_id' => $workOrder->installation_id,
-                'work_order_id' => $workOrder->id,
+                'installation_id' => $locked->installation_id,
+                'work_order_id' => $locked->id,
                 'consumed_quantity' => 0,
                 'status' => 'active',
             ]);
@@ -86,7 +103,17 @@ class WorkOrderMaterialsController extends Controller
             'serials' => ['nullable', 'string'],
         ]);
 
-        $consumer->consume($workOrder, $reservation, (float) $data['quantity'], $data['serials'] ?? null, $request->user()->id, $data['operation_key'] ?? null);
+        DB::transaction(function () use ($request, $workOrder, $reservation, $consumer, $data, $financialClearance): void {
+            $installation = Installation::query()->whereKey($workOrder->installation_id);
+            (DB::getDriverName() === 'pgsql' ? $installation->lock('for no key update') : $installation->lockForUpdate())->firstOrFail();
+            Warehouse::query()->whereKey($reservation->warehouse_id)->lockForUpdate()->firstOrFail();
+            $query = WorkOrder::query();
+            $locked = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->findOrFail($workOrder->id);
+            abort_unless($locked->installation_id === $workOrder->installation_id, 409);
+            $this->ensureAccess($request, $locked);
+            $financialClearance->assertAllows($locked->loadMissing('installation')->installation, 'reserve');
+            $consumer->consume($locked, $reservation, (float) $data['quantity'], $data['serials'] ?? null, $request->user()->id, $data['operation_key'] ?? null);
+        });
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Material consumption recorded.')]);
     }
@@ -119,7 +146,7 @@ class WorkOrderMaterialsController extends Controller
 
     private function ensureAccess(Request $request, WorkOrder $workOrder): void
     {
-        if ($request->user()->hasRole('technician')) {
+        if (! $request->user()->hasRole('admin')) {
             abort_unless($workOrder->assigned_user_id === $request->user()->id, 403);
         }
     }

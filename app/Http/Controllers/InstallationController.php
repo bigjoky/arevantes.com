@@ -2,22 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GeocodeInstallation;
 use App\Models\Installation;
-use App\Models\MunicipalProcedureAttachment;
 use App\Models\Person;
 use App\Models\RemoteStation;
-use App\Models\SerialNumber;
 use App\Models\User;
 use App\Rules\ValidCadastralReference;
 use App\Rules\ValidSupplyPointCode;
 use App\Services\MunicipalProcedures\MunicipalProcedureWorkflow;
-use App\Services\Operations\ProjectProfitability;
-use App\Services\Projects\ProjectWorkspace;
+use App\Services\Projects\ProjectDeletion;
+use App\Services\Projects\ProjectSurvey;
+use App\Services\Security\AssignedRecordAccess;
+use App\Services\Work\InstallationWorkOrderSynchronizer;
 use App\Support\BusinessLineCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,94 +26,42 @@ use Inertia\Response;
 class InstallationController extends Controller
 {
     /**
-     * List installations across all customers.
+     * An installation is the same record as a project: there is a single list.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): RedirectResponse
     {
-        return Inertia::render('installations/index', app(ProjectWorkspace::class)->listing($request, false));
+        return to_route('execution.projects.index', $request->query());
     }
 
     /**
-     * Show the installation creation form.
+     * Saved links open the single form to register a project.
      */
-    public function create(Request $request): Response
+    public function create(Request $request): RedirectResponse
     {
-        $customer = null;
-
-        if ($request->filled('customer')) {
-            $customer = Person::query()
-                ->where('category', 'customer')
-                ->findOrFail($request->integer('customer'));
-        }
-
-        [$street, $streetNumber] = $this->splitStreetAddress($customer?->address_line_1);
-
-        return Inertia::render('installations/create', [
-            'customers' => $this->customerOptions(),
-            'remoteStations' => $this->remoteStationOptions(),
-            'assignees' => $this->assigneeOptions(),
-            'installation' => $customer ? [
-                'person_id' => $customer->id,
-                'site_address_line_1' => $street,
-                'site_street_number' => $streetNumber,
-                'site_address_line_2' => $customer->address_line_2,
-                'site_city' => $customer->city,
-                'site_locality' => $customer->locality,
-                'site_province_state' => $customer->province_state,
-                'site_postal_code' => $customer->postal_code,
-                'site_country' => $customer->country,
-            ] : null,
-        ]);
+        return to_route('execution.projects.create', $request->query());
     }
 
     /**
-     * Show an installation profile.
+     * Saved links open the project page; the former management screen is part of it.
      */
-    public function show(Request $request, Installation $installation, ProjectProfitability $profitability): Response
+    public function show(Request $request, Installation $installation): RedirectResponse
     {
-        if ($request->query('tab') !== 'manage') {
-            $workspace = app(ProjectWorkspace::class)->detail($request, $installation, false);
+        $query = $request->query('tab') === 'manage' ? $request->except('tab') : $request->query();
 
-            return Inertia::render('installations/show', ['workspace' => $workspace, 'installation' => $workspace['installation']]);
-        }
-        $installation->load(['customer', 'people', 'remoteStation', 'assets.product:id,name,sku', 'assets.serial:id,serial_number', 'assets.sourcePurchase:id,number', 'assets.replacement:id,asset_tag,name', 'assets.events', 'assets.rmas.workOrder:id,number,title', 'assets.rmas.serviceTicket:id,number,title']);
-
-        return Inertia::render('installations/show', [
-            'installation' => $this->installationPayload($installation),
-            'monitoringHistory' => $installation->monitoringReadings()->latest('recorded_at')->limit(288)->get()->reverse()->values()->map(fn ($reading) => [
-                'provider' => $reading->provider,
-                'status' => $reading->status,
-                'current_power_kw' => $reading->current_power_kw,
-                'today_energy_kwh' => $reading->today_energy_kwh,
-                'recorded_at' => $reading->recorded_at->toIso8601String(),
-            ]),
-            'monitoringAlerts' => $installation->monitoringAlerts()->latest('started_at')->limit(20)->get(),
-            'activities' => $installation->activities()->with('assignedUser:id,name')->latest()->limit(20)->get(),
-            'quotes' => $request->user()->can('manage-quotes') ? $installation->quotes()->latest()->limit(15)->get() : [],
-            'assets' => $installation->assets,
-            'assetOptions' => [
-                'serials' => SerialNumber::with('product:id,name,sku')->where('installation_id', $installation->id)->whereDoesntHave('installationAsset')->get(),
-                'workOrders' => $installation->workOrders()->latest()->get(['id', 'number', 'title']),
-                'tickets' => $installation->serviceTickets()->latest()->get(['id', 'number', 'title']),
-                'purchases' => $installation->purchaseDocuments()->latest()->get(['id', 'number']),
-            ],
-            'profitability' => $request->user()->can('view-finance') ? $profitability->for($installation) : null,
-            'canManageAssets' => $request->user()->can('manage-installation-assets'),
-            'latestAiGeneration' => InstallationAiController::payload($installation->aiGenerations()->latest()->first()),
-            'customers' => $this->customerOptions(),
-        ]);
+        return to_route('execution.projects.show', [...$query, 'installation' => $installation->id]);
     }
 
     /**
      * Edit an installation.
      */
-    public function edit(Installation $installation): Response
+    public function edit(Request $request, Installation $installation, AssignedRecordAccess $access): Response
     {
         $installation->load(['customer', 'people', 'remoteStation']);
 
         return Inertia::render('installations/edit', [
             'installation' => $this->installationPayload($installation),
-            'customers' => $this->customerOptions(),
+            'editableDates' => $this->editableDates($installation),
+            'customers' => $this->customerOptions($request->user(), $installation, $access),
             'remoteStations' => $this->remoteStationOptions($installation),
             'assignees' => $this->assigneeOptions(),
         ]);
@@ -122,52 +70,82 @@ class InstallationController extends Controller
     /**
      * Store a new installation.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ProjectSurvey $survey, AssignedRecordAccess $access): RedirectResponse
     {
         [$data, $remoteStation] = $this->validatedInstallationData($request);
-        $installation = DB::transaction(function () use ($data, $remoteStation): Installation {
-            $installation = Installation::create($data);
+        $intake = $request->validate([
+            'scheduled_at' => ['nullable', 'date', 'after_or_equal:today', 'prohibited_if_accepted:already_completed'],
+            // Work finished before it was registered here has no orders that could complete it.
+            'already_completed' => ['sometimes', 'boolean'],
+            'completed_date' => ['nullable', 'required_if_accepted:already_completed', 'date', 'before_or_equal:today'],
+        ]);
+        $this->requireOwnCustomer($request->user(), $data['person_id'] ?? null, $access);
+        $completed = (bool) ($intake['already_completed'] ?? false);
+        $data = [...$data, 'survey_date' => null, 'scheduled_date' => null, 'status' => $completed ? 'completed' : 'lead', 'completed_date' => $completed ? $intake['completed_date'] : null];
+        $plan = $survey->plan($intake['scheduled_at'] ?? null, $data['service_type'], $data['technician_user_id'] ?? null);
+        $installation = DB::transaction(function () use ($request, $data, $remoteStation, $survey, $plan, $access): Installation {
+            $installation = Installation::create($plan ? [...$data, 'status' => 'survey_booked', 'survey_date' => $plan['start']->toDateString()] : $data);
+            $access->keepWithCreator($installation, $request->user());
+            $installation->ensureProjectReference();
             $this->bindRemoteStation($installation, $remoteStation);
+            if ($plan) {
+                $survey->create($installation, $plan, 'Visita programada al dar de alta el proyecto.', $request->user()->id);
+            }
 
             return $installation;
         });
+        if (config('automation.approved.geocode', false) && $installation->site_latitude === null) {
+            GeocodeInstallation::dispatch($installation->id)->afterCommit();
+        }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Installation added.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Proyecto creado.']);
 
-        return to_route('installations.show', $installation);
+        return to_route('execution.projects.show', $installation);
     }
 
     /**
      * Update an installation.
      */
-    public function update(Request $request, Installation $installation, MunicipalProcedureWorkflow $procedures): RedirectResponse
+    public function update(Request $request, Installation $installation, MunicipalProcedureWorkflow $procedures, InstallationWorkOrderSynchronizer $orders, AssignedRecordAccess $access): RedirectResponse
     {
         [$data, $remoteStation] = $this->validatedInstallationData($request, $installation);
-        DB::transaction(function () use ($request, $installation, $data, $remoteStation, $procedures): void {
-            $installation->update($data);
+        // Keeping the customer the project already has is not choosing one.
+        if ((int) ($data['person_id'] ?? 0) !== (int) $installation->person_id) {
+            $this->requireOwnCustomer($request->user(), $data['person_id'] ?? null, $access);
+        }
+        // The amount is hidden without this permission: an empty field is not a decision to erase it.
+        if (! $request->user()->can('view-finance')) {
+            unset($data['estimated_budget']);
+        }
+        // The state belongs to the work orders; a date is typed only while no order gives it.
+        $data = array_diff_key($data, array_flip(array_diff(['survey_date', 'scheduled_date', 'completed_date'], $this->editableDates($installation))));
+        // An existing reference is never erased, and a missing one is never invented.
+        if (blank($data['project_reference'] ?? null)) {
+            unset($data['project_reference']);
+        }
+        DB::transaction(function () use ($request, $installation, $data, $remoteStation, $procedures, $orders): void {
+            $installation->update([...$data, ...$orders->dates($installation)]);
             $this->bindRemoteStation($installation, $remoteStation);
             $procedures->fillFromInstallation($installation, $request->user());
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Installation updated.')]);
 
-        return to_route('installations.show', $installation);
+        return to_route('execution.projects.show', $installation);
     }
 
     /**
      * Delete an installation.
      */
-    public function destroy(Installation $installation): RedirectResponse
+    public function destroy(Installation $installation, ProjectDeletion $deletion): RedirectResponse
     {
         $person = $installation->customer;
-        $municipalFiles = MunicipalProcedureAttachment::whereIn('municipal_procedure_id', $installation->municipalProcedures()->select('id'))->pluck('path')->all();
 
-        $installation->delete();
-        Storage::disk(config('filesystems.private'))->delete($municipalFiles);
+        $deletion->delete($installation);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Installation deleted.')]);
 
-        return $person ? to_route('people.show', $person) : to_route('dashboard');
+        return $person ? to_route('people.show', $person) : to_route('execution.projects.index');
     }
 
     /**
@@ -210,22 +188,6 @@ class InstallationController extends Controller
     }
 
     /**
-     * @return array{0: ?string, 1: ?string}
-     */
-    private function splitStreetAddress(?string $address): array
-    {
-        if (! $address) {
-            return [null, null];
-        }
-
-        if (preg_match('/^(.*?)(?:,|\s)\s*(\d+[A-Za-z]?(?:[-\/]\d+[A-Za-z]?)?)$/u', trim($address), $matches)) {
-            return [trim($matches[1]), $matches[2]];
-        }
-
-        return [$address, null];
-    }
-
-    /**
      * @return array{0: array<string, mixed>, 1: RemoteStation|null}
      */
     private function validatedInstallationData(Request $request, ?Installation $installation = null): array
@@ -240,7 +202,6 @@ class InstallationController extends Controller
             'service_type' => ['required', Rule::in(BusinessLineCatalog::INSTALLATION_TYPES)],
             'monitoring_provider' => ['nullable', Rule::in(['deye', 'huawei'])],
             'remote_station_id' => ['nullable', 'integer', 'exists:remote_stations,id', 'required_with:monitoring_provider'],
-            'status' => ['required', Rule::in(['lead', 'survey_booked', 'quoted', 'approved', 'scheduled', 'in_progress', 'completed', 'cancelled'])],
             'project_reference' => ['nullable', 'string', 'max:255'],
             'site_name' => ['nullable', 'string', 'max:255'],
             'site_address_line_1' => ['required', 'string', 'max:255'],
@@ -305,7 +266,9 @@ class InstallationController extends Controller
 
         unset($validated['monitoring_provider'], $validated['remote_station_id']);
 
-        $validated['extra_details'] = $this->parseExtraDetails($validated['extra_details'] ?? null);
+        if (array_key_exists('extra_details', $validated)) {
+            $validated['extra_details'] = $this->parseExtraDetails($validated['extra_details']);
+        }
         $validated = $this->clearUnrelatedTechnicalFields($validated);
 
         if (! empty($validated['site_geocoding_data'])) {
@@ -359,13 +322,21 @@ class InstallationController extends Controller
         $installation->update($monitoring);
     }
 
+    private function requireOwnCustomer(User $user, int|string|null $customer, AssignedRecordAccess $access): void
+    {
+        if (filled($customer) && ! $access->ownsCustomer($user, $customer)) {
+            throw ValidationException::withMessages(['person_id' => 'Este cliente lo lleva otra persona. Elige uno de los tuyos.']);
+        }
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function customerOptions(): array
+    private function customerOptions(User $user, Installation $installation, AssignedRecordAccess $access): array
     {
         return Person::query()
             ->where('category', 'customer')
+            ->where(fn ($query) => $query->whereIn('people.id', $access->customers(Person::query(), $user)->select('people.id'))->orWhere('people.id', $installation->person_id))
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get()
@@ -405,6 +376,17 @@ class InstallationController extends Controller
                 'installation_id' => $station->installation_id,
             ])
             ->all();
+    }
+
+    /** @return list<string> */
+    private function editableDates(Installation $installation): array
+    {
+        $orders = app(InstallationWorkOrderSynchronizer::class);
+        $given = $orders->dates($installation);
+
+        return array_values(array_filter(['survey_date', 'scheduled_date', 'completed_date'], fn (string $date) => $date === 'completed_date'
+            ? $installation->status === 'completed' && $orders->execution($installation)->isEmpty()
+            : ! isset($given[$date])));
     }
 
     private function assigneeOptions(): array
@@ -454,6 +436,8 @@ class InstallationController extends Controller
             'huawei_status_message' => $installation->huawei_status_message,
             'huawei_synced_at' => $installation->huawei_synced_at?->toIso8601String(),
             'status' => $installation->status,
+            'financial_status' => request()->user()->can('view-finance') ? $installation->financial_status : null,
+            'financially_cleared_at' => request()->user()->can('view-finance') ? $installation->financially_cleared_at?->toIso8601String() : null,
             'project_reference' => $installation->project_reference,
             'site_name' => $installation->site_name,
             'site_address_line_1' => $installation->site_address_line_1,

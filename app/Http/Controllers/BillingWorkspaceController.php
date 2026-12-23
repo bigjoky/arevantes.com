@@ -17,6 +17,7 @@ use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentPdf;
 use App\Services\Finance\CollectionFollowUp;
 use App\Services\Finance\ReceivableRiskAnalysis;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +54,7 @@ class BillingWorkspaceController extends Controller
     public function dashboard(Request $request, BillingWorkspace $workspace): Response
     {
         abort_unless(Gate::any(['manage-installations', 'view-finance']), 403);
+        $workspace = $workspace->forUser($request->user());
         $caps = $this->capabilities();
         $context = $this->context($request);
         $cutoff = $context['to'] < today()->toDateString() ? $context['to'] : null;
@@ -106,7 +108,7 @@ class BillingWorkspaceController extends Controller
     {
         abort_unless(Gate::allows('manage-installations'), 403);
 
-        return $this->listing($request, $workspace, 'customers');
+        return $this->listing($request, $workspace->forUser($request->user()), 'customers');
     }
 
     public function suppliers(Request $request, BillingWorkspace $workspace): Response
@@ -164,10 +166,11 @@ class BillingWorkspaceController extends Controller
     public function payments(Request $request, BillingWorkspace $workspace): Response
     {
         abort_unless(Gate::allows('view-finance'), 403);
+        $workspace = $workspace->forUser($request->user());
         $filters = $request->validate(['search' => 'nullable|string|max:100', 'kind' => 'nullable|in:receipt,payment', 'tab' => 'nullable|in:movements,pending,due,analysis', 'from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from', 'page' => 'nullable|integer|min:1']);
         $caps = $this->capabilities();
         if ($request->input('tab') === 'analysis') {
-            return Inertia::render('billing/payments', ['movements' => null, 'pending' => null, 'analysis' => $this->balanceAnalysis($request, $caps['customers']), 'filters' => $filters, 'capabilities' => $caps]);
+            return Inertia::render('billing/payments', ['movements' => null, 'pending' => null, 'analysis' => $this->balanceAnalysis($request, $workspace, $caps['customers']), 'filters' => $filters, 'capabilities' => $caps]);
         }
         $q = $workspace->payments($caps['customers'], true);
         $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
@@ -220,7 +223,7 @@ class BillingWorkspaceController extends Controller
     }
 
     /** Aging and credit risk; customer figures follow the same gate as the customer invoices. */
-    private function balanceAnalysis(Request $request, bool $customers): array
+    private function balanceAnalysis(Request $request, BillingWorkspace $workspace, bool $customers): array
     {
         $year = (int) $request->attributes->get('selected_fiscal_year', now()->year);
         $end = FiscalYear::where('year', $year)->first()?->ends_on?->toDateString() ?? $year.'-12-31';
@@ -229,16 +232,17 @@ class BillingWorkspaceController extends Controller
 
         return [
             'asOf' => $asOf,
-            'receivable' => $customers ? $aging->build('customers', $asOf) : null,
+            'receivable' => $customers ? $aging->build('customers', $asOf, $workspace) : null,
             'payable' => $aging->build('suppliers', $asOf),
             // Promises and overdue days are only known as of today.
-            'risk' => $customers && ! $asOf ? app(ReceivableRiskAnalysis::class)->build(null, (float) CompanyProfile::firstOrFail()->customer_concentration_alert_percent) : null,
+            'risk' => $customers && ! $asOf ? app(ReceivableRiskAnalysis::class)->build(ReceivableRiskAnalysis::receivables($request->user()), (float) CompanyProfile::firstOrFail()->customer_concentration_alert_percent) : null,
         ];
     }
 
     public function customerShow(Request $request, SalesDocument $salesDocument, BillingWorkspace $workspace): Response
     {
         abort_unless(Gate::allows('manage-installations'), 403);
+        app(AssignedRecordAccess::class)->authorizeSalesDocument($request->user(), $salesDocument);
         abort_unless(in_array($salesDocument->type, ['invoice', 'credit_note']), 404);
         $record = $workspace->invoices('customers')->where('id', $salesDocument->id)->firstOrFail();
         $salesDocument->load(['lines', 'payments.accountingEntry', 'payments.reconciliation', 'deliveries', 'installation', 'quote:id,number', 'sourceDocument:id,number,type', 'accountingEntry:id,number,status']);
@@ -249,6 +253,7 @@ class BillingWorkspaceController extends Controller
         $salesDocument->setAttribute('can_issue_invoice', Gate::allows('issue-invoices') && (! $isRecurring || Gate::allows('manage-treasury')));
         $canCorrect = $request->user()->hasRole('admin') && Gate::allows('manage-admin') && IssuedInvoiceCorrection::eligible($salesDocument);
         $salesDocument->setAttribute('can_correct_issued', $canCorrect);
+        $salesDocument->setAttribute('can_edit_installation', Gate::allows('manage-installations') && app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $salesDocument->installation_id));
         $salesDocument->setAttribute('can_prepare_credit_note', Gate::allows('prepare-credit-notes') && (! $isRecurring || Gate::allows('manage-treasury')));
 
         $collection = null;
@@ -256,7 +261,7 @@ class BillingWorkspaceController extends Controller
             $salesDocument->loadMissing(['collectionAction.assignee:id,name', 'collectionAction.events.creator:id,name']);
             $collection = [
                 'action' => app(CollectionFollowUp::class)->present($salesDocument->collectionAction),
-                'users' => Gate::allows('manage-treasury') ? User::whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']) : [],
+                'users' => Gate::allows('manage-treasury') ? User::withFinanceAccess($salesDocument->collectionAction?->assigned_to) : [],
                 'canManage' => Gate::allows('manage-treasury'),
             ];
         }

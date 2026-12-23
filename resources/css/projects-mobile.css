@@ -1,9 +1,7 @@
 /* Mobile 03, scoped to project/service workspaces. Desktop keeps existing layouts. */
 @media (max-width: 1023px) {
     .projects-workspace,
-    .projects-workspace *,
-    .project-service-mobile,
-    .project-service-mobile * {
+    .projects-workspace * {
         min-width: 0;
     }
     .projects-workspace {
@@ -28,7 +26,6 @@
     .projects-mobile-card small {
         grid-column: 1/-1;
     }
-    .projects-workspace .projects-dashboard-grid,
     .projects-workspace .projects-summary-grid,
     .projects-workspace .projects-after-sales-grid {
         grid-template-columns: 1fr;
@@ -81,51 +78,17 @@
         overflow-wrap: anywhere;
     }
     .projects-workspace a,
-    .projects-workspace button,
-    .project-service-mobile button,
-    .project-service-mobile a {
+    .projects-workspace button {
         min-height: 44px;
     }
     .projects-workspace input,
     .projects-workspace select,
-    .projects-workspace textarea,
-    .project-service-mobile input,
-    .project-service-mobile select,
-    .project-service-mobile textarea {
+    .projects-workspace textarea {
         font-size: 16px;
     }
     .projects-workspace .projects-filter select {
         min-height: 44px;
         max-width: 100%;
-    }
-    .project-service-mobile article {
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 14px;
-        overflow-wrap: anywhere;
-    }
-    .project-service-mobile .service-mobile-search {
-        width: 100%;
-        padding: 12px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        font-size: 16px;
-    }
-    .project-service-mobile form {
-        max-width: 100%;
-    }
-    .project-service-mobile details > summary {
-        min-height: 44px;
-        padding-block: 10px;
-        cursor: pointer;
-    }
-}
-@media (min-width: 1024px) {
-    .service-mobile-controls {
-        display: none;
-    }
-    .project-service-mobile details > summary {
-        display: none;
     }
 }
 
@@ -149,8 +112,7 @@
     }
 }
 @media (max-width: 1023px) {
-    .projects-workspace.shell-content,
-    .project-service-mobile {
+    .projects-workspace.shell-content {
         padding-bottom: calc(96px + env(safe-area-inset-bottom));
     }
     /* Existing shared FormActions is sticky at bottom: .5rem; it would sit under the PWA bar. */

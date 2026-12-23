@@ -1,16 +1,32 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import {
     CalendarClock,
-    CheckCircle2,
     ChevronRight,
     History,
     RefreshCw,
-    ShieldCheck,
     UserRoundCheck,
 } from 'lucide-react';
 import { useState } from 'react';
 import { CorrectivePlanBoard } from '@/components/after-sales/corrective-plan-board';
-import type { CorrectivePlan } from '@/components/after-sales/corrective-plan-board';
+import type {
+    CorrectiveDeviationOption,
+    CorrectivePlan,
+} from '@/components/after-sales/corrective-plan-board';
+import {
+    AfterSalesPage,
+    date,
+    dateTime,
+    EmptyList,
+    Indicators,
+    label,
+    ListFilters,
+    ListFooter,
+    qualityViews,
+} from '@/components/after-sales/shared';
+import type {
+    ListFilterValues,
+    ListPagination,
+} from '@/components/after-sales/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,8 +39,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useLocale } from '@/hooks/use-locale';
-import { translate } from '@/i18n';
 
 type User = { id: number; name: string };
 type Event = {
@@ -77,12 +91,10 @@ type Deviation = {
 type Props = {
     deviations: Deviation[];
     correctivePlans: CorrectivePlan[];
-    filters: {
-        status?: string;
-        category?: string;
-        business_line?: string;
-        assigned_to?: number;
-    };
+    filters: ListFilterValues;
+    view: 'deviations' | 'plans';
+    pagination: ListPagination;
+    deviationOptions?: CorrectiveDeviationOption[];
     summary: {
         open: number;
         confirmed: number;
@@ -94,6 +106,9 @@ type Props = {
         overdue_corrective_actions: number;
         pending_improvement_decisions: number;
         conflicting_improvement_proposals: number;
+        deviations: number;
+        plannable: number;
+        corrective_plans: number;
     };
     businessLines: string[];
     users: User[];
@@ -109,207 +124,176 @@ const categories = [
     'documents',
 ];
 const statuses = ['open', 'confirmed', 'dismissed', 'resolved'];
+const planStatuses = [
+    'draft',
+    'in_progress',
+    'verification',
+    'effective',
+    'ineffective',
+    'closed',
+];
+const choice = (key: string, text: string, values: string[]) => ({
+    key,
+    label: text,
+    options: values.map((value): [string, string] => [value, label(value)]),
+});
 
 export default function RecurringServiceQuality({
     deviations,
     correctivePlans,
+    view,
+    pagination,
+    deviationOptions,
     filters,
     summary,
     businessLines,
     users,
     canViewFinancials,
 }: Props) {
-    const { locale } = useLocale();
+    const path = '/quality/service';
+    const registered =
+        view === 'plans' ? summary.corrective_plans : summary.deviations;
+    const responsible = {
+        key: 'assigned_to',
+        label: 'Responsable',
+        options: users.map((user): [string, string] => [
+            String(user.id),
+            user.name,
+        ]),
+    };
 
     return (
         <>
-            <Head title={translate('Recurring service quality', locale)} />
-            <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6">
-                <header className="flex flex-wrap items-start justify-between gap-4 rounded-xl border bg-card p-5 md:p-6">
-                    <div>
-                        <h1 className="text-xl font-semibold">
-                            Recurring service quality
-                        </h1>
-                        <p className="max-w-3xl text-sm text-muted-foreground">
-                            Compare approved scope with actual execution and
-                            govern every exception before it influences assets,
-                            replenishment, profitability or renewals.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="outline">
-                            <Link href="/improvement-decisions">
-                                Review improvement decisions
-                            </Link>
+            <Head title="Calidad" />
+            <AfterSalesPage
+                title="Calidad"
+                description="Diferencias entre lo previsto y lo realizado en cada visita, y cómo corregirlas."
+                views={qualityViews(view, {
+                    deviations: summary.open + summary.confirmed,
+                    plans: summary.active_corrective_plans,
+                    improvements: summary.pending_improvement_decisions,
+                })}
+                actions={
+                    <Form action="/after-sales/quality/analyse" method="post">
+                        <Button variant="outline">
+                            <RefreshCw /> Analizar visitas terminadas
                         </Button>
-                        <Form
-                            action="/after-sales/quality/analyse"
-                            method="post"
-                        >
-                            <Button variant="outline">
-                                <RefreshCw /> Analyse completed cycles
-                            </Button>
-                        </Form>
-                    </div>
-                </header>
-
-                <section className="grid grid-cols-2 border-y md:grid-cols-4 xl:grid-cols-10">
-                    <Metric
-                        label="Quality score"
-                        value={
-                            summary.quality_score === null
-                                ? '—'
-                                : `${summary.quality_score}%`
-                        }
-                    />
-                    <Metric
-                        label="Completed cycles"
-                        value={summary.completed_cycles}
-                    />
-                    <Metric
-                        label="Open reviews"
-                        value={summary.open}
-                        attention={summary.open > 0}
-                    />
-                    <Metric
-                        label="Confirmed deviations"
-                        value={summary.confirmed}
-                        attention={summary.confirmed > 0}
-                    />
-                    <Metric
-                        label="Overdue reviews"
-                        value={summary.overdue}
-                        attention={summary.overdue > 0}
-                    />
-                    <Metric
-                        label="Affected assets"
-                        value={summary.affected_assets}
-                    />
-                    <Metric
-                        label="Active corrective plans"
-                        value={summary.active_corrective_plans}
-                        attention={summary.active_corrective_plans > 0}
-                    />
-                    <Metric
-                        label="Overdue corrective actions"
-                        value={summary.overdue_corrective_actions}
-                        attention={summary.overdue_corrective_actions > 0}
-                    />
-                    <Metric
-                        label="Pending improvement decisions"
-                        value={summary.pending_improvement_decisions}
-                        attention={summary.pending_improvement_decisions > 0}
-                    />
-                    <Metric
-                        label="Conflicting proposals"
-                        value={summary.conflicting_improvement_proposals}
-                        attention={
-                            summary.conflicting_improvement_proposals > 0
-                        }
-                    />
-                </section>
-
-                <section className="rounded-lg border p-4">
-                    <Form
-                        action="/after-sales/quality"
-                        method="get"
-                        className="grid gap-3 md:grid-cols-5"
-                    >
-                        <FilterSelect
-                            label="Status"
-                            name="status"
-                            value={filters.status}
-                            options={statuses}
-                        />
-                        <FilterSelect
-                            label="Deviation type"
-                            name="category"
-                            value={filters.category}
-                            options={categories}
-                        />
-                        <FilterSelect
-                            label="Business line"
-                            name="business_line"
-                            value={filters.business_line}
-                            options={businessLines}
-                        />
-                        <div className="grid gap-2">
-                            <Label htmlFor="quality-assignee">
-                                Responsible
-                            </Label>
-                            <select
-                                id="quality-assignee"
-                                name="assigned_to"
-                                defaultValue={filters.assigned_to ?? ''}
-                                className="h-9 rounded-md border bg-background px-3 text-sm"
-                            >
-                                <option value="">All</option>
-                                {users.map((user) => (
-                                    <option key={user.id} value={user.id}>
-                                        {user.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="flex items-end gap-2">
-                            <Button>Apply filters</Button>
-                            <Button asChild variant="ghost">
-                                <Link href="/quality/service">Clear</Link>
-                            </Button>
-                        </div>
                     </Form>
-                </section>
-
-                <CorrectivePlanBoard
-                    plans={correctivePlans}
-                    users={users}
-                    deviations={deviations.map((deviation) => ({
-                        id: deviation.id,
-                        reference: deviation.reference,
-                        summary: deviation.summary,
-                        category: deviation.category,
-                        severity: deviation.severity,
-                        status: deviation.status,
-                        maintenancePlanId: deviation.cycle.maintenance_plan_id,
-                    }))}
+                }
+            >
+                <Indicators
+                    items={
+                        view === 'plans'
+                            ? [
+                                  {
+                                      label: 'Planes en marcha',
+                                      value: summary.active_corrective_plans,
+                                  },
+                                  {
+                                      label: 'Acciones atrasadas',
+                                      value: summary.overdue_corrective_actions,
+                                      attention: true,
+                                  },
+                              ]
+                            : [
+                                  {
+                                      label: 'Nivel de calidad',
+                                      value:
+                                          summary.quality_score === null
+                                              ? null
+                                              : `${summary.quality_score}%`,
+                                  },
+                                  {
+                                      label: 'Visitas analizadas',
+                                      value: summary.completed_cycles,
+                                  },
+                                  {
+                                      label: 'Por revisar',
+                                      value: summary.open,
+                                      attention: true,
+                                  },
+                                  {
+                                      label: 'Confirmadas',
+                                      value: summary.confirmed,
+                                  },
+                                  {
+                                      label: 'Revisión atrasada',
+                                      value: summary.overdue,
+                                      attention: true,
+                                  },
+                                  {
+                                      label: 'Equipos afectados',
+                                      value: summary.affected_assets,
+                                  },
+                              ]
+                    }
                 />
-
-                <section className="grid gap-4">
-                    {deviations.length === 0 ? (
-                        <div className="rounded-lg border border-dashed py-16 text-center">
-                            <CheckCircle2 className="mx-auto mb-3 size-8 text-muted-foreground" />
-                            <p className="font-medium">
-                                No deviations match these filters.
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                                Analyse completed cycles to reconcile any
-                                historical work.
-                            </p>
-                        </div>
-                    ) : (
-                        deviations.map((deviation) => (
+                {registered > 0 && (
+                    <ListFilters
+                        key={view}
+                        path={path}
+                        filters={filters}
+                        selects={
+                            view === 'plans'
+                                ? [
+                                      choice('status', 'Estado', planStatuses),
+                                      responsible,
+                                  ]
+                                : [
+                                      choice('status', 'Estado', statuses),
+                                      choice(
+                                          'category',
+                                          'Tipo de desviación',
+                                          categories,
+                                      ),
+                                      choice(
+                                          'business_line',
+                                          'Línea de negocio',
+                                          businessLines,
+                                      ),
+                                      responsible,
+                                  ]
+                        }
+                    />
+                )}
+                {view === 'plans' ? (
+                    <CorrectivePlanBoard
+                        plans={correctivePlans}
+                        users={users}
+                        deviations={deviationOptions}
+                        canPrepare={summary.plannable > 0}
+                        empty={
+                            <EmptyList
+                                registered={registered}
+                                none="No hay planes correctivos."
+                            />
+                        }
+                    />
+                ) : (
+                    <section className="grid gap-4">
+                        {deviations.map((deviation) => (
                             <DeviationCard
                                 key={deviation.id}
                                 deviation={deviation}
                                 users={users}
                                 canViewFinancials={canViewFinancials}
                             />
-                        ))
-                    )}
-                </section>
-
-                <aside className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
-                    <div className="mb-1 flex items-center gap-2 font-medium text-foreground">
-                        <ShieldCheck className="size-4" />
-                        Governed impact
-                    </div>
-                    Confirmed deviations inform asset health, replenishment
-                    review, contractual profitability and renewal preparation.
-                    They never modify a plan, create a purchase, contact a
-                    customer or issue a proposal without a separate human
-                    decision.
-                </aside>
-            </div>
+                        ))}
+                        {!deviations.length && (
+                            <EmptyList
+                                registered={registered}
+                                none="No hay desviaciones registradas."
+                            />
+                        )}
+                    </section>
+                )}
+                <ListFooter
+                    path={path}
+                    filters={filters}
+                    pagination={pagination}
+                    noun={view === 'plans' ? 'planes' : 'desviaciones'}
+                />
+            </AfterSalesPage>
         </>
     );
 }
@@ -344,7 +328,7 @@ function DeviationCard({
                                       : 'outline'
                             }
                         >
-                            {humanize(deviation.severity)}
+                            {label(deviation.severity)}
                         </Badge>
                         <Badge
                             variant={
@@ -353,13 +337,13 @@ function DeviationCard({
                                     : 'outline'
                             }
                         >
-                            {humanize(deviation.status)}
+                            {label(deviation.status)}
                         </Badge>
                         <Badge variant="outline">
-                            {humanize(deviation.category)}
+                            {label(deviation.category)}
                         </Badge>
                         <Badge variant="outline">
-                            {humanize(deviation.business_line)}
+                            {label(deviation.business_line)}
                         </Badge>
                     </div>
                     <div>
@@ -373,7 +357,7 @@ function DeviationCard({
                     </div>
                     <div className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
                         <Datum
-                            label="Planned"
+                            label="Previsto"
                             value={measurement(
                                 deviation.planned_value,
                                 deviation.unit,
@@ -382,7 +366,7 @@ function DeviationCard({
                             )}
                         />
                         <Datum
-                            label="Actual"
+                            label="Real"
                             value={measurement(
                                 deviation.actual_value,
                                 deviation.unit,
@@ -430,7 +414,7 @@ function DeviationCard({
                         ) : null}
                         {deviation.assets.length > 0 ? (
                             <span>
-                                {deviation.assets.length} affected assets
+                                {deviation.assets.length} equipos afectados
                             </span>
                         ) : null}
                     </div>
@@ -469,12 +453,12 @@ function ReviewDialog({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button size="sm">
-                    Review <ChevronRight />
+                    Revisar <ChevronRight />
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Review {deviation.reference}</DialogTitle>
+                    <DialogTitle>Revisar {deviation.reference}</DialogTitle>
                 </DialogHeader>
                 <Form
                     action={`/after-sales/quality/deviations/${deviation.id}`}
@@ -494,7 +478,7 @@ function ReviewDialog({
                         >
                             {actions.map((action) => (
                                 <option key={action} value={action}>
-                                    {humanize(action)}
+                                    {label(action)}
                                 </option>
                             ))}
                         </select>
@@ -557,15 +541,17 @@ function HistoryDialog({ deviation }: { deviation: Deviation }) {
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{deviation.reference} history</DialogTitle>
+                    <DialogTitle>
+                        Historial de {deviation.reference}
+                    </DialogTitle>
                 </DialogHeader>
                 <div className="grid max-h-[60vh] gap-3 overflow-y-auto">
                     {deviation.events.map((event) => (
                         <div key={event.id} className="border-l-2 pl-3 text-sm">
                             <div className="font-medium">
-                                {humanize(event.event)}
+                                {label(event.event)}
                                 {event.from_status && event.to_status
-                                    ? ` · ${humanize(event.from_status)} → ${humanize(event.to_status)}`
+                                    ? ` · ${label(event.from_status)} → ${label(event.to_status)}`
                                     : ''}
                             </div>
                             <div className="text-xs text-muted-foreground">
@@ -583,61 +569,6 @@ function HistoryDialog({ deviation }: { deviation: Deviation }) {
     );
 }
 
-function FilterSelect({
-    label,
-    name,
-    value,
-    options,
-}: {
-    label: string;
-    name: string;
-    value?: string;
-    options: string[];
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={`filter-${name}`}>{label}</Label>
-            <select
-                id={`filter-${name}`}
-                name={name}
-                defaultValue={value ?? ''}
-                className="h-9 rounded-md border bg-background px-3 text-sm"
-            >
-                <option value="">All</option>
-                {options.map((option) => (
-                    <option key={option} value={option}>
-                        {humanize(option)}
-                    </option>
-                ))}
-            </select>
-        </div>
-    );
-}
-
-function Metric({
-    label,
-    value,
-    attention = false,
-}: {
-    label: string;
-    value: string | number;
-    attention?: boolean;
-}) {
-    return (
-        <div className="border-x px-4 py-3">
-            <div className="text-xs text-muted-foreground">{label}</div>
-            <div
-                className={
-                    attention
-                        ? 'text-xl font-semibold text-destructive'
-                        : 'text-xl font-semibold'
-                }
-            >
-                {value}
-            </div>
-        </div>
-    );
-}
 function Datum({ label, value }: { label: string; value: string }) {
     return (
         <div>
@@ -646,17 +577,6 @@ function Datum({ label, value }: { label: string; value: string }) {
         </div>
     );
 }
-const humanize = (value: string) =>
-    value.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
-const date = (value: string) =>
-    new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
-        new Date(`${value.slice(0, 10)}T12:00:00`),
-    );
-const dateTime = (value: string) =>
-    new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(new Date(value));
 const measurement = (
     value: string | null,
     unit: string | null,
@@ -664,7 +584,7 @@ const measurement = (
     canViewFinancials: boolean,
 ) => {
     if (category === 'materials' && !canViewFinancials) {
-        return 'Restricted';
+        return 'Restringido';
     }
 
     if (value === null) {
@@ -672,7 +592,7 @@ const measurement = (
     }
 
     if (unit === 'EUR') {
-        return new Intl.NumberFormat(undefined, {
+        return new Intl.NumberFormat('es-ES', {
             style: 'currency',
             currency: 'EUR',
         }).format(Number(value));
@@ -682,5 +602,5 @@ const measurement = (
 };
 
 RecurringServiceQuality.layout = {
-    breadcrumbs: [{ title: 'Service quality', href: '/quality/service' }],
+    breadcrumbs: [{ title: 'Calidad', href: '/quality/service' }],
 };

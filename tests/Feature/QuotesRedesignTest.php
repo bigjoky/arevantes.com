@@ -9,7 +9,9 @@ use App\Models\Quote;
 use App\Models\User;
 use App\Services\Documents\DocumentPdf;
 use App\Services\Quotes\QuoteCalculator;
+use App\Services\Quotes\QuoteWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
@@ -20,6 +22,16 @@ use Tests\TestCase;
 class QuotesRedesignTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_empty_filters_are_serialized_as_an_object(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($user);
+        $listing = app(QuoteWorkspace::class)->listing(Request::create('/quotes'));
+        $serialized = json_decode(json_encode($listing['filters'], JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsObject($serialized);
+        $this->assertSame([], get_object_vars($serialized));
+    }
 
     private function quote(array $extra = []): Quote
     {

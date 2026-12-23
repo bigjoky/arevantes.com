@@ -1,15 +1,5 @@
 [
   {
-    "file": "resources/js/components/project-journey.tsx",
-    "value": "set_required_tasks",
-    "reason": "Technical route, action, field or service identifier; must not be localized."
-  },
-  {
-    "file": "resources/js/components/project-journey.tsx",
-    "value": "close",
-    "reason": "Technical route, action, field or service identifier; must not be localized."
-  },
-  {
     "file": "resources/js/components/public/site-header.tsx",
     "value": "/empresa",
     "reason": "Technical route, action, field or service identifier; must not be localized."

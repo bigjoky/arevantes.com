@@ -16,8 +16,8 @@ class InstallationPeopleTest extends TestCase
     public function test_installation_can_have_multiple_people_and_is_visible_from_each_crm_profile(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $primary = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'last_name' => 'Principal']);
-        $coOwner = Person::create(['category' => 'customer', 'first_name' => 'Luis', 'last_name' => 'Copropietario']);
+        $primary = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana', 'last_name' => 'Principal']);
+        $coOwner = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Luis', 'last_name' => 'Copropietario']);
         $installation = Installation::create([
             'person_id' => $primary->id,
             'service_type' => 'solar',
@@ -47,10 +47,11 @@ class InstallationPeopleTest extends TestCase
             'is_primary' => false,
         ]);
 
-        $this->get(route('installations.show', $installation))
+        $this->get(route('execution.projects.show', $installation))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('installations/show')
+                ->component('execution/show')
+                ->missing('customers')
                 ->has('installation.people', 2)
                 ->where('installation.people.0.id', $primary->id)
                 ->where('installation.people.1.id', $coOwner->id));
@@ -68,7 +69,7 @@ class InstallationPeopleTest extends TestCase
         $user = User::factory()->create(['role' => 'commercial']);
         $primary = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
         $coOwner = Person::create(['category' => 'customer', 'first_name' => 'Luis']);
-        $installation = Installation::create(['person_id' => $primary->id, 'service_type' => 'solar', 'status' => 'active', 'site_address_line_1' => 'Calle Sol']);
+        $installation = Installation::create(['person_id' => $primary->id, 'commercial_user_id' => $user->id, 'service_type' => 'solar', 'status' => 'active', 'site_address_line_1' => 'Calle Sol']);
         $installation->people()->attach($coOwner->id, ['role' => 'co_owner']);
 
         $this->actingAs($user)->delete(route('installations.people.destroy', [$installation, $primary]))->assertStatus(422);

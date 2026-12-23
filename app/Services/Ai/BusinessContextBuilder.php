@@ -15,6 +15,7 @@ use App\Models\SalesDocument;
 use App\Models\User;
 use App\Services\Mobile\CommercialAccess;
 use App\Services\Mobile\MobileInstallationAccess;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Support\Facades\Gate;
 
 class BusinessContextBuilder
@@ -45,14 +46,17 @@ class BusinessContextBuilder
         }
 
         if (Gate::forUser($user)->allows('manage-catalog')) {
-            $sales = SalesDocument::where('type', 'invoice');
+            $sales = app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $user)->where('type', 'invoice');
+            $salesOutstanding = (clone $sales)->selectRaw('coalesce(sum(amount - paid_amount), 0) total')->value('total');
+            $lines[] = 'Sales invoices: '.$sales->count().' · total '.number_format((float) $sales->sum('amount'), 2, '.', '').' EUR · outstanding '.number_format((float) $salesOutstanding, 2, '.', '').' EUR.';
+        }
+
+        if (Gate::forUser($user)->allows('view-finance')) {
             $purchases = PurchaseDocument::whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNot('status', 'review_required');
             $purchasesUnderReview = PurchaseDocument::where('type', 'supplier_invoice')->where('status', 'review_required');
             $purchaseFilesPending = PurchaseDocument::whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereDoesntHave('attachment', fn ($query) => $query->where('extraction_status', 'verified'));
             $purchaseInbox = PurchaseInboxDocument::whereIn('status', ['pending_review', 'ready']);
-            $salesOutstanding = (clone $sales)->selectRaw('coalesce(sum(amount - paid_amount), 0) total')->value('total');
             $purchaseOutstanding = (clone $purchases)->selectRaw('coalesce(sum(amount - paid_amount), 0) total')->value('total');
-            $lines[] = 'Sales invoices: '.$sales->count().' · total '.number_format((float) $sales->sum('amount'), 2, '.', '').' EUR · outstanding '.number_format((float) $salesOutstanding, 2, '.', '').' EUR.';
             $lines[] = 'Supplier invoices and credits: '.$purchases->count().' · net total '.number_format((float) $purchases->sum('amount'), 2, '.', '').' EUR · net outstanding '.number_format((float) $purchaseOutstanding, 2, '.', '').' EUR · under three-way review '.$purchasesUnderReview->count().' · original documents pending verification '.$purchaseFilesPending->count().'.';
             $lines[] = 'Purchase document inbox: '.$purchaseInbox->count().' awaiting processing · '.(clone $purchaseInbox)->where('status', 'ready')->count().' ready to convert.';
             $lines[] = 'Expenses: '.Expense::count().' · total '.number_format((float) Expense::sum('amount'), 2, '.', '').' EUR.';

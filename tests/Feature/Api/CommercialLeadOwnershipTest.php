@@ -72,6 +72,21 @@ class CommercialLeadOwnershipTest extends TestCase
         $this->capture($user, ['phone' => '612345678'])->assertCreated();
     }
 
+    public function test_a_customer_registered_by_another_commercial_is_foreign_and_captures_are_kept(): void
+    {
+        [$user, $other] = User::factory()->count(2)->create(['role' => 'commercial']);
+        $customer = $this->customer();
+        $customer->forceFill(['owner_user_id' => $other->id])->save();
+        $this->capture($user, ['phone' => '612345678'])->assertForbidden();
+        $this->capture($user, ['email' => 'ajeno@example.test'])->assertForbidden();
+
+        $customer->forceFill(['owner_user_id' => null])->save();
+        $this->capture($user, ['phone' => '612345678'])->assertCreated();
+        $this->assertSame($user->id, $customer->fresh()->owner_user_id);
+        $this->capture($user, ['phone' => '688888888'])->assertCreated();
+        $this->assertSame($user->id, Person::latest('id')->first()->owner_user_id);
+    }
+
     public function test_the_same_request_succeeds_once_the_office_reassigns_the_customer(): void
     {
         [$user, $other] = User::factory()->count(2)->create(['role' => 'commercial']);

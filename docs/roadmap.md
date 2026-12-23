@@ -1,5 +1,103 @@
 # Roadmap unificado de Arevantes
 
+## PRJ-SIMPLE — Simplificación de Proyectos, 22/12/2026
+
+Diagnóstico y fases en [projects-simplification-review.md](projects-simplification-review.md).
+Fases 0, 1 y 2 aprobadas por el usuario el 22/12/2026 y fase 3 el 23/12/2026; implantadas con
+pruebas e integradas en la copia local, sin publicar. Fase 4 implantada el 23/12/2026.
+«Instalaciones» deja de ser un destino: `/installations` lleva a la lista única de proyectos.
+
+**Publicación preparada el 23/12/2026** en `release/proyectos-postventa-permisos`, desde `origin/main`; en
+producción solo cuando se fusione su PR. Incluye PRJ-SIMPLE y SEC-ASSIGN. No incluye OPS-SIMPLE (la ficha
+única de órdenes y el equipo de personas), que se publica aparte. Se conserva el permiso
+`manage-installation-assets` para los equipos de la ficha.
+
+| ID | Elemento | Estado y dependencias | Criterio de aceptación |
+| --- | --- | --- | --- |
+| PRJ-SIMPLE-01 | Fase 0: borrado seguro de proyectos | Implantado con prueba. No hay archivo: se indica cambiar el estado a Cancelado. Toda tabla nueva vinculada a proyectos debe clasificarse en `ProjectDeletion` | Con registros vinculados no se elimina y se dice cuáles; vacío pide confirmación; la prueba falla si aparece una tabla sin clasificar |
+| PRJ-SIMPLE-02 | Fase 0: aceptar un presupuesto o crear una visita no hace retroceder una obra | Implantado con prueba, también en la conversión de actividad a orden | Programado, en curso y terminado conservan su estado; el importe sí se actualiza |
+| PRJ-SIMPLE-03 | Fase 0: editar sin `view-finance` conserva el importe estimado | Implantado con prueba; el campo no se muestra sin permiso. Sin revisar si algún importe de producción se borró antes | Guardar sin ese permiso no cambia el importe |
+| PRJ-SIMPLE-04 | Fase 0: un solo cálculo de facturado y cobrado | Implantado con prueba en recorrido y cierre (`ProjectBilling`), con el mismo criterio que costes | Los abonos restan y las facturas anuladas no cuentan |
+| PRJ-SIMPLE-05 | Fase 0: proyectos sin referencia y situación del anticipo | Implantado con prueba; un alta manual recibe referencia | Ningún enlace de la ficha devuelve 404; la situación del anticipo solo aparece con permiso |
+| PRJ-SIMPLE-06 | Fase 1: menú, migas, siguiente paso y español | Implantado: menú Proyectos y Postventa, lista única, fases, siguiente paso según estado, textos revisados en ficha, lista, alta, edición y gestión | Un proyecto terminado no pide presupuesto; sin códigos internos en esas pantallas |
+| PRJ-SIMPLE-07 | Fase 2: ficha única de cinco pestañas y retirada de `legacy-show.tsx` | Implantado con prueba: Resumen, Trabajo, Materiales y equipos, Documentos y Dinero. Personas, monitorización, garantías, Arevia y borrado están en la ficha; el historial se abre desde Resumen. «Situación» muestra presupuesto y cobros solo a administración, al comercial del proyecto o a quien puede abrir ese presupuesto, y la oportunidad solo a administración y a quien la lleva (23/12/2026). Edición por secciones: datos y emplazamiento a la vista; ficha técnica, legalización, fechas y notas se abren cuando hacen falta (23/12/2026). Al editar, cada comercial elige solo entre sus clientes, también al guardar; el que ya tiene el proyecto se conserva (`ProjectIntakeAndStateTest`) | Todas las funciones antiguas disponibles con sus permisos; las direcciones de `/installations` redirigen |
+| PRJ-SIMPLE-08 | Fase 2: cierre como lista de comprobación | Implantado con prueba: la lista coincide con lo que el cierre acepta. Sigue reservado a `manage-admin`. Sin motivo en los pasos normales; obligatorio al cerrar con pendientes económicos, reabrir o no exigir validación técnica | Cada requisito muestra estado y acción; motivo obligatorio solo en excepciones |
+| PRJ-SIMPLE-09 | Fase 3: un solo formulario de alta | Implantado con prueba (23/12/2026): `/execution/projects/create` sirve con presupuesto aceptado o sin él; `/installations/create` y el botón del presupuesto llevan allí. Sin `manage-quotes` se crea igual, sin ofrecer presupuestos. Admite visita inicial y, sin presupuesto, registrar una instalación ya terminada con su fecha. Una referencia no se borra al editar. Pendiente: contar en producción los proyectos sin referencia. Cada comercial elige solo entre sus clientes, también al guardar | Una sola pantalla de alta; los proyectos antiguos sin referencia se listan para completar, sin inventarlas |
+| PRJ-SIMPLE-10 | Fase 3: Resumen de pendientes y estado gobernado por las órdenes de trabajo | Implantado con prueba (23/12/2026): `ProjectAttention` alimenta el Resumen y el filtro de la lista con la misma regla. «Terminados sin facturar» exige `manage-quotes` y `view-finance`, y fuera de administración solo muestra los propios; sin presupuesto aceptado cuenta si lo terminó una orden y no tiene facturas. El estado sale del formulario; cancelar o reabrir pide motivo, queda en auditoría y no se admite con órdenes abiertas o expediente cerrado. Las órdenes dan también fecha de visita y de inicio. El valor del Resumen suma solo presupuestos aceptados. Retirados los gráficos de estado, tipo y potencia | Bloqueados, atrasados, sin técnico y terminados sin facturar enlazan a su proyecto; a mano solo cancelar o reabrir con motivo |
+| PRJ-SIMPLE-11 | Fase 4: Postventa en un solo espacio | Implantado con prueba (23/12/2026): `/after-sales`, `/maintenance`, `/assets`, `/contracts-services` y `/quality/service` comparten cabecera, pestañas y filtros. `AfterSalesLists` pagina y cuenta en servidor con el alcance previo (el técnico, lo suyo y lo no asignado). «Instalaciones terminadas» pasa a Mantenimiento y «Mejoras» a Calidad; las direcciones anteriores siguen funcionando y Compras conserva su acceso a mejoras. Los indicadores sin datos no se muestran. Corregido: incidencia sin técnico que tomaba el primero de la lista, historial y capacidad inaccesibles en escritorio, avisos de mantenimiento que abrían incidencias, y valoración del cliente sin campo. Prueba: `AfterSalesSpaceTest` | Incidencias, mantenimiento, equipos, contratos y calidad con navegación común y listas paginadas |
+
+## SEC-ASSIGN — «cada uno lo suyo» en el CRM, 04/12/2026
+
+**Estado: IMPLANTADO EN RAMA, sin publicar. Rama `feature/sec-assignment-boundaries` sobre `main`; suite completa en verde. Quedan SEC-ASSIGN-05 a 07.**
+Origen: cambios sin confirmar de la copia `develop` (copia de seguridad
+`backup/develop-wip-2026-12-04`), que cerraban clientes, oportunidades y
+presupuestos a quien no fuese administrador.
+
+Política decidida por el usuario el 04/12/2026: cada comercial gestiona lo suyo.
+El administrador lo ve y gestiona todo.
+
+| Registro | Es de un no administrador cuando… |
+|---|---|
+| Oportunidad | es su propietario (`owner_user_id`). Al crearla o editarla, el propietario queda fijado a él y el cliente, la oportunidad de origen y la instalación vinculados deben ser también suyos (403 si no). |
+| Cliente | lo registró (`people.owner_user_id`, columna nueva) o trabaja en él: oportunidad propia, instalación de la que es comercial o técnico, orden de trabajo asignada o presupuesto que creó. |
+| Presupuesto | es de su oportunidad o de su instalación, o lo creó él o es de un cliente suyo, siempre que no pertenezca a la oportunidad de otro comercial. |
+| Plantilla de presupuesto | se lee compartida; solo la modifica su autor. |
+| Actividad | está asignada a él o a su oportunidad; sus vínculos (cliente, oportunidad, instalación) deben ser suyos. Un no administrador solo se asigna actividades a sí mismo. |
+| Instalación (para órdenes y actividades) | es su comercial o su técnico, o pertenece a un cliente suyo. |
+| Orden de trabajo | está asignada a él o es de una instalación de la que es comercial o técnico. |
+| Paneles de operaciones (actividades, planificación, agenda, panel, calendario, riesgo de material, capacidad) | abiertos a quien tenga el permiso del panel, pero cada no administrador ve solo sus actividades, sus órdenes, sus instalaciones, sus incidencias y mantenimientos, y su propio calendario. Puede convertir en orden de trabajo una actividad suya o de su instalación. La disponibilidad del equipo sigue reservada a administración. |
+
+Alta por móvil: la búsqueda no revela el cliente de otro comercial
+(`existing_customer_hidden: true`) y guardar una oportunidad con ese móvil devuelve
+un error en `customer_phone` en vez de vincularlo. Un cliente sin asignar (sin
+propietario ni registros vinculados) sí se muestra y la oportunidad lo reclama para
+su propietario. Los clientes heredados no necesitan relleno: se ven por sus
+registros vinculados; los que no tienen ninguno quedan para administración o para
+quien los reclame.
+
+Operaciones (decidido el 04/12/2026: «cada usuario ve sus necesidades en caso que
+le corresponda»): se reabren los paneles que `develop` había cerrado a
+administración, con alcance propio. Antes de `develop`, `main` mostraba todo el
+equipo a quien tuviera `manage-installations`; ahora solo el administrador ve el
+equipo completo y el trabajo sin asignar.
+
+Se mantiene de `develop`: `AdministratorGuard`, borrado de usuarios con operaciones
+móviles retenidas (migración `2026_11_17_190000`), escritor de firmas, idempotencia
+móvil, auditorías `AuditPendingMobileOperations` y `AuditWorkOrderFiles`, y la
+disponibilidad del equipo (`operations.planning.availability`) solo para
+administración.
+
+Verificación local (SQLite) del 04/12/2026: 1.373 pruebas, 1.276 correctas y 97
+omitidas (necesitan PostgreSQL desechable); sin fallos. Las pruebas de límites
+(`CustomerAssignmentBoundaryTest`, `OpportunityAssignmentBoundaryTest`,
+`QuoteAssignmentBoundaryTest`, `OperationsActivityAssignmentBoundaryTest`) se
+reescribieron para la política nueva. Las pruebas de `main` que daban a un comercial
+registros ajenos ahora le asignan el cliente, la instalación o la actividad; la de
+cola de planificación truncada usa un administrador, único que ve trabajo sin
+asignar. Pendiente: Pint señala `routes/web.php` por reglas que ya fallan en `main`.
+
+| Código | Carencia | Depende de | Estado | Criterio de aceptación |
+|---|---|---|---|---|
+| SEC-ASSIGN-01 | Decidir la política de acceso | Decisión del usuario | HECHO 04/12/2026 | Tabla anterior |
+| SEC-ASSIGN-02 | Aplicar la política a clientes, oportunidades, presupuestos y actividades | SEC-ASSIGN-01 | HECHO en la rama | Pruebas de límites y de CRM en verde |
+| SEC-ASSIGN-03 | Compatibilidad con la revisión de presupuestos (`claude/crm-flujo-completo-9278db`) | SEC-ASSIGN-02 | COMPROBADO 04/12/2026 en una fusión de prueba | `QuoteRevisionTest` y las pruebas de límites en verde (22 pruebas). Al integrar, `routes/web.php` choca: la ruta `quotes.revision.store` debe ir dentro del grupo `RequireVerifiableQuoteAssignment` |
+| SEC-ASSIGN-04 | Alcance de los paneles de operaciones para comerciales y técnicos | Decisión del usuario (04/12/2026: lo propio) | HECHO en la rama | Cada proyección limitada a lo propio; `OperationsActivityAssignmentBoundaryTest` y suite completa en verde |
+| SEC-ASSIGN-05 | Pantalla de administración para reasignar el propietario de un cliente | SEC-ASSIGN-02 | PENDIENTE | Un administrador cambia `owner_user_id` con auditoría; el comercial que recibe un error de móvil ajeno tiene a quién pedirlo |
+| SEC-ASSIGN-06 | Aviso en el formulario de oportunidad cuando el móvil es de un cliente ajeno | SEC-ASSIGN-02 | PENDIENTE | La interfaz usa `existing_customer_hidden` y explica que debe pedir la reasignación |
+| SEC-ASSIGN-07 | App móvil con el mismo alcance que la web para clientes y presupuestos | SEC-ASSIGN-02 | PENDIENTE de revisar | Pruebas que demuestren que un comercial no obtiene registros ajenos por la API móvil. La búsqueda global ya devuelve solo clientes y oportunidades propios (`GlobalSearchTest`) |
+
+| ID | Elemento | Depende de | Estado | Criterio de aceptación |
+| --- | --- | --- | --- | --- |
+| SEC-ASSIGN-FORMS | Los formularios de presupuestos y documentos de venta solo ofrecen y aceptan clientes e instalaciones propios, también al editar; el selector de cuentas contables oculta las cuentas a nombre de clientes ajenos; administración, todos | SEC-ASSIGN; OPS-SIMPLE-09 | Implantado en local, 23/12/2026, sin publicar | `SalesFormAccessTest`: listas, enlaces con cliente, instalación u oportunidad ajenos, guardado y edición. Un documento conserva la instalación que ya tenía |
+| SEC-ASSIGN-SALES | Listados, totales, fichas, PDF y acciones de documentos de venta limitados a los que la persona ha creado y los de sus clientes o instalaciones; administración, todos | SEC-ASSIGN-FORMS | Implantado en local, 23/12/2026, sin publicar | `SalesDocumentAccessTest`: una prueba por acción (403 y nada cambia; quien lleva el cliente no recibe 403), listados y totales de Ventas, pedidos por servir, Facturación y Cobros y pagos, asistente, centro de acciones, seguimiento de cobro y retirada de documentos compartidos |
+| SEC-ASSIGN-FINANCE | El perfil Comercial ya no trae `view-finance`, `manage-treasury` ni `manage-accounting`: Finanzas, Contabilidad, Bancos, Fiscal, Gastos, facturas de proveedor, Cobros y pagos y registrar cobros quedan para administración, el perfil Finanzas y quien lo reciba a título individual. El asistente y los avisos diarios siguen el mismo permiso | SEC-ASSIGN-SALES; decisión del usuario del 23/12/2026 | Implantado en local, 23/12/2026, sin publicar; al publicar se aplica con una migración reversible | `FinanceAccessTest`: toda página de esos permisos responde 403 al comercial, el menú no lleva a ninguna cerrada, perfiles y permisos individuales se conservan |
+| SEC-FINANCE-SPLIT | `view-finance` también gobierna precios de compra, costes, edición del catálogo y de proveedores, alta de pedidos de compra con precios y presupuesto estimado del proyecto; el perfil Comercial los pierde con SEC-ASSIGN-FINANCE | SEC-ASSIGN-FINANCE | Descartado por decisión del usuario, 23/12/2026: el perfil Comercial se queda sin compras con precios ni edición del catálogo | Un permiso propio para costes y catálogo, independiente de las cuentas de la empresa, asignado a los perfiles que decida el usuario y con una prueba por pantalla |
+| SEC-ASSIGN-PROJECTS | Quien puede consultar proyectos los ve todos, pero solo los modifican administración, el comercial y el técnico del proyecto y quien lleva a su cliente | SEC-ASSIGN; decisión del usuario del 23/12/2026 | Implantado con prueba en local, sin publicar: `RequireAssignedProject` en toda dirección de `manage-installations` sobre un proyecto (edición, cancelación, reapertura, borrado, personas, equipos, RMA y trámites municipales con sus documentos). La ficha ajena avisa de que es de solo consulta; facturas y ventas no enlazan a editar un proyecto ajeno. Un comercial que da de alta un proyecto sin responsable ni cliente propio queda como su comercial. «Sin referencia» solo lista los que cada persona puede completar. Los proyectos sin comercial, técnico ni cliente asignado solo los modifica administración. Postventa sigue su propia regla (SEC-ASSIGN-AFTERSALES). Fuera de esta regla: sincronizar la monitorización y anotar eventos de equipos | Un proyecto ajeno devuelve 403 en todas esas direcciones y se puede consultar; administración, comercial, técnico y quien lleva al cliente conservan el acceso (`ProjectIntakeAndStateTest`) |
+| SEC-ASSIGN-AFTERSALES | Cada comercial ve y cambia solo la postventa de los proyectos que lleva y de los de sus clientes: incidencias, mantenimiento, instalaciones terminadas, equipos y garantías, contratos, calidad y mejoras, con sus recuentos, indicadores y selectores. Lo mismo en el panel de proyectos, el centro de acciones y el asistente | SEC-ASSIGN-PROJECTS; decisión del usuario del 23/12/2026 | Implantado en local, 23/12/2026, sin publicar: `AfterSalesAccess` en las listas y `RequireAssignedAfterSales` en las 25 direcciones que cambian un registro. Administración lo ve todo; los técnicos conservan su alcance (lo asignado a ellos o sin asignar); los perfiles Compras y Finanzas, sin acceso a Postventa, siguen decidiendo las mejoras y facturas que les tocan. La postventa de un proyecto sin comercial ni cliente propio solo la ven administración y técnicos. Las políticas de plazos (SLA) son comunes. Fuera de esta regla: previsión de repuestos de Compras y Analítica, que suman toda la empresa | `AfterSalesAccessTest`: sobre un proyecto ajeno cada dirección devuelve 403 sin cambiar nada y ninguna lista, recuento ni selector lo incluye; quien lleva el proyecto y administración conservan el acceso |
+| PRJ-SERVICE-CAPACITY | Un comercial puede aprobar la próxima visita de los planes de sus proyectos: la capacidad y la carga se calculan con todo el equipo técnico, no con su propio usuario | SEC-ASSIGN-AFTERSALES | Implantado en local, 23/12/2026, sin publicar. Los planes ajenos cuentan como carga, sin mostrar cuáles son; el técnico sigue viendo solo su semana | `RecurringServiceCommitmentTest`: la visita se aprueba si cabe en la semana del equipo y se rechaza si otra visita la llena |
+| SEC-ASSIGN-AREVIA | Arevia en la web daba clientes y oportunidades de otros comerciales | SEC-ASSIGN-02 | Implantado con prueba en `release/proyectos-postventa-permisos` (23/12/2026) | Un comercial que pregunta a Arevia solo obtiene sus clientes y oportunidades |
+| SEC-ASSIGN-RETRY | Una operación móvil rechazada (4xx) dejaba reservada su `Idempotency-Key` y los reintentos de Almacén recibían 409 | SEC-ASSIGN-02 | Corregido con prueba en `release/proyectos-postventa-permisos` (23/12/2026) | Un 4xx libera la clave; un error del servidor o una respuesta sin guardar la mantiene reservada |
+
 ## AST-01 — Herramientas, equipos y material de uso propio, 22/12/2026
 
 **Estado: implantado y probado en la rama `claude/erp-purchase-functionality-2a9015`; integrado en `local/integracion`; sin publicar.**
@@ -7871,5 +7969,5 @@ Pendiente:
 
 | ID | Elemento | Depende de | Estado | Criterio de aceptación |
 | --- | --- | --- | --- | --- |
-| SEC-ASSIGN-07A | Captar un contacto o convertir una visita modificaba el cliente de otro comercial si coincidía el móvil o el correo | `CommercialAccess` | Implantado con pruebas en `fix/captacion-cliente-ajeno`, sin publicar | La API responde 403 con `message` y sin datos del cliente; la web muestra el mismo aviso en el campo; el cliente no cambia; el que nadie lleva se puede captar |
-| SEC-ASSIGN-07B | Pasar esta regla a `AssignedRecordAccess`, que también mira el propietario de la ficha (`people.owner_user_id`) | Publicar los permisos por comercial (PR 230) | Pendiente | Un cliente registrado por otro comercial, aunque no tenga oportunidad, instalación ni presupuesto, también se rechaza |
+| SEC-ASSIGN-07A | Captar un contacto o convertir una visita modificaba el cliente de otro comercial si coincidía el móvil o el correo | `CommercialAccess` | Publicado el 23/12/2026 (PR 231) | La API responde 403 con `message` y sin datos del cliente; la web muestra el mismo aviso en el campo; el cliente no cambia; el que nadie lleva se puede captar |
+| SEC-ASSIGN-07B | Pasar esta regla a `AssignedRecordAccess`, que también mira el propietario de la ficha (`people.owner_user_id`) | Publicar los permisos por comercial (PR 230) | Implantado con pruebas en `release/proyectos-postventa-permisos`; se publica con la PR 230. La app usa la misma regla que la web para clientes y presupuestos | Un cliente registrado por otro comercial, aunque no tenga oportunidad, instalación ni presupuesto, también se rechaza |

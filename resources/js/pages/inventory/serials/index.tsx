@@ -355,7 +355,7 @@ function CurrentLocation({ serial }: { serial: Serial }) {
                 </div>
                 <Link
                     className="font-medium text-primary hover:underline"
-                    href={`/installations/${serial.installation.id}`}
+                    href={`/execution/projects/${serial.installation.id}`}
                 >
                     {installationName(serial.installation)}
                 </Link>
@@ -398,7 +398,7 @@ function EventDetails({ event }: { event: Event }) {
             {event.installation && (
                 <Link
                     className="text-primary hover:underline"
-                    href={`/installations/${event.installation.id}`}
+                    href={`/execution/projects/${event.installation.id}`}
                 >
                     {installationName(event.installation)}
                 </Link>

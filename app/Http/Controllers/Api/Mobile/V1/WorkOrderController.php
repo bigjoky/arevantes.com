@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Installation;
 use App\Models\Product;
 use App\Models\StockReservation;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WorkOrder;
+use App\Models\WorkOrderAttachment;
 use App\Models\WorkOrderChecklistItem;
 use App\Rules\SafeUpload;
 use App\Services\Inventory\StockAvailability;
@@ -19,6 +21,7 @@ use App\Services\Mobile\MobileInstallationAccess;
 use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderPlanningReadiness;
+use App\Services\Work\WorkOrderSignatureWriter;
 use App\Services\Work\WorkOrderStateManager;
 use App\Services\Work\WorkOrderWorkflow;
 use App\Support\Time\BusinessTime;
@@ -132,8 +135,9 @@ class WorkOrderController extends Controller
         ]);
         $startedAt = isset($data['started_at']) ? BusinessTime::parse($data['started_at'], 'started_at') : BusinessTime::now();
         [$entry, $updatedAt] = DB::transaction(function () use ($request, $workOrder, $states, $data, $startedAt): array {
-            User::query()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            Installation::query()->whereKey($workOrder->installation_id)->lockForUpdate()->firstOrFail();
             $locked = WorkOrder::query()->lockForUpdate()->findOrFail($workOrder->id);
+            User::query()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             $this->ensureAccess($request, $locked);
             abort_if(TimeEntry::where('user_id', $request->user()->id)->whereNull('ended_at')->exists(), 422, __('You already have a running timer.'));
             $states->transition($locked, 'in_progress', expectedUpdatedAt: $data['expected_updated_at'] ?? null);
@@ -152,7 +156,7 @@ class WorkOrderController extends Controller
             'completion_notes' => ['required', 'string', 'max:5000'],
             'expected_updated_at' => ['nullable', 'date'],
         ]);
-        $updated = $states->transition($workOrder, 'completed', $data['completion_notes'], expectedUpdatedAt: $data['expected_updated_at'] ?? null, actorId: $request->user()->id);
+        $updated = $states->transition($workOrder, 'completed', $data['completion_notes'], expectedUpdatedAt: $data['expected_updated_at'] ?? null, actorId: $request->user()->id, authorizeLocked: fn (WorkOrder $locked) => $this->ensureAccess($request, $locked));
         $updated->load(['installation', 'assignedUser:id,name', 'checklistItems']);
 
         return response()->json(['data' => [
@@ -178,6 +182,7 @@ class WorkOrderController extends Controller
             $data['status'],
             blockedReason: $data['blocked_reason'] ?? null,
             expectedUpdatedAt: $data['expected_updated_at'] ?? null,
+            authorizeLocked: fn (WorkOrder $locked) => $this->ensureAccess($request, $locked),
         );
         $updated->load(['installation', 'assignedUser:id,name', 'checklistItems', 'activities:id,work_order_id,blocked_reason,priority']);
 
@@ -192,7 +197,17 @@ class WorkOrderController extends Controller
             'quantity' => ['required', 'numeric', 'gt:0'],
             'serials' => ['nullable', 'string', 'max:10000'],
         ]);
-        $updated = $consumer->consume($workOrder, $reservation, (float) $data['quantity'], $data['serials'] ?? null, $request->user()->id);
+        $updated = DB::transaction(function () use ($request, $workOrder, $reservation, $consumer, $data): StockReservation {
+            $installation = Installation::query()->whereKey($workOrder->installation_id);
+            (DB::getDriverName() === 'pgsql' ? $installation->lock('for no key update') : $installation->lockForUpdate())->firstOrFail();
+            Warehouse::query()->whereKey($reservation->warehouse_id)->lockForUpdate()->firstOrFail();
+            $query = WorkOrder::query();
+            $locked = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->findOrFail($workOrder->id);
+            abort_unless($locked->installation_id === $workOrder->installation_id, 409);
+            $this->ensureAccess($request, $locked);
+
+            return $consumer->consume($locked, $reservation, (float) $data['quantity'], $data['serials'] ?? null, $request->user()->id);
+        });
 
         return response()->json(['data' => $this->material($updated, $workOrder)]);
     }
@@ -272,17 +287,24 @@ class WorkOrderController extends Controller
 
     private function stop(Request $request, TimeEntry $timeEntry): JsonResponse
     {
-        abort_unless($timeEntry->user_id === $request->user()->id && ! $timeEntry->ended_at, 403);
-        $data = $request->validate([
-            'ended_at' => ['nullable', 'date', 'before_or_equal:now', 'after_or_equal:'.$timeEntry->started_at->toISOString()],
-            'travel_km' => ['nullable', 'numeric', 'min:0'],
-            'notes' => ['nullable', 'string'],
-        ]);
-        $endedAt = isset($data['ended_at']) ? BusinessTime::parse($data['ended_at'], 'ended_at') : BusinessTime::now();
-        $timeEntry->assertUnambiguousStart();
-        $timeEntry->update([...$data, 'ended_at' => $endedAt, 'duration_minutes' => max(1, (int) round($timeEntry->started_at->diffInMinutes($endedAt)))]);
+        $timeEntry = DB::transaction(function () use ($request, $timeEntry): TimeEntry {
+            $order = WorkOrder::query()->lockForUpdate()->findOrFail($timeEntry->work_order_id);
+            $this->ensureAccess($request, $order);
+            $locked = TimeEntry::query()->lockForUpdate()->findOrFail($timeEntry->id);
+            abort_unless($locked->work_order_id === $order->id && $locked->user_id === $request->user()->id && ! $locked->ended_at, 403);
+            $data = $request->validate([
+                'ended_at' => ['nullable', 'date', 'before_or_equal:now', 'after_or_equal:'.$locked->started_at->toISOString()],
+                'travel_km' => ['nullable', 'numeric', 'min:0'],
+                'notes' => ['nullable', 'string'],
+            ]);
+            $endedAt = isset($data['ended_at']) ? BusinessTime::parse($data['ended_at'], 'ended_at') : BusinessTime::now();
+            $locked->assertUnambiguousStart();
+            $locked->update([...$data, 'ended_at' => $endedAt, 'duration_minutes' => max(1, (int) round($locked->started_at->diffInMinutes($endedAt)))]);
 
-        return response()->json(['data' => ['id' => $timeEntry->id, 'client_uuid' => $timeEntry->client_uuid, 'ended_at' => $endedAt->toISOString(), 'duration_minutes' => $timeEntry->duration_minutes]]);
+            return $locked;
+        });
+
+        return response()->json(['data' => ['id' => $timeEntry->id, 'client_uuid' => $timeEntry->client_uuid, 'ended_at' => $timeEntry->ended_at->toISOString(), 'duration_minutes' => $timeEntry->duration_minutes]]);
     }
 
     public function updateChecklist(Request $request, WorkOrder $workOrder, WorkOrderChecklistItem $item): JsonResponse
@@ -290,7 +312,15 @@ class WorkOrderController extends Controller
         $this->ensureAccess($request, $workOrder);
         abort_unless($item->work_order_id === $workOrder->id, 404);
         $data = $request->validate(['completed' => ['required', 'boolean'], 'notes' => ['nullable', 'string']]);
-        $item->update(['completed_at' => $data['completed'] ? BusinessTime::now() : null, 'completed_by' => $data['completed'] ? $request->user()->id : null, 'notes' => $data['notes'] ?? $item->notes]);
+        $item = DB::transaction(function () use ($request, $workOrder, $item, $data): WorkOrderChecklistItem {
+            $lockedOrder = WorkOrder::query()->lockForUpdate()->findOrFail($workOrder->id);
+            $this->ensureAccess($request, $lockedOrder);
+            $lockedItem = WorkOrderChecklistItem::query()->lockForUpdate()->findOrFail($item->id);
+            abort_unless($lockedItem->work_order_id === $lockedOrder->id, 404);
+            $lockedItem->update(['completed_at' => $data['completed'] ? BusinessTime::now() : null, 'completed_by' => $data['completed'] ? $request->user()->id : null, 'notes' => $data['notes'] ?? $lockedItem->notes]);
+
+            return $lockedItem;
+        });
 
         return response()->json(['data' => ['id' => $item->id, 'completed_at' => $item->completed_at?->toISOString(), 'notes' => $item->notes]]);
     }
@@ -304,17 +334,43 @@ class WorkOrderController extends Controller
             'evidence_key' => ['nullable', 'string', Rule::in($evidence->allowedKeys($workOrder))],
         ]);
         $file = $data['file'];
-        $path = $file->store("work-orders/{$workOrder->id}", config('filesystems.private'));
-        $attachment = $workOrder->attachments()->create([
-            'uploaded_by' => $request->user()->id,
-            'kind' => str_starts_with($file->getMimeType() ?: '', 'image/') ? 'photo' : 'document',
-            'original_name' => $file->getClientOriginalName(),
-            'path' => $path,
-            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
-            'size' => $file->getSize(),
-            'caption' => $data['caption'] ?? null,
-            'evidence_key' => $data['evidence_key'] ?? null,
-        ]);
+        $path = null;
+        try {
+            $attachment = DB::transaction(function () use ($request, $workOrder, $evidence, $data, $file, &$path): WorkOrderAttachment {
+                Installation::query()->whereKey($workOrder->installation_id)->lockForUpdate()->firstOrFail();
+                $locked = WorkOrder::query()->lockForUpdate()->findOrFail($workOrder->id);
+                abort_unless($locked->installation_id === $workOrder->installation_id, 409);
+                $this->ensureAccess($request, $locked);
+                $request->validate(['evidence_key' => ['nullable', 'string', Rule::in($evidence->allowedKeys($locked))]]);
+                $kind = str_starts_with($file->getMimeType() ?: '', 'image/') ? 'photo' : 'document';
+                $key = $data['evidence_key'] ?? null;
+                $version = $kind === 'document' && $key
+                    ? ((int) WorkOrderAttachment::query()->where('kind', 'document')->where('evidence_key', $key)->whereHas('workOrder', fn ($query) => $query->where('installation_id', $locked->installation_id))->max('document_version')) + 1
+                    : 1;
+                $directory = "work-orders/{$locked->id}";
+                $path = $directory.'/'.$file->hashName();
+                if (Storage::disk(config('filesystems.private'))->putFileAs($directory, $file, basename($path)) === false) {
+                    throw new \RuntimeException('Could not store work order attachment.');
+                }
+
+                return $locked->attachments()->create([
+                    'uploaded_by' => $request->user()->id,
+                    'kind' => $kind,
+                    'original_name' => $file->getClientOriginalName(),
+                    'path' => $path,
+                    'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+                    'size' => $file->getSize(),
+                    'caption' => $data['caption'] ?? null,
+                    'evidence_key' => $key,
+                    'document_version' => $version,
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            if (is_string($path)) {
+                Storage::disk(config('filesystems.private'))->delete($path);
+            }
+            throw $exception;
+        }
 
         return response()->json(['data' => [
             'id' => $attachment->id,
@@ -337,16 +393,7 @@ class WorkOrderController extends Controller
         $binary = $data['signature']->get();
         abort_unless(str_starts_with($binary, "\x89PNG\r\n\x1a\n"), 422, __('Invalid signature data.'));
 
-        if ($workOrder->signature_path) {
-            Storage::disk(config('filesystems.private'))->delete($workOrder->signature_path);
-        }
-        $path = "work-orders/{$workOrder->id}/signature.png";
-        Storage::disk(config('filesystems.private'))->put($path, $binary);
-        $workOrder->update([
-            'signed_by_name' => $data['signed_by_name'],
-            'signature_path' => $path,
-            'signed_at' => BusinessTime::now(),
-        ]);
+        $workOrder = app(WorkOrderSignatureWriter::class)->replace($workOrder, $data['signed_by_name'], $binary, fn (WorkOrder $locked) => $this->ensureAccess($request, $locked));
 
         return response()->json(['data' => [
             'signed_by_name' => $workOrder->signed_by_name,
@@ -363,7 +410,12 @@ class WorkOrderController extends Controller
             'accuracy_meters' => ['nullable', 'numeric', 'min:0', 'max:10000'],
             'arrived_at' => ['required', 'date', 'before_or_equal:now'],
         ]);
-        $visit = $workOrder->visits()->create([...$data, 'user_id' => $request->user()->id]);
+        $visit = DB::transaction(function () use ($request, $workOrder, $data) {
+            $locked = WorkOrder::query()->lockForUpdate()->findOrFail($workOrder->id);
+            $this->ensureAccess($request, $locked);
+
+            return $locked->visits()->create([...$data, 'user_id' => $request->user()->id]);
+        });
 
         return response()->json(['data' => [
             'id' => $visit->id,
@@ -377,7 +429,7 @@ class WorkOrderController extends Controller
     private function accessible(Request $request): Builder
     {
         return MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())
-            ->when($request->user()->hasRole('technician'), fn (Builder $query) => $query->where('assigned_user_id', $request->user()->id));
+            ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->where('assigned_user_id', $request->user()->id));
     }
 
     private function ensureAccess(Request $request, WorkOrder $workOrder): void
@@ -391,6 +443,7 @@ class WorkOrderController extends Controller
         $entry = TimeEntry::query()
             ->where('user_id', $request->user()->id)
             ->whereNull('ended_at')
+            ->whereIn('work_order_id', $this->accessible($request)->select('id'))
             ->first();
 
         return $entry ? [

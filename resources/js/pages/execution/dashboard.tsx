@@ -1,28 +1,31 @@
+import '../../../css/projects-mobile.css';
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    Building2,
-    CheckCircle2,
-    CircleDollarSign,
-    ClipboardList,
-    Cog,
-    Wrench,
-} from 'lucide-react';
-import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
+import { Plus } from 'lucide-react';
 import { PageHeader, PageShell } from '@/components/page-shell';
-import { Distribution, PowerChart } from '@/components/projects/project-charts';
 import {
+    attentionLabels,
     date,
     money,
-    phaseColors,
     phaseLabels,
     power,
+    projectName,
     projectUrl,
 } from '@/components/projects/types';
 import type { Filters, Permissions } from '@/components/projects/types';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useLocale } from '@/hooks/use-locale';
-import { translate } from '@/i18n';
-import { serviceLabel } from '@/lib/business-lines';
+import { Button } from '@/components/ui/button';
+
+type AttentionList = {
+    key: string;
+    total: number;
+    items: {
+        id: number;
+        project_reference: string | null;
+        site_name: string | null;
+        customer: string;
+        order: string | null;
+        date: string | null;
+    }[];
+};
 type Props = {
     filters: Filters;
     period: { from: string; to: string };
@@ -31,9 +34,7 @@ type Props = {
     value: string | null;
     valueMissingCount: number | null;
     power: number;
-    powerSeries: { month: string; power: number }[];
-    powerDatedCount: number;
-    types: { type: string | null; total: number }[];
+    attention: AttentionList[];
     upcoming: {
         title: string;
         reference: string;
@@ -43,12 +44,7 @@ type Props = {
     permissions: Permissions;
 };
 const afterSalesKey = 'after_sales';
-const icons = {
-    preparation: ClipboardList,
-    execution: Wrench,
-    completed: CheckCircle2,
-    after_sales: Cog,
-};
+const referenceKey = 'no_reference';
 const mainPhases = ['preparation', 'execution', 'completed', 'after_sales'];
 const periods: [string, string][] = [
     ['last12', 'Últimos 12 meses'],
@@ -56,34 +52,33 @@ const periods: [string, string][] = [
     ['quarter', 'Este trimestre'],
     ['year', 'Este año'],
 ];
-const typeColors = ['#699dea', '#ffb843', '#60bb9e', '#9760d6', '#91a0b8'];
-export default function ProjectDashboard(props: Props) {
-    const {
-        filters,
-        period,
-        total,
-        groups,
-        value,
-        valueMissingCount,
-        power: capacity,
-        powerSeries,
-        powerDatedCount,
-        types,
-        upcoming,
-        permissions,
-    } = props;
-    const { locale } = useLocale();
-    const loading = useCustomerNavigation();
+const hints: Record<string, string> = {
+    blocked: 'Tienen una orden de trabajo bloqueada.',
+    overdue: 'Una orden debía haber terminado ya.',
+    no_technician: 'Nadie tiene asignado el trabajo.',
+    uninvoiced: 'Lo facturado no llega al presupuesto aceptado.',
+    no_reference: 'Altas antiguas pendientes de completar.',
+};
+const dateLabels: Record<string, string> = {
+    overdue: 'Debía terminar el',
+    uninvoiced: 'Finalizado el',
+    no_reference: 'Alta el',
+};
+
+export default function ProjectDashboard({
+    filters,
+    period,
+    total,
+    groups,
+    value,
+    valueMissingCount,
+    power: capacity,
+    attention,
+    upcoming,
+    permissions,
+}: Props) {
     const scope = { created_from: period.from, created_to: period.to };
-    const states = Object.entries(phaseLabels)
-        .filter(([key]) => key !== afterSalesKey || permissions.planning)
-        .map(([key, label]) => ({
-            key,
-            label,
-            total: groups[key]?.total ?? 0,
-            color: phaseColors[key],
-            href: projectUrl({ ...scope, phase: key }),
-        }));
+    const pending = attention.filter((list) => list.total > 0);
 
     return (
         <>
@@ -91,19 +86,113 @@ export default function ProjectDashboard(props: Props) {
             <PageShell className="projects-workspace">
                 <PageHeader
                     title="Proyectos"
-                    description="Controla la ejecución de tus proyectos desde el presupuesto hasta la postventa."
+                    description="Qué requiere atención hoy."
                     breadcrumbs={[{ title: 'Proyectos', href: '/execution' }]}
                     secondaryNavigation={null}
-                    actions={
+                    primaryAction={
+                        permissions.manage && (
+                            <Button asChild>
+                                <Link href="/execution/projects/create">
+                                    <Plus />
+                                    Nuevo proyecto
+                                </Link>
+                            </Button>
+                        )
+                    }
+                />
+                {!attention.length ? (
+                    <p className="projects-empty">
+                        Tu perfil no puede consultar los pendientes de
+                        proyectos.
+                    </p>
+                ) : !pending.length ? (
+                    <p className="projects-empty">
+                        No hay proyectos pendientes de atención.
+                    </p>
+                ) : (
+                    <div className="my-4 grid gap-3 md:grid-cols-2">
+                        {pending.map((list) => (
+                            <section className="projects-panel" key={list.key}>
+                                <header>
+                                    <h2>{attentionLabels[list.key]}</h2>
+                                    <strong>{list.total}</strong>
+                                </header>
+                                <p className="projects-source">
+                                    {hints[list.key]}
+                                </p>
+                                {list.items.map((item) => (
+                                    <Link
+                                        className="projects-event"
+                                        key={item.id}
+                                        href={
+                                            list.key === referenceKey
+                                                ? `/installations/${item.id}/edit`
+                                                : projectUrl({}, item.id)
+                                        }
+                                    >
+                                        <strong data-i18n-exempt="user-content">
+                                            {projectName(item)}
+                                        </strong>
+                                        <span data-i18n-exempt="user-content">
+                                            {[item.customer, item.order]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </span>
+                                        {item.date && (
+                                            <time>
+                                                {dateLabels[list.key]}{' '}
+                                                {date(item.date)}
+                                            </time>
+                                        )}
+                                    </Link>
+                                ))}
+                                {list.total > list.items.length && (
+                                    <Link
+                                        className="mt-3 inline-block text-sm underline"
+                                        href={projectUrl({
+                                            attention: list.key,
+                                        })}
+                                    >
+                                        Ver todos
+                                    </Link>
+                                )}
+                            </section>
+                        ))}
+                    </div>
+                )}
+                <section className="projects-panel my-4">
+                    <h2>Próximas fechas</h2>
+                    {upcoming.length ? (
+                        upcoming.map((event, index) => (
+                            <Link
+                                className="projects-event"
+                                href={event.href}
+                                key={event.href + event.date + index}
+                            >
+                                <strong>{event.title}</strong>
+                                <span>{event.reference}</span>
+                                <time>{date(event.date)}</time>
+                            </Link>
+                        ))
+                    ) : (
+                        <p className="projects-empty">
+                            No hay próximas fechas registradas.
+                        </p>
+                    )}
+                </section>
+                <section className="projects-panel">
+                    <header>
+                        <h2>Cifras</h2>
                         <label className="projects-filter">
                             <span>Periodo</span>
                             <select
                                 value={filters.period ?? 'last12'}
-                                onChange={(e) =>
-                                    router.get('/execution', {
-                                        ...filters,
-                                        period: e.target.value,
-                                    })
+                                onChange={(event) =>
+                                    router.get(
+                                        '/execution',
+                                        { period: event.target.value },
+                                        { preserveScroll: true },
+                                    )
                                 }
                             >
                                 {periods.map(([key, label]) => (
@@ -113,137 +202,65 @@ export default function ProjectDashboard(props: Props) {
                                 ))}
                             </select>
                         </label>
-                    }
-                />
-                <p className="projects-source">
-                    Proyectos creados del {date(period.from)} al{' '}
-                    {date(period.to)} · Estado actual
-                </p>
-                <div className="projects-kpis">
-                    <Link href={projectUrl(scope)}>
-                        <Building2 />
-                        <span>Proyectos totales</span>
-                        <strong>{total}</strong>
-                    </Link>
-                    {mainPhases
-                        .filter(
-                            (key) =>
-                                key !== afterSalesKey || permissions.planning,
-                        )
-                        .map((key) => {
-                            const Icon = icons[key as keyof typeof icons];
-
-                            return (
-                                <Link
-                                    key={key}
-                                    href={projectUrl({ ...scope, phase: key })}
-                                >
-                                    <Icon />
-                                    <span>{phaseLabels[key]}</span>
-                                    <strong>{groups[key]?.total ?? 0}</strong>
-                                    <small>
-                                        {total
-                                            ? Math.round(
-                                                  ((groups[key]?.total ?? 0) /
-                                                      total) *
-                                                      100,
-                                              )
-                                            : 0}
-                                        % del periodo
-                                    </small>
-                                </Link>
-                            );
-                        })}
-                    {permissions.finance && (
-                        <div>
-                            <CircleDollarSign />
-                            <span>Valor total</span>
-                            <strong>{money(value ?? 0)}</strong>
-                            <small>Presupuesto aceptado o valor estimado</small>
-                            {!!valueMissingCount && (
-                                <small>
-                                    {valueMissingCount} proyectos sin valor
-                                    registrado
-                                </small>
-                            )}
-                        </div>
-                    )}
-                </div>
-                {loading && (
-                    <div className="projects-dashboard-skeleton">
-                        <Skeleton className="h-40 w-full" />
-                        <Skeleton className="h-40 w-full" />
-                    </div>
-                )}
-                {!total && (
-                    <p className="projects-empty">
-                        Todavía no hay proyectos en este periodo.
+                    </header>
+                    <p className="projects-source">
+                        Proyectos creados del {date(period.from)} al{' '}
+                        {date(period.to)}, según su estado actual.
                     </p>
-                )}
-                <div className="projects-dashboard-grid">
-                    <section className="projects-panel">
-                        <h2>Estado de proyectos</h2>
-                        <Distribution data={states} total={total} />
-                    </section>
-                    <section className="projects-panel">
-                        <header>
-                            <h2>Potencia en ejecución</h2>
-                            <strong>{power(capacity)}</strong>
-                        </header>
-                        <PowerChart
-                            data={powerSeries}
-                            hasDates={powerDatedCount > 0}
-                        />
-                        <p className="projects-source">
-                            FV en ejecución, agrupada por inicio programado. Sin
-                            fecha, la potencia solo participa en el total.
-                        </p>
-                    </section>
-                    <section className="projects-panel">
-                        <h2>Tipo de instalación</h2>
-                        <Distribution
-                            total={total}
-                            data={types.map((t, i) => ({
-                                key: t.type ?? 'unknown',
-                                label: t.type
-                                    ? translate(serviceLabel(t.type), locale)
-                                    : translate('Sin clasificar', locale),
-                                total: Number(t.total),
-                                color: typeColors[i % typeColors.length],
-                            }))}
-                        />
-                    </section>
-                    <section className="projects-panel">
-                        <h2>Próximas fechas clave</h2>
-                        {upcoming.length ? (
-                            upcoming.map((event, index) => (
-                                <Link
-                                    className="projects-event"
-                                    href={event.href}
-                                    key={event.href + event.date + index}
-                                >
-                                    <strong>{event.title}</strong>
-                                    <span>{event.reference}</span>
-                                    <time>{date(event.date)}</time>
-                                </Link>
-                            ))
-                        ) : (
-                            <p className="projects-empty">
-                                No hay próximas fechas registradas.
-                            </p>
+                    <dl className="mt-3 grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+                        <Figure label="Proyectos totales">
+                            <Link href={projectUrl(scope)}>{total}</Link>
+                        </Figure>
+                        {mainPhases
+                            .filter(
+                                (key) =>
+                                    key !== afterSalesKey ||
+                                    permissions.planning,
+                            )
+                            .map((key) => (
+                                <Figure key={key} label={phaseLabels[key]}>
+                                    <Link
+                                        href={projectUrl({
+                                            ...scope,
+                                            phase: key,
+                                        })}
+                                    >
+                                        {groups[key]?.total ?? 0}
+                                    </Link>
+                                </Figure>
+                            ))}
+                        <Figure label="Potencia en ejecución">
+                            {power(capacity)}
+                        </Figure>
+                        {value !== null && (
+                            <Figure label="Presupuestos aceptados (IVA incluido)">
+                                {money(value)}
+                                {!!valueMissingCount && (
+                                    <small className="block text-xs font-normal text-muted-foreground">
+                                        {valueMissingCount} sin presupuesto
+                                        aceptado
+                                    </small>
+                                )}
+                            </Figure>
                         )}
-                    </section>
-                </div>
-                <div className="projects-area-links">
-                    <Link href={projectUrl(scope)}>Ver proyectos</Link>
-                    <Link href="/installations">Ver instalaciones</Link>
-                    {permissions.planning && (
-                        <Link href="/after-sales?view=installations">
-                            Ver Postventa
-                        </Link>
-                    )}
-                </div>
+                    </dl>
+                </section>
             </PageShell>
         </>
+    );
+}
+
+function Figure({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-lg font-semibold">{children}</dd>
+        </div>
     );
 }

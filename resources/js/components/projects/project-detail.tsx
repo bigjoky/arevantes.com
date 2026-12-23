@@ -5,9 +5,11 @@ import {
     CheckCircle2,
     Landmark,
     Pencil,
-    Settings2,
 } from 'lucide-react';
 import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
+import AreviaBriefing from '@/components/installations/arevia-briefing';
+import type { AiGeneration } from '@/components/installations/arevia-briefing';
+import { statuses } from '@/components/operations/workspace';
 import { PageHeader, PageShell, PaginationBar } from '@/components/page-shell';
 import ProjectJourney from '@/components/project-journey';
 import type { Journey } from '@/components/project-journey';
@@ -19,11 +21,22 @@ import { serviceLabel } from '@/lib/business-lines';
 import { formatCadastralReference } from '@/lib/cadastral-reference';
 import { operationsOrderUrl } from '@/lib/operations/navigation';
 import { projectEntityUrl, projectReturnUrl } from '@/lib/projects/navigation';
+import { AssetCard, AssetDialog } from './project-assets';
+import type { AssetOptions, AssetRow } from './project-assets';
+import ProjectCosts from './project-costs';
+import type { Advance, Costs } from './project-costs';
+import ProjectDelete from './project-delete';
+import ProjectMonitoring from './project-monitoring';
+import type { Monitoring } from './project-monitoring';
+import ProjectPeople from './project-people';
+import ProjectState from './project-state';
+import type { StateDecision } from './project-state';
 import {
     customerName,
     date,
     money,
     power,
+    projectName,
     projectUrl,
     stateLabels,
 } from './types';
@@ -33,7 +46,6 @@ type RecordRow = {
     number?: string;
     title?: string;
     name?: string;
-    asset_tag?: string;
     status?: string;
     scheduled_start?: string;
     scheduled_end?: string;
@@ -44,12 +56,57 @@ type RecordRow = {
     created_at?: string;
     event?: string;
     user?: { name: string } | null;
-    commissioned_at?: string;
-    warranty_ends_on?: string;
-    serial_number?: string;
 };
 const booleanType = 'boolean';
-const solarTypes = ['solar', 'solar_pv'];
+const recordStates: Record<string, string> = {
+    ...statuses,
+    draft: 'Borrador',
+    in_review: 'En revisión',
+    approved: 'Aprobado',
+    superseded: 'Sustituido por otra versión',
+    handed_over: 'Entregado a ejecución',
+};
+const recordStatus = (status?: string) =>
+    recordStates[status || ''] || status || '—';
+const quoteStates: Record<string, string> = {
+    draft: 'Borrador',
+    sent: 'Enviado',
+    accepted: 'Aceptado',
+    rejected: 'Rechazado',
+    expired: 'Caducado',
+};
+const activityStates: Record<string, string> = {
+    pending: 'Pendiente',
+    in_progress: 'En curso',
+    completed: 'Terminada',
+    cancelled: 'Cancelada',
+};
+const activityTypes: Record<string, string> = {
+    task: 'Tarea',
+    visit: 'Visita',
+    reminder: 'Recordatorio',
+    call: 'Llamada',
+    meeting: 'Reunión',
+    email: 'Correo',
+};
+const attachmentKinds: Record<string, string> = {
+    photo: 'Foto',
+    document: 'Documento',
+    signature: 'Firma',
+};
+const eventLabels: Record<string, string> = {
+    created: 'Alta',
+    updated: 'Datos actualizados',
+    deleted: 'Eliminación',
+    project_cancelled: 'Proyecto cancelado',
+    project_reopened: 'Proyecto reabierto',
+    project_dossier_close: 'Expediente cerrado',
+    project_dossier_reopen: 'Expediente reabierto',
+    project_dossier_confirm_delivery: 'Entrega confirmada',
+    project_dossier_set_required_tasks: 'Tareas obligatorias actualizadas',
+    project_dossier_require_technical: 'Validación técnica requerida',
+    project_dossier_waive_technical: 'Validación técnica dispensada',
+};
 export type DetailProps = {
     journey?: Journey;
     installation: InstallationRow;
@@ -62,65 +119,62 @@ export type DetailProps = {
     } | null;
     opportunity: { id: number; code: string; title: string } | null;
     tab: string;
-    mode: 'projects' | 'installations';
     records: (Pagination & { data: RecordRow[] }) | null;
     dossiers: { id: number; code: string; title: string; status: string }[];
     permissions: Permissions;
-    costs:
-        | (Record<string, unknown> & {
-              has_actuals?: boolean;
-              quality?: { score: number; issues: string[] };
-          })
-        | null;
+    costs: Costs | null;
+    advance?: Advance;
+    quotes?: { id: number; number: string; status: string; amount?: string }[];
+    activities?: {
+        id: number;
+        type: string;
+        title: string;
+        status: string;
+        due_at: string | null;
+        assigned_user: { name: string } | null;
+    }[];
+    monitoring?: Monitoring;
+    assetOptions?: AssetOptions | null;
+    latestAiGeneration?: AiGeneration | null;
+    customers?: { id: number; name: string }[] | null;
+    deletionBlockers?: string[] | null;
+    stateDecision?: StateDecision | null;
     technical?: { label: string; value: string | number | boolean | null }[];
     milestones: Record<string, string | null>;
 };
 const allTabs: [string, string][] = [
     ['summary', 'Resumen'],
-    ['quote', 'Presupuesto'],
-    ['installations', 'Instalación'],
-    ['planning', 'Planificación'],
+    ['planning', 'Trabajo'],
+    ['equipment', 'Materiales y equipos'],
     ['documents', 'Documentos'],
-    ['equipment', 'Equipos'],
-    ['costs', 'Costes'],
-    ['activity', 'Actividad'],
+    ['costs', 'Dinero'],
 ];
 const milestoneLabels: Record<string, string> = {
-    created: 'Proyecto creado',
+    created: 'Proyecto registrado',
+    survey: 'Fecha de visita',
     accepted: 'Presupuesto aceptado',
     materials: 'Material solicitado',
     scheduled: 'Inicio programado',
     completed: 'Instalación finalizada',
 };
-const costLabels: [string, string][] = [
-    ['planned_revenue', 'Ingreso previsto'],
-    ['planned_cost', 'Coste previsto'],
-    ['actual_material_cost', 'Material consumido'],
-    ['actual_labour_cost', 'Mano de obra registrada'],
-    ['supplier_service_cost', 'Servicios de proveedores'],
-    ['direct_expenses', 'Gastos directos'],
-    ['actual_cost', 'Coste real'],
-    ['actual_revenue', 'Ingreso facturado'],
-    ['actual_margin', 'Margen real'],
-    ['committed_purchase_cost', 'Compras comprometidas'],
-];
+const sectionTitles: Record<string, string> = {
+    planning: 'Órdenes de trabajo',
+    documents: 'Documentos',
+    activity: 'Historial de cambios',
+};
 const tabKeys = {
     summary: 'summary',
-    quote: 'quote',
-    installations: 'installations',
     costs: 'costs',
     planning: 'planning',
     equipment: 'equipment',
     documents: 'documents',
     activity: 'activity',
 };
-const scheduledMilestone = 'scheduled';
+const plannedMilestones = ['survey', 'scheduled'];
 export default function ProjectDetail({
     installation: i,
-    quote,
     opportunity,
     tab,
-    mode,
     records,
     dossiers,
     permissions,
@@ -128,6 +182,15 @@ export default function ProjectDetail({
     milestones,
     journey,
     technical = [],
+    advance,
+    quotes = [],
+    activities = [],
+    monitoring,
+    assetOptions,
+    latestAiGeneration = null,
+    customers,
+    deletionBlockers,
+    stateDecision,
 }: DetailProps) {
     const page = usePage();
     const filters = Object.fromEntries(
@@ -135,16 +198,11 @@ export default function ProjectDetail({
     );
     const loading = useCustomerNavigation();
     const { locale } = useLocale();
-    const isProject = mode === 'projects';
-    const reference =
-        i.project_reference || i.site_name || 'Instalación ' + i.id;
+    const reference = projectName(i);
     const tabs = allTabs.filter(
         ([key]) =>
-            (key !== 'quote' || permissions.quotes) &&
-            (!['planning', 'equipment'].includes(key) ||
-                permissions.planning) &&
-            (key !== 'costs' || permissions.finance) &&
-            (key !== 'installations' || isProject),
+            (key !== 'planning' || permissions.planning) &&
+            (key !== 'costs' || permissions.finance),
     );
     const info = (label: string, value: string | null | undefined) => (
         <div>
@@ -161,15 +219,11 @@ export default function ProjectDetail({
                     className="projects-back"
                     href={projectReturnUrl(
                         filters.return_to,
-                        projectReturnUrl(
-                            projectUrl(filters, undefined, undefined, mode),
-                        ),
+                        projectReturnUrl(projectUrl(filters)),
                     )}
                 >
                     <ArrowLeft size={15} />
-                    {isProject
-                        ? 'Volver a proyectos'
-                        : 'Volver a instalaciones'}
+                    Volver a proyectos
                 </Link>
                 <PageHeader
                     title={
@@ -185,30 +239,19 @@ export default function ProjectDetail({
                             </span>
                         </>
                     }
-                    description={
-                        i.site_name +
-                        ' · ' +
-                        customerName(i) +
-                        ' · ' +
-                        translate(serviceLabel(i.service_type), locale) +
-                        (i.system_power_kw
-                            ? ' · ' + power(i.system_power_kw)
-                            : '')
-                    }
+                    description={[
+                        i.project_reference && i.site_name,
+                        i.customer_company || i.customer_name,
+                        translate(serviceLabel(i.service_type), locale),
+                        i.system_power_kw && power(i.system_power_kw),
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     breadcrumbs={[
-                        { title: 'Proyectos', href: '/execution' },
-                        {
-                            title: isProject ? 'Proyectos' : 'Instalaciones',
-                            href: projectUrl(
-                                filters,
-                                undefined,
-                                undefined,
-                                mode,
-                            ),
-                        },
+                        { title: 'Proyectos', href: projectUrl(filters) },
                         {
                             title: reference,
-                            href: projectUrl(filters, i.id, undefined, mode),
+                            href: projectUrl(filters, i.id),
                         },
                     ]}
                     secondaryNavigation={null}
@@ -238,19 +281,15 @@ export default function ProjectDetail({
                                     Trámites municipales
                                 </Link>
                             </Button>
-                            <Button variant="outline" asChild>
-                                <Link
-                                    href={
-                                        '/installations/' + i.id + '?tab=manage'
-                                    }
-                                >
-                                    <Settings2 />
-                                    Gestionar instalación
-                                </Link>
-                            </Button>
                         </>
                     }
                 />
+                {permissions.read_only && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                        Este proyecto lo lleva otra persona. Puedes consultarlo,
+                        pero no modificarlo.
+                    </p>
+                )}
                 <nav
                     className="projects-detail-tabs"
                     aria-label="Secciones del proyecto"
@@ -259,12 +298,20 @@ export default function ProjectDetail({
                         <Link
                             key={key}
                             aria-current={tab === key ? 'page' : undefined}
-                            href={projectUrl(filters, i.id, key, mode)}
+                            href={projectUrl(filters, i.id, key)}
                         >
                             {label}
                         </Link>
                     ))}
                 </nav>
+                {tab === tabKeys.summary && i.cancellation_reason && (
+                    <p className="my-4 rounded-lg border p-3 text-sm">
+                        Motivo de la cancelación:{' '}
+                        <span data-i18n-exempt="user-content">
+                            {i.cancellation_reason}
+                        </span>
+                    </p>
+                )}
                 {tab === tabKeys.summary && (
                     <ProjectJourney
                         key={journey?.closure?.revision}
@@ -275,23 +322,9 @@ export default function ProjectDetail({
                 {tab === tabKeys.summary && (
                     <div className="projects-summary-grid">
                         <section className="projects-panel">
-                            <h2>Información general</h2>
+                            <h2>Datos del proyecto</h2>
                             <dl className="projects-info">
-                                {info('Referencia', i.project_reference)}
-                                {info('Nombre', i.site_name)}
                                 {info('Cliente', customerName(i))}
-                                {info(
-                                    'Tipo',
-                                    translate(
-                                        serviceLabel(i.service_type),
-                                        locale,
-                                    ),
-                                )}
-                                {solarTypes.includes(i.service_type) &&
-                                    info(
-                                        'Potencia FV',
-                                        power(i.system_power_kw),
-                                    )}
                                 {technical.map(({ label, value }) => (
                                     <div key={label}>
                                         <dt>{translate(label, locale)}</dt>
@@ -307,16 +340,7 @@ export default function ProjectDetail({
                                         </dd>
                                     </div>
                                 ))}
-                                {info(
-                                    'Dirección',
-                                    [
-                                        i.site_address_line_1,
-                                        i.site_city,
-                                        i.site_province_state,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(', '),
-                                )}
+                                {info('Dirección', i.address)}
                                 {info(
                                     'Referencia catastral',
                                     formatCadastralReference(
@@ -352,63 +376,40 @@ export default function ProjectDetail({
                                     )}
                                 {info('Comercial', i.commercial_name)}
                                 {info('Técnico', i.technician_name)}
-                                {info(
-                                    'Inicio programado',
-                                    date(i.scheduled_date),
-                                )}
-                                {info('Finalización', date(i.completed_date))}
                             </dl>
                             {permissions.customer && i.person_id && (
                                 <Link href={'/people/' + i.person_id}>
                                     Ver cliente
                                 </Link>
                             )}
-                            {permissions.quotes && quote && (
-                                <Link href={'/quotes/' + quote.id}>
-                                    {quote.number} · Ver presupuesto
-                                </Link>
+                            {i.coordinates && (
+                                <a
+                                    href={
+                                        'https://www.google.com/maps/search/?api=1&query=' +
+                                        i.coordinates
+                                    }
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    Ver en el mapa
+                                </a>
                             )}
+                            {quotes.map((item) => (
+                                <Link key={item.id} href={'/quotes/' + item.id}>
+                                    {item.number} ·{' '}
+                                    {quoteStates[item.status] || item.status}
+                                    {item.amount !== undefined &&
+                                        ' · ' + money(item.amount)}
+                                </Link>
+                            ))}
                             {permissions.customer && opportunity && (
                                 <Link href={'/opportunities/' + opportunity.id}>
                                     {opportunity.code} · Ver oportunidad
                                 </Link>
                             )}
-                            {i.people && i.people.length > 1 && (
-                                <div>
-                                    <h3>Personas vinculadas</h3>
-                                    {i.people.map((p) => (
-                                        <p key={p.id}>{p.name}</p>
-                                    ))}
-                                </div>
-                            )}
                         </section>
                         <section className="projects-panel">
-                            <h2>Instalación</h2>
-                            <Link
-                                className="projects-event"
-                                href={projectEntityUrl(
-                                    '/installations/' + i.id,
-                                    page.url,
-                                )}
-                            >
-                                <strong>{i.site_name || reference}</strong>
-                                <span>{stateLabels[i.status] || i.status}</span>
-                                {solarTypes.includes(i.service_type) && (
-                                    <small>{power(i.system_power_kw)}</small>
-                                )}
-                            </Link>
-                            {permissions.catalog && (
-                                <Link
-                                    href={projectEntityUrl(
-                                        '/inventory?view=needs&installation=' +
-                                            i.id,
-                                        page.url,
-                                    )}
-                                >
-                                    Consultar necesidades de la instalación
-                                </Link>
-                            )}
-                            <h2>Hitos registrados</h2>
+                            <h2>Fechas</h2>
                             {Object.entries(milestones)
                                 .filter(([, value]) => value)
                                 .map(([key, value]) => (
@@ -416,7 +417,7 @@ export default function ProjectDetail({
                                         className="projects-milestone"
                                         key={key}
                                     >
-                                        {key === scheduledMilestone ? (
+                                        {plannedMilestones.includes(key) ? (
                                             <CalendarDays size={15} />
                                         ) : (
                                             <CheckCircle2 size={15} />
@@ -425,116 +426,158 @@ export default function ProjectDetail({
                                         <time>{date(value)}</time>
                                     </div>
                                 ))}
-                            {permissions.planning && (
+                            {permissions.catalog && (
+                                <Link
+                                    href={projectEntityUrl(
+                                        '/inventory?view=needs&installation=' +
+                                            i.id,
+                                        page.url,
+                                    )}
+                                >
+                                    Ver material necesario
+                                </Link>
+                            )}
+                            {permissions.after_sales && (
                                 <Link
                                     href={
-                                        '/after-sales?view=installations&project=' +
+                                        '/maintenance?view=installations&project=' +
                                         i.id
                                     }
                                 >
-                                    Ver Postventa
+                                    Ver postventa
+                                </Link>
+                            )}
+                            <Link href={projectUrl(filters, i.id, 'activity')}>
+                                Ver historial de cambios
+                            </Link>
+                        </section>
+                        <ProjectPeople
+                            projectId={i.id}
+                            people={i.people || []}
+                            customers={customers}
+                            canManage={permissions.manage}
+                            canOpen={permissions.customer}
+                        />
+                        {(i.site_notes || i.technical_notes) && (
+                            <section className="projects-panel">
+                                {i.site_notes && (
+                                    <>
+                                        <h2>Notas del emplazamiento</h2>
+                                        <p className="whitespace-pre-wrap">
+                                            {i.site_notes}
+                                        </p>
+                                    </>
+                                )}
+                                {i.technical_notes && (
+                                    <>
+                                        <h2>Notas técnicas</h2>
+                                        <p className="whitespace-pre-wrap">
+                                            {i.technical_notes}
+                                        </p>
+                                    </>
+                                )}
+                            </section>
+                        )}
+                    </div>
+                )}
+                {tab === tabKeys.summary && permissions.ai && (
+                    <AreviaBriefing
+                        projectId={i.id}
+                        latest={latestAiGeneration}
+                        canCreateTasks={permissions.planning}
+                    />
+                )}
+                {tab === tabKeys.summary && permissions.manage && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {stateDecision && (
+                            <ProjectState
+                                key={stateDecision.action}
+                                projectId={i.id}
+                                name={reference}
+                                decision={stateDecision}
+                            />
+                        )}
+                        <ProjectDelete
+                            projectId={i.id}
+                            name={reference}
+                            blockers={deletionBlockers}
+                        />
+                    </div>
+                )}
+                {tab === tabKeys.costs && costs && (
+                    <ProjectCosts costs={costs} advance={advance} />
+                )}
+                {tab === tabKeys.equipment && (
+                    <div className="grid min-w-0 gap-3">
+                        <section className="projects-panel">
+                            <header>
+                                <h2>Equipos instalados</h2>
+                                {permissions.assets && assetOptions && (
+                                    <AssetDialog
+                                        projectId={i.id}
+                                        options={assetOptions}
+                                    />
+                                )}
+                            </header>
+                            {(records?.data as unknown as AssetRow[])?.map(
+                                (asset) => (
+                                    <AssetCard
+                                        key={asset.id}
+                                        projectId={i.id}
+                                        asset={asset}
+                                        options={assetOptions || null}
+                                        canManage={!!permissions.assets}
+                                        canRecord={permissions.planning}
+                                    />
+                                ),
+                            )}
+                            {!records?.data.length && (
+                                <p className="projects-empty">
+                                    No hay equipos registrados.
+                                </p>
+                            )}
+                            {records && (
+                                <PaginationBar
+                                    links={records.links}
+                                    total={records.total}
+                                    noun="registros"
+                                />
+                            )}
+                            {permissions.catalog && (
+                                <Link
+                                    href={projectEntityUrl(
+                                        '/inventory?view=needs&installation=' +
+                                            i.id,
+                                        page.url,
+                                    )}
+                                >
+                                    Ver material necesario
                                 </Link>
                             )}
                         </section>
-                        <section className="projects-panel">
-                            <h2>Descripción</h2>
-                            <p className="whitespace-pre-wrap">
-                                {i.site_notes || 'Sin descripción registrada.'}
-                            </p>
-                            <h2>Notas internas</h2>
-                            <p className="whitespace-pre-wrap">
-                                {i.technical_notes || 'Sin notas registradas.'}
-                            </p>
-                        </section>
+                        {monitoring && (
+                            <ProjectMonitoring
+                                projectId={i.id}
+                                monitoring={monitoring}
+                                canSync={!!permissions.sync}
+                            />
+                        )}
                     </div>
-                )}
-                {tab === tabKeys.quote && (
-                    <section className="projects-panel">
-                        <h2>Presupuesto aceptado</h2>
-                        {quote ? (
-                            <>
-                                <strong>{quote.number}</strong>
-                                <p>Aceptado: {date(quote.accepted_at)}</p>
-                                {quote.amount !== undefined && (
-                                    <p>{money(quote.amount)}</p>
-                                )}
-                                <Button asChild>
-                                    <Link href={'/quotes/' + quote.id}>
-                                        Ver presupuesto original
-                                    </Link>
-                                </Button>
-                            </>
-                        ) : (
-                            <p className="projects-empty">
-                                No hay un presupuesto aceptado relacionado.
-                            </p>
-                        )}
-                    </section>
-                )}
-                {tab === tabKeys.installations && (
-                    <section className="projects-panel">
-                        <h2>Instalación física</h2>
-                        <Link
-                            className="projects-event"
-                            href={projectEntityUrl(
-                                '/installations/' + i.id,
-                                page.url,
-                            )}
-                        >
-                            <strong>{i.site_name || reference}</strong>
-                            <span>
-                                {translate(
-                                    serviceLabel(i.service_type),
-                                    locale,
-                                )}
-                            </span>
-                            <span>{stateLabels[i.status] || i.status}</span>
-                        </Link>
-                    </section>
-                )}
-                {tab === tabKeys.costs && costs && (
-                    <section className="projects-panel">
-                        <h2>Costes del proyecto</h2>
-                        <dl className="projects-costs">
-                            {costLabels.map(([key, label]) => (
-                                <div key={key}>
-                                    <dt>{label}</dt>
-                                    <dd>{money(Number(costs[key] ?? 0))}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                        {costs.quality?.issues.length ? (
-                            <ul className="projects-cost-quality">
-                                {costs.quality.issues.map((issue) => (
-                                    <li key={issue}>
-                                        {translate(issue, locale)}
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : null}
-                        {!costs.has_actuals && (
-                            <p>No hay costes reales registrados.</p>
-                        )}
-                        <p className="projects-source">
-                            Fuentes: presupuesto, consumos, horas, compras,
-                            facturación y gastos registrados.
-                        </p>
-                    </section>
                 )}
                 {[
                     tabKeys.planning,
-                    tabKeys.equipment,
                     tabKeys.documents,
                     tabKeys.activity,
                 ].includes(tab) && (
                     <section className="projects-panel">
-                        <h2>{allTabs.find(([key]) => key === tab)?.[1]}</h2>
+                        <h2>{sectionTitles[tab]}</h2>
                         {tab === tabKeys.documents && (
                             <>
                                 <h3>Expedientes técnicos</h3>
                                 {dossiers.map((d) => (
                                     <p key={d.id}>
-                                        {d.code} · {d.title} · {d.status}
+                                        {d.code} · {d.title} ·{' '}
+                                        {recordStatus(d.status)}
                                     </p>
                                 ))}
                                 {dossiers.length > 0 && (
@@ -563,7 +606,7 @@ export default function ProjectDetail({
                                                 </strong>
                                             </Link>
                                             <span>
-                                                {row.status} ·{' '}
+                                                {recordStatus(row.status)} ·{' '}
                                                 {row.assigned_user?.name ||
                                                     'Sin asignar'}
                                             </span>
@@ -571,22 +614,6 @@ export default function ProjectDetail({
                                                 {date(row.scheduled_start)} →{' '}
                                                 {date(row.scheduled_end)}
                                             </time>
-                                        </>
-                                    ) : tab === tabKeys.equipment ? (
-                                        <>
-                                            <strong>
-                                                {row.asset_tag} · {row.name}
-                                            </strong>
-                                            <span>
-                                                {row.status} ·{' '}
-                                                {row.serial_number || '—'}
-                                            </span>
-                                            <small>
-                                                Puesta en marcha:{' '}
-                                                {date(row.commissioned_at)} ·
-                                                Garantía:{' '}
-                                                {date(row.warranty_ends_on)}
-                                            </small>
                                         </>
                                     ) : tab === tabKeys.documents ? (
                                         <>
@@ -604,16 +631,21 @@ export default function ProjectDetail({
                                                     {row.original_name}
                                                 </strong>
                                             </a>
-                                            <span>{row.kind}</span>
+                                            <span>
+                                                {attachmentKinds[
+                                                    row.kind || ''
+                                                ] || 'Archivo'}
+                                            </span>
                                             <time>{date(row.created_at)}</time>
                                         </>
                                     ) : (
                                         <>
                                             <strong>
-                                                {translate(
-                                                    row.event || '',
-                                                    locale,
-                                                )}
+                                                {eventLabels[row.event || ''] ||
+                                                    translate(
+                                                        row.event || '',
+                                                        locale,
+                                                    )}
                                             </strong>
                                             <span>{row.user?.name || '—'}</span>
                                             <time>{date(row.created_at)}</time>
@@ -625,11 +657,9 @@ export default function ProjectDetail({
                             <p className="projects-empty">
                                 {tab === tabKeys.planning
                                     ? 'No hay órdenes de trabajo registradas.'
-                                    : tab === tabKeys.equipment
-                                      ? 'No hay equipos registrados.'
-                                      : tab === tabKeys.documents
-                                        ? 'No hay archivos adjuntos.'
-                                        : 'No hay actividad registrada.'}
+                                    : tab === tabKeys.documents
+                                      ? 'No hay archivos adjuntos.'
+                                      : 'No hay actividad registrada.'}
                             </p>
                         )}
                         {records && (
@@ -651,11 +681,40 @@ export default function ProjectDetail({
                                 Abrir planificación de Operaciones
                             </Link>
                         )}
-                        {tab === tabKeys.equipment && (
+                        {tab === tabKeys.planning && activities.length > 0 && (
+                            <>
+                                <h3>Tareas y visitas</h3>
+                                {activities.map((activity) => (
+                                    <article
+                                        className="projects-event"
+                                        key={activity.id}
+                                    >
+                                        <strong>{activity.title}</strong>
+                                        <span>
+                                            {activityTypes[activity.type] ||
+                                                activity.type}{' '}
+                                            ·{' '}
+                                            {activityStates[activity.status] ||
+                                                activity.status}{' '}
+                                            ·{' '}
+                                            {activity.assigned_user?.name ||
+                                                'Sin asignar'}
+                                        </span>
+                                        {activity.due_at && (
+                                            <time>{date(activity.due_at)}</time>
+                                        )}
+                                    </article>
+                                ))}
+                            </>
+                        )}
+                        {tab === tabKeys.planning && (
                             <Link
-                                href={'/installations/' + i.id + '?tab=manage'}
+                                href={
+                                    '/operations/activities?installation=' +
+                                    i.id
+                                }
                             >
-                                Gestionar equipos y materiales
+                                Gestionar tareas y visitas
                             </Link>
                         )}
                     </section>

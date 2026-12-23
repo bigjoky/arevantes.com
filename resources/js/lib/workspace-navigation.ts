@@ -29,6 +29,17 @@ export function navigationScore(href: string, currentUrl: string): number {
     return target.pathname.length + target.searchParams.size * 100;
 }
 
+/** Quality screens with their own address belong to the Calidad destination. */
+export function afterSalesUrl(links: { href: string }[], url: string): string {
+    const { pathname } = new URL(url, 'http://localhost');
+
+    return /^\/(improvement-decisions|after-sales\/quality)(\/|$)/.test(
+        pathname,
+    ) && links.some((link) => link.href === '/quality/service')
+        ? '/quality/service'
+        : url;
+}
+
 function fiscalSection(target: URL): string | undefined {
     const path = target.pathname;
 
@@ -53,8 +64,14 @@ function fiscalSection(target: URL): string | undefined {
 
 export function activeNavigation(
     items: WorkspaceNavItem[],
-    url: string,
+    currentUrl: string,
 ): string | undefined {
+    const url = afterSalesUrl(
+        items.flatMap((item) =>
+            (item.children ?? []).flatMap((child) => child.links ?? []),
+        ),
+        currentUrl,
+    );
     let best = -1;
     let selected: string | undefined;
 
@@ -122,6 +139,23 @@ export function activeNavigation(
 
     // Legacy accounting deep links retain their destination without requiring new query keys.
     const current = new URL(url, 'http://localhost');
+
+    // Project forms and after-sales screens without a menu entry of their own.
+    for (const [path, section] of [
+        ['/installations', 'projects.projects'],
+        ['/after-sales', 'projects.after-sales'],
+    ]) {
+        if (
+            best < 0 &&
+            (current.pathname === path ||
+                current.pathname.startsWith(`${path}/`)) &&
+            items.some((module) =>
+                module.children?.some((child) => child.id === section),
+            )
+        ) {
+            return section;
+        }
+    }
 
     // Store screens without a menu entry of their own (technical settings, record
     // details) belong to the Tienda online section.

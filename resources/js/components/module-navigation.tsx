@@ -1,7 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import { useShellContext } from '@/components/shell-context';
 import {
     activeNavigation,
+    afterSalesUrl,
     contextualHref,
     navigationScore,
 } from '@/lib/workspace-navigation';
@@ -9,6 +11,21 @@ import {
 export function ModuleNavigation() {
     const page = usePage();
     const { year } = useShellContext();
+    const tabs = useRef<HTMLElement>(null);
+
+    // On narrow screens the current tab may start outside the visible strip.
+    useEffect(() => {
+        const strip = tabs.current;
+        const current = strip?.querySelector<HTMLElement>('[aria-current]');
+
+        if (strip && current) {
+            strip.scrollLeft +=
+                current.getBoundingClientRect().left -
+                strip.getBoundingClientRect().left -
+                (strip.clientWidth - current.clientWidth) / 2;
+        }
+    }, [page.url]);
+
     const navigation = page.props.auth.navigation;
     const selected = activeNavigation(navigation, page.url);
     const module = navigation.find((item) =>
@@ -21,9 +38,10 @@ export function ModuleNavigation() {
     }
 
     const links = section.links ?? [];
+    const url = afterSalesUrl(links, page.url);
     const best = Math.max(
         -1,
-        ...links.map((link) => navigationScore(link.href, page.url)),
+        ...links.map((link) => navigationScore(link.href, url)),
     );
 
     if (links.length < 2 && !section.pending?.length) {
@@ -31,14 +49,13 @@ export function ModuleNavigation() {
     }
 
     return (
-        <nav aria-label={section.title} className="shell-tabs">
+        <nav ref={tabs} aria-label={section.title} className="shell-tabs">
             {links.map((link) => (
                 <Link
                     key={link.href}
                     href={contextualHref(link.href, year)}
                     aria-current={
-                        best >= 0 &&
-                        navigationScore(link.href, page.url) === best
+                        best >= 0 && navigationScore(link.href, url) === best
                             ? 'page'
                             : undefined
                     }

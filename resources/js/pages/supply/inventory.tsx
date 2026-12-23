@@ -284,7 +284,7 @@ export default function Inventory({
                                                         </Link>
                                                     ) : r.installation ? (
                                                         <Link
-                                                            href={`/installations/${r.installation.id}`}
+                                                            href={`/execution/projects/${r.installation.id}`}
                                                         >
                                                             {r.installation
                                                                 .project_reference ??

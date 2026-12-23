@@ -49,7 +49,7 @@ class BankingTest extends TestCase
 
     public function test_credit_cards_and_facilities_are_managed_in_the_treasury_position(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $technician = User::factory()->create(['role' => 'technician']);
         $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Main settlement account',
@@ -131,7 +131,7 @@ class BankingTest extends TestCase
 
     public function test_multiple_cards_can_draw_from_one_shared_credit_facility(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Shared cards settlement',
             'currency' => 'EUR',
@@ -197,7 +197,7 @@ class BankingTest extends TestCase
     public function test_existing_independent_cards_can_be_grouped_into_a_new_shared_limit(): void
     {
         $this->travelTo('2026-08-06');
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Existing cards settlement',
             'currency' => 'EUR',
@@ -288,7 +288,7 @@ class BankingTest extends TestCase
 
     public function test_norma_43_imports_debits_credits_and_complementary_concepts(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'AEB account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $header = '11'.'0049'.'1234'.'1234567890'.'260701'.'260731'.'2'.str_pad('0', 14, '0', STR_PAD_LEFT).'978'.'2'.str_repeat(' ', 26);
         $credit = '22'.'0049'.'1234'.'260713'.'260713'.'01'.'001'.'2'.str_pad('12100', 14, '0', STR_PAD_LEFT).str_pad('DOC1', 10).str_pad('FAC2026', 12).str_pad('TRANSFERENCIA', 16);
@@ -317,7 +317,7 @@ class BankingTest extends TestCase
 
     public function test_norma_43_windows_1252_references_preview_and_import_without_json_errors(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'commercial']));
+        $this->actingAs(User::factory()->withFinance()->create());
         $account = BankAccount::create(['name' => 'BBVA test', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $header = '11'.'0182'.'1234'.'1234567890'.'260701'.'260731'.'2'.str_pad('0', 14, '0', STR_PAD_LEFT).'978'.'2'.str_repeat(' ', 26);
         $reference = mb_convert_encoding('PEÑITA', 'Windows-1252', 'UTF-8');
@@ -337,7 +337,7 @@ class BankingTest extends TestCase
 
     public function test_norma_43_preserves_legitimate_identical_movements_and_deduplicates_reimports(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Annual AEB account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $header = '11'.'0049'.'1234'.'1234567890'.'260101'.'261231'.'2'.str_pad('0', 14, '0', STR_PAD_LEFT).'978'.'2'.str_repeat(' ', 26);
         $debit = '22'.'0049'.'1234'.'260715'.'260715'.'02'.'002'.'1'.str_pad('6050', 14, '0', STR_PAD_LEFT).str_pad('SAME-DOC', 10).str_pad('SAME-REF', 12).str_pad('SAME CONCEPT', 16);
@@ -383,7 +383,7 @@ class BankingTest extends TestCase
 
     public function test_norma_43_rejects_multiple_account_blocks_and_an_iban_mismatch_atomically(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Validated AEB account', 'iban' => 'ES0000491234001234567890', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $block = function (string $entity, string $office, string $number, string $reference): array {
             $header = '11'.$entity.$office.$number.'260101'.'260131'.'2'.str_pad('0', 14, '0', STR_PAD_LEFT).'978'.'2'.str_repeat(' ', 26);
@@ -419,7 +419,7 @@ class BankingTest extends TestCase
 
     public function test_norma_43_origin_office_can_differ_without_bypassing_account_controls(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'commercial']));
+        $this->actingAs(User::factory()->withFinance()->create());
         $account = BankAccount::create(['name' => 'Origin office test', 'iban' => 'ES0001821234001234567890', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $header = '11'.'0182'.'1234'.'1234567890'.'260101'.'260131'.'2'.str_pad('0', 14, '0', STR_PAD_LEFT).'978'.'2'.str_repeat(' ', 29);
         $movement = '22'.'    '.'9876'.'260115'.'260115'.'01'.'001'.'2'.str_pad('10000', 14, '0', STR_PAD_LEFT).str_pad('DOC1', 10).str_pad('REF', 12).str_pad('TRANSFER', 16);
@@ -447,7 +447,7 @@ class BankingTest extends TestCase
 
     public function test_statement_import_can_be_rolled_back_with_audit_and_reimported(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Import control account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $csv = "Fecha;Importe;Concepto;Referencia\n01/08/2026;-25,00;Bank service;FEE-01\n02/08/2026;100,00;Customer receipt;RCPT-01\n";
         $this->actingAs($user)->post(route('banking.import', $account), [
@@ -483,7 +483,7 @@ class BankingTest extends TestCase
 
     public function test_statement_can_be_previewed_without_writes_and_revalidates_duplicates(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Preview account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $csv = "Fecha;Fecha valor;Importe;Concepto;Referencia\n01/08/2026;02/08/2026;-25,00;Bank service;FEE-PREVIEW\n03/08/2026;03/08/2026;100,00;Customer receipt;RCPT-PREVIEW\n";
         $this->actingAs($user);
@@ -526,7 +526,7 @@ class BankingTest extends TestCase
 
     public function test_statement_import_rollback_is_blocked_after_a_movement_is_processed(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Protected import account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $csv = "Fecha;Importe;Concepto;Referencia\n01/08/2026;-25,00;Bank service;FEE-02\n";
         $this->actingAs($user)->post(route('banking.import', $account), [
@@ -547,7 +547,7 @@ class BankingTest extends TestCase
 
     public function test_unmatched_bank_movement_can_be_posted_reversed_and_reclassified(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Operating account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $transaction = $account->transactions()->create(['booked_on' => now(), 'amount' => -12.5, 'currency' => 'EUR', 'description' => 'Bank fee', 'import_hash' => hash('sha256', 'bank-fee'), 'status' => 'pending']);
 
@@ -634,7 +634,7 @@ class BankingTest extends TestCase
 
     public function test_bulk_posting_rejects_a_stale_selection_without_partial_changes(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Atomic bulk account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $pending = $account->transactions()->create(['booked_on' => '2026-08-01', 'amount' => -10, 'currency' => 'EUR', 'description' => 'Pending fee', 'import_hash' => hash('sha256', 'atomic-pending'), 'status' => 'pending']);
         $processed = $account->transactions()->create(['booked_on' => '2026-08-02', 'amount' => -20, 'currency' => 'EUR', 'description' => 'Processed fee', 'import_hash' => hash('sha256', 'atomic-processed'), 'status' => 'accounted']);
@@ -739,7 +739,7 @@ class BankingTest extends TestCase
 
     public function test_auto_reconciliation_is_blocked_even_for_exact_document_references(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $supplier = EconomicFixture::supplier(['legal_name' => 'Solar Supply SL', 'country' => 'ES', 'payment_terms_days' => 30]);
         $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id, 'name' => 'Payments', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true])->assertRedirect();
         $account = BankAccount::where('name', 'Payments')->with('ledgerAccount')->firstOrFail();
@@ -810,7 +810,7 @@ class BankingTest extends TestCase
 
     public function test_auto_reconciliation_does_not_create_payment_from_amount_alone(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Safe matching', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         SalesDocument::create([
             'type' => 'invoice', 'number' => 'FAC-2026-0099', 'status' => 'issued',
@@ -835,7 +835,7 @@ class BankingTest extends TestCase
     public function test_reconciliation_workspace_prioritizes_stale_unusual_and_unreferenced_movements(): void
     {
         $this->travelTo('2026-08-06');
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Review account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         foreach (range(1, 5) as $index) {
             $account->transactions()->create([
@@ -874,7 +874,7 @@ class BankingTest extends TestCase
 
     public function test_reconciliation_workspace_preloads_candidates_without_per_transaction_queries(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Bulk candidate account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         foreach (range(1, 25) as $index) {
             $account->transactions()->create([
@@ -906,7 +906,7 @@ class BankingTest extends TestCase
 
     public function test_confidence_threshold_cannot_enable_automatic_matching(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Strict reconciliation', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true]);
         $sale = SalesDocument::create(['type' => 'invoice', 'number' => 'FAC-STRICT-1', 'status' => 'paid', 'issue_date' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 0, 'amount' => 100, 'paid_amount' => 100, 'customer_snapshot' => []]);
         $sale->payments()->create(['created_by' => $user->id, 'paid_at' => now(), 'amount' => 100, 'method' => 'bank_transfer', 'reference' => 'STRICT-REF']);
@@ -921,7 +921,7 @@ class BankingTest extends TestCase
 
     public function test_reusable_rules_preview_and_apply_safe_accounting_with_audited_trace(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Rules account',
             'currency' => 'EUR',
@@ -1075,7 +1075,7 @@ class BankingTest extends TestCase
 
     public function test_conflicting_rules_are_explained_and_never_posted_automatically(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $this->actingAs($user)->post(route('banking.accounts.store'), ['ledger_account_id' => LedgerAccount::firstOrCreate(['code' => '572'.str_pad((string) (BankAccount::max('id') + 1), 5, '0', STR_PAD_LEFT)], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom'])->id,
             'name' => 'Conflict account',
             'currency' => 'EUR',
@@ -1142,7 +1142,7 @@ class BankingTest extends TestCase
 
     public function test_rule_run_with_a_failed_posting_is_saved_with_its_status_and_counts(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $ledger = LedgerAccount::firstOrCreate(['code' => '57200099'], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
         $account = BankAccount::create(['name' => 'Partial run account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true, 'ledger_account_id' => $ledger->id]);
         AccountingPeriod::create([

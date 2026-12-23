@@ -99,6 +99,8 @@ class PurchaseInboxController extends Controller
 
     public function download(PurchaseInboxDocument $inboxDocument): StreamedResponse
     {
+        // Inbox documents do not have a user assignment; uploading is not an assignment.
+        abort_unless(request()->user()->hasRole('admin'), 403);
         abort_unless(Storage::disk(config('filesystems.private'))->exists($inboxDocument->path), 404);
 
         return Storage::disk(config('filesystems.private'))->download($inboxDocument->path, $inboxDocument->original_name, ['Content-Type' => $inboxDocument->mime_type]);

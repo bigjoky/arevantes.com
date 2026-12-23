@@ -6,6 +6,7 @@ use App\Models\PurchaseDocument;
 use App\Models\PurchaseDocumentAttachment;
 use App\Rules\SafeUpload;
 use App\Services\Documents\SupplierInvoiceExtraction;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -78,6 +79,7 @@ class SupplierInvoiceDocumentController extends Controller
 
     private function assertSupported(PurchaseDocument $document): void
     {
+        app(AssignedRecordAccess::class)->authorize(request()->user(), $document, 'assigned_to');
         abort_unless(in_array($document->type, ['supplier_invoice', 'supplier_credit_note'], true), 422);
     }
 }

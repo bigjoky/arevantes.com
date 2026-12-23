@@ -77,7 +77,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
                 ->where('auth.abilities.useAi', false)
                 ->where('auth.navigation', function (Collection $navigation): bool {
                     return $navigation->pluck('id')->all() === ['home', 'projects', 'company']
-                        && collect($navigation->firstWhere('id', 'projects')['children'])->pluck('id')->all() === ['projects.projects', 'projects.installations'];
+                        && collect($navigation->firstWhere('id', 'projects')['children'])->pluck('id')->all() === ['projects.projects'];
                 }));
     }
 
@@ -135,7 +135,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         $user = $this->userWithPermissions(['view-installations']);
         $this->actingAs($user);
 
-        $this->get(route('installations.index'))->assertOk();
+        $this->get(route('execution.projects.index'))->assertOk();
         $this->get(route('engineering.index'))->assertOk();
         $this->get(route('people.index'))->assertForbidden();
         $this->get(route('purchases.index'))->assertForbidden();
@@ -204,7 +204,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         $this->assertTrue($commercial['navigable']);
         $this->assertCount(9, array_filter($navigation, fn ($module) => $module['navigable'] ?? false));
         $expected = [
-            'commercial' => ['crm', 'customers', 'quotes'], 'projects' => ['projects', 'installations', 'after-sales'],
+            'commercial' => ['crm', 'customers', 'quotes'], 'projects' => ['projects', 'after-sales'],
             'operations' => ['planning', 'work-orders', 'agenda'], 'supply' => ['products', 'inventory', 'suppliers', 'purchases', 'company-items', 'store'],
             'billing' => ['customers', 'suppliers', 'payments'], 'accounting' => ['entries', 'accounts', 'reports', 'settings'],
             'finance' => ['treasury', 'banking', 'forecasts', 'budget'], 'tax' => ['vat', 'invoices', 'models', 'settings'], 'company' => ['staff', 'documents', 'settings', 'usage'],

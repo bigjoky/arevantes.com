@@ -253,7 +253,9 @@ class SecurityAdministrationTest extends TestCase
 
     public function test_deye_health_uses_the_credentials_required_by_the_client(): void
     {
+        config(['ai.default_for_embeddings' => 'ollama', 'ai.providers.ollama.url' => 'http://localhost:11434']);
         Http::fake(['http://localhost:11434/api/tags' => Http::response(['models' => []])]);
+        Http::preventStrayRequests();
         config()->set([
             'services.deye.app_id' => 'app-id',
             'services.deye.app_secret' => 'app-secret',
@@ -280,7 +282,9 @@ class SecurityAdministrationTest extends TestCase
 
     public function test_arevia_embedding_outage_is_visible_in_system_health(): void
     {
+        config(['ai.default_for_embeddings' => 'ollama', 'ai.providers.ollama.url' => 'http://localhost:11434']);
         Http::fake(['http://localhost:11434/api/tags' => Http::response([], 503)]);
+        Http::preventStrayRequests();
         Cache::put('system.scheduler.heartbeat', now());
 
         $this->artisan('system:health-check')->assertFailed();

@@ -53,7 +53,7 @@ class OperationsWorkspaceController extends Controller
 
     public function calendar(Request $request, User $user, IndividualCalendar $calendar)
     {
-        abort_unless($request->user()->is($user) || $request->user()->can('manage-installations'), 403);
+        abort_unless($request->user()->is($user) || $request->user()->hasRole('admin'), 403);
 
         return Inertia::render('operations/individual-calendar', $calendar->for($request, $user));
     }

@@ -260,7 +260,7 @@ class FiscalRedesignTest extends TestCase
         $this->get('/tax/declarations?model=390&year=2026&period=0A')->assertOk();
         $this->get('/tax')->assertInertia(fn (Assert $p) => $p->where('canFile', true));
 
-        $this->actingAs(User::factory()->create(['role' => 'manager']));
+        $this->actingAs(User::factory()->withFinance()->create());
         $this->get('/fiscal/modelos?year=2026')->assertOk()->assertInertia(fn (Assert $p) => $p->where('models.0.href', null)->where('models.1.href', null));
         $this->get('/fiscal')->assertInertia(fn (Assert $p) => $p->where('capabilities.file', false));
         $this->get('/tax')->assertInertia(fn (Assert $p) => $p->where('canFile', false));

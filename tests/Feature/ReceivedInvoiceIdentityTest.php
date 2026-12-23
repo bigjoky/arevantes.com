@@ -224,6 +224,7 @@ class ReceivedInvoiceIdentityTest extends TestCase
         $document->forceFill(['archived_pdf_path' => 'issued-invoices/missing.pdf', 'archived_pdf_hash' => hash('sha256', 'lost original')])->save();
         $before = $document->fresh()->getAttributes();
         $commercial = User::factory()->create(['role' => 'commercial']);
+        $customer->forceFill(['owner_user_id' => $commercial->id])->save();
         $this->actingAs($commercial)->get(route('sales-documents.pdf', $document))->assertStatus(409);
         $this->get(route('sales-documents.informative-pdf', $document))->assertForbidden();
         $this->assertSame(0, DB::table('audit_logs')->where('event', 'informative_invoice_reconstruction')->count());

@@ -10,6 +10,11 @@ export type Permissions = {
     customer: boolean;
     planning: boolean;
     finance: boolean;
+    assets?: boolean;
+    read_only?: boolean;
+    after_sales?: boolean;
+    sync?: boolean;
+    ai?: boolean;
 };
 export type Pagination = {
     total: number;
@@ -30,6 +35,7 @@ export type InstallationRow = {
     customer_company: string | null;
     technician_name: string | null;
     commercial_name?: string | null;
+    cancellation_reason?: string | null;
     site_address_line_1: string | null;
     site_city: string | null;
     site_province_state: string | null;
@@ -52,8 +58,21 @@ export type InstallationRow = {
     has_plan?: boolean;
     next_review?: string | null;
     last_review?: string | null;
-    people?: { id: number; name: string; role: string; is_primary: boolean }[];
+    address?: string | null;
+    coordinates?: string | null;
+    people?: {
+        id: number;
+        name: string;
+        email: string | null;
+        phone: string | null;
+        role: string;
+        ownership_percentage: string | null;
+        is_primary: boolean;
+    }[];
 };
+export const projectName = (
+    row: Pick<InstallationRow, 'id' | 'project_reference' | 'site_name'>,
+) => row.project_reference || row.site_name || 'Proyecto ' + row.id;
 export const phaseLabels: Record<string, string> = {
     preparation: 'En preparación',
     execution: 'En ejecución',
@@ -62,13 +81,12 @@ export const phaseLabels: Record<string, string> = {
     cancelled: 'Cancelados',
     other: 'Otros estados',
 };
-export const phaseColors: Record<string, string> = {
-    preparation: '#ffbb45',
-    execution: '#1683ff',
-    completed: '#009266',
-    after_sales: '#9141de',
-    cancelled: '#ed727c',
-    other: '#a5afbe',
+export const attentionLabels: Record<string, string> = {
+    blocked: 'Bloqueados',
+    overdue: 'Atrasados',
+    no_technician: 'Sin técnico',
+    uninvoiced: 'Terminados sin facturar',
+    no_reference: 'Sin referencia',
 };
 export const stateLabels: Record<string, string> = {
     lead: 'Pendiente',
@@ -80,12 +98,7 @@ export const stateLabels: Record<string, string> = {
     completed: 'Finalizado',
     cancelled: 'Cancelado',
 };
-export function projectUrl(
-    filters: Filters,
-    id?: number,
-    tab?: string,
-    mode: 'projects' | 'installations' = 'projects',
-) {
+export function projectUrl(filters: Filters, id?: number, tab?: string) {
     const params = new URLSearchParams(
         Object.entries(filters).filter(([, v]) => v !== '' && v != null),
     );
@@ -96,9 +109,11 @@ export function projectUrl(
         params.set('tab', tab);
     }
 
-    const base = mode === 'projects' ? '/execution/projects' : '/installations';
-
-    return base + (id ? '/' + id : '') + (params.size ? '?' + params : '');
+    return (
+        '/execution/projects' +
+        (id ? '/' + id : '') +
+        (params.size ? '?' + params : '')
+    );
 }
 export const customerName = (row: InstallationRow) =>
     row.customer_company || row.customer_name || '—';

@@ -207,7 +207,7 @@ class FinanceController extends Controller
             'comparison' => $this->comparison($year, $revenue, $costs),
             'paymentBatches' => $this->paymentBatchRows(),
             'bankAccounts' => BankAccount::where('is_active', true)->orderBy('name')->get(['id', 'name', 'iban']),
-            'financeUsers' => User::whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']),
+            'financeUsers' => User::withFinanceAccess(),
             'can' => [
                 'manageTreasury' => Gate::allows('manage-treasury'),
                 'manageAccounting' => Gate::allows('manage-accounting'),

@@ -626,7 +626,6 @@ class DashboardTest extends TestCase
         $response = $this->post(route('installations.store'), [
             'person_id' => $customer->id,
             'service_type' => 'solar',
-            'status' => 'survey_booked',
             'project_reference' => 'FV-2026-001',
             'site_address_line_1' => 'Poligono Industrial',
             'site_street_number' => '4',
@@ -644,12 +643,12 @@ class DashboardTest extends TestCase
 
         $installation = Installation::firstWhere('project_reference', 'FV-2026-001');
 
-        $response->assertRedirect(route('installations.show', $installation));
+        $response->assertRedirect(route('execution.projects.show', $installation));
 
         $this->assertDatabaseHas('installations', [
             'person_id' => $customer->id,
             'service_type' => 'solar',
-            'status' => 'survey_booked',
+            'status' => 'lead',
             'project_reference' => 'FV-2026-001',
             'site_city' => 'Malaga',
             'site_street_number' => '4',
@@ -679,7 +678,7 @@ class DashboardTest extends TestCase
 
         $installation = Installation::firstWhere('project_reference', 'FV-UNASSIGNED-1');
 
-        $response->assertRedirect(route('installations.show', $installation));
+        $response->assertRedirect(route('execution.projects.show', $installation));
         $this->assertNull($installation->person_id);
     }
 
@@ -719,7 +718,7 @@ class DashboardTest extends TestCase
             'site_address_line_1' => 'Calle Solar',
             'monitoring_provider' => 'huawei',
             'remote_station_id' => $huawei->id,
-        ])->assertRedirect(route('installations.show', $installation));
+        ])->assertRedirect(route('execution.projects.show', $installation));
 
         $installation->refresh();
         $this->assertNull($installation->deye_station_id);
@@ -825,23 +824,25 @@ class DashboardTest extends TestCase
             'site_address_line_1' => 'Calle Solar 10',
         ]);
 
-        $this->get(route('installations.index'))
+        $this->get(route('execution.projects.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('installations/index')
-                ->where('installations.0.id', $installation->id)
-                ->where('installations.0.customer_name', 'Maria')
+                ->component('execution/index')
+                ->where('items.0.id', $installation->id)
+                ->where('items.0.customer_name', 'Maria')
             );
 
         $this->get(route('installations.create', ['customer' => $customer->id]))
+            ->assertRedirect(route('execution.projects.create', ['customer' => $customer->id]));
+        $this->get(route('execution.projects.create', ['customer' => $customer->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('installations/create')
-                ->where('installation.person_id', $customer->id)
-                ->where('installation.site_address_line_1', 'Calle Solar')
-                ->where('installation.site_street_number', '10')
-                ->where('installation.site_city', 'Córdoba')
-                ->where('installation.site_postal_code', '14001')
+                ->component('execution/create')
+                ->where('selectedCustomerId', $customer->id)
+                ->where('customers.0.site.site_address_line_1', 'Calle Solar')
+                ->where('customers.0.site.site_street_number', '10')
+                ->where('customers.0.site.site_city', 'Córdoba')
+                ->where('customers.0.site.site_postal_code', '14001')
                 ->has('customers', 1)
             );
     }
@@ -856,7 +857,7 @@ class DashboardTest extends TestCase
             'first_name' => 'Luis',
         ]);
 
-        $this->get(route('installations.create', ['customer' => $staff->id]))
+        $this->get(route('execution.projects.create', ['customer' => $staff->id]))
             ->assertNotFound();
     }
 
@@ -945,7 +946,7 @@ class DashboardTest extends TestCase
             'site_address_line_1' => 'Garage 1',
         ]);
 
-        $this->get(route('installations.show', $installation))->assertOk();
+        $this->get(route('execution.projects.show', $installation))->assertOk();
         $this->get(route('installations.edit', $installation))->assertOk();
 
         $response = $this->patch(route('installations.update', $installation), [
@@ -959,10 +960,10 @@ class DashboardTest extends TestCase
             'charger_connector_type' => 'Type 2',
         ]);
 
-        $response->assertRedirect(route('installations.show', $installation));
+        $response->assertRedirect(route('execution.projects.show', $installation));
         $this->assertDatabaseHas('installations', [
             'id' => $installation->id,
-            'status' => 'approved',
+            'status' => 'lead',
             'charger_connector_type' => 'Type 2',
             'site_latitude' => '37.8882000',
             'site_longitude' => '-4.7794000',
@@ -1288,7 +1289,7 @@ class DashboardTest extends TestCase
         $technician = User::factory()->create(['role' => 'technician']);
         $this->actingAs($technician);
 
-        $this->get(route('installations.index'))->assertOk();
+        $this->get(route('execution.projects.index'))->assertOk();
         $this->get(route('people.index'))->assertForbidden();
         $this->get(route('installations.create'))->assertForbidden();
     }

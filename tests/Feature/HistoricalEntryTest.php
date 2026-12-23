@@ -70,9 +70,10 @@ class HistoricalEntryTest extends TestCase
 
     public function test_only_admin_can_enter_an_overdue_next_action_when_creating_an_opportunity(): void
     {
-        $person = Person::create(['category' => 'customer', 'first_name' => 'Historical']);
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $person = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Historical']);
         $payload = ['person_id' => $person->id, 'title' => 'Historical opportunity', 'stage' => 'qualified', 'probability' => 25, 'estimated_value' => 100, 'source' => 'referral', 'next_action_due_at' => '2024-05-10 10:00'];
-        $this->actingAs(User::factory()->create(['role' => 'commercial']))->post(route('opportunities.store'), $payload)->assertSessionHasErrors('next_action_due_at');
+        $this->actingAs($commercial)->post(route('opportunities.store'), $payload)->assertSessionHasErrors('next_action_due_at');
         $this->actingAs(User::factory()->create(['role' => 'admin']))->post(route('opportunities.store'), $payload)->assertSessionHasNoErrors()->assertRedirect();
         $this->assertDatabaseHas('crm_activities', ['due_at' => '2024-05-10 10:00:00']);
     }

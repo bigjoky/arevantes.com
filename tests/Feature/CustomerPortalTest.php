@@ -32,8 +32,8 @@ class CustomerPortalTest extends TestCase
     {
         Mail::fake();
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.com']);
-        $otherCustomer = Person::create(['category' => 'customer', 'first_name' => 'Luis', 'email' => 'luis@example.com']);
+        $customer = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.com']);
+        $otherCustomer = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Luis', 'email' => 'luis@example.com']);
         $installation = Installation::create(['person_id' => $customer->id, 'service_type' => 'solar', 'status' => 'completed', 'project_reference' => 'FV-ANA', 'site_address_line_1' => 'Calle Sol 1']);
         $asset = InstallationAsset::create(['installation_id' => $installation->id, 'asset_tag' => 'FV-INV-1', 'name' => 'Main inverter', 'category' => 'inverter', 'status' => 'active']);
         $plan = MaintenancePlan::create(['installation_id' => $installation->id, 'name' => 'Priority solar care', 'version' => 3, 'service_level' => 'priority', 'coverage_type' => 'full', 'interval_months' => 12, 'starts_on' => today(), 'contract_ends_on' => today()->addYear(), 'next_due_on' => today()->addMonth(), 'is_active' => true]);
@@ -99,7 +99,7 @@ class CustomerPortalTest extends TestCase
     public function test_failed_invitation_keeps_the_previous_portal_access_active(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.com']);
+        $customer = Person::forceCreate(['owner_user_id' => $commercial->id, 'category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.com']);
         $previous = CustomerPortalAccess::create(['person_id' => $customer->id, 'recipient_email' => 'ana@example.com', 'token_hash' => hash('sha256', 'previous-token'), 'sent_at' => now(), 'expires_at' => now()->addWeek()]);
         Mail::shouldReceive('to')->once()->with('new@example.com')->andReturnSelf();
         Mail::shouldReceive('send')->once()->andThrow(new \RuntimeException('SMTP unavailable'));

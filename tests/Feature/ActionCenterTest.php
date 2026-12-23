@@ -31,8 +31,9 @@ class ActionCenterTest extends TestCase
 
     public function test_commercial_user_sees_operational_financial_and_banking_actions(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $customer = Person::create(['category' => 'customer', 'company_name' => 'Solar Customer', 'first_name' => 'Ana']);
+        $customer->forceFill(['owner_user_id' => $user->id])->save();
         $installation = Installation::create(['person_id' => $customer->id, 'project_reference' => 'SOL-24', 'site_address_line_1' => 'Calle Luz', 'site_city' => 'Cordoba', 'site_country' => 'Spain', 'service_type' => 'solar_pv', 'status' => 'active']);
         CrmActivity::create(['installation_id' => $installation->id, 'assigned_user_id' => $user->id, 'title' => 'Call customer', 'status' => 'pending', 'due_at' => now()->subDay()]);
         $sale = SalesDocument::create(['type' => 'invoice', 'person_id' => $customer->id, 'number' => 'FAC-24', 'status' => 'issued', 'issue_date' => now(), 'due_date' => now()->subDay(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'customer_snapshot' => []]);
@@ -74,7 +75,7 @@ class ActionCenterTest extends TestCase
     public function test_financial_alerts_are_available_as_action_center_items(): void
     {
         $this->travelTo('2026-07-26');
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         FinancialBudget::create([
             'year' => 2026,
             'month' => 6,

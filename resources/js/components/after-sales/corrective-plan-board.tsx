@@ -1,6 +1,7 @@
-import { Form } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import { ClipboardCheck, History, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { date, dateTime, label, today } from './shared';
 
 type User = { id: number; name: string };
 export type CorrectiveDeviationOption = {
@@ -171,37 +173,32 @@ export function CorrectivePlanBoard({
     plans,
     deviations,
     users,
+    canPrepare,
+    empty,
 }: {
     plans: CorrectivePlan[];
-    deviations: CorrectiveDeviationOption[];
+    deviations?: CorrectiveDeviationOption[];
     users: User[];
+    canPrepare: boolean;
+    empty: ReactNode;
 }) {
     return (
-        <section className="grid gap-4 border-y py-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h2 className="font-semibold">
-                        Corrective action and learning
-                    </h2>
-                    <p className="max-w-3xl text-sm text-muted-foreground">
-                        Group confirmed deviations by root cause, complete
-                        corrective and preventive actions, then verify
-                        improvement against comparable later cycles.
-                    </p>
-                </div>
-                <CreatePlanDialog deviations={deviations} users={users} />
+        <section className="grid gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="max-w-3xl text-sm text-muted-foreground">
+                    Se preparan a partir de desviaciones confirmadas y se
+                    comprueba si las visitas siguientes mejoran.
+                </p>
+                <CreatePlanDialog
+                    deviations={deviations}
+                    users={users}
+                    disabled={!canPrepare}
+                />
             </div>
-            {plans.length === 0 ? (
-                <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
-                    No corrective action plans have been prepared.
-                </div>
-            ) : (
-                <div className="grid gap-4">
-                    {plans.map((plan) => (
-                        <PlanCard key={plan.id} plan={plan} users={users} />
-                    ))}
-                </div>
-            )}
+            {plans.map((plan) => (
+                <PlanCard key={plan.id} plan={plan} users={users} />
+            ))}
+            {!plans.length && empty}
         </section>
     );
 }
@@ -228,10 +225,10 @@ function PlanCard({ plan, users }: { plan: CorrectivePlan; users: User[] }) {
                                       : 'outline'
                             }
                         >
-                            {humanize(plan.status)}
+                            {label(plan.status)}
                         </Badge>
                         <Badge variant="outline">
-                            {humanize(plan.root_cause_category)}
+                            {label(plan.root_cause_category)}
                         </Badge>
                     </div>
                     <div>
@@ -327,8 +324,8 @@ function PlanCard({ plan, users }: { plan: CorrectivePlan; users: User[] }) {
                                                 {proposal.title}
                                             </span>
                                             <Badge variant="outline">
-                                                {humanize(proposal.type)} ·{' '}
-                                                {humanize(proposal.status)}
+                                                {label(proposal.type)} ·{' '}
+                                                {label(proposal.status)}
                                             </Badge>
                                         </div>
                                         <p className="mt-1 text-muted-foreground">
@@ -366,12 +363,12 @@ function ActionRow({
                 <div>
                     <span className="font-medium">{action.title}</span>
                     <span className="ml-2 text-xs text-muted-foreground">
-                        {humanize(action.type)} ·{' '}
+                        {label(action.type)} ·{' '}
                         {action.owner?.name || 'Unassigned'} ·{' '}
                         {date(action.due_on)}
                     </span>
                 </div>
-                <Badge variant="outline">{humanize(action.status)}</Badge>
+                <Badge variant="outline">{label(action.status)}</Badge>
             </div>
             {action.details ? (
                 <p className="mt-1 text-muted-foreground">{action.details}</p>
@@ -448,11 +445,11 @@ function Effectiveness({
             <div className="flex justify-between gap-2">
                 <h4 className="font-medium">Effectiveness</h4>
                 {result ? (
-                    <Badge>{humanize(result)}</Badge>
+                    <Badge>{label(result)}</Badge>
                 ) : (
                     <Badge variant="outline">
                         {evaluation.ready
-                            ? `Suggested: ${humanize(evaluation.recommended_result || '')}`
+                            ? `Suggested: ${label(evaluation.recommended_result || '')}`
                             : `${evaluation.remaining_cycles} cycles remaining`}
                     </Badge>
                 )}
@@ -483,28 +480,37 @@ function Effectiveness({
 function CreatePlanDialog({
     deviations,
     users,
+    disabled,
 }: {
-    deviations: CorrectiveDeviationOption[];
+    deviations?: CorrectiveDeviationOption[];
     users: User[];
+    disabled: boolean;
 }) {
-    const eligible = deviations.filter((deviation) =>
-        ['confirmed', 'resolved'].includes(deviation.status),
-    );
     const [open, setOpen] = useState(false);
-    const [primaryId, setPrimaryId] = useState(String(eligible[0]?.id ?? ''));
-    const primary = eligible.find((item) => String(item.id) === primaryId);
+    const [chosenId, setPrimaryId] = useState('');
+    const primaryId = chosenId || String(deviations?.[0]?.id ?? '');
+    const primary = deviations?.find((item) => String(item.id) === primaryId);
     const related = useMemo(
         () =>
-            eligible.filter(
+            (deviations ?? []).filter(
                 (item) => item.maintenancePlanId === primary?.maintenancePlanId,
             ),
-        [eligible, primary?.maintenancePlanId],
+        [deviations, primary?.maintenancePlanId],
     );
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog
+            open={open}
+            onOpenChange={(value) => {
+                setOpen(value);
+
+                if (value && !deviations) {
+                    router.reload({ only: ['deviationOptions'] });
+                }
+            }}
+        >
             <DialogTrigger asChild>
-                <Button disabled={eligible.length === 0}>
+                <Button disabled={disabled}>
                     <Plus /> Prepare corrective plan
                 </Button>
             </DialogTrigger>
@@ -516,6 +522,9 @@ function CreatePlanDialog({
                         belonging to one maintenance plan.
                     </DialogDescription>
                 </DialogHeader>
+                {!deviations && (
+                    <p className="text-sm">Cargando desviaciones…</p>
+                )}
                 {primary ? (
                     <Form
                         key={primary.id}
@@ -529,7 +538,7 @@ function CreatePlanDialog({
                             name="primary_display"
                             value={primaryId}
                             onChange={setPrimaryId}
-                            options={eligible.map((item) => ({
+                            options={(deviations ?? []).map((item) => ({
                                 value: String(item.id),
                                 label: `${item.reference} · ${item.summary}`,
                             }))}
@@ -558,7 +567,7 @@ function CreatePlanDialog({
                                             />
                                             <span>
                                                 {item.reference} ·{' '}
-                                                {humanize(item.category)} ·{' '}
+                                                {label(item.category)} ·{' '}
                                                 {item.summary}
                                             </span>
                                         </label>
@@ -667,7 +676,7 @@ function AddActionDialog({
                 className="grid gap-4"
             >
                 <SelectField
-                    label="Type"
+                    label="Tipo"
                     name="type"
                     options={['corrective', 'preventive'].map(option)}
                 />
@@ -763,9 +772,9 @@ function PlanHistory({ plan }: { plan: CorrectivePlan }) {
                 {plan.events.map((event) => (
                     <div key={event.id} className="border-l-2 pl-3 text-sm">
                         <div className="font-medium">
-                            {humanize(event.event)}
+                            {label(event.event)}
                             {event.from_status && event.to_status
-                                ? ` · ${humanize(event.from_status)} → ${humanize(event.to_status)}`
+                                ? ` · ${label(event.from_status)} → ${label(event.to_status)}`
                                 : ''}
                         </div>
                         <div className="text-xs text-muted-foreground">
@@ -928,17 +937,5 @@ function Comparison({
         </div>
     );
 }
-const option = (value: string) => ({ value, label: humanize(value) });
-const humanize = (value: string) =>
-    value.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
-const today = () => new Date().toISOString().slice(0, 10);
-const date = (value: string) =>
-    new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
-        new Date(`${value.slice(0, 10)}T12:00:00`),
-    );
-const dateTime = (value: string) =>
-    new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(new Date(value));
+const option = (value: string) => ({ value, label: label(value) });
 const percent = (value: number) => `${Math.round(value * 1000) / 10}%`;

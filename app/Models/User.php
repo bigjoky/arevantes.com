@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -37,9 +38,27 @@ class User extends Authenticatable implements PasskeyUser
         });
     }
 
+    /**
+     * People who can follow up company accounts; $keep stays listed so an existing assignment is not hidden.
+     *
+     * @return Collection<int, array{id: int, name: string}>
+     */
+    public static function withFinanceAccess(?int $keep = null): Collection
+    {
+        return static::orderBy('name')->get()
+            ->filter(fn (User $user) => $user->id === $keep || $user->can('view-finance'))
+            ->map(fn (User $user) => $user->only(['id', 'name']))->values()->toBase();
+    }
+
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    public function ensureMobileOperationsAreRetained(): void
+    {
+        abort_if(MobileOperation::query()->where('user_id', $this->getKey())->exists(), 409,
+            __('This user cannot be deleted while mobile operations are retained.'));
     }
 
     public function permissionProfile(): BelongsTo

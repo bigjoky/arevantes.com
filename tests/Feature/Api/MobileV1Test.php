@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Api;
 
+use App\Http\Middleware\EnsureMobileIdempotency;
+use App\Models\CommercialRoutePlan;
 use App\Models\CommercialVisit;
 use App\Models\CrmActivity;
 use App\Models\FieldServiceProfile;
@@ -16,6 +18,7 @@ use App\Models\Product;
 use App\Models\ServiceTicket;
 use App\Models\StockReservation;
 use App\Models\TaxRate;
+use App\Models\TimeEntry;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -23,7 +26,9 @@ use App\Models\WorkOrder;
 use App\Services\Geocoding\NominatimGeocoder;
 use App\Services\Inventory\StockLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
@@ -34,6 +39,110 @@ use Tests\TestCase;
 class MobileV1Test extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_route_plan_replay_is_denied_after_reassignment(): void
+    {
+        $user = User::factory()->create(['role' => 'commercial']);
+        $other = User::factory()->create(['role' => 'commercial']);
+        $plan = CommercialRoutePlan::create(['user_id' => $user->id, 'route_date' => today(), 'status' => 'planned']);
+        $key = (string) Str::uuid();
+        MobileOperation::create(['user_id' => $user->id, 'key' => $key, 'method' => 'POST', 'path' => 'api/mobile/v1/commercial/routes', 'response_status' => 201, 'response_body' => ['data' => ['id' => $plan->id, 'instructions' => 'Private']]]);
+        $this->mobileAs($user)->withHeader('Idempotency-Key', $key)->postJson('/api/mobile/v1/commercial/routes')->assertCreated()->assertHeader('Idempotency-Replayed', 'true');
+        $plan->update(['user_id' => $other->id]);
+        $this->withHeader('Idempotency-Key', $key)->postJson('/api/mobile/v1/commercial/routes')->assertForbidden();
+    }
+
+    public function test_server_error_response_keeps_key_reserved_after_action(): void
+    {
+        $user = User::factory()->create(['role' => 'technician']);
+        $key = (string) Str::uuid();
+        $request = Request::create('/synthetic-action', 'POST');
+        $request->headers->set('Idempotency-Key', $key);
+        $request->setUserResolver(fn () => $user);
+        $calls = 0;
+        $action = function () use (&$calls) {
+            $calls++;
+
+            return response()->json([], 500);
+        };
+        $middleware = app(EnsureMobileIdempotency::class);
+        $this->assertSame(500, $middleware->handle($request, $action)->getStatusCode());
+        $this->assertSame(409, $middleware->handle($request, $action)->getStatusCode());
+        $this->assertSame(1, $calls);
+        $this->assertDatabaseHas('mobile_operations', ['key' => $key, 'response_status' => 102]);
+    }
+
+    public function test_a_client_error_releases_the_key_so_the_app_can_retry(): void
+    {
+        $user = User::factory()->create(['role' => 'technician']);
+        $key = (string) Str::uuid();
+        $request = Request::create('/synthetic-action', 'POST');
+        $request->headers->set('Idempotency-Key', $key);
+        $request->setUserResolver(fn () => $user);
+        $calls = 0;
+        $action = function () use (&$calls) {
+            $calls++;
+
+            return response()->json([], $calls === 1 ? 422 : 201);
+        };
+        $middleware = app(EnsureMobileIdempotency::class);
+        $this->assertSame(422, $middleware->handle($request, $action)->getStatusCode());
+        $this->assertSame(201, $middleware->handle($request, $action)->getStatusCode());
+        $this->assertSame('true', $middleware->handle($request, $action)->headers->get('Idempotency-Replayed'));
+        $this->assertSame(2, $calls);
+        $this->assertDatabaseHas('mobile_operations', ['key' => $key, 'response_status' => 201]);
+    }
+
+    public function test_activity_replay_is_denied_after_reassignment(): void
+    {
+        $user = User::factory()->create(['role' => 'technician']);
+        $other = User::factory()->create(['role' => 'technician']);
+        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Synthetic']);
+        $activity = CrmActivity::create(['installation_id' => $installation->id, 'assigned_user_id' => $user->id, 'type' => 'task', 'title' => 'Synthetic', 'priority' => 'normal', 'status' => 'pending']);
+        $key = (string) Str::uuid();
+        $url = "/api/mobile/v1/activities/{$activity->id}/status";
+        $this->mobileAs($user)->withHeader('Idempotency-Key', $key)->patchJson($url, ['status' => 'in_progress'])->assertOk();
+        $this->withHeader('Idempotency-Key', $key)->patchJson($url, ['status' => 'in_progress'])->assertOk()->assertHeader('Idempotency-Replayed', 'true');
+        $activity->update(['assigned_user_id' => $other->id]);
+        $this->withHeader('Idempotency-Key', $key)->patchJson($url, ['status' => 'in_progress'])->assertForbidden();
+        $activity->update(['assigned_user_id' => null]);
+        $this->withHeader('Idempotency-Key', $key)->patchJson($url, ['status' => 'in_progress'])->assertForbidden();
+    }
+
+    public function test_timer_stop_replays_require_current_order_assignment_for_id_and_uuid(): void
+    {
+        $user = User::factory()->create(['role' => 'technician']);
+        $other = User::factory()->create(['role' => 'technician']);
+        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Synthetic']);
+        foreach (['id', 'uuid'] as $mode) {
+            $order = WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $user->id, 'number' => 'REPLAY-'.$mode, 'title' => 'Synthetic']);
+            $entry = TimeEntry::create(['work_order_id' => $order->id, 'user_id' => $user->id, 'client_uuid' => (string) Str::uuid(), 'started_at' => now()->subHour(), 'hourly_cost' => 0, 'mileage_rate' => 0]);
+            $url = $mode === 'id' ? "/api/mobile/v1/time-entries/{$entry->id}/stop" : "/api/mobile/v1/time-entries/client/{$entry->client_uuid}/stop";
+            $key = (string) Str::uuid();
+            $this->mobileAs($user)->withHeader('Idempotency-Key', $key)->patchJson($url)->assertOk();
+            $this->withHeader('Idempotency-Key', $key)->patchJson($url)->assertOk()->assertHeader('Idempotency-Replayed', 'true');
+            $order->update(['assigned_user_id' => $other->id]);
+            $this->withHeader('Idempotency-Key', $key)->patchJson($url)->assertForbidden();
+            $order->update(['assigned_user_id' => null]);
+            $this->withHeader('Idempotency-Key', $key)->patchJson($url)->assertForbidden();
+        }
+    }
+
+    public function test_failed_response_persistence_keeps_idempotency_key_reserved(): void
+    {
+        $user = User::factory()->create(['role' => 'technician']);
+        $installation = Installation::create(['service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Synthetic']);
+        $order = WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $user->id, 'number' => 'RESPONSE-FAIL', 'title' => 'Synthetic']);
+        $item = $order->checklistItems()->create(['position' => 1, 'label' => 'Synthetic']);
+        $key = (string) Str::uuid();
+        $url = "/api/mobile/v1/work-orders/{$order->id}/checklist/{$item->id}";
+        Event::listen('eloquent.updating: '.MobileOperation::class, fn () => throw new \RuntimeException('Synthetic response failure'));
+        $this->mobileAs($user)->withHeader('Idempotency-Key', $key)->patchJson($url, ['completed' => true])->assertStatus(500);
+        $this->assertNotNull($item->fresh()->completed_at);
+        $this->assertDatabaseHas('mobile_operations', ['key' => $key, 'response_status' => 102]);
+        $this->withHeader('Idempotency-Key', $key)->patchJson($url, ['completed' => false])->assertStatus(409)->assertHeader('Idempotency-In-Progress', 'true');
+        $this->assertNotNull($item->fresh()->completed_at);
+    }
 
     private function mobileAs(User $user): self
     {
@@ -549,11 +658,15 @@ class MobileV1Test extends TestCase
         $expired = $operation((string) Str::uuid());
         $expired->forceFill(['created_at' => now()->subDays(31), 'updated_at' => now()->subDays(31)])->save();
         $current = $operation((string) Str::uuid());
+        $pending = $operation((string) Str::uuid());
+        $pending->forceFill(['response_status' => 102, 'response_body' => null, 'created_at' => now()->subDays(31), 'updated_at' => now()->subDays(31)])->save();
 
         $this->artisan('data:prune-retention')->assertSuccessful();
 
         $this->assertDatabaseMissing('mobile_operations', ['id' => $expired->id]);
         $this->assertDatabaseHas('mobile_operations', ['id' => $current->id]);
+        $this->assertDatabaseHas('mobile_operations', ['id' => $pending->id, 'response_status' => 102]);
+        $this->artisan('mobile-operations:audit-pending')->expectsOutputToContain((string) $pending->id)->assertSuccessful();
     }
 
     public function test_mobile_login_requires_valid_two_factor_code_when_enabled(): void
@@ -912,7 +1025,7 @@ class MobileV1Test extends TestCase
         $this->assertDatabaseCount('mobile_operations', 1);
     }
 
-    public function test_mobile_completion_rejects_an_incomplete_work_order_without_reserving_the_key(): void
+    public function test_mobile_completion_rejects_an_incomplete_work_order_and_releases_the_key(): void
     {
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['user_id' => $technician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
@@ -1095,6 +1208,14 @@ class MobileV1Test extends TestCase
             ], ['Accept' => 'application/json'])
             ->assertCreated()->assertHeader('Idempotency-Replayed', 'true')->assertJsonPath('data.signed_by_name', 'Ana Cliente');
         $this->assertDatabaseCount('mobile_operations', 1);
+
+        $order->update(['assigned_user_id' => $other->id]);
+        $this->mobileAs($technician)->withHeader('Idempotency-Key', $key)
+            ->post("/api/mobile/v1/work-orders/{$order->id}/signature", [
+                'signed_by_name' => 'Reintento',
+                'signature' => UploadedFile::fake()->image('retry.png'),
+            ], ['Accept' => 'application/json'])->assertForbidden();
+        $order->update(['assigned_user_id' => $technician->id]);
 
         $this->mobileAs($other)->withHeader('Idempotency-Key', (string) Str::uuid())
             ->post("/api/mobile/v1/work-orders/{$order->id}/signature", [

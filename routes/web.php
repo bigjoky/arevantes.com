@@ -98,7 +98,6 @@ use App\Http\Controllers\PurchaseComparisonController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\PurchaseDeliveryController;
 use App\Http\Controllers\PurchaseFiscalReviewController;
-use App\Http\Controllers\ReceivedInvoiceController;
 use App\Http\Controllers\PurchaseInboxController;
 use App\Http\Controllers\PurchaseMailboxController;
 use App\Http\Controllers\ProductBarcodeController;
@@ -107,8 +106,10 @@ use App\Http\Controllers\ProductPhysicalController;
 use App\Http\Controllers\PurchaseReceiptController;
 use App\Http\Controllers\PurchaseSettingsController;
 use App\Http\Controllers\PurchaseWorkflowController;
+use App\Http\Controllers\QuickSupplierController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\QuotePaperAcceptanceController;
+use App\Http\Controllers\ReceivedInvoiceController;
 use App\Http\Controllers\RecurringServiceCorrectivePlanController;
 use App\Http\Controllers\RecurringServiceImprovementController;
 use App\Http\Controllers\RecurringServiceQualityController;
@@ -153,7 +154,14 @@ use App\Http\Controllers\WorkspaceShortcutController;
 use App\Http\Middleware\AccountingCompanyContext;
 use App\Http\Controllers\Storefront\StoreMediaController;
 use App\Http\Middleware\CompanyWorkspaceContext;
+use App\Http\Middleware\EnsureOwnSalesDocument;
+use App\Http\Middleware\EnsureOwnedOpportunity;
 use App\Http\Middleware\ProtectCustomerPortalLinks;
+use App\Http\Middleware\RequireAdministratorForUnscopedOperations;
+use App\Http\Middleware\RequireAssignedAfterSales;
+use App\Http\Middleware\RequireAssignedProject;
+use App\Http\Middleware\RequireVerifiableCustomerAssignment;
+use App\Http\Middleware\RequireVerifiableQuoteAssignment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -273,38 +281,42 @@ Route::middleware(['auth'])->group(function () {
     Route::post('remote-stations/refresh', [RemoteStationController::class, 'refresh'])
         ->middleware(['can:manage-installations', 'throttle:10,1'])
         ->name('remote-stations.refresh');
-    Route::post('people/{person}/restore', [PersonController::class, 'restore'])
-        ->middleware('can:manage-customers')
-        ->name('people.restore');
-    Route::resource('people', PersonController::class)->middleware('can:manage-customers');
-    Route::post('people/{person}/contacts', [CustomerContactController::class, 'store'])->middleware('can:manage-customers')->name('people.contacts.store');
-    Route::patch('people/{person}/contacts/{contact}', [CustomerContactController::class, 'update'])->middleware('can:manage-customers')->name('people.contacts.update');
-    Route::delete('people/{person}/contacts/{contact}', [CustomerContactController::class, 'destroy'])->middleware('can:manage-customers')->name('people.contacts.destroy');
-    Route::post('people/{person}/tags', [CustomerTagController::class, 'store'])->middleware('can:manage-customers')->name('people.tags.store');
-    Route::delete('people/{person}/tags/{tag}', [CustomerTagController::class, 'destroy'])->middleware('can:manage-customers')->name('people.tags.destroy');
-    Route::post('people/{person}/consents', [CustomerConsentController::class, 'store'])->middleware('can:manage-customers')->name('people.consents.store');
-    Route::post('people/{person}/merge', CustomerMergeController::class)->middleware('can:manage-customers')->name('people.merge');
+    Route::middleware(RequireVerifiableCustomerAssignment::class)->group(function () {
+        Route::post('people/{person}/restore', [PersonController::class, 'restore'])
+            ->middleware('can:manage-customers')
+            ->name('people.restore');
+        Route::resource('people', PersonController::class)->middleware('can:manage-customers');
+        Route::post('people/{person}/contacts', [CustomerContactController::class, 'store'])->middleware('can:manage-customers')->name('people.contacts.store');
+        Route::patch('people/{person}/contacts/{contact}', [CustomerContactController::class, 'update'])->middleware('can:manage-customers')->name('people.contacts.update');
+        Route::delete('people/{person}/contacts/{contact}', [CustomerContactController::class, 'destroy'])->middleware('can:manage-customers')->name('people.contacts.destroy');
+        Route::post('people/{person}/tags', [CustomerTagController::class, 'store'])->middleware('can:manage-customers')->name('people.tags.store');
+        Route::delete('people/{person}/tags/{tag}', [CustomerTagController::class, 'destroy'])->middleware('can:manage-customers')->name('people.tags.destroy');
+        Route::post('people/{person}/consents', [CustomerConsentController::class, 'store'])->middleware('can:manage-customers')->name('people.consents.store');
+        Route::post('people/{person}/merge', CustomerMergeController::class)->middleware('can:manage-customers')->name('people.merge');
+    });
     Route::post('crm/filters', [SavedCrmFilterController::class, 'store'])->middleware('can:manage-customers')->name('crm-filters.store');
     Route::get('crm/customers/lookup', CustomerPhoneLookupController::class)
-        ->middleware(['can:manage-customers', 'throttle:60,1'])
+        ->middleware(['can:manage-customers', 'throttle:60,1', RequireVerifiableCustomerAssignment::class])
         ->name('crm-customers.lookup');
     Route::delete('crm/filters/{filter}', [SavedCrmFilterController::class, 'destroy'])->middleware('can:manage-customers')->name('crm-filters.destroy');
     Route::patch('crm/settings', [CrmSettingsController::class, 'update'])->middleware('can:manage-customers')->name('crm-settings.update');
-    Route::post('opportunities/{opportunity}/activities', [OpportunityController::class, 'storeActivity'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.activities.store');
-    Route::patch('opportunities/{opportunity}/activities/{activity}/complete', [OpportunityController::class, 'completeActivity'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.activities.complete');
-    Route::patch('opportunities/{opportunity}/stage', [OpportunityController::class, 'changeStage'])->middleware('can:manage-customers')->name('opportunities.stage');
-    Route::post('opportunities/{opportunity}/notes', [OpportunityController::class, 'storeNote'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.notes.store');
-    Route::post('opportunities/{opportunity}/restore', [OpportunityController::class, 'restore'])
-        ->middleware('can:manage-customers')
-        ->name('opportunities.restore');
+    Route::middleware(EnsureOwnedOpportunity::class)->group(function () {
+        Route::post('opportunities/{opportunity}/activities', [OpportunityController::class, 'storeActivity'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.activities.store');
+        Route::patch('opportunities/{opportunity}/activities/{activity}/complete', [OpportunityController::class, 'completeActivity'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.activities.complete');
+        Route::patch('opportunities/{opportunity}/stage', [OpportunityController::class, 'changeStage'])->middleware('can:manage-customers')->name('opportunities.stage');
+        Route::post('opportunities/{opportunity}/notes', [OpportunityController::class, 'storeNote'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.notes.store');
+        Route::post('opportunities/{opportunity}/restore', [OpportunityController::class, 'restore'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.restore');
+        Route::resource('opportunities', OpportunityController::class)->only(['index', 'show', 'store', 'update', 'destroy'])->withTrashed(['show'])->middleware('can:manage-customers');
+    });
     Route::get('commercial', CommercialDashboardController::class)->name('commercial.index');
-    Route::resource('opportunities', OpportunityController::class)->only(['index', 'show', 'store', 'update', 'destroy'])->withTrashed(['show'])->middleware('can:manage-customers');
     Route::get('engineering', [EngineeringDossierController::class, 'index'])->middleware('can:view-installations')->name('engineering.index');
     Route::post('engineering', [EngineeringDossierController::class, 'store'])->middleware('can:manage-installations')->name('engineering.store');
     Route::patch('engineering/{engineeringDossier}', [EngineeringDossierController::class, 'update'])->middleware('can:manage-installations')->name('engineering.update');
@@ -313,9 +325,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('engineering/{engineeringDossier}/schedule', [EngineeringDossierController::class, 'schedule'])->middleware('can:manage-operations')->name('engineering.schedule');
     Route::get('engineering/{engineeringDossier}/availability', [EngineeringDossierController::class, 'availability'])->middleware('can:manage-operations')->name('engineering.availability');
     Route::post('engineering/{engineeringDossier}/work-order', [EngineeringDossierController::class, 'createWorkOrder'])->middleware('can:manage-operations')->name('engineering.work-order');
-    Route::post('people/{person}/portal', [CustomerPortalController::class, 'invite'])->middleware('can:manage-customers')->name('people.portal.invite');
-    Route::delete('people/{person}/portal/{access}', [CustomerPortalController::class, 'revoke'])->middleware('can:manage-customers')->name('people.portal.revoke');
-    Route::delete('document-deliveries/{delivery}', [DocumentDeliveryController::class, 'revoke'])->middleware('can:manage-installations')->name('document-deliveries.revoke');
+    Route::post('people/{person}/portal', [CustomerPortalController::class, 'invite'])->middleware(['can:manage-customers', RequireVerifiableCustomerAssignment::class])->name('people.portal.invite');
+    Route::delete('people/{person}/portal/{access}', [CustomerPortalController::class, 'revoke'])->middleware(['can:manage-customers', RequireVerifiableCustomerAssignment::class])->name('people.portal.revoke');
+    Route::delete('document-deliveries/{delivery}', [DocumentDeliveryController::class, 'revoke'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('document-deliveries.revoke');
     Route::resource('staff', StaffController::class)->middleware('can:manage-staff');
     Route::get('human-resources', HumanResourcesController::class)->middleware('can:manage-staff')->name('human-resources.index');
     Route::get('human-resources/employees', [HrEmploymentController::class, 'index'])->middleware('can:manage-staff')->name('human-resources.employees.index');
@@ -350,7 +362,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('knowledge/{knowledgeDocument}/reindex', [KnowledgeDocumentController::class, 'reindex'])->middleware('can:manage-staff')->name('knowledge.reindex');
     Route::delete('knowledge/{knowledgeDocument}', [KnowledgeDocumentController::class, 'destroy'])->middleware('can:manage-staff')->name('knowledge.destroy');
     Route::get('operations/activities', [OperationsController::class, 'index'])->middleware('can:manage-operations')->name('operations.activities');
-    Route::get('operations/calendar/{user}', [OperationsWorkspaceController::class, 'calendar'])->name('operations.calendar');
+    Route::get('operations/calendar/{user}', [OperationsWorkspaceController::class, 'calendar'])->middleware('can:manage-operations')->name('operations.calendar');
     Route::get('operations/vehicles/availability', [OperationalVehicleController::class, 'availability'])->middleware('can:manage-installations')->name('operations.vehicles.availability');
     Route::get('operations/activities/{activity}/vehicle-history', [OperationalVehicleController::class, 'activityHistory'])->middleware('can:manage-operations')->name('operations.activities.vehicle-history');
     Route::get('operations/vehicles', [OperationalVehicleController::class, 'index'])->middleware('can:manage-operations')->name('operations.vehicles.index');
@@ -359,7 +371,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('operations/vehicles/{vehicle}', [OperationalVehicleController::class, 'update'])->middleware('can:manage-installations')->name('operations.vehicles.update');
     Route::patch('operations/vehicles/{vehicle}/blocks/{block}/cancel', [OperationalVehicleController::class, 'cancelBlock'])->middleware('can:manage-installations')->name('operations.vehicles.blocks.cancel');
     Route::post('operations/vehicles/{vehicle}/blocks', [OperationalVehicleController::class, 'block'])->middleware('can:manage-installations')->name('operations.vehicles.blocks');
-    Route::get('operations/planning/{workOrder}/availability', [OperationsWorkspaceController::class, 'availability'])->middleware('can:manage-installations')->name('operations.planning.availability');
+    Route::get('operations/planning/{workOrder}/availability', [OperationsWorkspaceController::class, 'availability'])->middleware(['can:manage-installations', RequireAdministratorForUnscopedOperations::class])->name('operations.planning.availability');
     Route::get('operations/planning', [OperationsWorkspaceController::class, 'planning'])->middleware('can:manage-operations')->name('operations.planning');
     Route::get('operations/agenda', [OperationsWorkspaceController::class, 'agenda'])->middleware('can:manage-operations')->name('operations.agenda');
     Route::get('operations', [OperationsWorkspaceController::class, 'dashboard'])->middleware('can:manage-operations')->name('operations.index');
@@ -375,31 +387,31 @@ Route::middleware(['auth'])->group(function () {
     Route::get('after-sales/quality', [RecurringServiceQualityController::class, 'index'])->middleware('can:manage-operations')->name('after-sales.quality.index');
     Route::get('improvement-decisions', RecurringServiceImprovementController::class)->name('improvement-decisions.index');
     Route::post('after-sales/quality/analyse', [RecurringServiceQualityController::class, 'analyse'])->middleware('can:manage-operations')->name('after-sales.quality.analyse');
-    Route::patch('after-sales/quality/deviations/{deviation}', [RecurringServiceQualityController::class, 'review'])->middleware('can:manage-operations')->name('after-sales.quality.review');
-    Route::post('after-sales/quality/deviations/{deviation}/corrective-plans', [RecurringServiceCorrectivePlanController::class, 'store'])->middleware('can:manage-operations')->name('after-sales.quality.corrective-plans.store');
-    Route::patch('after-sales/quality/corrective-plans/{correctivePlan}', [RecurringServiceCorrectivePlanController::class, 'transition'])->middleware('can:manage-operations')->name('after-sales.quality.corrective-plans.transition');
-    Route::post('after-sales/quality/corrective-plans/{correctivePlan}/actions', [RecurringServiceCorrectivePlanController::class, 'storeAction'])->middleware('can:manage-operations')->name('after-sales.quality.corrective-plans.actions.store');
-    Route::patch('after-sales/quality/corrective-actions/{correctiveAction}', [RecurringServiceCorrectivePlanController::class, 'updateAction'])->middleware('can:manage-operations')->name('after-sales.quality.corrective-actions.update');
-    Route::post('after-sales/quality/corrective-plans/{correctivePlan}/proposals', [RecurringServiceCorrectivePlanController::class, 'storeProposal'])->middleware('can:manage-operations')->name('after-sales.quality.corrective-plans.proposals.store');
-    Route::patch('after-sales/quality/corrective-proposals/{correctiveProposal}', [RecurringServiceCorrectivePlanController::class, 'decideProposal'])->name('after-sales.quality.corrective-proposals.decision');
-    Route::post('improvement-decisions/{correctiveProposal}/apply', [RecurringServiceCorrectivePlanController::class, 'applyProposal'])->name('improvement-decisions.apply');
-    Route::patch('improvement-decisions/{correctiveProposal}/supersede', [RecurringServiceCorrectivePlanController::class, 'supersedeProposal'])->name('improvement-decisions.supersede');
-    Route::post('after-sales/tickets', [AfterSalesController::class, 'storeTicket'])->middleware('can:manage-operations')->name('after-sales.tickets.store');
-    Route::patch('after-sales/tickets/{ticket}', [AfterSalesController::class, 'updateTicket'])->middleware('can:manage-operations')->name('after-sales.tickets.update');
-    Route::post('after-sales/tickets/{ticket}/work-order', [AfterSalesController::class, 'createWorkOrder'])->middleware('can:manage-operations')->name('after-sales.tickets.work-order');
-    Route::post('after-sales/plans', [AfterSalesController::class, 'storePlan'])->middleware('can:manage-installations')->name('after-sales.plans.store');
-    Route::patch('after-sales/plans/{plan}', [AfterSalesController::class, 'updatePlan'])->middleware('can:manage-installations')->name('after-sales.plans.update');
-    Route::post('after-sales/plans/{plan}/renewal', [AfterSalesController::class, 'prepareRenewal'])->middleware('can:manage-customers')->name('after-sales.plans.renewal');
-    Route::post('after-sales/plans/{plan}/materials', [MaintenancePlanMaterialController::class, 'store'])->middleware('can:manage-installations')->name('after-sales.plans.materials.store');
-    Route::delete('after-sales/plans/{plan}/materials/{material}', [MaintenancePlanMaterialController::class, 'destroy'])->middleware('can:manage-installations')->name('after-sales.plans.materials.destroy');
-    Route::post('after-sales/plans/{plan}/commitments', [ServiceCycleCommitmentController::class, 'store'])->middleware('can:manage-installations')->name('after-sales.plans.commitments.store');
-    Route::post('after-sales/commitments/{commitment}/materialize', [ServiceCycleCommitmentController::class, 'materialize'])->middleware('can:manage-installations')->name('after-sales.commitments.materialize');
-    Route::post('after-sales/commitments/{commitment}/schedule/confirm', [ServiceCycleCommitmentController::class, 'confirmSchedule'])->middleware('can:manage-installations')->name('after-sales.commitments.schedule.confirm');
-    Route::post('after-sales/commitments/{commitment}/billing', [ServiceCycleCommitmentController::class, 'prepareBilling'])->middleware('can:manage-treasury')->name('after-sales.commitments.billing.store');
-    Route::post('after-sales/commitments/{commitment}/communications', [ServiceCycleCommitmentController::class, 'prepareCommunication'])->middleware('can:manage-customers')->name('after-sales.commitments.communications.store');
-    Route::post('after-sales/commitments/{commitment}/communications/{communication}/confirm', [ServiceCycleCommitmentController::class, 'confirmCommunication'])->middleware('can:manage-customers')->name('after-sales.commitments.communications.confirm');
-    Route::post('after-sales/commitments/{commitment}/communications/{communication}/sent', [ServiceCycleCommitmentController::class, 'markCommunicationSent'])->middleware('can:manage-customers')->name('after-sales.commitments.communications.sent');
-    Route::patch('after-sales/warranties/{serial}', [AfterSalesController::class, 'updateWarranty'])->middleware('can:manage-installations')->name('after-sales.warranties.update');
+    Route::patch('after-sales/quality/deviations/{deviation}', [RecurringServiceQualityController::class, 'review'])->middleware(['can:manage-operations', RequireAssignedAfterSales::class])->name('after-sales.quality.review');
+    Route::post('after-sales/quality/deviations/{deviation}/corrective-plans', [RecurringServiceCorrectivePlanController::class, 'store'])->middleware(['can:manage-operations', RequireAssignedAfterSales::class])->name('after-sales.quality.corrective-plans.store');
+    Route::patch('after-sales/quality/corrective-plans/{correctivePlan}', [RecurringServiceCorrectivePlanController::class, 'transition'])->middleware(['can:manage-operations', RequireAssignedAfterSales::class])->name('after-sales.quality.corrective-plans.transition');
+    Route::post('after-sales/quality/corrective-plans/{correctivePlan}/actions', [RecurringServiceCorrectivePlanController::class, 'storeAction'])->middleware(['can:manage-operations', RequireAssignedAfterSales::class])->name('after-sales.quality.corrective-plans.actions.store');
+    Route::patch('after-sales/quality/corrective-actions/{correctiveAction}', [RecurringServiceCorrectivePlanController::class, 'updateAction'])->middleware(['can:manage-operations', RequireAssignedAfterSales::class])->name('after-sales.quality.corrective-actions.update');
+    Route::post('after-sales/quality/corrective-plans/{correctivePlan}/proposals', [RecurringServiceCorrectivePlanController::class, 'storeProposal'])->middleware(['can:manage-operations', RequireAssignedAfterSales::class])->name('after-sales.quality.corrective-plans.proposals.store');
+    Route::patch('after-sales/quality/corrective-proposals/{correctiveProposal}', [RecurringServiceCorrectivePlanController::class, 'decideProposal'])->middleware(RequireAssignedAfterSales::class.':specialist')->name('after-sales.quality.corrective-proposals.decision');
+    Route::post('improvement-decisions/{correctiveProposal}/apply', [RecurringServiceCorrectivePlanController::class, 'applyProposal'])->middleware(RequireAssignedAfterSales::class.':specialist')->name('improvement-decisions.apply');
+    Route::patch('improvement-decisions/{correctiveProposal}/supersede', [RecurringServiceCorrectivePlanController::class, 'supersedeProposal'])->middleware(RequireAssignedAfterSales::class.':specialist')->name('improvement-decisions.supersede');
+    Route::post('after-sales/tickets', [AfterSalesController::class, 'storeTicket'])->middleware(['can:manage-operations', RequireAssignedAfterSales::class])->name('after-sales.tickets.store');
+    Route::patch('after-sales/tickets/{ticket}', [AfterSalesController::class, 'updateTicket'])->middleware(['can:manage-operations', RequireAssignedAfterSales::class])->name('after-sales.tickets.update');
+    Route::post('after-sales/tickets/{ticket}/work-order', [AfterSalesController::class, 'createWorkOrder'])->middleware(['can:manage-operations', RequireAssignedAfterSales::class])->name('after-sales.tickets.work-order');
+    Route::post('after-sales/plans', [AfterSalesController::class, 'storePlan'])->middleware(['can:manage-installations', RequireAssignedAfterSales::class])->name('after-sales.plans.store');
+    Route::patch('after-sales/plans/{plan}', [AfterSalesController::class, 'updatePlan'])->middleware(['can:manage-installations', RequireAssignedAfterSales::class])->name('after-sales.plans.update');
+    Route::post('after-sales/plans/{plan}/renewal', [AfterSalesController::class, 'prepareRenewal'])->middleware(['can:manage-customers', RequireAssignedAfterSales::class])->name('after-sales.plans.renewal');
+    Route::post('after-sales/plans/{plan}/materials', [MaintenancePlanMaterialController::class, 'store'])->middleware(['can:manage-installations', RequireAssignedAfterSales::class])->name('after-sales.plans.materials.store');
+    Route::delete('after-sales/plans/{plan}/materials/{material}', [MaintenancePlanMaterialController::class, 'destroy'])->middleware(['can:manage-installations', RequireAssignedAfterSales::class])->name('after-sales.plans.materials.destroy');
+    Route::post('after-sales/plans/{plan}/commitments', [ServiceCycleCommitmentController::class, 'store'])->middleware(['can:manage-installations', RequireAssignedAfterSales::class])->name('after-sales.plans.commitments.store');
+    Route::post('after-sales/commitments/{commitment}/materialize', [ServiceCycleCommitmentController::class, 'materialize'])->middleware(['can:manage-installations', RequireAssignedAfterSales::class])->name('after-sales.commitments.materialize');
+    Route::post('after-sales/commitments/{commitment}/schedule/confirm', [ServiceCycleCommitmentController::class, 'confirmSchedule'])->middleware(['can:manage-installations', RequireAssignedAfterSales::class])->name('after-sales.commitments.schedule.confirm');
+    Route::post('after-sales/commitments/{commitment}/billing', [ServiceCycleCommitmentController::class, 'prepareBilling'])->middleware(['can:manage-treasury', RequireAssignedAfterSales::class.':specialist'])->name('after-sales.commitments.billing.store');
+    Route::post('after-sales/commitments/{commitment}/communications', [ServiceCycleCommitmentController::class, 'prepareCommunication'])->middleware(['can:manage-customers', RequireAssignedAfterSales::class])->name('after-sales.commitments.communications.store');
+    Route::post('after-sales/commitments/{commitment}/communications/{communication}/confirm', [ServiceCycleCommitmentController::class, 'confirmCommunication'])->middleware(['can:manage-customers', RequireAssignedAfterSales::class])->name('after-sales.commitments.communications.confirm');
+    Route::post('after-sales/commitments/{commitment}/communications/{communication}/sent', [ServiceCycleCommitmentController::class, 'markCommunicationSent'])->middleware(['can:manage-customers', RequireAssignedAfterSales::class])->name('after-sales.commitments.communications.sent');
+    Route::patch('after-sales/warranties/{serial}', [AfterSalesController::class, 'updateWarranty'])->middleware(['can:manage-installations', RequireAssignedAfterSales::class])->name('after-sales.warranties.update');
     Route::post('after-sales/sla-policies', [AfterSalesController::class, 'storeSlaPolicy'])->middleware('can:manage-installations')->name('after-sales.sla-policies.store');
     Route::patch('work-orders/bulk-reschedule', [WorkOrderController::class, 'bulkReschedule'])->middleware('can:manage-installations')->name('work-orders.bulk-reschedule');
     Route::post('work-orders', [WorkOrderController::class, 'store'])->middleware('can:manage-installations')->name('work-orders.store');
@@ -570,7 +582,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('finance/budgets/{financialBudget}', [FinanceController::class, 'destroyBudget'])->middleware('can:manage-treasury')->name('finance.budgets.destroy');
     Route::patch('finance/alert-settings', [FinanceController::class, 'updateAlertSettings'])->middleware('can:manage-treasury')->name('finance.alert-settings.update');
     Route::patch('finance/alerts', [FinanceController::class, 'updateFinancialAlert'])->middleware('can:manage-treasury')->name('finance.alerts.update');
-    Route::put('finance/collections/{salesDocument}', [FinanceController::class, 'storeCollectionAction'])->middleware('can:manage-treasury')->name('finance.collections.store');
+    Route::put('finance/collections/{salesDocument}', [FinanceController::class, 'storeCollectionAction'])->middleware(['can:manage-treasury', EnsureOwnSalesDocument::class])->name('finance.collections.store');
     Route::post('finance/payment-batches', [FinanceController::class, 'storePaymentBatch'])->middleware('can:manage-treasury')->name('finance.payment-batches.store');
     Route::post('finance/payment-batches/{paymentBatch}/approve', [FinanceController::class, 'approvePaymentBatch'])->middleware('can:approve-payments')->name('finance.payment-batches.approve');
     Route::post('finance/payment-batches/{paymentBatch}/cancel', [FinanceController::class, 'cancelPaymentBatch'])->middleware('can:manage-treasury')->name('finance.payment-batches.cancel');
@@ -798,7 +810,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('operations/field-service/users/{user}', [FieldServiceSettingsController::class, 'updateProfile'])->middleware('can:manage-installations')->name('field-service.profiles.update');
     Route::post('operations/work-order-templates', [FieldServiceSettingsController::class, 'storeTemplate'])->middleware('can:manage-installations')->name('work-order-templates.store');
     Route::patch('operations/work-order-templates/{template}', [FieldServiceSettingsController::class, 'updateTemplate'])->middleware('can:manage-installations')->name('work-order-templates.update');
-    Route::get('quotes', [QuoteController::class, 'index'])->middleware('can:manage-quotes')->name('quotes.index');
+    Route::get('quotes', [QuoteController::class, 'index'])->middleware(['can:manage-quotes', RequireVerifiableQuoteAssignment::class])->name('quotes.index');
     Route::get('planning-scenarios', [PlanningScenarioController::class, 'index'])->middleware('can:manage-admin')->name('planning-scenarios.index');
     Route::post('planning-scenarios', [PlanningScenarioController::class, 'store'])->middleware('can:manage-admin')->name('planning-scenarios.store');
     Route::post('planning-scenarios/calibrations', [PlanningScenarioController::class, 'generateCalibrations'])->middleware('can:manage-admin')->name('planning-scenarios.calibrations.store');
@@ -819,51 +831,53 @@ Route::middleware(['auth'])->group(function () {
     Route::post('planning-requests/{scenarioRequest}/promotion', [PlanningScenarioRequestController::class, 'promote'])->name('planning-scenario-requests.promotion.store');
     Route::post('planning-requests/{scenarioRequest}/exceptions/tasks/assignment', [PlanningScenarioRequestController::class, 'assignTasks'])->name('planning-scenario-requests.exceptions.tasks.assignment.store');
     Route::post('planning-requests/{scenarioRequest}/exceptions/reservations', [PlanningScenarioRequestController::class, 'resolveReservations'])->name('planning-scenario-requests.exceptions.reservations.store');
-    Route::post('quote-templates', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.store');
-    Route::put('quote-templates/{quoteTemplate}', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.update');
-    Route::delete('quote-templates/{quoteTemplate}', [QuoteController::class, 'destroyTemplate'])->middleware('can:manage-quotes')->name('quote-templates.destroy');
-    Route::get('quotes/create', [QuoteController::class, 'create'])->middleware('can:manage-quotes')->name('quotes.create');
-    Route::post('quotes', [QuoteController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.store');
-    Route::get('quotes/{quote}', [QuoteController::class, 'show'])->middleware('can:manage-quotes')->name('quotes.show');
-    Route::get('quotes/{quote}/edit', [QuoteController::class, 'edit'])->middleware('can:manage-quotes')->name('quotes.edit');
-    Route::put('quotes/{quote}', [QuoteController::class, 'updateDocument'])->middleware('can:manage-quotes')->name('quotes.document.update');
-    Route::patch('quotes/{quote}/status', [QuoteController::class, 'updateStatus'])->middleware('can:manage-quotes')->name('quotes.status.update');
-    Route::post('quotes/{quote}/approval', [QuoteController::class, 'approve'])->middleware('can:approve-quotes')->name('quotes.approval.store');
-    Route::post('quotes/{quote}/project', [QuoteController::class, 'startProject'])->middleware('can:manage-installations')->name('quotes.project.store');
-    Route::delete('quotes/{quote}', [QuoteController::class, 'destroy'])->middleware('can:manage-quotes')->name('quotes.destroy');
-    Route::post('quotes/{quote}/duplicate', [QuoteController::class, 'duplicate'])->middleware('can:manage-quotes')->name('quotes.duplicate');
-    Route::get('quotes/{quote}/deliveries/{delivery}/pdf', [QuoteController::class, 'deliveryPdf'])->middleware('can:manage-quotes')->name('quotes.deliveries.pdf');
-    Route::post('quotes/{quote}/send', [DocumentDeliveryController::class, 'sendQuote'])->middleware('can:manage-quotes')->name('quotes.send');
-    Route::get('quotes/{quote}/pdf', [SalesDocumentController::class, 'quotePdf'])->middleware('can:manage-quotes')->name('quotes.pdf');
-    Route::get('quotes/{quote}/pdf/without-watermark', [SalesDocumentController::class, 'quotePdfWithoutWatermark'])->middleware('can:manage-admin')->name('quotes.pdf.without-watermark');
-    Route::post('quotes/{quote}/paper-acceptance', [QuotePaperAcceptanceController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance');
-    Route::get('quotes/{quote}/paper-acceptance/{history}', [QuotePaperAcceptanceController::class, 'download'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance.download');
-    Route::post('quotes/{quote}/convert', [SalesDocumentController::class, 'convert'])->middleware('can:manage-installations')->name('quotes.convert');
+    Route::middleware(RequireVerifiableQuoteAssignment::class)->group(function () {
+        Route::post('quote-templates', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.store');
+        Route::put('quote-templates/{quoteTemplate}', [QuoteController::class, 'saveTemplate'])->middleware('can:manage-quotes')->name('quote-templates.update');
+        Route::delete('quote-templates/{quoteTemplate}', [QuoteController::class, 'destroyTemplate'])->middleware('can:manage-quotes')->name('quote-templates.destroy');
+        Route::get('quotes/create', [QuoteController::class, 'create'])->middleware('can:manage-quotes')->name('quotes.create');
+        Route::post('quotes', [QuoteController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.store');
+        Route::get('quotes/{quote}', [QuoteController::class, 'show'])->middleware('can:manage-quotes')->name('quotes.show');
+        Route::get('quotes/{quote}/edit', [QuoteController::class, 'edit'])->middleware('can:manage-quotes')->name('quotes.edit');
+        Route::put('quotes/{quote}', [QuoteController::class, 'updateDocument'])->middleware('can:manage-quotes')->name('quotes.document.update');
+        Route::patch('quotes/{quote}/status', [QuoteController::class, 'updateStatus'])->middleware('can:manage-quotes')->name('quotes.status.update');
+        Route::post('quotes/{quote}/approval', [QuoteController::class, 'approve'])->middleware('can:approve-quotes')->name('quotes.approval.store');
+        Route::post('quotes/{quote}/project', [QuoteController::class, 'startProject'])->middleware('can:manage-installations')->name('quotes.project.store');
+        Route::delete('quotes/{quote}', [QuoteController::class, 'destroy'])->middleware('can:manage-quotes')->name('quotes.destroy');
+        Route::post('quotes/{quote}/duplicate', [QuoteController::class, 'duplicate'])->middleware('can:manage-quotes')->name('quotes.duplicate');
+        Route::get('quotes/{quote}/deliveries/{delivery}/pdf', [QuoteController::class, 'deliveryPdf'])->middleware('can:manage-quotes')->name('quotes.deliveries.pdf');
+        Route::post('quotes/{quote}/send', [DocumentDeliveryController::class, 'sendQuote'])->middleware('can:manage-quotes')->name('quotes.send');
+        Route::get('quotes/{quote}/pdf', [SalesDocumentController::class, 'quotePdf'])->middleware('can:manage-quotes')->name('quotes.pdf');
+        Route::get('quotes/{quote}/pdf/without-watermark', [SalesDocumentController::class, 'quotePdfWithoutWatermark'])->middleware('can:manage-admin')->name('quotes.pdf.without-watermark');
+        Route::post('quotes/{quote}/paper-acceptance', [QuotePaperAcceptanceController::class, 'store'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance');
+        Route::get('quotes/{quote}/paper-acceptance/{history}', [QuotePaperAcceptanceController::class, 'download'])->middleware('can:manage-quotes')->name('quotes.paper-acceptance.download');
+        Route::post('quotes/{quote}/convert', [SalesDocumentController::class, 'convert'])->middleware('can:manage-installations')->name('quotes.convert');
+    });
     Route::get('sales', [SalesDocumentController::class, 'index'])->middleware('can:manage-installations')->name('sales.index');
     Route::get('sales-workflow', [SalesOperationsController::class, 'index'])->middleware('can:manage-installations')->name('sales-workflow.index');
-    Route::post('sales-workflow/{salesDocument}/reserve', [SalesOperationsController::class, 'reserve'])->middleware('can:manage-catalog')->name('sales-workflow.reserve');
-    Route::post('sales-workflow/{salesDocument}/procure', [SalesOperationsController::class, 'procure'])->middleware('can:manage-catalog')->name('sales-workflow.procure');
+    Route::post('sales-workflow/{salesDocument}/reserve', [SalesOperationsController::class, 'reserve'])->middleware(['can:manage-catalog', EnsureOwnSalesDocument::class])->name('sales-workflow.reserve');
+    Route::post('sales-workflow/{salesDocument}/procure', [SalesOperationsController::class, 'procure'])->middleware(['can:manage-catalog', EnsureOwnSalesDocument::class])->name('sales-workflow.procure');
     Route::get('sales/create', [SalesDocumentController::class, 'create'])->middleware('can:manage-installations')->name('sales-documents.create');
     Route::post('sales', [SalesDocumentController::class, 'store'])->middleware('can:manage-installations')->name('sales-documents.store');
-    Route::get('sales/{salesDocument}/edit-issued', [SalesDocumentController::class, 'editIssued'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.edit-issued');
-    Route::put('sales/{salesDocument}/issued', [SalesDocumentController::class, 'updateIssued'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.update-issued');
-    Route::put('sales/{salesDocument}/issued-date', [SalesDocumentController::class, 'updateIssuedDate'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.update-issued-date');
-    Route::get('sales/{salesDocument}/edit', [SalesDocumentController::class, 'edit'])->middleware('can:manage-installations')->name('sales-documents.edit');
-    Route::put('sales/{salesDocument}', [SalesDocumentController::class, 'update'])->middleware('can:manage-installations')->name('sales-documents.update');
-    Route::get('sales/{salesDocument}', [SalesDocumentController::class, 'show'])->middleware('can:manage-installations')->name('sales-documents.show');
-    Route::delete('sales/{salesDocument}', [SalesDocumentController::class, 'destroy'])->middleware('can:manage-installations')->name('sales-documents.destroy');
-    Route::get('sales/{salesDocument}/pdf', [SalesDocumentController::class, 'pdf'])->middleware('can:manage-installations')->name('sales-documents.pdf');
-    Route::get('sales/{salesDocument}/informative-pdf', [SalesDocumentController::class, 'informativePdf'])->middleware(['can:manage-installations', 'can:manage-admin'])->name('sales-documents.informative-pdf');
-    Route::post('sales/{salesDocument}/send', [DocumentDeliveryController::class, 'sendSalesDocument'])->middleware('can:manage-installations')->name('sales-documents.send');
-    Route::put('sales/{salesDocument}/milestone', [SalesDocumentController::class, 'updateMilestone'])->middleware('can:manage-installations')->name('sales-documents.milestone');
-    Route::post('sales/{salesDocument}/issue', [SalesDocumentController::class, 'issue'])->middleware('can:issue-invoices')->name('sales-documents.issue');
-    Route::post('sales/{salesDocument}/convert', [SalesDocumentController::class, 'convertDocument'])->middleware('can:manage-installations')->name('sales-documents.convert');
-    Route::post('sales/{salesDocument}/payments', [SalesDocumentController::class, 'storePayment'])->middleware('can:manage-installations')->name('sales-documents.payments.store');
-    Route::post('sales/{salesDocument}/payments/{payment}/cancel', [SalesDocumentController::class, 'cancelPayment'])->whereNumber('payment')->middleware(['can:manage-installations', 'can:manage-treasury', 'can:manage-admin'])->name('sales-documents.payments.cancel');
-    Route::delete('sales/{salesDocument}/payments/{payment}', [SalesDocumentController::class, 'destroyPayment'])->middleware('can:manage-installations')->name('sales-documents.payments.destroy');
-    Route::post('sales/{salesDocument}/duplicate', [SalesDocumentController::class, 'duplicate'])->middleware('can:manage-installations')->name('sales-documents.duplicate');
-    Route::post('sales/{salesDocument}/credit-note', [SalesDocumentController::class, 'creditNote'])->middleware('can:prepare-credit-notes')->name('sales-documents.credit-note');
-    Route::post('sales/{salesDocument}/dispatch', [SalesDocumentController::class, 'dispatch'])->middleware('can:manage-installations')->name('sales-documents.dispatch');
+    Route::get('sales/{salesDocument}/edit-issued', [SalesDocumentController::class, 'editIssued'])->middleware(['can:manage-installations', 'can:manage-admin', EnsureOwnSalesDocument::class])->name('sales-documents.edit-issued');
+    Route::put('sales/{salesDocument}/issued', [SalesDocumentController::class, 'updateIssued'])->middleware(['can:manage-installations', 'can:manage-admin', EnsureOwnSalesDocument::class])->name('sales-documents.update-issued');
+    Route::put('sales/{salesDocument}/issued-date', [SalesDocumentController::class, 'updateIssuedDate'])->middleware(['can:manage-installations', 'can:manage-admin', EnsureOwnSalesDocument::class])->name('sales-documents.update-issued-date');
+    Route::get('sales/{salesDocument}/edit', [SalesDocumentController::class, 'edit'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.edit');
+    Route::put('sales/{salesDocument}', [SalesDocumentController::class, 'update'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.update');
+    Route::get('sales/{salesDocument}', [SalesDocumentController::class, 'show'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.show');
+    Route::delete('sales/{salesDocument}', [SalesDocumentController::class, 'destroy'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.destroy');
+    Route::get('sales/{salesDocument}/pdf', [SalesDocumentController::class, 'pdf'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.pdf');
+    Route::get('sales/{salesDocument}/informative-pdf', [SalesDocumentController::class, 'informativePdf'])->middleware(['can:manage-installations', 'can:manage-admin', EnsureOwnSalesDocument::class])->name('sales-documents.informative-pdf');
+    Route::post('sales/{salesDocument}/send', [DocumentDeliveryController::class, 'sendSalesDocument'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.send');
+    Route::put('sales/{salesDocument}/milestone', [SalesDocumentController::class, 'updateMilestone'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.milestone');
+    Route::post('sales/{salesDocument}/issue', [SalesDocumentController::class, 'issue'])->middleware(['can:issue-invoices', EnsureOwnSalesDocument::class])->name('sales-documents.issue');
+    Route::post('sales/{salesDocument}/convert', [SalesDocumentController::class, 'convertDocument'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.convert');
+    Route::post('sales/{salesDocument}/payments', [SalesDocumentController::class, 'storePayment'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.payments.store');
+    Route::post('sales/{salesDocument}/payments/{payment}/cancel', [SalesDocumentController::class, 'cancelPayment'])->whereNumber('payment')->middleware(['can:manage-installations', 'can:manage-treasury', 'can:manage-admin', EnsureOwnSalesDocument::class])->name('sales-documents.payments.cancel');
+    Route::delete('sales/{salesDocument}/payments/{payment}', [SalesDocumentController::class, 'destroyPayment'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.payments.destroy');
+    Route::post('sales/{salesDocument}/duplicate', [SalesDocumentController::class, 'duplicate'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.duplicate');
+    Route::post('sales/{salesDocument}/credit-note', [SalesDocumentController::class, 'creditNote'])->middleware(['can:prepare-credit-notes', EnsureOwnSalesDocument::class])->name('sales-documents.credit-note');
+    Route::post('sales/{salesDocument}/dispatch', [SalesDocumentController::class, 'dispatch'])->middleware(['can:manage-installations', EnsureOwnSalesDocument::class])->name('sales-documents.dispatch');
     Route::get('admin', [AdminController::class, 'index'])->middleware('can:manage-admin')->name('admin.index');
     Route::get('admin/users', [AdminController::class, 'users'])->middleware('can:manage-access')->name('admin.users.index');
     Route::get('admin/access', [AdminController::class, 'access'])->middleware('can:manage-access')->name('admin.access.index');
@@ -879,7 +893,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('admin/health', [AdminController::class, 'health'])->middleware('can:view-system-health')->name('admin.health.index');
     Route::get('execution', [ProjectAreaController::class, 'dashboard'])->middleware('can:view-installations')->name('execution.dashboard');
     Route::get('execution/projects', [ProjectAreaController::class, 'index'])->middleware('can:view-installations')->name('execution.projects.index');
-    Route::get('execution/projects/create', [ProjectAreaController::class, 'create'])->middleware(['can:view-installations', 'can:manage-installations', 'can:manage-quotes'])->name('execution.projects.create');
+    Route::get('execution/projects/create', [ProjectAreaController::class, 'create'])->middleware('can:manage-installations')->name('execution.projects.create');
+    Route::post('execution/projects/{installation}/state', [ProjectAreaController::class, 'state'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('execution.projects.state');
     Route::post('installations/{installation}/dossier', [ProjectDossierController::class, 'update'])->middleware('can:manage-admin')->name('installations.dossier.update');
     Route::get('execution/projects/{installation}', [ProjectAreaController::class, 'show'])->middleware('can:view-installations')->name('execution.projects.show');
 
@@ -904,35 +919,35 @@ Route::middleware(['auth'])->group(function () {
     Route::post('installations/{installation}/huawei/sync', [InstallationHuaweiController::class, 'sync'])
         ->middleware('can:sync-installations')
         ->name('installations.huawei.sync');
-    Route::post('installations/{installation}/assets', [InstallationAssetController::class, 'store'])->middleware('can:manage-installation-assets')->name('installations.assets.store');
-    Route::patch('installations/{installation}/assets/{asset}', [InstallationAssetController::class, 'update'])->middleware('can:manage-installation-assets')->name('installations.assets.update');
+    Route::post('installations/{installation}/assets', [InstallationAssetController::class, 'store'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.store');
+    Route::patch('installations/{installation}/assets/{asset}', [InstallationAssetController::class, 'update'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.update');
     Route::post('installations/{installation}/assets/{asset}/events', [InstallationAssetController::class, 'storeEvent'])->middleware('can:manage-operations')->name('installations.assets.events.store');
-    Route::post('installations/{installation}/assets/{asset}/rmas', [AssetRmaController::class, 'store'])->middleware('can:manage-installation-assets')->name('installations.assets.rmas.store');
-    Route::patch('installations/{installation}/assets/{asset}/rmas/{rma}', [AssetRmaController::class, 'update'])->middleware('can:manage-installation-assets')->name('installations.assets.rmas.update');
-    Route::post('installations/{installation}/assets/{asset}/replacement', [InstallationAssetController::class, 'replace'])->middleware('can:manage-installation-assets')->name('installations.assets.replace');
+    Route::post('installations/{installation}/assets/{asset}/rmas', [AssetRmaController::class, 'store'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.rmas.store');
+    Route::patch('installations/{installation}/assets/{asset}/rmas/{rma}', [AssetRmaController::class, 'update'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.rmas.update');
+    Route::post('installations/{installation}/assets/{asset}/replacement', [InstallationAssetController::class, 'replace'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.replace');
     Route::get('municipal-procedures', [MunicipalProcedureController::class, 'overview'])->middleware('can:view-installations')->name('municipal-procedures.index');
     Route::get('installations/{installation}/municipal-procedures', [MunicipalProcedureController::class, 'index'])->middleware('can:view-installations')->name('installations.municipal-procedures.index');
-    Route::post('installations/{installation}/municipal-procedures', [MunicipalProcedureController::class, 'store'])->middleware('can:manage-installations')->name('installations.municipal-procedures.store');
-    Route::patch('installations/{installation}/municipal-procedures/{procedure}', [MunicipalProcedureController::class, 'update'])->middleware('can:manage-installations')->name('installations.municipal-procedures.update');
-    Route::patch('installations/{installation}/municipal-procedures/{procedure}/transition', [MunicipalProcedureController::class, 'transition'])->middleware('can:manage-installations')->name('installations.municipal-procedures.transition');
-    Route::get('installations/{installation}/municipal-procedures/{procedure}/pdf', [MunicipalProcedureController::class, 'pdf'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.pdf');
-    Route::get('installations/{installation}/municipal-procedures/{procedure}/form', [MunicipalProcedureController::class, 'form'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.form');
-    Route::get('installations/{installation}/municipal-procedures/{procedure}/representation', [MunicipalProcedureController::class, 'representation'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.representation');
-    Route::get('installations/{installation}/municipal-procedures/{procedure}/requirement-answer', [MunicipalProcedureController::class, 'requirementAnswer'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.requirement-answer');
-    Route::post('installations/{installation}/municipal-procedures/{procedure}/signature-requests', [MunicipalProcedureController::class, 'storeSignatureRequest'])->middleware(['can:manage-installations', 'throttle:10,1'])->name('installations.municipal-procedures.signature-requests.store');
-    Route::delete('installations/{installation}/municipal-procedures/{procedure}/signature-requests/{signatureRequest}', [MunicipalProcedureController::class, 'revokeSignatureRequest'])->middleware('can:manage-installations')->name('installations.municipal-procedures.signature-requests.destroy');
-    Route::get('installations/{installation}/municipal-procedures/{procedure}/package', [MunicipalProcedureController::class, 'package'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.package');
-    Route::post('installations/{installation}/municipal-procedures/{procedure}/attachments', [MunicipalProcedureController::class, 'storeAttachment'])->middleware(['can:manage-installations', 'throttle:30,1'])->name('installations.municipal-procedures.attachments.store');
-    Route::get('installations/{installation}/municipal-procedures/{procedure}/attachments/{attachment}', [MunicipalProcedureController::class, 'downloadAttachment'])->middleware('can:manage-installations')->name('installations.municipal-procedures.attachments.show');
-    Route::delete('installations/{installation}/municipal-procedures/{procedure}/attachments/{attachment}', [MunicipalProcedureController::class, 'destroyAttachment'])->middleware('can:manage-installations')->name('installations.municipal-procedures.attachments.destroy');
+    Route::post('installations/{installation}/municipal-procedures', [MunicipalProcedureController::class, 'store'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.municipal-procedures.store');
+    Route::patch('installations/{installation}/municipal-procedures/{procedure}', [MunicipalProcedureController::class, 'update'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.municipal-procedures.update');
+    Route::patch('installations/{installation}/municipal-procedures/{procedure}/transition', [MunicipalProcedureController::class, 'transition'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.municipal-procedures.transition');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/pdf', [MunicipalProcedureController::class, 'pdf'])->middleware(['can:manage-installations', RequireAssignedProject::class, 'throttle:30,1'])->name('installations.municipal-procedures.pdf');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/form', [MunicipalProcedureController::class, 'form'])->middleware(['can:manage-installations', RequireAssignedProject::class, 'throttle:30,1'])->name('installations.municipal-procedures.form');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/representation', [MunicipalProcedureController::class, 'representation'])->middleware(['can:manage-installations', RequireAssignedProject::class, 'throttle:30,1'])->name('installations.municipal-procedures.representation');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/requirement-answer', [MunicipalProcedureController::class, 'requirementAnswer'])->middleware(['can:manage-installations', RequireAssignedProject::class, 'throttle:30,1'])->name('installations.municipal-procedures.requirement-answer');
+    Route::post('installations/{installation}/municipal-procedures/{procedure}/signature-requests', [MunicipalProcedureController::class, 'storeSignatureRequest'])->middleware(['can:manage-installations', RequireAssignedProject::class, 'throttle:10,1'])->name('installations.municipal-procedures.signature-requests.store');
+    Route::delete('installations/{installation}/municipal-procedures/{procedure}/signature-requests/{signatureRequest}', [MunicipalProcedureController::class, 'revokeSignatureRequest'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.municipal-procedures.signature-requests.destroy');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/package', [MunicipalProcedureController::class, 'package'])->middleware(['can:manage-installations', RequireAssignedProject::class, 'throttle:30,1'])->name('installations.municipal-procedures.package');
+    Route::post('installations/{installation}/municipal-procedures/{procedure}/attachments', [MunicipalProcedureController::class, 'storeAttachment'])->middleware(['can:manage-installations', RequireAssignedProject::class, 'throttle:30,1'])->name('installations.municipal-procedures.attachments.store');
+    Route::get('installations/{installation}/municipal-procedures/{procedure}/attachments/{attachment}', [MunicipalProcedureController::class, 'downloadAttachment'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.municipal-procedures.attachments.show');
+    Route::delete('installations/{installation}/municipal-procedures/{procedure}/attachments/{attachment}', [MunicipalProcedureController::class, 'destroyAttachment'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.municipal-procedures.attachments.destroy');
     Route::resource('installations', InstallationController::class)
         ->except(['index', 'show'])
-        ->middleware('can:manage-installations');
+        ->middleware(['can:manage-installations', RequireAssignedProject::class]);
     Route::post('installations/{installation}/people', [InstallationPersonController::class, 'store'])
-        ->middleware('can:manage-installations')
+        ->middleware(['can:manage-installations', RequireAssignedProject::class])
         ->name('installations.people.store');
     Route::delete('installations/{installation}/people/{person}', [InstallationPersonController::class, 'destroy'])
-        ->middleware('can:manage-installations')
+        ->middleware(['can:manage-installations', RequireAssignedProject::class])
         ->name('installations.people.destroy');
     Route::resource('installations', InstallationController::class)
         ->only(['index', 'show'])

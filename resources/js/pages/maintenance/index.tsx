@@ -8,5 +8,5 @@ export default function Maintenance(
 }
 
 Maintenance.layout = {
-    breadcrumbs: [{ title: 'Maintenance', href: '/maintenance' }],
+    breadcrumbs: [{ title: 'Mantenimiento', href: '/maintenance' }],
 };

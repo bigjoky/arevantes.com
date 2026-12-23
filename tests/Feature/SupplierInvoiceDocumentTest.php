@@ -20,8 +20,8 @@ class SupplierInvoiceDocumentTest extends TestCase
         Storage::fake('local');
         $user = User::factory()->create(['role' => 'commercial']);
         $supplier = Supplier::create(['legal_name' => 'Document Supplier SL', 'tax_id' => 'B12345678', 'country' => 'ES']);
-        $invoice = PurchaseDocument::create(['type' => 'supplier_invoice', 'supplier_id' => $supplier->id, 'created_by' => $user->id, 'number' => 'FR-2026-00001', 'supplier_number' => 'DOC-100', 'status' => 'registered', 'issue_date' => '2026-07-13', 'due_date' => '2026-08-12', 'subtotal' => 100, 'tax_amount' => 21, 'amount' => 121]);
-        $duplicateInvoice = PurchaseDocument::create(['type' => 'supplier_invoice', 'supplier_id' => $supplier->id, 'created_by' => $user->id, 'number' => 'FR-2026-00002', 'supplier_number' => 'DOC-101', 'status' => 'registered', 'issue_date' => '2026-07-13', 'subtotal' => 50, 'tax_amount' => 10.50, 'amount' => 60.50]);
+        $invoice = PurchaseDocument::create(['type' => 'supplier_invoice', 'supplier_id' => $supplier->id, 'created_by' => $user->id, 'assigned_to' => $user->id, 'number' => 'FR-2026-00001', 'supplier_number' => 'DOC-100', 'status' => 'registered', 'issue_date' => '2026-07-13', 'due_date' => '2026-08-12', 'subtotal' => 100, 'tax_amount' => 21, 'amount' => 121]);
+        $duplicateInvoice = PurchaseDocument::create(['type' => 'supplier_invoice', 'supplier_id' => $supplier->id, 'created_by' => $user->id, 'assigned_to' => $user->id, 'number' => 'FR-2026-00002', 'supplier_number' => 'DOC-101', 'status' => 'registered', 'issue_date' => '2026-07-13', 'due_date' => '2026-08-12', 'subtotal' => 50, 'tax_amount' => 10.50, 'amount' => 60.50]);
         $this->actingAs($user);
 
         $this->post(route('supplier-invoices.document.store', $invoice), ['document_file' => UploadedFile::fake()->image('supplier-invoice.png', 900, 1200)])->assertRedirect();

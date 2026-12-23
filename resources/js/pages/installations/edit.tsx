@@ -16,24 +16,45 @@ export default function InstallationEdit({
     customers,
     remoteStations,
     assignees,
+    editableDates,
 }: {
     installation: InstallationFormValue;
     customers: CustomerOption[];
     remoteStations: RemoteStationOption[];
     assignees: AssigneeOption[];
+    editableDates: string[];
 }) {
+    const project =
+        installation.project_reference ||
+        installation.site_name ||
+        'Proyecto ' + installation.id;
+
     return (
         <>
-            <Head title="Edit installation" />
+            <Head title={'Editar ' + project} />
 
             <PageShell className="projects-workspace">
                 <PageHeader
-                    title="Edit installation"
-                    description="Update project status, site details, and the service-specific technical fields."
+                    title={'Editar ' + project}
+                    description="Abre solo las secciones que necesites; lo demás se conserva."
+                    secondaryNavigation={null}
+                    breadcrumbs={[
+                        { title: 'Proyectos', href: '/execution/projects' },
+                        {
+                            title: project,
+                            href: `/execution/projects/${installation.id}`,
+                        },
+                        {
+                            title: 'Editar',
+                            href: `/installations/${installation.id}/edit`,
+                        },
+                    ]}
                     actions={
                         <Button variant="outline" asChild>
-                            <Link href={`/installations/${installation.id}`}>
-                                Cancel
+                            <Link
+                                href={`/execution/projects/${installation.id}`}
+                            >
+                                Cancelar
                             </Link>
                         </Button>
                     }
@@ -42,12 +63,11 @@ export default function InstallationEdit({
                     <CardContent>
                         <InstallationForm
                             action={`/installations/${installation.id}`}
-                            method="patch"
                             customers={customers}
                             remoteStations={remoteStations}
                             assignees={assignees}
                             installation={installation}
-                            submitLabel="Save installation"
+                            editableDates={editableDates}
                         />
                     </CardContent>
                 </Card>
@@ -55,7 +75,3 @@ export default function InstallationEdit({
         </>
     );
 }
-
-InstallationEdit.layout = {
-    breadcrumbs: [{ title: 'Edit installation', href: '/dashboard' }],
-};

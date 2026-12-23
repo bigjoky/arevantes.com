@@ -4,7 +4,7 @@ type Locale = 'en' | 'es';
 
 const dictionaries = {
     en: {
-        addInstallation: 'Add installation',
+        addInstallation: 'Create project',
         addPerson: 'Add person',
         address: 'Address',
         address2: 'Address 2',
@@ -83,7 +83,7 @@ const dictionaries = {
         publicSector: 'Public sector',
         quoted: 'Quoted',
         residential: 'Residential',
-        saveInstallation: 'Save installation',
+        saveInstallation: 'Save changes',
         savePerson: 'Save person',
         scheduled: 'Scheduled',
         scheduledDate: 'Scheduled date',
@@ -117,7 +117,7 @@ const dictionaries = {
         unassignedCustomer: 'No customer assigned',
     },
     es: {
-        addInstallation: 'Añadir instalación',
+        addInstallation: 'Crear proyecto',
         addPerson: 'Añadir persona',
         address: 'Dirección',
         address2: 'Dirección 2',
@@ -197,7 +197,7 @@ const dictionaries = {
         publicSector: 'Sector público',
         quoted: 'Presupuestada',
         residential: 'Residencial',
-        saveInstallation: 'Guardar instalación',
+        saveInstallation: 'Guardar cambios',
         savePerson: 'Guardar persona',
         scheduled: 'Programada',
         scheduledDate: 'Fecha programada',

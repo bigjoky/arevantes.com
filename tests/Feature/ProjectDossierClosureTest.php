@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Projects\ProjectJourney;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ProjectDossierClosureTest extends TestCase
@@ -118,5 +119,44 @@ class ProjectDossierClosureTest extends TestCase
         $this->assertTrue($installation->fresh()->technical_validation_required);
         $this->actingAs(User::factory()->create(['role' => 'technician']));
         $this->decide($installation, 'waive_technical')->assertForbidden();
+    }
+
+    public function test_routine_steps_need_no_reason_but_exceptions_do(): void
+    {
+        $installation = $this->fixture();
+        $silent = ['reason' => ''];
+        $this->decide($installation, 'set_required_tasks', $silent)->assertSessionHasNoErrors();
+        $this->decide($installation, 'require_technical', $silent)->assertSessionHasNoErrors();
+        $this->decide($installation, 'waive_technical', $silent)->assertSessionHasErrors('reason');
+        $this->decide($installation, 'confirm_delivery', $silent)->assertSessionHasNoErrors();
+        $this->decide($installation, 'close', $silent)->assertSessionHasNoErrors();
+        $this->assertNotNull($installation->fresh()->dossier_closed_at);
+        $this->decide($installation, 'reopen', $silent)->assertSessionHasErrors('reason');
+        $this->assertNotNull($installation->fresh()->dossier_closed_at);
+    }
+
+    public function test_the_checklist_agrees_with_what_closing_accepts(): void
+    {
+        $scenarios = [
+            'nada pendiente' => [fn () => null, []],
+            'orden abierta' => [fn (Installation $i) => WorkOrder::where('installation_id', $i->id)->first()->update(['status' => 'planned']), ['execution']],
+            'sin presupuesto aceptado' => [fn (Installation $i) => Quote::where('installation_id', $i->id)->update(['status' => 'sent']), ['quote', 'economic']],
+            'tarea obligatoria' => [fn (Installation $i) => CrmActivity::create(['installation_id' => $i->id, 'title' => 'Legalizar', 'type' => 'task', 'status' => 'pending', 'priority' => 'normal', 'required_for_closure' => true]), ['tasks']],
+            'entrega sin confirmar' => [fn (Installation $i) => $i->update(['dossier_delivery_confirmed_at' => null]), ['delivery']],
+            'cobro pendiente' => [fn (Installation $i) => SalesDocument::where('installation_id', $i->id)->first()->payments()->delete(), ['economic']],
+        ];
+        $installation = $this->fixture();
+        $this->decide($installation, 'confirm_delivery')->assertSessionHasNoErrors();
+        foreach ($scenarios as $name => [$change, $expected]) {
+            DB::beginTransaction();
+            $change($installation->fresh());
+            $journey = app(ProjectJourney::class)->for(auth()->user(), $installation->fresh());
+            $this->assertSame($expected, array_column(array_filter($journey['closure']['requirements'], fn ($item) => ! $item['done']), 'key'), $name);
+            $this->decide($installation, 'close');
+            $this->assertSame($expected === [], (bool) $installation->fresh()->dossier_closed_at, $name);
+            DB::rollBack();
+        }
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $this->assertSame([], app(ProjectJourney::class)->for($commercial, $installation->fresh())['closure']['requirements']);
     }
 }

@@ -16,11 +16,13 @@ use App\Models\SalesDocument;
 use App\Models\ServiceCorrectiveProposal;
 use App\Models\StockLoss;
 use App\Models\UnexpectedReceipt;
+use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\AfterSales\RecurringServiceCorrectivePlanWorkflow;
 use App\Services\Finance\FinancialAlertService;
 use App\Services\Finance\OutstandingBalanceCalculator;
 use App\Services\MunicipalProcedures\MunicipalProcedureDeadlines;
+use App\Services\Security\AfterSalesAccess;
 use App\Services\Work\TechnicianSchedule;
 use App\Support\MunicipalProcedures\MunicipalityCatalog;
 use Carbon\CarbonImmutable;
@@ -36,6 +38,7 @@ class ActionCenterController extends Controller
         private FinancialAlertService $financialAlerts,
         private RecurringServiceCorrectivePlanWorkflow $correctiveWorkflow,
         private MunicipalProcedureDeadlines $municipalDeadlines,
+        private AfterSalesAccess $afterSalesAccess,
     ) {}
 
     public function __invoke(Request $request, TechnicianSchedule $schedule): JsonResponse
@@ -76,7 +79,7 @@ class ActionCenterController extends Controller
 
         $improvementTypes = $this->correctiveWorkflow->decisionTypesFor($request->user());
         if ($improvementTypes !== []) {
-            $groups->push($this->improvementDecisions($improvementTypes));
+            $groups->push($this->improvementDecisions($request->user(), $improvementTypes));
         }
 
         if (Gate::allows('approve-purchase-orders')) {
@@ -115,9 +118,9 @@ class ActionCenterController extends Controller
     }
 
     /** @param list<string> $types @return array<string, mixed> */
-    private function improvementDecisions(array $types): array
+    private function improvementDecisions(User $user, array $types): array
     {
-        $query = ServiceCorrectiveProposal::query()
+        $query = $this->afterSalesAccess->scope(ServiceCorrectiveProposal::query(), $user, 'plan.maintenancePlan')
             ->whereIn('type', $types)
             ->whereIn('status', ['prepared', 'returned', 'approved']);
         $items = (clone $query)

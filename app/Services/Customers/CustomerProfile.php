@@ -13,6 +13,7 @@ use App\Models\SalesDocumentPayment;
 use App\Models\ServiceTicket;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Support\Collection;
 
 class CustomerProfile
@@ -21,7 +22,7 @@ class CustomerProfile
     public function build(Person $customer, ?User $user = null): array
     {
         $can = fn (string $ability) => $user === null || $user->can($ability);
-        $quotes = Quote::query()->when(! $can('manage-quotes'), fn ($q) => $q->whereRaw('1 = 0'))
+        $quotes = Quote::query()->when(! $can('manage-quotes'), fn ($q) => $q->whereRaw('1 = 0'))->when($user, fn ($q) => app(AssignedRecordAccess::class)->quotes($q, $user))
             ->with('installation:id,project_reference,site_name')
             ->where('person_id', $customer->id)
             ->latest('issue_date')
