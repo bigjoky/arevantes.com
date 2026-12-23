@@ -34626,5 +34626,237 @@
     "Horarios y plantillas": {
         "en": "Working hours and templates",
         "es": "Horarios y plantillas"
+    },
+    "órdenes": {
+        "en": "orders",
+        "es": "órdenes"
+    },
+    ". Cada orden conserva su hora, su duración y su técnico.": {
+        "en": ". Each order keeps its time, duration and technician.",
+        "es": ". Cada orden conserva su hora, su duración y su técnico."
+    },
+    "Nuevo día": {
+        "en": "New day",
+        "es": "Nuevo día"
+    },
+    "Reprogramar de todos modos. El motivo quedará en el historial.": {
+        "en": "Reschedule anyway. The reason will be kept in the history.",
+        "es": "Reprogramar de todos modos. El motivo quedará en el historial."
+    },
+    "Reanudar": {
+        "en": "Resume",
+        "es": "Reanudar"
+    },
+    "Editar datos de la orden": {
+        "en": "Edit order details",
+        "es": "Editar datos de la orden"
+    },
+    "Duración prevista (minutos)": {
+        "en": "Expected duration (minutes)",
+        "es": "Duración prevista (minutos)"
+    },
+    "Zona de servicio": {
+        "en": "Service area",
+        "es": "Zona de servicio"
+    },
+    "Cualificaciones necesarias, separadas por comas": {
+        "en": "Required qualifications, separated by commas",
+        "es": "Cualificaciones necesarias, separadas por comas"
+    },
+    "Todo listo. Pulsa «Finalizar» y escribe las notas de finalización.": {
+        "en": "All set. Press “Finish” and write the completion notes.",
+        "es": "Todo listo. Pulsa «Finalizar» y escribe las notas de finalización."
+    },
+    "Fotos y documentos": {
+        "en": "Photos and documents",
+        "es": "Fotos y documentos"
+    },
+    "Cada documento se valida antes de aparecer en el portal del cliente. Publicar una versión nueva sustituye la anterior.": {
+        "en": "Each document is validated before it appears in the customer portal. Publishing a new version replaces the previous one.",
+        "es": "Cada documento se valida antes de aparecer en el portal del cliente. Publicar una versión nueva sustituye la anterior."
+    },
+    "Publicar al cliente": {
+        "en": "Publish to customer",
+        "es": "Publicar al cliente"
+    },
+    "Retirar del portal": {
+        "en": "Remove from portal",
+        "es": "Retirar del portal"
+    },
+    "Confirmar borrado": {
+        "en": "Confirm deletion",
+        "es": "Confirmar borrado"
+    },
+    "Todavía no hay fotos ni documentos.": {
+        "en": "There are no photos or documents yet.",
+        "es": "Todavía no hay fotos ni documentos."
+    },
+    "Horas y desplazamientos": {
+        "en": "Hours and travel",
+        "es": "Horas y desplazamientos"
+    },
+    "Tienes un temporizador en marcha en otra orden:": {
+        "en": "You have a timer running on another order:",
+        "es": "Tienes un temporizador en marcha en otra orden:"
+    },
+    "Todavía no hay horas registradas.": {
+        "en": "No hours recorded yet.",
+        "es": "Todavía no hay horas registradas."
+    },
+    "Añadir horas a mano": {
+        "en": "Add hours manually",
+        "es": "Añadir horas a mano"
+    },
+    "Coste por hora (€)": {
+        "en": "Cost per hour (€)",
+        "es": "Coste por hora (€)"
+    },
+    "Coste por km (€)": {
+        "en": "Cost per km (€)",
+        "es": "Coste por km (€)"
+    },
+    "Guardar horas": {
+        "en": "Save hours",
+        "es": "Guardar horas"
+    },
+    "Sin material previsto": {
+        "en": "No material planned",
+        "es": "Sin material previsto"
+    },
+    "Listo para la fecha prevista": {
+        "en": "Ready for the planned date",
+        "es": "Listo para la fecha prevista"
+    },
+    "Falta material para la fecha prevista": {
+        "en": "Material missing for the planned date",
+        "es": "Falta material para la fecha prevista"
+    },
+    "Asignado y cualificado": {
+        "en": "Assigned and qualified",
+        "es": "Asignado y cualificado"
+    },
+    "Material previsto": {
+        "en": "Planned material",
+        "es": "Material previsto"
+    },
+    "Usado": {
+        "en": "Used",
+        "es": "Usado"
+    },
+    "Libre en almacén": {
+        "en": "Free in warehouse",
+        "es": "Libre en almacén"
+    },
+    "En camino": {
+        "en": "On the way",
+        "es": "En camino"
+    },
+    "Coste real": {
+        "en": "Actual cost",
+        "es": "Coste real"
+    },
+    "No previsto": {
+        "en": "Not planned",
+        "es": "No previsto"
+    },
+    "El presupuesto aceptado no incluye material de almacén.": {
+        "en": "The accepted quote includes no warehouse material.",
+        "es": "El presupuesto aceptado no incluye material de almacén."
+    },
+    "· Real": {
+        "en": "· Actual",
+        "es": "· Real"
+    },
+    "· Diferencia": {
+        "en": "· Difference",
+        "es": "· Diferencia"
+    },
+    "Compras de esta orden:": {
+        "en": "Purchases for this order:",
+        "es": "Compras de esta orden:"
+    },
+    "Reservas de almacén": {
+        "en": "Warehouse reservations",
+        "es": "Reservas de almacén"
+    },
+    "Confirmar: liberar reserva": {
+        "en": "Confirm: release reservation",
+        "es": "Confirmar: liberar reserva"
+    },
+    "No hay material reservado para esta orden.": {
+        "en": "No material is reserved for this order.",
+        "es": "No hay material reservado para esta orden."
+    },
+    "Reservar todo lo previsto": {
+        "en": "Reserve everything planned",
+        "es": "Reservar todo lo previsto"
+    },
+    "Reservar otro material": {
+        "en": "Reserve other material",
+        "es": "Reservar otro material"
+    },
+    "Pedir lo que falta a": {
+        "en": "Request what is missing from",
+        "es": "Pedir lo que falta a"
+    },
+    "Seleccionar proveedor": {
+        "en": "Select supplier",
+        "es": "Seleccionar proveedor"
+    },
+    "Crear solicitud de compra": {
+        "en": "Create purchase request",
+        "es": "Crear solicitud de compra"
+    },
+    "Órdenes seleccionadas:": {
+        "en": "Selected orders:",
+        "es": "Órdenes seleccionadas:"
+    },
+    "Reprogramar seleccionadas": {
+        "en": "Reschedule selected",
+        "es": "Reprogramar seleccionadas"
+    },
+    "Quitar selección": {
+        "en": "Clear selection",
+        "es": "Quitar selección"
+    },
+    "Seleccionar todas las órdenes de esta página": {
+        "en": "Select all orders on this page",
+        "es": "Seleccionar todas las órdenes de esta página"
+    },
+    "Secciones de la orden": {
+        "en": "Order sections",
+        "es": "Secciones de la orden"
+    },
+    "Avisos de planificación": {
+        "en": "Planning warnings",
+        "es": "Avisos de planificación"
+    },
+    "Datos de la orden": {
+        "en": "Order details",
+        "es": "Datos de la orden"
+    },
+    "Sin planificar": {
+        "en": "Not scheduled",
+        "es": "Sin planificar"
+    },
+    "Sin tareas registradas.": {
+        "en": "No tasks recorded.",
+        "es": "Sin tareas registradas."
+    },
+    "Cambios de planificación": {
+        "en": "Schedule changes",
+        "es": "Cambios de planificación"
+    },
+    "Cambios de vehículo": {
+        "en": "Vehicle changes",
+        "es": "Cambios de vehículo"
+    },
+    "Todavía no hay actividad.": {
+        "en": "No activity yet.",
+        "es": "Todavía no hay actividad."
+    },
+    "Solo el técnico asignado o un administrador puede reservar material para esta orden.": {
+        "en": "Only the assigned technician or an administrator can reserve material for this order.",
+        "es": "Solo el técnico asignado o un administrador puede reservar material para esta orden."
     }
 }

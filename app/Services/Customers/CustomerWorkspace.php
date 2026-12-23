@@ -200,7 +200,7 @@ class CustomerWorkspace
             'projects' => ['id' => $row->id, 'title' => $row->code.' · '.$row->title, 'status' => $row->status, 'date' => $row->created_at, 'subtitle' => 'Expediente técnico', 'href' => route('engineering.index', [], false).'#dossier-'.$row->id],
             'documents' => ['id' => $row->id, 'title' => $row->original_name, 'status' => $row->publication_status, 'date' => $row->created_at, 'subtitle' => 'Orden '.$row->workOrder?->number.' · '.round($row->size / 1024).' KB', 'href' => route('work-orders.attachments.download', [$row->work_order_id, $row->id], false)],
             'activity' => ['id' => $row->source.'-'.$row->id, 'title' => $row->title, 'status' => $row->status, 'date' => $row->happened_at ? Carbon::parse($row->happened_at)->toIso8601String() : null, 'subtitle' => $row->note, 'href' => match ($row->source) {
-                'event' => route('opportunities.show', $row->opportunity_id, false), 'quote' => route('quotes.show', $row->id, false), 'invoice' => route('sales-documents.show', $row->id, false), 'work_order' => route('work-orders.index', ['work_order' => $row->id], false), default => auth()->user()?->can('manage-operations') ? route('operations.index', ['focus' => $row->id], false) : null
+                'event' => route('opportunities.show', $row->opportunity_id, false), 'quote' => route('quotes.show', $row->id, false), 'invoice' => route('sales-documents.show', $row->id, false), 'work_order' => route('work-orders.show', $row->id, false), default => auth()->user()?->can('manage-operations') ? route('operations.index', ['focus' => $row->id], false) : null
             }],
         };
     }

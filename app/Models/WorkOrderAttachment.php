@@ -39,4 +39,15 @@ class WorkOrderAttachment extends Model
     {
         return $this->belongsTo(self::class, 'supersedes_attachment_id');
     }
+
+    /** Evidence is fixed once the order closes; files added afterwards can still be corrected. */
+    public function canBeDeletedFrom(WorkOrder $order): bool
+    {
+        if (in_array($this->publication_status, ['published', 'replaced'], true)) {
+            return false;
+        }
+
+        return ! in_array($order->status, ['completed', 'cancelled'], true)
+            || ($order->completed_at && $this->created_at->gt($order->completed_at));
+    }
 }

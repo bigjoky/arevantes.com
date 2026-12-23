@@ -17,10 +17,12 @@ export function OrderEvidenceUpload({
         files: File[];
         caption: string;
         evidence_key: string | null;
+        submit_for_review: boolean;
     }>({
         files: [],
         caption: '',
         evidence_key: null,
+        submit_for_review: false,
     });
     const input = useRef<HTMLInputElement>(null);
     const protection = useOperationsFormProtection(() => ({
@@ -94,6 +96,23 @@ export function OrderEvidenceUpload({
                                 </option>
                             ))}
                         </select>
+                    </label>
+                )}
+                {form.data.files.some((file) =>
+                    file.name.toLowerCase().endsWith('.pdf'),
+                ) && (
+                    <label className="ops-check">
+                        <input
+                            type="checkbox"
+                            checked={form.data.submit_for_review}
+                            onChange={(e) =>
+                                form.setData(
+                                    'submit_for_review',
+                                    e.target.checked,
+                                )
+                            }
+                        />
+                        Enviar los PDF a validación
                     </label>
                 )}
                 <p className="ops-hint">

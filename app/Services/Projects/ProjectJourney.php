@@ -58,8 +58,8 @@ class ProjectJourney
         $survey = $orders->where('kind', 'survey')->where('status', '!=', 'cancelled')->sortByDesc('id')->first();
         $executionOwner = $execution->map(fn ($order) => $order->assignedUser?->name)->filter()->unique()->join(' · ') ?: $installation->technician?->name;
         $technicalOwner = $survey?->assignedUser?->name ?: $installation->technician?->name;
-        $technicalHref = $survey ? '/work-orders/manage?work_order='.$survey->id : '/work-orders/create?installation='.$installation->id.'&kind=survey';
-        $materialsHref = $execution->first() ? '/work-orders/manage?work_order='.$execution->first()->id : '/work-orders/create?installation='.$installation->id;
+        $technicalHref = $survey ? '/work-orders/'.$survey->id : '/work-orders/create?installation='.$installation->id.'&kind=survey';
+        $materialsHref = $execution->first() ? '/work-orders/'.$execution->first()->id.'?tab=materials' : '/work-orders/create?installation='.$installation->id;
         $block('technical', 'Visita y validación técnica', ! $canOperate ? 'unavailable' : ($technical ? 'complete' : ($required === false ? 'not_required' : ($required === true ? 'blocked' : 'unrecorded'))), ! $canOperate ? 'Sin permiso para consultar operaciones.' : ($technical ? 'Hay una visita completada o un expediente de ingeniería aprobado.' : ($required === false ? 'Este proyecto no requiere validación técnica previa.' : ($required === true ? 'Completa una visita técnica o aprueba ingeniería antes de ejecutar.' : 'El requisito técnico todavía no está definido.'))), $technicalOwner, $canOperate ? $technicalHref : null, 'Revisar validación técnica');
         // Finance profiles without quotes keep the totals of every project.
         $foreignProject = $canQuote && ! $ownsProject && ! ($quote && $seesQuote);

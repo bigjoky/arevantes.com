@@ -8,7 +8,7 @@ import {
     Plus,
     Wrench,
 } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
 import { PageShell, PageHeader } from '@/components/page-shell';
@@ -58,6 +58,8 @@ export type Order = {
     planning_issues?: { message: string }[];
     instructions: string | null;
     completion_notes: string | null;
+    required_skills?: string[] | null;
+    service_zone?: string | null;
     completed_at: string | null;
 };
 type Page<T> = {
@@ -183,34 +185,42 @@ export function Pagination({ page }: { page: Page<unknown> }) {
         </footer>
     );
 }
-export function OrderCards({ orders }: { orders: Order[] }) {
+export function OrderCards({
+    orders,
+    select,
+}: {
+    orders: Order[];
+    select?: (order: Order) => ReactNode;
+}) {
     const { url } = usePage();
 
     return orders.length ? (
         <div className="ops-order-cards">
             {orders.map((o) => (
-                <Link
-                    className="ops-order-card"
-                    href={operationsOrderUrl(o.id, url)}
-                    key={o.id}
-                >
-                    <ClipboardList size={18} />
-                    <div>
-                        <strong>{o.number}</strong>
-                        <p>{o.title}</p>
-                        <small>
-                            {o.installation.site_name} ·{' '}
-                            {o.assigned_user?.name ?? 'Sin asignar'}{' '}
-                            {o.vehicle
-                                ? `· ${o.vehicle.registration} · ${o.vehicle.name}`
-                                : ''}
-                        </small>
-                    </div>
-                    <div>
-                        <Badge status={o.status} />
-                        <small>{date(o.scheduled_start)}</small>
-                    </div>
-                </Link>
+                <Fragment key={o.id}>
+                    {select?.(o)}
+                    <Link
+                        className="ops-order-card"
+                        href={operationsOrderUrl(o.id, url)}
+                    >
+                        <ClipboardList size={18} />
+                        <div>
+                            <strong>{o.number}</strong>
+                            <p>{o.title}</p>
+                            <small>
+                                {o.installation.site_name} ·{' '}
+                                {o.assigned_user?.name ?? 'Sin asignar'}{' '}
+                                {o.vehicle
+                                    ? `· ${o.vehicle.registration} · ${o.vehicle.name}`
+                                    : ''}
+                            </small>
+                        </div>
+                        <div>
+                            <Badge status={o.status} />
+                            <small>{date(o.scheduled_start)}</small>
+                        </div>
+                    </Link>
+                </Fragment>
             ))}
         </div>
     ) : (
@@ -960,27 +970,17 @@ export function NewOrder({ canManage }: { canManage: boolean }) {
         </Button>
     ) : null;
 }
-export function Progress({ order }: { order: Order }) {
-    const total = order.checklist_items_count;
-
+export function Progress({ done, total }: { done: number; total: number }) {
     return (
         <div className="ops-progress">
-            <CheckCircle2 size={25} />
-            <strong>
-                {total
-                    ? `${Math.round((order.completed_tasks_count / total) * 100)}%`
-                    : '—'}
-            </strong>
             <progress
                 aria-label="Progreso de tareas"
                 max={total || 1}
-                value={order.completed_tasks_count}
+                value={done}
             />
-            <small>
-                {total
-                    ? `${order.completed_tasks_count} / ${total} tareas completadas`
-                    : 'Sin tareas registradas'}
-            </small>
+            <span>
+                {done} de {total} completadas
+            </span>
         </div>
     );
 }
@@ -991,107 +991,6 @@ export const metricIcons = [
     ClipboardList,
     CheckCircle2,
 ];
-export function Transition({
-    order,
-    transitions,
-}: {
-    order: Order;
-    transitions: string[];
-}) {
-    const form = useForm({
-        status: '',
-        completion_notes: order.completion_notes ?? '',
-        blocked_reason: '',
-        expected_updated_at: order.updated_at,
-    });
-
-    const protection = useOperationsFormProtection(() => form);
-
-    return (
-        <>
-            {protection.confirmation}
-            <form
-                className="ops-schedule-form"
-                onSubmit={(e) => {
-                    e.preventDefault();
-
-                    if (!protection.beginSubmit()) {
-                        return;
-                    }
-
-                    form.transform((values) => ({
-                        ...values,
-                        expected_updated_at: order.updated_at,
-                    }));
-                    form.patch(`/work-orders/${order.id}`, {
-                        preserveScroll: true,
-                        onSuccess: (page) => {
-                            const updated = page.props.order as Order;
-                            protection.saved(() => {
-                                const clean = {
-                                    status: '',
-                                    blocked_reason: '',
-                                    completion_notes:
-                                        updated.completion_notes ?? '',
-                                    expected_updated_at: updated.updated_at,
-                                };
-                                form.setDefaults(clean);
-                                form.setData(clean);
-                            });
-                        },
-                        onFinish: protection.finishSubmit,
-                    });
-                }}
-            >
-                <label>
-                    Estado
-                    <select
-                        required
-                        value={form.data.status}
-                        onChange={(e) => form.setData('status', e.target.value)}
-                    >
-                        <option value="">Seleccionar transición</option>
-                        {transitions.map((s) => (
-                            <option key={s} value={s}>
-                                {statuses[s]}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                {form.data.status === 'blocked' && (
-                    <label>
-                        Motivo del bloqueo
-                        <input
-                            required
-                            maxLength={1000}
-                            value={form.data.blocked_reason}
-                            onChange={(e) =>
-                                form.setData('blocked_reason', e.target.value)
-                            }
-                        />
-                    </label>
-                )}
-                <label>
-                    Notas de finalización
-                    <textarea
-                        value={form.data.completion_notes}
-                        onChange={(e) =>
-                            form.setData('completion_notes', e.target.value)
-                        }
-                    />
-                </label>
-                {Object.values(form.errors).map((e) => (
-                    <p key={e} role="alert">
-                        {e}
-                    </p>
-                ))}
-                <Button disabled={form.processing || !form.data.status}>
-                    Actualizar estado
-                </Button>
-            </form>
-        </>
-    );
-}
 export function completeTask(orderId: number, id: number, completed: boolean) {
     router.patch(
         `/work-orders/${orderId}/checklist/${id}`,

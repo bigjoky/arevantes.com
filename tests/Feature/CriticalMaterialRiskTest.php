@@ -143,7 +143,7 @@ class CriticalMaterialRiskTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('exceptions.0.kind', 'materials')
                 ->where('exceptions.0.severity', 'critical')
-                ->where('exceptions.0.href', '/work-orders?work_order='.$workOrder->id));
+                ->where('exceptions.0.href', '/work-orders/'.$workOrder->id));
 
         $technician = User::factory()->create(['role' => 'technician']);
         $workOrder->update(['assigned_user_id' => $technician->id]);

@@ -76,7 +76,7 @@ export function TechnicalSchedulePanel({
                             {canManage ? (
                                 <Link
                                     className="underline"
-                                    href={`/work-orders?work_order=${proposal.work_order_id}`}
+                                    href={`/work-orders/${proposal.work_order_id}`}
                                 >
                                     View work order
                                 </Link>

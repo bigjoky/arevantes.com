@@ -63,8 +63,19 @@ class OperationsWorkspaceController extends Controller
         if ($r->filled('work_order')) {
             return to_route('work-orders.show', ['workOrder' => $r->integer('work_order')]);
         }
+        if ($r->boolean('create') && $r->user()->can('manage-installations')) {
+            return to_route('work-orders.create');
+        }
 
         return Inertia::render('work-orders/list', $w->listing($r));
+    }
+
+    /** The former management page; its links go to the only order page or to the list. */
+    public function manage(Request $r)
+    {
+        return $r->filled('work_order')
+            ? to_route('work-orders.show', ['workOrder' => $r->integer('work_order')])
+            : to_route('work-orders.index', $r->only(['create']));
     }
 
     public function create(Request $r, OperationsWorkspace $w)

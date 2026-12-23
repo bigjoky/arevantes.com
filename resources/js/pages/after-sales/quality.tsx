@@ -407,7 +407,7 @@ function DeviationCard({
                         {deviation.cycle.work_order ? (
                             <Link
                                 className="hover:underline"
-                                href={`/work-orders?order=${deviation.cycle.work_order.id}`}
+                                href={`/work-orders/${deviation.cycle.work_order.id}`}
                             >
                                 Work order {deviation.cycle.work_order.number}
                             </Link>

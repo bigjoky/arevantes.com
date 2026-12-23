@@ -376,7 +376,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('operations/agenda', [OperationsWorkspaceController::class, 'agenda'])->middleware('can:manage-operations')->name('operations.agenda');
     Route::get('operations', [OperationsWorkspaceController::class, 'dashboard'])->middleware('can:manage-operations')->name('operations.index');
     Route::get('work-orders/create', [OperationsWorkspaceController::class, 'create'])->middleware('can:manage-installations')->name('work-orders.create');
-    Route::get('work-orders/manage', [WorkOrderController::class, 'index'])->middleware('can:manage-operations')->name('work-orders.manage');
+    Route::get('work-orders/manage', [OperationsWorkspaceController::class, 'manage'])->middleware('can:manage-operations')->name('work-orders.manage');
     Route::get('work-orders/{workOrder}', [OperationsWorkspaceController::class, 'show'])->whereNumber('workOrder')->middleware('can:manage-operations')->name('work-orders.show');
     Route::get('work-orders', [OperationsWorkspaceController::class, 'orders'])->middleware('can:manage-operations')->name('work-orders.index');
     Route::get('after-sales', [AfterSalesController::class, 'index'])->middleware('can:manage-operations')->name('after-sales.index');

@@ -7,19 +7,24 @@ use App\Models\CrmActivity;
 use App\Models\Installation;
 use App\Models\OperationalVehicle;
 use App\Models\Product;
+use App\Models\Supplier;
+use App\Models\TimeEntry;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WorkOrder;
+use App\Models\WorkOrderAttachment;
 use App\Services\Security\AssignedRecordAccess;
 use App\Services\Supply\CriticalMaterialRisk;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
 use App\Services\Work\WorkOrderCompletionGuard;
 use App\Services\Work\WorkOrderEvidenceRequirements;
+use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderWorkflow;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OperationsWorkspace
 {
@@ -114,7 +119,7 @@ class OperationsWorkspace
     {
         [$f] = $this->range($request);
         $q = $this->base($request);
-        foreach (['status' => 'status', 'kind' => 'kind', 'owner' => 'assigned_user_id', 'installation' => 'installation_id'] as $key => $column) {
+        foreach (['kind' => 'kind', 'owner' => 'assigned_user_id', 'installation' => 'installation_id'] as $key => $column) {
             if (filled($f[$key] ?? null)) {
                 $q->where($column, $f[$key]);
             }
@@ -141,33 +146,114 @@ class OperationsWorkspace
             $q->where(fn ($s) => $s->whereSearch('number', $search)->orWhereSearch('title', $search)->orWhereHas('installation', fn ($i) => $i->whereSearch('project_reference', $search)->orWhereSearch('site_name', $search)));
         }
 
-        return [...$this->common($request), 'filters' => $f, 'orders' => $this->rows($q)->orderByDesc('id')->paginate($f['per_page'] ?? 15)->withQueryString(), 'counts' => $this->base($request)->selectRaw('status,COUNT(*) as total')->groupBy('status')->pluck('total', 'status')];
+        // Counted before the state filter, so each tab says what it would show.
+        $counts = clone $q;
+        $q->when($f['status'] ?? null, fn ($s, $status) => $s->where('status', $status));
+
+        return [...$this->common($request), 'filters' => $f, 'orders' => $this->rows($q)->orderByDesc('id')->paginate($f['per_page'] ?? 15)->withQueryString(), 'counts' => $counts->selectRaw('status,COUNT(*) as total')->groupBy('status')->pluck('total', 'status')];
     }
+
+    /** Former tab names, still present in saved links and notifications. */
+    private const LEGACY_TABS = ['summary' => 'work', 'tasks' => 'work', 'technicians' => 'work', 'documents' => 'work', 'photos' => 'work', 'reports' => 'hours', 'activity' => 'history'];
 
     public function detail(Request $request, WorkOrder $order): array
     {
         abort_unless($this->base($request)->whereKey($order->id)->exists(), 403);
-        $tab = $request->validate(['tab' => ['nullable', 'in:summary,tasks,technicians,materials,documents,photos,reports,activity']])['tab'] ?? 'summary';
+        $tab = $request->validate(['tab' => ['nullable', Rule::in(['work', 'materials', 'hours', 'history', ...array_keys(self::LEGACY_TABS)])]])['tab'] ?? 'work';
+        $tab = self::LEGACY_TABS[$tab] ?? $tab;
         $order = $this->rows($this->base($request))->findOrFail($order->id);
         $order->installation->makeHidden(['estimated_budget']);
         $order->makeHidden(['signature_path']);
-        $content = match ($tab) {
-            'tasks' => $order->checklistItems()->paginate(20)->withQueryString(),
-            'materials' => $order->stockReservations()->listed()->with(['product:id,name,sku,unit_id,track_serials', 'product.unit:id,symbol', 'warehouse:id,name'])->paginate(15)->withQueryString(),
-            'documents','photos' => $order->attachments()->where('kind', $tab === 'photos' ? 'photo' : 'document')->select(['id', 'work_order_id', 'kind', 'original_name', 'mime_type', 'size', 'created_at', 'evidence_key', 'publication_status'])->paginate(15)->withQueryString(),
-            'reports' => $order->timeEntries()->with('user:id,name')->select(['id', 'work_order_id', 'user_id', 'started_at', 'ended_at', 'duration_minutes', 'notes'])->paginate(15)->withQueryString()->through(fn ($entry) => $entry->setAppends([])),
-            'activity' => AuditLog::query()->where('auditable_type', WorkOrder::class)->where('auditable_id', $order->id)->with('user:id,name')->latest()->latest('id')->paginate(15, ['id', 'user_id', 'event', 'new_values', 'created_at'])->withQueryString()
+        $user = $request->user();
+
+        return [
+            ...$this->common($request),
+            'order' => $order,
+            'completion' => $this->completion($order),
+            'tab' => $tab,
+            'transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? [],
+            'runningTimer' => $order->timeEntries()->where('user_id', $user->id)->whereNull('ended_at')->first(['id', 'started_at'])?->setAppends([]),
+            ...match ($tab) {
+                'materials' => $this->materials($order, $user),
+                'hours' => $this->hours($order, $user),
+                'history' => $this->history($order),
+                default => $this->work($order, $user),
+            },
+        ];
+    }
+
+    private function work(WorkOrder $order, User $user): array
+    {
+        $issues = in_array($order->status, ['planned', 'blocked'], true) && $order->assigned_user_id && $order->scheduled_start && $order->scheduled_end
+            ? app(TechnicianSchedule::class)->availability($order->assigned_user_id, $order->scheduled_start, $order->scheduled_end, $order->id, $order->required_skills ?? [], $order->service_zone)['issues']
+            : [];
+
+        return [
+            'planningIssues' => $issues,
+            'canPublish' => $user->can('publish-customer-documents'),
+            'tasks' => $order->checklistItems()->get(['id', 'work_order_id', 'label', 'is_required', 'completed_at', 'notes']),
+            'files' => $order->attachments()->with('reviewer:id,name')->get()->map(fn (WorkOrderAttachment $file) => [
+                ...$file->only(['id', 'kind', 'original_name', 'size', 'caption', 'evidence_key', 'document_version', 'publication_status', 'created_at']),
+                'reviewer' => $file->reviewer?->only(['name']),
+                'can_delete' => $file->canBeDeletedFrom($order),
+            ]),
+        ];
+    }
+
+    private function materials(WorkOrder $order, User $user): array
+    {
+        $own = $user->hasRole('admin') || $order->assigned_user_id === $user->id;
+        $catalog = $user->can('manage-catalog');
+        $readiness = app(WorkOrderPlanningReadiness::class)->for($order);
+        $rows = collect($readiness['rows']);
+        $totals = ['planned_cost' => round($rows->sum('planned_cost'), 2), 'actual_cost' => round($rows->sum('actual_cost'), 2)];
+        if (! $user->can('view-finance')) {
+            $totals = null;
+            $rows = $rows->map(fn (array $row) => collect($row)->except(['planned_cost', 'actual_cost', 'cost_variance'])->all());
+        }
+        $shortage = $rows->contains(fn (array $row) => $row['shortage_quantity'] > 0);
+
+        return [
+            'content' => $order->stockReservations()->listed()->with(['product:id,name,sku,unit_id,track_serials', 'product.unit:id,symbol', 'warehouse:id,name'])->latest('id')->paginate(15)->withQueryString(),
+            'materialPlan' => [...collect($readiness)->only(['material_required', 'material_ready', 'material_ready_on', 'personnel_ready', 'vehicle_ready', 'vehicle_status', 'vehicle_issues'])->all(), 'qualified_count' => count($readiness['qualified_technicians']), 'rows' => $rows->values()->all(), 'totals' => $totals],
+            'purchases' => $order->purchaseDocuments()->latest('id')->get(['id', 'work_order_id', 'number', 'type', 'status'])->map->only(['id', 'number', 'type', 'status']),
+            'canConsume' => $own,
+            'canRelease' => $catalog,
+            'materialOptions' => $catalog && $own ? [
+                'products' => Product::with('unit:id,symbol')->where('track_stock', true)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'unit_id']),
+                'warehouses' => Warehouse::where('is_active', true)->where('is_usable', true)->orderBy('name')->get(['id', 'name']),
+            ] : null,
+            'suppliers' => $catalog && $shortage ? Supplier::where('is_active', true)->orderBy('legal_name')->get(['id', 'legal_name', 'trade_name']) : [],
+        ];
+    }
+
+    private function hours(WorkOrder $order, User $user): array
+    {
+        $finance = $user->can('view-finance');
+        $totals = $order->timeEntries()->toBase()->selectRaw('coalesce(sum(duration_minutes), 0) minutes, coalesce(sum(travel_km), 0) travel_km')->first();
+
+        return [
+            'content' => $order->timeEntries()->with('user:id,name')->latest('started_at')->paginate(15)->withQueryString()->through(fn (TimeEntry $entry) => [
+                ...$entry->only(['id', 'started_at', 'ended_at', 'duration_minutes', 'travel_km', 'notes']),
+                'user' => $entry->user?->only(['name']),
+                ...($finance ? ['cost' => $entry->cost] : []),
+            ]),
+            'hoursTotal' => ['minutes' => (int) $totals->minutes, 'travel_km' => (float) $totals->travel_km, ...($finance ? ['cost' => round($order->timeEntries()->get()->sum('cost'), 2)] : [])],
+            'timeUsers' => $user->can('manage-installations') ? User::query()->whereIn('role', ['technician', 'admin'])->orderBy('name')->get(['id', 'name']) : [],
+            'otherTimer' => TimeEntry::query()->with('workOrder:id,number')->where('user_id', $user->id)->where('work_order_id', '!=', $order->id)->whereNull('ended_at')->first()?->workOrder?->only(['id', 'number']),
+            'timeDefaults' => $finance ? ['hourly_cost' => config('work.default_hourly_cost'), 'mileage_rate' => config('work.mileage_rate')] : null,
+        ];
+    }
+
+    private function history(WorkOrder $order): array
+    {
+        return [
+            'content' => AuditLog::query()->where('auditable_type', WorkOrder::class)->where('auditable_id', $order->id)->with('user:id,name')->latest()->latest('id')->paginate(15, ['id', 'user_id', 'event', 'new_values', 'created_at'])->withQueryString()
                 ->through(fn (AuditLog $log) => [...$log->only(['id', 'event', 'created_at']), 'user' => $log->user?->only(['name']),
                     'confirmation' => $log->event === 'schedule_warning_confirmed' ? $log->new_values : null]),
-            default => null
-        };
-
-        $materialOptions = $tab === 'materials' && $request->user()->can('manage-catalog') ? [
-            'products' => Product::with('unit:id,symbol')->where('track_stock', true)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'unit_id']),
-            'warehouses' => Warehouse::where('is_active', true)->where('is_usable', true)->orderBy('name')->get(['id', 'name']),
-        ] : null;
-
-        return [...$this->common($request), 'order' => $order, 'completion' => $this->completion($order), 'vehicleHistory' => $tab === 'activity' ? $order->vehicleHistory()->with(['actor:id,name', 'previousVehicle:id,name,registration', 'nextVehicle:id,name,registration', 'previousAssignee:id,name', 'nextAssignee:id,name'])->limit(50)->get() : [], 'scheduleHistory' => $tab === 'activity' ? $order->reschedules()->with(['actor:id,name', 'previousTechnician:id,name', 'nextTechnician:id,name'])->latest('id')->limit(50)->get() : [], 'tab' => $tab, 'content' => $content, 'materialOptions' => $materialOptions, 'runningTimer' => $order->timeEntries()->where('user_id', $request->user()->id)->whereNull('ended_at')->first(['id', 'started_at'])?->setAppends([]), 'transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? []];
+            'vehicleHistory' => $order->vehicleHistory()->with(['actor:id,name', 'previousVehicle:id,name,registration', 'nextVehicle:id,name,registration', 'previousAssignee:id,name', 'nextAssignee:id,name'])->limit(50)->get(),
+            'scheduleHistory' => $order->reschedules()->with(['actor:id,name', 'previousTechnician:id,name', 'nextTechnician:id,name'])->latest('id')->limit(50)->get(),
+        ];
     }
 
     /** What is still missing to close the order, with the same rules that closing applies. */

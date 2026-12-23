@@ -67,7 +67,9 @@ class SupplyMobileTest extends TestCase
         $tech = User::factory()->create(['role' => 'technician']);
         $order = WorkOrder::create(['installation_id' => $installation->id, 'number' => 'QA-OT-04', 'title' => 'Consumo sintético', 'kind' => 'installation', 'status' => 'planned', 'assigned_user_id' => $tech->id]);
         $reservation = StockReservation::create(['installation_id' => $installation->id, 'work_order_id' => $order->id, 'warehouse_id' => $warehouse->id, 'product_id' => $product->id, 'quantity' => 3, 'consumed_quantity' => 0, 'status' => 'active']);
-        $this->actingAs($user)->get('/work-orders/'.$order->id.'?tab=materials')->assertOk()->assertInertia(fn (Assert $page) => $page->has('materialOptions.products', 1)->has('materialOptions.warehouses', 1));
+        // Reserving is only offered to whoever the server lets reserve: an administrator or the assigned person.
+        $this->actingAs($user)->get('/work-orders/'.$order->id.'?tab=materials')->assertOk()->assertInertia(fn (Assert $page) => $page->where('materialOptions', null)->where('canRelease', true));
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/work-orders/'.$order->id.'?tab=materials')->assertOk()->assertInertia(fn (Assert $page) => $page->has('materialOptions.products', 1)->has('materialOptions.warehouses', 1));
         $this->actingAs($tech)->get('/work-orders/'.$order->id.'?tab=materials')->assertOk()->assertInertia(fn (Assert $page) => $page->where('materialOptions', null)->has('content.data', 1));
         $input = ['operation_key' => (string) Str::uuid(), 'quantity' => 2];
         $url = '/work-orders/'.$order->id.'/materials/'.$reservation->id.'/consume';

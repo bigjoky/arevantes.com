@@ -305,7 +305,7 @@ class ActionCenterController extends Controller
             'id' => 'work-order-'.$workOrder->id,
             'title' => $workOrder->number.' · '.$workOrder->title,
             'subtitle' => (isset($conflicts[$workOrder->id]) ? __('Schedule conflict').' · ' : __('Work order').' · ').($workOrder->scheduled_start?->format('d/m/Y H:i') ?: __('Unscheduled')),
-            'href' => '/work-orders?work_order='.$workOrder->id,
+            'href' => '/work-orders/'.$workOrder->id,
             'severity' => isset($conflicts[$workOrder->id]) ? 'critical' : $this->dateSeverity($workOrder->scheduled_start),
             'due_at' => $workOrder->scheduled_start?->toIso8601String(),
         ]);

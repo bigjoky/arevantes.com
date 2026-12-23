@@ -766,7 +766,7 @@ function ActivityRow({
                             title="Open work order"
                         >
                             <Link
-                                href={`/work-orders?work_order=${activity.work_order.id}`}
+                                href={`/work-orders/${activity.work_order.id}`}
                             >
                                 <Wrench />
                             </Link>
@@ -900,7 +900,7 @@ function ActivityCard({
                 {activity.work_order ? (
                     <Button size="sm" variant="outline" asChild>
                         <Link
-                            href={`/work-orders?work_order=${activity.work_order.id}`}
+                            href={`/work-orders/${activity.work_order.id}`}
                         >
                             <Wrench /> {activity.work_order.number}
                         </Link>
@@ -1041,7 +1041,7 @@ function Week({
                                         className={`relative rounded border p-2 pr-9 text-xs ${order.has_schedule_conflict ? 'border-destructive bg-destructive/5' : 'border-blue-300 bg-blue-50 dark:bg-blue-950/20'}`}
                                     >
                                         <Link
-                                            href={`/work-orders?work_order=${order.id}`}
+                                            href={`/work-orders/${order.id}`}
                                             className="block hover:underline"
                                         >
                                             <div className="font-medium">
@@ -1142,7 +1142,7 @@ function Week({
                                     className="flex items-center rounded-md border"
                                 >
                                     <Link
-                                        href={`/work-orders?work_order=${order.id}`}
+                                        href={`/work-orders/${order.id}`}
                                         className="px-3 py-1.5 text-sm hover:underline"
                                     >
                                         {order.number} · {order.title}
@@ -1280,7 +1280,7 @@ function Month({
                                     className="mb-1 flex items-center rounded bg-blue-50 text-xs dark:bg-blue-950/30"
                                 >
                                     <Link
-                                        href={`/work-orders?work_order=${order.id}`}
+                                        href={`/work-orders/${order.id}`}
                                         className="min-w-0 flex-1 truncate px-1 py-0.5 hover:underline"
                                     >
                                         {formatTime(order.scheduled_start)}{' '}

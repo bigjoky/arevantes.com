@@ -95,7 +95,7 @@ class AnalyticsService
                 ->orderByRaw(InstantSql::forModel(WorkOrder::class, 'work_orders.scheduled_start').' DESC'), $limit)->get()->map(fn ($row) => [
                     'id' => $row->id, 'date' => $row->scheduled_start, 'reference' => $row->number ?: $row->title,
                     'project' => $row->project_reference, 'status' => $row->status, 'value' => $row->status === 'completed' ? 1 : 0,
-                    'url' => route('work-orders.index', ['work_order' => $row->id]),
+                    'url' => route('work-orders.show', $row->id),
                 ]),
             'purchase_spend' => $this->limitQuery($this->purchaseQuery($filter, $filter->from, $filter->to)
                 ->select(['purchase_documents.id', 'purchase_documents.number', 'purchase_documents.issue_date', 'purchase_documents.status', 'purchase_documents.subtotal', 'installations.project_reference'])
@@ -413,7 +413,7 @@ class AnalyticsService
                 'id' => $row->id, 'date' => $row->started_at, 'reference' => $row->number,
                 'project' => $row->project_reference, 'status' => __('Mano de obra directa'),
                 'value' => -round(((float) ($row->duration_minutes ?? 0) / 60) * (float) $row->hourly_cost, 2),
-                'url' => route('work-orders.index', ['work_order' => $row->work_order_id]),
+                'url' => route('work-orders.show', $row->work_order_id),
             ]);
 
         $records = $revenue->concat($materials)->concat($labour)->sortByDesc('date')->values();

@@ -3767,6 +3767,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
 }
+.ops-work-top {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 12px;
+}
 .ops-planning-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 260px;
@@ -4013,16 +4018,17 @@
     overflow-wrap: anywhere;
 }
 .ops-progress {
+    display: grid;
+    gap: 6px;
+    font-size: 12px;
+}
+.ops-schedule-form .ops-wide {
+    width: 100%;
+}
+.ops-schedule-form .ops-check {
     display: flex;
     align-items: center;
-    flex-direction: column;
-    gap: 16px;
-    padding: 16px;
-    color: #00875d;
-}
-.ops-progress strong {
-    font-size: 35px;
-    color: #0c193c;
+    gap: 8px;
 }
 .ops-progress progress {
     accent-color: #00875d;

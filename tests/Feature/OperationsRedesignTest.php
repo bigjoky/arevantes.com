@@ -51,7 +51,7 @@ class OperationsRedesignTest extends TestCase
         $other = $this->order();
         $this->actingAs($tech)->get('/work-orders')->assertInertia(fn (Assert $p) => $p->where('orders.total', 1));
         $this->get('/work-orders/'.$other->id)->assertForbidden();
-        $this->get('/work-orders/'.$mine->id)->assertInertia(fn (Assert $p) => $p->component('work-orders/show')->where('order.id', $mine->id)->where('content', null));
+        $this->get('/work-orders/'.$mine->id)->assertInertia(fn (Assert $p) => $p->component('work-orders/show')->where('order.id', $mine->id)->missing('content'));
         $this->get('/operations')->assertInertia(fn (Assert $p) => $p->where('metrics.pending', 1));
         $this->get('/operations/planning')->assertInertia(fn (Assert $p) => $p->where('backlog.total', 1));
     }
@@ -72,9 +72,9 @@ class OperationsRedesignTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $order = $this->order();
         $task = $order->checklistItems()->create(['position' => 1, 'label' => 'Inspeccionar', 'is_required' => true]);
-        $this->get('/work-orders/'.$order->id.'?tab=tasks')->assertInertia(fn (Assert $p) => $p->has('content.data', 1)->where('order.completed_tasks_count', 0));
+        $this->get('/work-orders/'.$order->id.'?tab=tasks')->assertInertia(fn (Assert $p) => $p->where('tab', 'work')->has('tasks', 1)->where('order.completed_tasks_count', 0));
         $this->patch('/work-orders/'.$order->id.'/checklist/'.$task->id, ['completed' => true])->assertRedirect();
-        $this->get('/work-orders/'.$order->id)->assertInertia(fn (Assert $p) => $p->where('content', null)->where('order.completed_tasks_count', 1));
+        $this->get('/work-orders/'.$order->id)->assertInertia(fn (Assert $p) => $p->missing('content')->where('order.completed_tasks_count', 1));
         foreach (['materials', 'documents', 'photos', 'reports', 'activity'] as $tab) {
             $this->get('/work-orders/'.$order->id.'?tab='.$tab)->assertOk();
         }
@@ -131,7 +131,8 @@ class OperationsRedesignTest extends TestCase
         $this->actingAs($admin)->get('/work-orders/create?installation='.$order->installation_id)->assertInertia(fn (Assert $p) => $p->where('selectedInstallation', (string) $order->installation_id)->has('installations', 1));
         $this->actingAs($technician)->get('/work-orders/create')->assertForbidden();
         $this->get('/work-orders/'.$order->id.'?tab=reports')->assertInertia(fn (Assert $p) => $p->missing('content.data.0.cost')->missing('content.data.0.hourly_cost'));
-        $this->get('/work-orders/manage?work_order='.$order->id)->assertInertia(fn (Assert $p) => $p->missing('selected.time_entries.0.cost')->missing('selected.time_entries.0.hourly_cost')->where('selected.material_plan.planned_cost', null)->where('selected.planning_readiness.rows', [])->where('canViewFinance', false));
+        $this->get('/work-orders/'.$order->id.'?tab=hours')->assertInertia(fn (Assert $p) => $p->has('content.data', 1)->missing('content.data.0.cost')->missing('content.data.0.hourly_cost')->missing('content.data.0.mileage_rate')->missing('hoursTotal.cost')->where('timeDefaults', null));
+        $this->get('/work-orders/'.$order->id.'?tab=materials')->assertInertia(fn (Assert $p) => $p->where('materialPlan.totals', null)->where('materialPlan.rows', []));
     }
 
     public function test_agenda_day_month_and_timezone_navigation(): void

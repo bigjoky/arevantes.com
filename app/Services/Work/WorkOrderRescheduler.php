@@ -35,10 +35,10 @@ class WorkOrderRescheduler
     }
 
     /** @param array<int, array{work_order_id:int, scheduled_start:string, scheduled_end:string, assigned_user_id?:int|null}> $items */
-    public function bulk(array $items, string $reason, ?int $userId, ?\Closure $authorizeLocked = null): string
+    public function bulk(array $items, string $reason, ?int $userId, ?\Closure $authorizeLocked = null, bool $confirmWarnings = false): string
     {
         $batch = (string) Str::uuid();
-        DB::transaction(function () use ($items, $reason, $userId, $batch, $authorizeLocked): void {
+        DB::transaction(function () use ($items, $reason, $userId, $batch, $authorizeLocked, $confirmWarnings): void {
             $orderIds = collect($items)->pluck('work_order_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
             abort_unless($orderIds->count() === count($items), 422, __('A work order can only appear once in a rescheduling batch.'));
             $installationIds = WorkOrder::whereKey($orderIds)->pluck('installation_id')->unique()->sort()->values();
@@ -57,7 +57,7 @@ class WorkOrderRescheduler
                 $changes = collect($item)->except('work_order_id')->all();
                 $changes['scheduled_start'] = BusinessTime::parse($changes['scheduled_start'], 'scheduled_start');
                 $changes['scheduled_end'] = BusinessTime::parse($changes['scheduled_end'], 'scheduled_end');
-                $this->rescheduleLocked($order, $changes, $reason, $userId, $batch);
+                $this->rescheduleLocked($order, $changes, $reason, $userId, $batch, $confirmWarnings);
             }
         });
 

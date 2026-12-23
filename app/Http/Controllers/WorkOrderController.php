@@ -3,17 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Installation;
-use App\Models\Product;
-use App\Models\Supplier;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Models\Warehouse;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
 use App\Models\WorkOrderChecklistItem;
-use App\Models\WorkOrderTemplate;
 use App\Rules\SafeUpload;
-use App\Services\Inventory\ProjectMaterialPlanner;
 use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\InstallationWorkOrderSynchronizer;
@@ -21,7 +16,6 @@ use App\Services\Work\ScheduleWarningException;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderFactory;
-use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderRescheduler;
 use App\Services\Work\WorkOrderSignatureWriter;
 use App\Services\Work\WorkOrderStateManager;
@@ -33,82 +27,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class WorkOrderController extends Controller
 {
-    public function index(Request $request, TechnicianSchedule $schedule, ProjectMaterialPlanner $materials, WorkOrderPlanningReadiness $readiness): Response
-    {
-        $query = WorkOrder::with(['installation:id,project_reference,site_name,status,site_postal_code,site_latitude,site_longitude', 'installation.materialRequirements:id,installation_id', 'assignedUser:id,name', 'assignedUser.fieldServiceProfile', 'stockReservations:id,work_order_id,status', 'template:id,name,allowed_transitions'])->withSum('timeEntries as duration_minutes', 'duration_minutes')->withSum('timeEntries as travel_km', 'travel_km');
-        if ($request->user()->hasRole('technician')) {
-            $query->where('assigned_user_id', $request->user()->id);
-        }
-        $orders = $query->orderByRaw("case when status = 'completed' then 1 else 0 end")->orderBy('scheduled_start')->latest('id')->get();
-        $planningIssues = $schedule->planningIssues($orders);
-        $orders->each(function (WorkOrder $order) use ($planningIssues): void {
-            $order->setAttribute('planning_issues', $planningIssues[$order->id] ?? []);
-            $order->setAttribute('has_schedule_conflict', collect($planningIssues[$order->id] ?? [])->contains('type', 'overlap'));
-            $order->setAttribute('planned_minutes', $order->scheduled_start && $order->scheduled_end ? $order->scheduled_start->diffInMinutes($order->scheduled_end) : $order->estimated_duration_minutes);
-            $order->setAttribute('time_variance_minutes', $order->duration_minutes !== null && $order->estimated_duration_minutes !== null ? (int) $order->duration_minutes - $order->estimated_duration_minutes : null);
-        });
-        $selectedId = (int) $request->integer('work_order');
-        $selected = $selectedId ? WorkOrder::with(['installation', 'assignedUser:id,name', 'timeEntries.user:id,name', 'checklistItems', 'attachments.reviewer:id,name', 'attachments.publisher:id,name', 'stockReservations' => fn ($query) => $query->listed(), 'stockReservations.product:id,sku,name,track_serials', 'stockReservations.warehouse:id,code,name', 'purchaseDocuments.supplier:id,legal_name,trade_name'])->find($selectedId) : null;
-        if ($selected) {
-            $this->ensureAccess($request, $selected);
-            $selected->setAttribute('planning_issues', $planningIssues[$selected->id] ?? []);
-            $selected->setAttribute('has_schedule_conflict', collect($planningIssues[$selected->id] ?? [])->contains('type', 'overlap'));
-            $selected->setAttribute('material_plan', $materials->summary($selected->installation));
-            $selected->setAttribute('planning_readiness', $readiness->for($selected));
-            $selected->setAttribute('completion_readiness', $this->completionReadiness($selected));
-        }
-
-        $canViewFinance = $request->user()->can('view-finance');
-        if (! $canViewFinance && $selected) {
-            $selected->installation->makeHidden(['estimated_budget']);
-            $selected->timeEntries->each(fn ($entry) => $entry->makeHidden(['hourly_cost', 'mileage_rate', 'cost']));
-            $selected->purchaseDocuments->each(fn ($document) => $document->makeHidden(['subtotal', 'tax_amount', 'shipping_cost', 'amount', 'match_variance_amount', 'paid_amount', 'supplier_snapshot']));
-            $plan = $selected->material_plan;
-            foreach (['planned_cost', 'actual_cost', 'variance'] as $key) {
-                $plan[$key] = null;
-            }
-            $plan['rows'] = collect($plan['rows'])->map(function ($row) {
-                foreach (['planned_cost', 'actual_cost', 'cost_variance'] as $key) {
-                    $row[$key] = null;
-                }
-
-                return $row;
-            })->all();
-            $selected->setAttribute('material_plan', $plan);
-            $planningReadiness = $selected->planning_readiness;
-            $planningReadiness['rows'] = collect($planningReadiness['rows'])->map(fn ($row) => [...$row, 'planned_cost' => null, 'actual_cost' => null, 'cost_variance' => null])->all();
-            $selected->setAttribute('planning_readiness', $planningReadiness);
-        }
-
-        return Inertia::render('work-orders/index', [
-            'canViewFinance' => $canViewFinance,
-            'workOrders' => $orders, 'selected' => $selected,
-            'installations' => Installation::whereNotIn('status', ['completed', 'cancelled'])->orderBy('project_reference')->get(['id', 'project_reference', 'site_name']),
-            'users' => User::with('fieldServiceProfile')->whereIn('role', ['technician', 'admin'])->orderBy('name')->get(['id', 'name', 'role']),
-            'templates' => WorkOrderTemplate::where('is_active', true)->orderBy('name')->get(),
-            'runningEntry' => TimeEntry::with('workOrder:id,number,title')->where('user_id', $request->user()->id)->whereNull('ended_at')->first()?->makeHidden(['hourly_cost', 'mileage_rate', 'cost']),
-            'canManage' => $request->user()->can('manage-installations'), 'currentUserId' => $request->user()->id,
-            'canPublishCustomerDocuments' => $request->user()->can('publish-customer-documents'),
-            'defaults' => ['hourlyCost' => $canViewFinance ? config('work.default_hourly_cost') : null, 'mileageRate' => $canViewFinance ? config('work.mileage_rate') : null],
-            'warehouses' => Warehouse::where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get(['id', 'code', 'name']),
-            'products' => Product::where('track_stock', true)->where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name', 'track_serials']),
-            'suppliers' => Supplier::where('is_active', true)->orderBy('legal_name')->get(['id', 'legal_name', 'trade_name']),
-            'planningMetrics' => [
-                'scheduled' => $orders->whereNotNull('scheduled_start')->whereNotIn('status', ['completed', 'cancelled'])->count(),
-                'unscheduled' => $orders->whereNull('scheduled_start')->whereNotIn('status', ['completed', 'cancelled'])->count(),
-                'conflicts' => collect($planningIssues)->filter(fn (array $issues) => collect($issues)->contains('type', 'overlap'))->count(),
-                'planned_hours' => round($orders->whereNotIn('status', ['completed', 'cancelled'])->sum(fn (WorkOrder $order) => $order->scheduled_start && $order->scheduled_end ? $order->scheduled_start->diffInMinutes($order->scheduled_end) / 60 : 0), 1),
-            ],
-        ]);
-    }
-
     public function store(Request $request, WorkOrderFactory $factory, TechnicianSchedule $schedule, InstallationWorkOrderSynchronizer $installations): RedirectResponse
     {
         $data = $this->validatedSchedule($request, true);
@@ -127,7 +50,7 @@ class WorkOrderController extends Controller
         }));
         $installations->sync($order);
 
-        return to_route('work-orders.index', ['work_order' => $order->id])->with('toast', ['type' => 'success', 'message' => __('Work order created.')]);
+        return to_route('work-orders.show', $order)->with('toast', ['type' => 'success', 'message' => __('Work order created.')]);
     }
 
     public function updateSchedule(Request $request, WorkOrder $workOrder, WorkOrderRescheduler $rescheduler, InstallationWorkOrderSynchronizer $installations, FinancialClearanceGuard $financialClearance): RedirectResponse
@@ -153,8 +76,9 @@ class WorkOrderController extends Controller
             'items.*.vehicle_required' => ['sometimes', 'boolean'],
             'items.*.scheduled_start' => ['required', 'date'],
             'items.*.scheduled_end' => ['required', 'date', 'after:items.*.scheduled_start'],
+            'confirm_warnings' => ['sometimes', 'boolean'],
         ]);
-        $batch = $rescheduler->bulk($data['items'], $data['reason'], $request->user()->id, fn (WorkOrder $order) => app(AssignedRecordAccess::class)->authorize($request->user(), $order, 'assigned_user_id'));
+        $batch = $this->explainingWarnings(fn (): string => $rescheduler->bulk($data['items'], $data['reason'], $request->user()->id, fn (WorkOrder $order) => app(AssignedRecordAccess::class)->authorize($request->user(), $order, 'assigned_user_id'), (bool) ($data['confirm_warnings'] ?? false)));
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work orders rescheduled. Batch: :batch', ['batch' => $batch])]);
     }
@@ -377,8 +301,7 @@ class WorkOrderController extends Controller
         $this->ensureAccess($request, $workOrder);
         abort_unless($attachment->work_order_id === $workOrder->id, 404);
         abort_if(in_array($attachment->publication_status, ['published', 'replaced'], true), 422, __('Published document versions cannot be deleted.'));
-        if (! $workOrder->completed_at || $attachment->created_at->lte($workOrder->completed_at)) {
-            // Files added after closing, such as handover documents, can still be corrected.
+        if (! $attachment->canBeDeletedFrom($workOrder)) {
             $workOrder->assertOpen();
         }
         Storage::disk(config('filesystems.private'))->delete($attachment->path);
@@ -455,34 +378,5 @@ class WorkOrderController extends Controller
         }
 
         return $data;
-    }
-
-    private function syncActivity(WorkOrder $order, int $createdBy): void
-    {
-        $order->activities()->updateOrCreate([], [
-            'installation_id' => $order->installation_id,
-            'person_id' => $order->installation->person_id,
-            'assigned_user_id' => $order->assigned_user_id,
-            'created_by' => $createdBy,
-            'type' => in_array($order->kind, ['survey', 'maintenance', 'repair'], true) ? 'visit' : 'task',
-            'title' => $order->title,
-            'notes' => __('Linked to work order :number.', ['number' => $order->number]),
-            'priority' => $order->kind === 'repair' ? 'high' : 'normal',
-            'status' => 'pending',
-            'starts_at' => $order->scheduled_start,
-            'due_at' => $order->scheduled_end,
-        ]);
-    }
-
-    /** @return array<string, bool> */
-    private function completionReadiness(WorkOrder $order): array
-    {
-        return [
-            'timer_stopped' => ! $order->timeEntries()->whereNull('ended_at')->exists(),
-            'checklist_complete' => ! $order->checklistItems()->where('is_required', true)->whereNull('completed_at')->exists(),
-            'has_signature' => (bool) $order->signed_at,
-            'has_photo' => $order->attachments()->where('kind', 'photo')->exists(),
-            'has_observations' => filled($order->completion_notes),
-        ];
     }
 }

@@ -421,7 +421,7 @@ class OperationsController extends Controller
             return $order;
         });
 
-        return to_route('work-orders.index', ['work_order' => $order->id])
+        return to_route('work-orders.show', $order)
             ->with('toast', ['type' => 'success', 'message' => __('Work order created from activity.')]);
     }
 
@@ -576,7 +576,7 @@ class OperationsController extends Controller
                         'amount' => number_format($risk['shortage_exposure'], 2).' EUR',
                     ])
                     : __('Shortage :quantity', ['quantity' => $risk['shortage_quantity']]),
-                'href' => '/work-orders?work_order='.$risk['work_order_id'],
+                'href' => '/work-orders/'.$risk['work_order_id'],
                 'severity' => in_array($risk['severity'], ['blocked', 'critical'], true) ? 'critical' : 'warning',
                 'sort_at' => $risk['scheduled_start'],
             ]);
