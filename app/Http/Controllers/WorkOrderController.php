@@ -192,10 +192,23 @@ class WorkOrderController extends Controller
     public function storeTime(Request $request, WorkOrder $workOrder): RedirectResponse
     {
         $this->ensureAccess($request, $workOrder);
+        // Those who go without an account cannot start a timer, so their hours are written by hand.
+        $worker = $request->validate(['worker' => ['nullable', 'string', Rule::in($workOrder->outsiders())]])['worker'] ?? null;
         if (! $request->user()->can('view-finance')) {
-            $request->merge(['hourly_cost' => config('work.default_hourly_cost'), 'mileage_rate' => config('work.mileage_rate')]);
+            $last = $worker ? TimeEntry::lastOf($worker) : null;
+            $request->merge(['hourly_cost' => $last?->hourly_cost ?? config('work.default_hourly_cost'), 'mileage_rate' => config('work.mileage_rate'), 'cost_by_invoice' => $last?->cost_by_invoice ?? false]);
         }
-        $data = $request->validate(['user_id' => ['required', 'exists:users,id'], 'started_at' => ['required', 'date'], 'ended_at' => ['required', 'date', 'after:started_at'], 'hourly_cost' => ['required', 'numeric', 'min:0'], 'travel_km' => ['nullable', 'numeric', 'min:0'], 'mileage_rate' => ['required', 'numeric', 'min:0'], 'notes' => ['nullable', 'string']]);
+        $byInvoice = $worker !== null && str_starts_with($worker, 'external:') && $request->boolean('cost_by_invoice');
+        if ($byInvoice) {
+            // The supplier invoice already counts in the project; adding it here would count it twice.
+            $request->merge(['hourly_cost' => 0, 'mileage_rate' => 0]);
+        }
+        $data = $request->validate(['user_id' => [$worker ? 'exclude' : 'required', 'exists:users,id'], 'started_at' => ['required', 'date'], 'ended_at' => ['required', 'date', 'after:started_at'], 'hourly_cost' => ['required', 'numeric', 'min:0'], 'travel_km' => ['nullable', 'numeric', 'min:0'], 'mileage_rate' => ['required', 'numeric', 'min:0'], 'notes' => ['nullable', 'string']]);
+        if ($worker) {
+            [$kind, $id] = explode(':', $worker);
+            $data[TimeEntry::COLUMNS[$kind]] = (int) $id;
+        }
+        $data['cost_by_invoice'] = $byInvoice;
         $start = BusinessTime::parse($data['started_at'], 'started_at');
         $end = BusinessTime::parse($data['ended_at'], 'ended_at');
         $workOrder->timeEntries()->create([...$data, 'created_by' => $request->user()->id, 'duration_minutes' => max(1, (int) round($start->diffInMinutes($end)))]);

@@ -4516,6 +4516,15 @@
     flex-basis: 100%;
     color: var(--muted-foreground);
 }
+.ops-workspace .ops-invoice-cost {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+.ops-invoice-cost > small {
+    flex-basis: 100%;
+}
 .ops-crew-tags {
     display: flex;
     flex-wrap: wrap;

@@ -283,7 +283,23 @@ Petición del usuario del 23/12/2026. Además de usuarios, en un equipo pueden i
 
 No se guarda su horario: el programa dice «Sin choques conocidos», nunca «Disponible». No pueden
 ser responsables, no acceden al programa y no tienen fila propia en el calendario; su nombre sale
-en la orden. Sus horas no se registran (OPS-SIMPLE-13).
+en la orden.
+
+### Horas y coste de personas sin usuario (OPS-SIMPLE-13)
+
+Petición del usuario del 23/12/2026. En la pestaña Horas de la orden, «Añadir horas a mano» ofrece
+también a quienes van en el equipo sin usuario. Las apunta quien gestiona instalaciones, porque
+estas personas no pueden usar el temporizador.
+
+- Su coste suma en la orden, en el margen del proyecto y en los informes, como el de los demás.
+- Se propone el último coste por hora usado con esa persona. En su defecto, el habitual para
+  personal propio; para externos queda vacío y hay que escribirlo.
+- **«Su coste llega en una factura»** (solo externos): guarda horas y kilómetros con coste cero para
+  no contarlo dos veces. Para que cuente en el margen, la factura debe asignarse al proyecto; el
+  programa no comprueba que se haya hecho.
+- Quien no ve costes puede apuntar horas: se usa el último coste de esa persona sin mostrárselo.
+  Si no lo hay, se usa el coste por hora general, también con externos.
+- Salir del equipo o recibir un usuario no borra las horas ya registradas.
 
 Pendiente: aceptación del usuario; mostrar el equipo en la aplicación móvil (OPS-SIMPLE-11);
-OPS-SIMPLE-05, 06 y 13.
+OPS-SIMPLE-05 y 06.

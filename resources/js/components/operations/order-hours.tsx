@@ -3,8 +3,17 @@ import { useState } from 'react';
 import { OrderTimer } from '@/components/operations/mobile-execution';
 import { Card, date, Pagination } from '@/components/operations/workspace';
 import { Button } from '@/components/ui/button';
+import { useLocale } from '@/hooks/use-locale';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
+import { translate } from '@/i18n';
 
+/** Someone of the team without an account; their last cost is only told to whoever sees costs. */
+type Outsider = {
+    key: string;
+    name: string;
+    hourly_cost?: number | null;
+    cost_by_invoice?: boolean;
+};
 export type HoursData = {
     content: {
         data: {
@@ -15,7 +24,8 @@ export type HoursData = {
             travel_km: string | null;
             notes: string | null;
             cost?: number;
-            user: { name: string } | null;
+            cost_by_invoice?: boolean;
+            name: string | null;
         }[];
         total: number;
         current_page: number;
@@ -25,6 +35,7 @@ export type HoursData = {
     };
     hoursTotal: { minutes: number; travel_km: number; cost?: number };
     timeUsers: { id: number; name: string }[];
+    timeOutsiders: Outsider[];
     otherTimer: { id: number; number: string } | null;
     timeDefaults: { hourly_cost: number; mileage_rate: number } | null;
 };
@@ -84,7 +95,7 @@ export function OrderHours({
             {data.content.data.map((entry) => (
                 <div className="ops-backlog" key={entry.id}>
                     <span>
-                        {entry.user?.name}
+                        <span translate="no">{entry.name}</span>
                         <small>
                             {date(entry.started_at)} ·{' '}
                             {entry.ended_at
@@ -92,7 +103,14 @@ export function OrderHours({
                                 : 'En curso'}{' '}
                             · {km(Number(entry.travel_km ?? 0))}
                             {entry.cost !== undefined &&
+                                !entry.cost_by_invoice &&
                                 ` · ${euros(entry.cost)}`}
+                            {entry.cost_by_invoice && (
+                                <>
+                                    {' · '}
+                                    <span>Coste en factura</span>
+                                </>
+                            )}
                         </small>
                         {entry.notes && <small>{entry.notes}</small>}
                     </span>
@@ -131,6 +149,7 @@ export function OrderHours({
                     <ManualTime
                         orderId={orderId}
                         users={data.timeUsers}
+                        outsiders={data.timeOutsiders}
                         defaults={data.timeDefaults}
                         onClose={() => setAdding(false)}
                     />
@@ -146,16 +165,22 @@ export function OrderHours({
 function ManualTime({
     orderId,
     users,
+    outsiders,
     defaults,
     onClose,
 }: {
     orderId: number;
     users: { id: number; name: string }[];
+    outsiders: Outsider[];
     defaults: HoursData['timeDefaults'];
     onClose: () => void;
 }) {
     const form = useForm({
-        user_id: users.length === 1 ? String(users[0].id) : '',
+        worker:
+            users.length === 1 && !outsiders.length
+                ? `user:${users[0].id}`
+                : '',
+        cost_by_invoice: false,
         started_at: '',
         ended_at: '',
         travel_km: '0',
@@ -163,7 +188,22 @@ function ManualTime({
         hourly_cost: String(defaults?.hourly_cost ?? ''),
         mileage_rate: String(defaults?.mileage_rate ?? ''),
     });
+    const { locale } = useLocale();
     const protection = useOperationsFormProtection(() => form);
+    const choose = (worker: string) => {
+        const outsider = outsiders.find((item) => item.key === worker);
+        // The cost of someone from outside is not guessed: it is their last one or it is written.
+        const cost =
+            outsider?.hourly_cost ??
+            (worker.startsWith('external:') ? '' : defaults?.hourly_cost);
+
+        form.setData({
+            ...form.data,
+            worker,
+            hourly_cost: String(cost ?? ''),
+            cost_by_invoice: outsider?.cost_by_invoice ?? false,
+        });
+    };
     const field = (
         name: 'started_at' | 'ended_at' | 'travel_km' | 'hourly_cost',
         label: string,
@@ -194,6 +234,11 @@ function ManualTime({
                         return;
                     }
 
+                    form.transform(({ worker, ...values }) =>
+                        worker.startsWith('user:')
+                            ? { ...values, user_id: worker.slice(5) }
+                            : { ...values, worker },
+                    );
                     form.post(`/work-orders/${orderId}/time-entries`, {
                         preserveScroll: true,
                         onSuccess: () => protection.saved(onClose),
@@ -203,26 +248,68 @@ function ManualTime({
             >
                 <h3>Añadir horas a mano</h3>
                 <label>
-                    Técnico
+                    Persona
                     <select
                         required
-                        value={form.data.user_id}
-                        onChange={(event) =>
-                            form.setData('user_id', event.target.value)
-                        }
+                        value={form.data.worker}
+                        onChange={(event) => choose(event.target.value)}
                     >
                         <option value="">Seleccionar</option>
-                        {users.map((user) => (
-                            <option key={user.id} value={user.id}>
-                                {user.name}
-                            </option>
-                        ))}
+                        {outsiders.length > 0 && (
+                            <optgroup
+                                label={translate(
+                                    'Del equipo, sin usuario',
+                                    locale,
+                                )}
+                            >
+                                {outsiders.map((person) => (
+                                    <option
+                                        key={person.key}
+                                        value={person.key}
+                                        translate="no"
+                                    >
+                                        {person.name}
+                                    </option>
+                                ))}
+                            </optgroup>
+                        )}
+                        <optgroup label={translate('Con usuario', locale)}>
+                            {users.map((user) => (
+                                <option
+                                    key={user.id}
+                                    value={`user:${user.id}`}
+                                    translate="no"
+                                >
+                                    {user.name}
+                                </option>
+                            ))}
+                        </optgroup>
                     </select>
                 </label>
                 {field('started_at', 'Inicio', 'datetime-local')}
                 {field('ended_at', 'Fin', 'datetime-local')}
                 {field('travel_km', 'Desplazamiento (km)')}
-                {defaults && (
+                {defaults && form.data.worker.startsWith('external:') && (
+                    <label className="ops-wide ops-invoice-cost">
+                        <input
+                            type="checkbox"
+                            checked={form.data.cost_by_invoice}
+                            onChange={(event) =>
+                                form.setData(
+                                    'cost_by_invoice',
+                                    event.target.checked,
+                                )
+                            }
+                        />
+                        <span>Su coste llega en una factura</span>
+                        <small>
+                            No se suma aquí para no contarlo dos veces. Asigna
+                            esa factura al proyecto para que cuente en su
+                            margen.
+                        </small>
+                    </label>
+                )}
+                {defaults && !form.data.cost_by_invoice && (
                     <>
                         {field('hourly_cost', 'Coste por hora (€)')}
                         <label>
