@@ -55,18 +55,22 @@ class WorkOrderFactory
             $template = filled($data['work_order_template_id'] ?? null)
                 ? WorkOrderTemplate::where('is_active', true)->findOrFail($data['work_order_template_id'])
                 : null;
+            $warningReason = $data['schedule_warning_reason'] ?? null;
+            $crew = $data['crew'] ?? [];
+            unset($data['schedule_warning_reason'], $data['crew']);
+            $warnings = [];
             $kind = $data['kind'] ?? $template?->kind ?? 'installation';
             if (isset($data['assigned_user_id'])) {
                 $schedule = app(TechnicianSchedule::class);
                 $owner = isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null;
                 $schedule->lockTechnicians([$owner]);
-                $schedule->assertAvailable($owner, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? $template?->required_skills ?? [], $data['service_zone'] ?? $installation->site_postal_code, exceptActivityId: isset($data['activity_id']) ? (int) $data['activity_id'] : null);
+                $warnings = $schedule->assertAvailable($owner, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? $template?->required_skills ?? [], $data['service_zone'] ?? $installation->site_postal_code, exceptActivityId: isset($data['activity_id']) ? (int) $data['activity_id'] : null, acceptWarnings: filled($warningReason));
             }
             $vehicleId = $data['vehicle_id'] ?? null;
             $vehicles = app(VehicleAvailability::class);
             $vehicles->lockVehicles([$vehicleId]);
             if (($vehicleId || ($data['vehicle_required'] ?? false)) && ($data['scheduled_start'] ?? null) && ($data['scheduled_end'] ?? null)) {
-                app(TechnicianSchedule::class)->assertStaffRecord(isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null);
+                $warnings = [...$warnings, ...app(TechnicianSchedule::class)->assertStaffRecord(isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null, filled($warningReason))];
             }
             if ($vehicleId || ($data['scheduled_start'] ?? null) || ($data['scheduled_end'] ?? null)) {
                 $vehicles->assertAvailable($vehicleId ? (int) $vehicleId : null, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, required: (bool) ($data['vehicle_required'] ?? false), exceptActivityId: isset($data['activity_id']) ? (int) $data['activity_id'] : null);
@@ -100,6 +104,10 @@ class WorkOrderFactory
                 ]);
             }
             $order->update(['number' => 'WO-'.now()->format('Y').'-'.str_pad((string) $order->id, 5, '0', STR_PAD_LEFT)]);
+            app(TechnicianSchedule::class)->recordConfirmedWarnings($order, $warnings, (string) $warningReason, $createdBy);
+            if ($crew !== []) {
+                app(WorkOrderCrew::class)->save($order, $crew, $warningReason, $createdBy);
+            }
             $items = array_key_exists('checklist', $data)
                 ? $data['checklist']
                 : ($template?->checklist ?: $this->checklists->for($installation->service_type, $kind));

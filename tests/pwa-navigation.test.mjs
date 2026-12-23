@@ -26,7 +26,7 @@ test('bottom bar contains only destinations supplied by authorized navigation', 
         {
             title: 'Operaciones',
             href: '/operations',
-            children: [{ title: 'Agenda', href: '/operations/agenda' }],
+            children: [{ title: 'Calendario', href: '/operations/calendar' }],
         },
     ];
     assert.deepEqual(
@@ -49,10 +49,10 @@ test('active tab matches details and keeps Agenda separate from Operations', () 
     }
 
     assert.equal(
-        mobileTabActive('/operations/agenda?view=day', '/operations'),
+        mobileTabActive('/operations/calendar?view=day', '/operations'),
         false,
     );
-    assert.equal(mobileTabActive('/operations/planning', '/operations'), true);
+    assert.equal(mobileTabActive('/operations/tasks', '/operations'), true);
     assert.equal(mobileTabActive('/dashboard?year=2026', '/dashboard'), true);
     assert.equal(mobileTabActive('/dashboarding', '/dashboard'), false);
 });

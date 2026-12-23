@@ -51,9 +51,9 @@ class OperationsRedesignTest extends TestCase
         $other = $this->order();
         $this->actingAs($tech)->get('/work-orders')->assertInertia(fn (Assert $p) => $p->where('orders.total', 1));
         $this->get('/work-orders/'.$other->id)->assertForbidden();
-        $this->get('/work-orders/'.$mine->id)->assertInertia(fn (Assert $p) => $p->component('work-orders/show')->where('order.id', $mine->id)->where('content', null));
+        $this->get('/work-orders/'.$mine->id)->assertInertia(fn (Assert $p) => $p->component('work-orders/show')->where('order.id', $mine->id)->missing('content'));
         $this->get('/operations')->assertInertia(fn (Assert $p) => $p->where('metrics.pending', 1));
-        $this->get('/operations/planning')->assertInertia(fn (Assert $p) => $p->where('backlog.total', 1));
+        $this->get('/operations/calendar')->assertInertia(fn (Assert $p) => $p->where('backlog.total', 1));
     }
 
     public function test_planning_bounds_the_week_and_agenda_deduplicates_linked_activities(): void
@@ -63,8 +63,7 @@ class OperationsRedesignTest extends TestCase
         $this->order(['scheduled_start' => '2026-11-07 09:00', 'scheduled_end' => '2026-11-07 11:00']);
         CrmActivity::create(['work_order_id' => $inside->id, 'title' => 'Linked', 'type' => 'task', 'status' => 'pending', 'starts_at' => '2026-10-07 09:00']);
         CrmActivity::create(['title' => 'Visita independiente', 'type' => 'visit', 'status' => 'pending', 'starts_at' => '2026-10-08 09:00']);
-        $this->get('/operations/planning?week=2026-10-07')->assertInertia(fn (Assert $p) => $p->has('orders', 1)->has('days', 7)->where('range.start', '2026-10-05'));
-        $this->get('/operations/agenda?week=2026-10-07')->assertInertia(fn (Assert $p) => $p->has('orders', 1)->has('activities', 1)->where('activities.0.title', 'Visita independiente'));
+        $this->get('/operations/calendar?week=2026-10-07')->assertInertia(fn (Assert $p) => $p->has('orders', 1)->has('days', 7)->where('range.start', '2026-10-05')->has('activities', 1)->where('activities.0.title', 'Visita independiente'));
     }
 
     public function test_detail_lazy_tabs_and_checklist_progress(): void
@@ -72,9 +71,9 @@ class OperationsRedesignTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $order = $this->order();
         $task = $order->checklistItems()->create(['position' => 1, 'label' => 'Inspeccionar', 'is_required' => true]);
-        $this->get('/work-orders/'.$order->id.'?tab=tasks')->assertInertia(fn (Assert $p) => $p->has('content.data', 1)->where('order.completed_tasks_count', 0));
+        $this->get('/work-orders/'.$order->id.'?tab=tasks')->assertInertia(fn (Assert $p) => $p->where('tab', 'work')->has('tasks', 1)->where('order.completed_tasks_count', 0));
         $this->patch('/work-orders/'.$order->id.'/checklist/'.$task->id, ['completed' => true])->assertRedirect();
-        $this->get('/work-orders/'.$order->id)->assertInertia(fn (Assert $p) => $p->where('content', null)->where('order.completed_tasks_count', 1));
+        $this->get('/work-orders/'.$order->id)->assertInertia(fn (Assert $p) => $p->missing('content')->where('order.completed_tasks_count', 1));
         foreach (['materials', 'documents', 'photos', 'reports', 'activity'] as $tab) {
             $this->get('/work-orders/'.$order->id.'?tab='.$tab)->assertOk();
         }
@@ -131,21 +130,22 @@ class OperationsRedesignTest extends TestCase
         $this->actingAs($admin)->get('/work-orders/create?installation='.$order->installation_id)->assertInertia(fn (Assert $p) => $p->where('selectedInstallation', (string) $order->installation_id)->has('installations', 1));
         $this->actingAs($technician)->get('/work-orders/create')->assertForbidden();
         $this->get('/work-orders/'.$order->id.'?tab=reports')->assertInertia(fn (Assert $p) => $p->missing('content.data.0.cost')->missing('content.data.0.hourly_cost'));
-        $this->get('/work-orders/manage?work_order='.$order->id)->assertInertia(fn (Assert $p) => $p->missing('selected.time_entries.0.cost')->missing('selected.time_entries.0.hourly_cost')->where('selected.material_plan.planned_cost', null)->where('selected.planning_readiness.rows', [])->where('canViewFinance', false));
+        $this->get('/work-orders/'.$order->id.'?tab=hours')->assertInertia(fn (Assert $p) => $p->has('content.data', 1)->missing('content.data.0.cost')->missing('content.data.0.hourly_cost')->missing('content.data.0.mileage_rate')->missing('hoursTotal.cost')->where('timeDefaults', null));
+        $this->get('/work-orders/'.$order->id.'?tab=materials')->assertInertia(fn (Assert $p) => $p->where('materialPlan.totals', null)->where('materialPlan.rows', []));
     }
 
     public function test_agenda_day_month_and_timezone_navigation(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        $this->get('/operations/agenda?view=day&week=2026-10-25')->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-10-25')->where('range.end', '2026-10-25')->where('range.next', '2026-10-26')->where('timezone', config('app.timezone')));
-        $this->get('/operations/agenda?view=month&week=2026-10-25')->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-09-28')->where('range.end', '2026-11-01')->where('range.next', '2026-11-25'));
+        $this->get('/operations/calendar?view=day&week=2026-10-25')->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-10-25')->where('range.end', '2026-10-25')->where('range.next', '2026-10-26')->where('timezone', config('app.timezone')));
+        $this->get('/operations/calendar?view=month&week=2026-10-25')->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-09-28')->where('range.end', '2026-11-01')->where('range.next', '2026-11-25'));
     }
 
     public function test_stale_workflow_and_completion_requirements_have_visible_web_errors(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $order = $this->order();
-        $this->patch('/work-orders/'.$order->id, ['status' => 'blocked', 'expected_updated_at' => '2020-01-01'])->assertSessionHasErrors('expected_updated_at');
+        $this->patch('/work-orders/'.$order->id, ['status' => 'blocked', 'blocked_reason' => 'Falta material', 'expected_updated_at' => '2020-01-01'])->assertSessionHasErrors('expected_updated_at');
         $this->assertSame('planned', $order->refresh()->status);
         $this->withHeader('X-Inertia', 'true')->patch('/work-orders/'.$order->id, ['status' => 'completed', 'completion_notes' => 'Inspección'])->assertSessionHasErrors('status');
         $this->assertNull($order->refresh()->completed_at);

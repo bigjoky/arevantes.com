@@ -16,9 +16,9 @@ class WorkOrderRescheduler
     public function __construct(private TechnicianSchedule $schedule, private ServiceCycleScheduleWorkflow $serviceCycles, private VehicleAvailability $vehicles) {}
 
     /** @param array<string, mixed> $changes */
-    public function reschedule(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid = null, ?\Closure $authorizeLocked = null): void
+    public function reschedule(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid = null, ?\Closure $authorizeLocked = null, bool $confirmWarnings = false): void
     {
-        DB::transaction(function () use ($order, $changes, $reason, $userId, $batchUuid, $authorizeLocked): void {
+        DB::transaction(function () use ($order, $changes, $reason, $userId, $batchUuid, $authorizeLocked, $confirmWarnings): void {
             Installation::whereKey($order->installation_id)->lockForUpdate()->firstOrFail();
             $lockedOrder = WorkOrder::query()->lockForUpdate()->findOrFail($order->id);
             $authorizeLocked?->__invoke($lockedOrder);
@@ -27,29 +27,31 @@ class WorkOrderRescheduler
             }
             unset($changes['expected_updated_at']);
             $newOwner = array_key_exists('assigned_user_id', $changes) ? $changes['assigned_user_id'] : $lockedOrder->assigned_user_id;
-            $this->schedule->lockTechnicians([$lockedOrder->assigned_user_id, $newOwner]);
+            $this->schedule->lockTechnicians([$lockedOrder->assigned_user_id, $newOwner, ...$lockedOrder->companions()]);
+            $this->schedule->lockOutsiders($lockedOrder->outsiders());
             $this->vehicles->lockVehicles([$lockedOrder->vehicle_id, $changes['vehicle_id'] ?? null]);
-            $this->rescheduleLocked($lockedOrder, $changes, $reason, $userId, $batchUuid);
+            $this->rescheduleLocked($lockedOrder, $changes, $reason, $userId, $batchUuid, $confirmWarnings);
         });
         $order->refresh();
     }
 
     /** @param array<int, array{work_order_id:int, scheduled_start:string, scheduled_end:string, assigned_user_id?:int|null}> $items */
-    public function bulk(array $items, string $reason, ?int $userId, ?\Closure $authorizeLocked = null): string
+    public function bulk(array $items, string $reason, ?int $userId, ?\Closure $authorizeLocked = null, bool $confirmWarnings = false): string
     {
         $batch = (string) Str::uuid();
-        DB::transaction(function () use ($items, $reason, $userId, $batch, $authorizeLocked): void {
+        DB::transaction(function () use ($items, $reason, $userId, $batch, $authorizeLocked, $confirmWarnings): void {
             $orderIds = collect($items)->pluck('work_order_id')->map(fn ($id) => (int) $id)->unique()->sort()->values();
             abort_unless($orderIds->count() === count($items), 422, __('A work order can only appear once in a rescheduling batch.'));
             $installationIds = WorkOrder::whereKey($orderIds)->pluck('installation_id')->unique()->sort()->values();
             Installation::whereKey($installationIds)->orderBy('id')->lockForUpdate()->get(['id']);
-            $orders = WorkOrder::query()->whereKey($orderIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $orders = WorkOrder::query()->with('crew')->whereKey($orderIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             abort_unless($orders->count() === $orderIds->count(), 404);
             foreach ($orders as $order) {
                 $authorizeLocked?->__invoke($order);
             }
-            $owners = collect($items)->pluck('assigned_user_id')->merge($orders->pluck('assigned_user_id'))->all();
+            $owners = collect($items)->pluck('assigned_user_id')->merge($orders->flatMap(fn (WorkOrder $order) => $order->people()))->all();
             $this->schedule->lockTechnicians($owners);
+            $this->schedule->lockOutsiders($orders->flatMap(fn (WorkOrder $order) => $order->outsiders())->all());
             $this->vehicles->lockVehicles(collect($items)->pluck('vehicle_id')->merge($orders->pluck('vehicle_id'))->all());
 
             foreach ($items as $item) {
@@ -57,7 +59,7 @@ class WorkOrderRescheduler
                 $changes = collect($item)->except('work_order_id')->all();
                 $changes['scheduled_start'] = BusinessTime::parse($changes['scheduled_start'], 'scheduled_start');
                 $changes['scheduled_end'] = BusinessTime::parse($changes['scheduled_end'], 'scheduled_end');
-                $this->rescheduleLocked($order, $changes, $reason, $userId, $batch);
+                $this->rescheduleLocked($order, $changes, $reason, $userId, $batch, $confirmWarnings);
             }
         });
 
@@ -65,7 +67,7 @@ class WorkOrderRescheduler
     }
 
     /** @param array<string, mixed> $changes */
-    private function rescheduleLocked(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid): void
+    private function rescheduleLocked(WorkOrder $order, array $changes, string $reason, ?int $userId, ?string $batchUuid, bool $confirmWarnings = false): void
     {
         abort_unless(in_array($order->status, ['planned', 'blocked'], true), 422, __('Only planned or blocked work orders can be rescheduled.'));
         abort_if($order->loadMissing('installation')->installation->dossier_closed_at && in_array($order->kind, ['installation', 'commissioning'], true), 422, 'Reabre el expediente antes de reprogramar la ejecución.');
@@ -88,17 +90,20 @@ class WorkOrderRescheduler
         if ($commitment && $newStart && ($newStart->toDateString() < $commitment->period_starts_on->toDateString() || $newStart->toDateString() > $commitment->period_ends_on->toDateString())) {
             throw ValidationException::withMessages(['scheduled_start' => __('The visit must remain within its approved service cycle.')]);
         }
-        $this->schedule->assertAvailable(
+        $warnings = $this->schedule->assertTeamAvailable(
             $newOwner ? (int) $newOwner : null,
+            $order->companions(),
             $newStart,
             $newEnd,
             $order->id,
             $order->required_skills ?? [],
             $order->service_zone,
+            acceptWarnings: $confirmWarnings,
+            outsiders: $order->outsiders(),
         );
 
         if (($newVehicle || $newRequired) && $newStart && $newEnd) {
-            $this->schedule->assertStaffRecord($newOwner ? (int) $newOwner : null);
+            $warnings = [...$warnings, ...$this->schedule->assertStaffRecord($newOwner ? (int) $newOwner : null, $confirmWarnings)];
         }
         if ($newVehicle || $newStart || $newEnd) {
             $this->vehicles->assertAvailable($newVehicle ? (int) $newVehicle : null, $newStart, $newEnd, $order->id, $newRequired);
@@ -132,6 +137,7 @@ class WorkOrderRescheduler
             'reason' => $reason,
         ]);
         $order->update($changes);
+        $this->schedule->recordConfirmedWarnings($order, $warnings, $reason, $userId);
         app(InstallationWorkOrderSynchronizer::class)->sync($order);
         $this->serviceCycles->recordRevision($order, $reason, $userId);
         $order->activities()->update(['assigned_user_id' => $newOwner, 'starts_at' => $newStart, 'due_at' => $newEnd, 'vehicle_id' => $newVehicle, 'vehicle_required' => $newRequired]);

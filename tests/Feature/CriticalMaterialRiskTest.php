@@ -139,11 +139,11 @@ class CriticalMaterialRiskTest extends TestCase
         $commercial = User::factory()->create(['role' => 'commercial']);
         $installation->update(['commercial_user_id' => $commercial->id]);
         $this->actingAs($commercial)
-            ->get(route('operations.activities'))
+            ->get(route('operations.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('exceptions.0.kind', 'materials')
                 ->where('exceptions.0.severity', 'critical')
-                ->where('exceptions.0.href', '/work-orders?work_order='.$workOrder->id));
+                ->where('exceptions.0.href', '/work-orders/'.$workOrder->id));
 
         $technician = User::factory()->create(['role' => 'technician']);
         $workOrder->update(['assigned_user_id' => $technician->id]);

@@ -51,15 +51,15 @@ class ProjectJourney
             return ['status' => null, 'blocks' => $blocks, 'closure' => null, 'next' => collect($blocks)->first(fn ($b) => in_array($b['state'], ['pending', 'unrecorded'], true) && $b['href'])];
         }
         $canOperate = $user->can('manage-operations');
-        $orders = $canOperate ? $installation->workOrders()->when($user->hasRole('technician'), fn ($q) => $q->where('assigned_user_id', $user->id))->with('assignedUser:id,name')->orderBy('id')->get() : collect();
+        $orders = $canOperate ? $installation->workOrders()->when($user->hasRole('technician'), fn ($q) => $q->involving($user->id))->with('assignedUser:id,name')->orderBy('id')->get() : collect();
         $execution = $orders->whereIn('kind', ['installation', 'commissioning']);
         $technical = $canOperate && app(TechnicalExecutionGuard::class)->validated($installation);
         $required = $installation->technical_validation_required;
         $survey = $orders->where('kind', 'survey')->where('status', '!=', 'cancelled')->sortByDesc('id')->first();
         $executionOwner = $execution->map(fn ($order) => $order->assignedUser?->name)->filter()->unique()->join(' · ') ?: $installation->technician?->name;
         $technicalOwner = $survey?->assignedUser?->name ?: $installation->technician?->name;
-        $technicalHref = $survey ? '/work-orders/manage?work_order='.$survey->id : '/work-orders/create?installation='.$installation->id.'&kind=survey';
-        $materialsHref = $execution->first() ? '/work-orders/manage?work_order='.$execution->first()->id : '/work-orders/create?installation='.$installation->id;
+        $technicalHref = $survey ? '/work-orders/'.$survey->id : '/work-orders/create?installation='.$installation->id.'&kind=survey';
+        $materialsHref = $execution->first() ? '/work-orders/'.$execution->first()->id.'?tab=materials' : '/work-orders/create?installation='.$installation->id;
         $block('technical', 'Visita y validación técnica', ! $canOperate ? 'unavailable' : ($technical ? 'complete' : ($required === false ? 'not_required' : ($required === true ? 'blocked' : 'unrecorded'))), ! $canOperate ? 'Sin permiso para consultar operaciones.' : ($technical ? 'Hay una visita completada o un expediente de ingeniería aprobado.' : ($required === false ? 'Este proyecto no requiere validación técnica previa.' : ($required === true ? 'Completa una visita técnica o aprueba ingeniería antes de ejecutar.' : 'El requisito técnico todavía no está definido.'))), $technicalOwner, $canOperate ? $technicalHref : null, 'Revisar validación técnica');
         // Finance profiles without quotes keep the totals of every project.
         $foreignProject = $canQuote && ! $ownsProject && ! ($quote && $seesQuote);
@@ -108,7 +108,7 @@ class ProjectJourney
             $block('execution', 'Ejecución', $execution->isEmpty() ? 'unrecorded' : ($done > 0 && $pendingOrders->isEmpty() ? 'complete' : 'pending'), $done.' órdenes terminadas · '.$pendingOrders->count().' pendientes. La instalación terminada no cierra el expediente.', $executionOwner, '/work-orders?installation='.$installation->id, 'Revisar ejecución');
             $tasks = $installation->activities()->whereNull('work_order_id')->whereNotIn('status', ['completed', 'cancelled'])->count();
             $mandatory = $installation->activities()->where('required_for_closure', true)->where('status', '!=', 'completed')->count();
-            $block('delivery', 'Documentación y legalización', $installation->dossier_delivery_confirmed_at && ! $mandatory ? 'complete' : ($mandatory ? 'blocked' : 'pending'), $installation->dossier_delivery_confirmed_at && ! $mandatory ? 'Entrega confirmada por una persona responsable. Las tareas informativas no bloquean el cierre.' : ($tasks ? $mandatory.' obligatorias para el cierre; '.$tasks.' tareas del proyecto pendientes. Revisa cuáles condicionan la entrega.' : 'Sin tareas documentales pendientes registradas. Confirma expresamente la revisión y entrega; la ausencia de tareas no acredita legalización.'), null, '/operations/activities?installation='.$installation->id, 'Revisar entrega y documentación');
+            $block('delivery', 'Documentación y legalización', $installation->dossier_delivery_confirmed_at && ! $mandatory ? 'complete' : ($mandatory ? 'blocked' : 'pending'), $installation->dossier_delivery_confirmed_at && ! $mandatory ? 'Entrega confirmada por una persona responsable. Las tareas informativas no bloquean el cierre.' : ($tasks ? $mandatory.' obligatorias para el cierre; '.$tasks.' tareas del proyecto pendientes. Revisa cuáles condicionan la entrega.' : 'Sin tareas documentales pendientes registradas. Confirma expresamente la revisión y entrega; la ausencia de tareas no acredita legalización.'), null, '/operations/tasks?installation='.$installation->id, 'Revisar entrega y documentación');
         } else {
             foreach (['materials' => 'Materiales y compras', 'planning' => 'Planificación y personal', 'execution' => 'Ejecución', 'delivery' => 'Documentación y legalización'] as $key => $title) {
                 $block($key, $title, 'unavailable', 'Sin permiso para consultar operaciones.', null, null);

@@ -43,7 +43,7 @@ class CustomerProfile
             ->latest()
             ->limit(12)
             ->get();
-        $workOrders = WorkOrder::query()->when($user?->hasRole('technician'), fn ($q) => $q->where('assigned_user_id', $user->id))->when(! $can('manage-operations'), fn ($q) => $q->whereRaw('1 = 0'))
+        $workOrders = WorkOrder::query()->when($user?->hasRole('technician'), fn ($q) => $q->involving($user->id))->when(! $can('manage-operations'), fn ($q) => $q->whereRaw('1 = 0'))
             ->with('installation:id,project_reference,site_name')
             ->whereHas('installation', fn ($query) => $query->where('person_id', $customer->id))
             ->latest()
@@ -92,7 +92,7 @@ class CustomerProfile
                         ->orWhereHas('installation', fn ($installation) => $installation->where('person_id', $customer->id)))
                     ->whereIn('status', ['pending', 'in_progress'])
                     ->count(),
-                'active_work_orders' => WorkOrder::query()->when($user?->hasRole('technician'), fn ($q) => $q->where('assigned_user_id', $user->id))->when(! $can('manage-operations'), fn ($q) => $q->whereRaw('1 = 0'))
+                'active_work_orders' => WorkOrder::query()->when($user?->hasRole('technician'), fn ($q) => $q->involving($user->id))->when(! $can('manage-operations'), fn ($q) => $q->whereRaw('1 = 0'))
                     ->whereHas('installation', fn ($query) => $query->where('person_id', $customer->id))
                     ->whereNotIn('status', ['completed', 'cancelled'])
                     ->count(),
@@ -164,7 +164,7 @@ class CustomerProfile
             'title' => $workOrder->number.' · '.$workOrder->title,
             'subtitle' => $workOrder->status.' · '.($workOrder->installation?->project_reference ?: $workOrder->installation?->site_name ?: __('Installation')),
             'date' => ($workOrder->completed_at ?? $workOrder->scheduled_start ?? $workOrder->created_at)?->toIso8601String(),
-            'href' => route('work-orders.index', ['work_order' => $workOrder->id], false),
+            'href' => route('work-orders.show', $workOrder->id, false),
         ]));
         $opportunities->each(fn (Opportunity $opportunity) => $items->push([
             'id' => 'opportunity-'.$opportunity->id,

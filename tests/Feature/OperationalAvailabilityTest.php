@@ -49,13 +49,14 @@ class OperationalAvailabilityTest extends TestCase
         $user->fieldServiceProfile->update(['weekly_schedule' => null]);
         $this->assertSame('unknown', $this->decision($user)['status']);
         $user->fieldServiceProfile->update(['weekly_schedule' => []]);
-        $this->assertSame('unavailable', $this->decision($user)['status']);
+        $this->assertSame('warning', $this->decision($user)['status']);
     }
 
-    public function test_breaks_holidays_skills_and_approved_leave_block_without_private_details(): void
+    public function test_holidays_skills_and_approved_leave_block_without_private_details_but_breaks_do_not(): void
     {
         $user = $this->technician();
-        $this->assertSame('unavailable', $this->decision($user, '2026-11-02 13:30', '2026-11-02 15:30')['status']);
+        $this->assertSame('available', $this->decision($user, '2026-11-02 13:30', '2026-11-02 15:30')['status']);
+        $this->assertSame('warning', $this->decision($user, '2026-11-02 14:15', '2026-11-02 15:30')['status']);
         HrCalendarHoliday::create(['holiday_date' => '2026-11-02', 'name' => 'Synthetic holiday']);
         $this->assertSame('unavailable', $this->decision($user)['status']);
         HrCalendarHoliday::query()->delete();
@@ -91,7 +92,7 @@ class OperationalAvailabilityTest extends TestCase
         $order->update(['status' => 'cancelled']);
         $user->fieldServiceProfile->update(['daily_capacity_minutes' => 60]);
         CrmActivity::create(['title' => 'Synthetic', 'type' => 'visit', 'status' => 'pending', 'assigned_user_id' => $user->id, 'starts_at' => '2026-11-02 11:00', 'due_at' => '2026-11-02 12:00']);
-        $this->assertSame('unavailable', $this->decision($user)['status']);
+        $this->assertSame('warning', $this->decision($user)['status']);
         CrmActivity::query()->delete();
         CrmActivity::create(['title' => 'Incomplete synthetic visit', 'type' => 'visit', 'status' => 'pending', 'assigned_user_id' => $user->id, 'due_at' => '2026-11-02 12:00']);
         $this->assertSame('unknown', $this->decision($user)['status']);
@@ -130,9 +131,9 @@ class OperationalAvailabilityTest extends TestCase
         CrmActivity::create(['title' => 'Linked synthetic', 'type' => 'visit', 'status' => 'pending', 'work_order_id' => $order->id, 'assigned_user_id' => $user->id, 'starts_at' => '2026-11-02 09:00', 'due_at' => '2026-11-02 10:00']);
         CrmActivity::create(['title' => 'Independent synthetic', 'type' => 'visit', 'status' => 'pending', 'assigned_user_id' => $user->id, 'starts_at' => '2026-11-02 12:00', 'due_at' => '2026-11-02 13:00']);
         foreach (['day' => 1, 'week' => 7, 'month' => 42] as $view => $days) {
-            $this->get('/operations/planning?week=2026-11-02&view='.$view)->assertInertia(fn (AssertableInertia $page) => $page->has('days', $days)->has('orders', 1)->has('activities', 1));
+            $this->get('/operations/calendar?week=2026-11-02&view='.$view)->assertInertia(fn (AssertableInertia $page) => $page->has('days', $days)->has('orders', 1)->has('activities', 1));
         }
-        $this->get('/operations/planning?week=2026-11-02&kind=repair')->assertInertia(fn (AssertableInertia $page) => $page->has('orders', 0));
+        $this->get('/operations/calendar?week=2026-11-02&kind=repair')->assertInertia(fn (AssertableInertia $page) => $page->has('orders', 0));
         app(WorkOrderRescheduler::class)->reschedule($order, ['scheduled_start' => '2026-11-02 10:00', 'scheduled_end' => '2026-11-02 11:00'], 'Synthetic revision', auth()->id());
         $this->get('/work-orders/'.$order->id.'?tab=activity')->assertInertia(fn (AssertableInertia $page) => $page->has('scheduleHistory', 1)->where('scheduleHistory.0.reason', 'Synthetic revision')->where('scheduleHistory.0.next_technician.id', $user->id));
     }
@@ -142,8 +143,7 @@ class OperationalAvailabilityTest extends TestCase
         $user = $this->technician();
         $this->order($user, ['scheduled_start' => '2026-11-01T23:00:00+01:00', 'scheduled_end' => '2026-11-02T00:00:00+01:00']);
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        $this->get('/operations/planning?week=2026-11-02&view=day')->assertInertia(fn (AssertableInertia $page) => $page->has('orders', 0));
-        $this->get('/operations/agenda?week=2026-11-02&view=day')->assertInertia(fn (AssertableInertia $page) => $page->has('orders', 0));
+        $this->get('/operations/calendar?week=2026-11-02&view=day')->assertInertia(fn (AssertableInertia $page) => $page->has('orders', 0));
     }
 
     public function test_profile_configuration_rejects_partial_overlapping_and_reversed_periods(): void

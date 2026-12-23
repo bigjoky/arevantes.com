@@ -278,7 +278,7 @@ class ActionCenterController extends Controller
             ->where(fn ($query) => $query->whereNull('scheduled_start')->orWhere('scheduled_start', '<=', now()->addDays(14)));
 
         if ($request->user()->hasRole('technician')) {
-            $workOrderQuery->where('assigned_user_id', $request->user()->id);
+            $workOrderQuery->involving($request->user()->id);
         }
 
         $activities = (clone $activityQuery)
@@ -290,7 +290,7 @@ class ActionCenterController extends Controller
                 'id' => 'activity-'.$activity->id,
                 'title' => $activity->title,
                 'subtitle' => __('Activity').' · '.($activity->due_at?->format('d/m/Y H:i') ?: __('No due date')),
-                'href' => '/operations?focus='.$activity->id,
+                'href' => '/operations/tasks?focus='.$activity->id,
                 'severity' => $this->dateSeverity($activity->due_at),
                 'due_at' => $activity->due_at?->toIso8601String(),
             ]);
@@ -305,7 +305,7 @@ class ActionCenterController extends Controller
             'id' => 'work-order-'.$workOrder->id,
             'title' => $workOrder->number.' · '.$workOrder->title,
             'subtitle' => (isset($conflicts[$workOrder->id]) ? __('Schedule conflict').' · ' : __('Work order').' · ').($workOrder->scheduled_start?->format('d/m/Y H:i') ?: __('Unscheduled')),
-            'href' => '/work-orders?work_order='.$workOrder->id,
+            'href' => '/work-orders/'.$workOrder->id,
             'severity' => isset($conflicts[$workOrder->id]) ? 'critical' : $this->dateSeverity($workOrder->scheduled_start),
             'due_at' => $workOrder->scheduled_start?->toIso8601String(),
         ]);

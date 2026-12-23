@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\PreciseInstant;
 use App\Models\Concerns\HasPreciseInstants;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -30,6 +31,12 @@ class WorkOrder extends Model
         return $this->hasMany(OperationalVehicleAssignmentHistory::class, 'work_order_id')->latest('id');
     }
 
+    /** A finished or cancelled order is a record: its evidence cannot be rewritten afterwards. */
+    public function assertOpen(): void
+    {
+        abort_if(in_array($this->status, ['completed', 'cancelled'], true), 422, __('This work order is closed and can no longer be changed.'));
+    }
+
     public function installation(): BelongsTo
     {
         return $this->belongsTo(Installation::class);
@@ -38,6 +45,45 @@ class WorkOrder extends Model
     public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_user_id');
+    }
+
+    /** Everyone with a function here: the person in charge, if any is recorded for them, and the rest of the team. */
+    public function crew(): HasMany
+    {
+        return $this->hasMany(WorkOrderCrewMember::class)->orderBy('id');
+    }
+
+    /** @return array<int, int> The users who go with the person in charge. */
+    public function companions(): array
+    {
+        return $this->crew->pluck('user_id')->filter()->reject(fn ($id) => $id === $this->assigned_user_id)->values()->all();
+    }
+
+    /** @return array<int, string> The keys of those who go without having an account. */
+    public function outsiders(): array
+    {
+        return $this->crew->whereNull('user_id')->pluck('key')->values()->all();
+    }
+
+    /** @return array<int, string> The keys of everyone who goes, with or without an account. */
+    public function team(): array
+    {
+        return [...array_map(fn (int $id): string => "user:$id", $this->people()), ...$this->outsiders()];
+    }
+
+    /** @return array<int, int> The users who go, the person in charge first. */
+    public function people(): array
+    {
+        return [...($this->assigned_user_id ? [$this->assigned_user_id] : []), ...$this->companions()];
+    }
+
+    /** Orders someone goes to, whether in charge or as part of the team. */
+    public function scopeInvolving(Builder $query, int|array $userIds): Builder
+    {
+        $ids = (array) $userIds;
+
+        return $query->where(fn (Builder $q) => $q->whereIn($this->getTable().'.assigned_user_id', $ids)
+            ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('work_order_crew')->whereColumn('work_order_crew.work_order_id', $this->getTable().'.id')->whereIn('work_order_crew.user_id', $ids)));
     }
 
     public function template(): BelongsTo

@@ -60,7 +60,7 @@ class StockLossController extends Controller
         $user = $request->user();
         if ($data['work_order_id'] ?? null) {
             $visible = MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())->whereKey($data['work_order_id'])
-                ->when($user->hasRole('technician'), fn ($query) => $query->where('assigned_user_id', $user->id))->exists();
+                ->when($user->hasRole('technician'), fn ($query) => $query->involving($user->id))->exists();
             if (! $visible) {
                 throw ValidationException::withMessages(['work_order_id' => __('You cannot use this work order.')]);
             }

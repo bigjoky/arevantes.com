@@ -167,7 +167,7 @@ class EngineeringDossierController extends Controller
         ]);
         $order = $workflow->createWorkOrder($engineeringDossier, $data, $request->user());
 
-        return to_route('work-orders.index', ['work_order' => $order->id])->with('toast', ['type' => 'success', 'message' => __('Work order created.')]);
+        return to_route('work-orders.show', $order)->with('toast', ['type' => 'success', 'message' => __('Work order created.')]);
     }
 
     private function normaliseTargets(Request $request): void

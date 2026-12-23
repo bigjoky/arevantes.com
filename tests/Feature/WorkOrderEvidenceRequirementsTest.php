@@ -26,6 +26,7 @@ class WorkOrderEvidenceRequirementsTest extends TestCase
             ],
         ]);
         $user = User::factory()->create(['role' => 'commercial']);
+        $installation->update(['commercial_user_id' => $user->id]);
         foreach (['overview', 'overview', null] as $index => $key) {
             $order->attachments()->create([
                 'uploaded_by' => $user->id, 'kind' => 'photo', 'evidence_key' => $key,
@@ -48,7 +49,7 @@ class WorkOrderEvidenceRequirementsTest extends TestCase
         $this->assertSame([true, false], array_column($progress, 'is_complete'));
         $this->assertSame($progress, app(WorkOrderEvidenceRequirements::class)->progress($order->fresh()->load('attachments')));
 
-        $this->actingAs($user)->from('/work-orders/manage?work_order='.$order->id)
+        $this->actingAs($user)->from('/work-orders/'.$order->id)
             ->withHeader('X-Inertia', 'true')
             ->patch(route('work-orders.update', $order), ['status' => 'completed', 'completion_notes' => 'Ready'])
             ->assertRedirect()->assertSessionHasErrors('status');

@@ -107,7 +107,7 @@ class OperationalResourcesTest extends TestCase
         $this->actingAs($admin)->post(route('operations.vehicles.store'), ['registration' => '1234 ABC', 'name' => 'Synthetic', 'status' => 'available'])->assertRedirect()->assertSessionHasNoErrors();
         $this->post(route('operations.vehicles.store'), ['registration' => '1234-ABC', 'name' => 'Duplicate', 'status' => 'available'])->assertSessionHasErrors('registration_key');
         $this->actingAs($technician)->post(route('operations.vehicles.store'), ['registration' => 'OTHER', 'name' => 'Forbidden', 'status' => 'available'])->assertForbidden();
-        $this->get(route('operations.calendar', $admin))->assertForbidden();
+        $this->get(route('operations.calendar.person', $admin))->assertForbidden();
     }
 
     public function test_individual_calendar_shares_events_and_masks_leave_details(): void
@@ -118,10 +118,10 @@ class OperationalResourcesTest extends TestCase
         $order = $this->order($tech, ['scheduled_start' => '2026-11-02 09:00', 'scheduled_end' => '2026-11-02 10:00']);
         CrmActivity::create(['title' => 'Linked synthetic', 'type' => 'visit', 'status' => 'pending', 'work_order_id' => $order->id, 'assigned_user_id' => $tech->id, 'starts_at' => $order->scheduled_start, 'due_at' => $order->scheduled_end]);
         HrLeaveRequest::create(['person_id' => $person->id, 'type' => 'vacation', 'start_date' => '2026-11-02', 'end_date' => '2026-11-02', 'requested_days' => 1, 'status' => 'approved', 'notes' => 'PRIVATE SYNTHETIC REASON']);
-        $this->actingAs($tech)->get(route('operations.calendar', [$tech, 'week' => '2026-11-02', 'view' => 'day']))->assertOk()->assertInertia(fn (Assert $p) => $p->has('orders', 1)->has('activities', 0)->where('calendarDays.0.available_minutes', 0)->where('calendarDays.0.occupied_minutes', 60)->where('calendarDays.0.conflict', true)->missing('calendarDays.0.notes'));
-        $this->get(route('operations.calendar', [$tech, 'week' => '2026-11-02', 'view' => 'week']))->assertInertia(fn (Assert $p) => $p->has('calendarDays', 7));
+        $this->actingAs($tech)->get(route('operations.calendar', ['owner' => $tech->id, 'week' => '2026-11-02', 'view' => 'day']))->assertOk()->assertInertia(fn (Assert $p) => $p->has('orders', 1)->has('activities', 0)->where('calendarDays.0.available_minutes', 0)->where('calendarDays.0.occupied_minutes', 60)->where('calendarDays.0.conflict', true)->missing('calendarDays.0.notes'));
+        $this->get(route('operations.calendar', ['owner' => $tech->id, 'week' => '2026-11-02', 'view' => 'week']))->assertInertia(fn (Assert $p) => $p->has('calendarDays', 7));
         HrCalendarHoliday::create(['holiday_date' => '2026-11-02', 'name' => 'Synthetic holiday']);
-        $this->get(route('operations.calendar', [$tech, 'week' => '2026-11-02', 'view' => 'day']))->assertInertia(fn (Assert $p) => $p->where('calendarDays.0.holiday', 'Synthetic holiday'));
+        $this->get(route('operations.calendar', ['owner' => $tech->id, 'week' => '2026-11-02', 'view' => 'day']))->assertInertia(fn (Assert $p) => $p->where('calendarDays.0.holiday', 'Synthetic holiday'));
     }
 
     public function test_standalone_visit_reserves_vehicle_and_conversion_reuses_the_same_intervention(): void
@@ -213,7 +213,7 @@ class OperationalResourcesTest extends TestCase
     {
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['user_id' => $technician->id, 'daily_capacity_minutes' => 480, 'is_available' => true, 'weekly_schedule' => ['1' => [['start' => '08:00', 'end' => '16:00']]]]);
-        $this->actingAs($technician)->get(route('operations.calendar', [$technician, 'week' => '2026-11-02', 'view' => 'day']))->assertInertia(fn (Assert $p) => $p->where('calendarDays.0.available_minutes', null));
+        $this->actingAs($technician)->get(route('operations.calendar', ['owner' => $technician->id, 'week' => '2026-11-02', 'view' => 'day']))->assertInertia(fn (Assert $p) => $p->where('calendarDays.0.available_minutes', null));
     }
 
     public function test_dst_ambiguity_rejected_and_closed_orders_not_modified(): void

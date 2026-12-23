@@ -39,7 +39,7 @@ class ProjectWorkspace
     {
         if (request()->user()->hasRole('technician')) {
             return $query->getModel() instanceof WorkOrder
-                ? $query->where('assigned_user_id', request()->user()->id)
+                ? $query->involving(request()->user()->id)
                 : $query->where(fn ($s) => $s->where('assigned_user_id', request()->user()->id)->orWhereNull('assigned_user_id'));
         }
 
@@ -176,7 +176,7 @@ class ProjectWorkspace
         }
         if (Gate::allows('manage-operations')) {
             $orders = $this->assigned(WorkOrder::query())->whereIn('installation_id', $ids)->whereNotIn('status', ['completed', 'cancelled'])->where('scheduled_start', '>=', now())->with('installation:id,project_reference')->orderBy('scheduled_start')->limit(6)->get();
-            $dates = $dates->concat($orders->map(fn ($order) => ['title' => $order->title, 'reference' => $order->installation?->project_reference, 'date' => $order->scheduled_start->toISOString(), 'href' => '/work-orders?work_order='.$order->id]));
+            $dates = $dates->concat($orders->map(fn ($order) => ['title' => $order->title, 'reference' => $order->installation?->project_reference, 'date' => $order->scheduled_start->toISOString(), 'href' => '/work-orders/'.$order->id]));
             $plans = app(AfterSalesAccess::class)->scope($this->assigned(MaintenancePlan::query()), $request->user())->whereIn('installation_id', $ids)->whereHas('installation', fn ($q) => $q->where('status', 'completed'))->where('is_active', true)->whereDate('next_due_on', '>=', today())->with('installation:id,project_reference')->orderBy('next_due_on')->limit(6)->get();
             $dates = $dates->concat($plans->map(fn ($plan) => ['title' => $plan->name, 'reference' => $plan->installation?->project_reference, 'date' => $plan->next_due_on->toISOString(), 'href' => '/maintenance?installation='.$plan->installation_id]));
         }

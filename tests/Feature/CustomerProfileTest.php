@@ -198,10 +198,10 @@ class CustomerProfileTest extends TestCase
         Quote::create(['person_id' => $customer->id, 'number' => 'PRE-PRIVATE', 'status' => 'draft', 'issue_date' => today(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'customer_snapshot' => []]);
         CrmActivity::create(['assigned_user_id' => $technician->id, 'title' => 'Technical visit', 'status' => 'pending', 'type' => 'visit']);
 
-        $this->actingAs($technician)->get(route('operations.activities'))
+        $this->actingAs($technician)->get(route('operations.tasks'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('operations/index')
+                ->component('operations/tasks')
                 ->where('canManage', false)
                 ->has('activities.data', 1)
                 ->where('activities.data.0.title', 'Technical visit'));

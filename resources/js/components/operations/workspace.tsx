@@ -11,10 +11,17 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
+import { availabilityLabel } from '@/components/operations/availability';
+import { OrderDatesForm } from '@/components/operations/order-dates';
 import { PageShell, PageHeader } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
+import { useLiveQuery } from '@/hooks/use-live-query';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
-import { businessDateTimeInput, scheduleInput } from '@/lib/business-time';
+import { scheduleInput } from '@/lib/business-time';
+import { proposedDates } from '@/lib/operations/calendar';
+import type { Proposal } from '@/lib/operations/calendar';
+import { companionProblems, teamNames, userKey } from '@/lib/operations/crew';
+import type { CrewDecision, CrewMember } from '@/lib/operations/crew';
 import { operationsOrderUrl } from '@/lib/operations/navigation';
 
 export type Order = {
@@ -39,6 +46,7 @@ export type Order = {
         status: string;
     } | null;
     assigned_user: { id: number; name: string } | null;
+    crew?: CrewMember[];
     installation: {
         id: number;
         project_reference: string | null;
@@ -54,13 +62,15 @@ export type Order = {
     };
     checklist_items_count: number;
     completed_tasks_count: number;
-    activities?: { priority: string }[];
+    activities?: { priority: string; blocked_reason?: string | null }[];
     planning_issues?: { message: string }[];
     instructions: string | null;
     completion_notes: string | null;
+    required_skills?: string[] | null;
+    service_zone?: string | null;
     completed_at: string | null;
 };
-type Page<T> = {
+export type Page<T> = {
     data: T[];
     total: number;
     current_page: number;
@@ -84,26 +94,11 @@ export type Workspace = {
         status: string;
     }[];
     canManage: boolean;
+    canAssign: boolean;
     filters: Record<string, string>;
     statuses: string[];
     kinds: string[];
     timezone: string;
-    range: { start: string; end: string; previous: string; next: string };
-    days: string[];
-    backlog: Page<Order>;
-    activities?: {
-        opportunity_id: number | null;
-        id: number;
-        title: string;
-        type: string;
-        status: string;
-        priority: string;
-        starts_at: string | null;
-        due_at: string | null;
-        assigned_user?: { name: string } | null;
-        vehicle?: { id: number; name: string; registration: string } | null;
-    }[];
-    truncated: boolean;
 };
 export const statuses: Record<string, string> = {
     planned: 'Planificada',
@@ -177,34 +172,45 @@ export function Pagination({ page }: { page: Page<unknown> }) {
         </footer>
     );
 }
-export function OrderCards({ orders }: { orders: Order[] }) {
+export function OrderCards({
+    orders,
+    select,
+}: {
+    orders: Order[];
+    select?: (order: Order) => ReactNode;
+}) {
     const { url } = usePage();
 
     return orders.length ? (
         <div className="ops-order-cards">
             {orders.map((o) => (
-                <Link
-                    className="ops-order-card"
-                    href={operationsOrderUrl(o.id, url)}
+                <div
                     key={o.id}
+                    className={select ? 'ops-selectable' : undefined}
                 >
-                    <ClipboardList size={18} />
-                    <div>
-                        <strong>{o.number}</strong>
-                        <p>{o.title}</p>
-                        <small>
-                            {o.installation.site_name} ·{' '}
-                            {o.assigned_user?.name ?? 'Sin asignar'}{' '}
-                            {o.vehicle
-                                ? `· ${o.vehicle.registration} · ${o.vehicle.name}`
-                                : ''}
-                        </small>
-                    </div>
-                    <div>
-                        <Badge status={o.status} />
-                        <small>{date(o.scheduled_start)}</small>
-                    </div>
-                </Link>
+                    {select?.(o)}
+                    <Link
+                        className="ops-order-card"
+                        href={operationsOrderUrl(o.id, url)}
+                    >
+                        <ClipboardList size={18} />
+                        <div>
+                            <strong>{o.number}</strong>
+                            <p>{o.title}</p>
+                            <small>
+                                {o.installation.site_name} ·{' '}
+                                {teamNames(o).join(', ') || 'Sin asignar'}{' '}
+                                {o.vehicle
+                                    ? `· ${o.vehicle.registration} · ${o.vehicle.name}`
+                                    : ''}
+                            </small>
+                        </div>
+                        <div>
+                            <Badge status={o.status} />
+                            <small>{date(o.scheduled_start)}</small>
+                        </div>
+                    </Link>
+                </div>
             ))}
         </div>
     ) : (
@@ -241,103 +247,125 @@ export function Frame({
         </PageShell>
     );
 }
-export function Range({ data, path }: { data: Workspace; path: string }) {
-    const query = (week: string) =>
-        `${path}?${new URLSearchParams({ ...data.filters, week, view: data.filters.view ?? 'week' })}`;
-
-    return (
-        <div className="ops-range">
-            <Button asChild variant="outline">
-                <Link
-                    href={query(data.range.previous)}
-                    aria-label="Periodo anterior"
-                >
-                    ←
-                </Link>
-            </Button>
-            <span>
-                <CalendarDays size={15} />
-                {data.range.start} – {data.range.end}
-            </span>
-            <Button asChild variant="outline">
-                <Link
-                    href={query(data.range.next)}
-                    aria-label="Periodo siguiente"
-                >
-                    →
-                </Link>
-            </Button>
-            <Button asChild variant="outline">
-                <Link href={path}>Hoy</Link>
-            </Button>
-        </div>
+export { availabilityLabel };
+/** Administrators plan technician, vehicle and dates; everyone else only moves the dates. */
+export function RescheduleOrder({
+    order,
+    data,
+    onClose,
+    proposal,
+}: {
+    order: Order;
+    data: Pick<Workspace, 'users' | 'vehicles' | 'canAssign'>;
+    onClose: () => void;
+    proposal?: Proposal;
+}) {
+    return data.canAssign ? (
+        <ScheduleForm
+            order={order}
+            users={data.users}
+            vehicles={data.vehicles}
+            onClose={onClose}
+            proposal={proposal}
+        />
+    ) : (
+        <OrderDatesForm order={order} onClose={onClose} proposal={proposal} />
     );
 }
-export function ScheduleForm({
+type Availability = {
+    companions: CrewDecision[];
+    vehicles: {
+        id: number;
+        name: string;
+        registration: string;
+        status: string;
+        issues: string[];
+    }[];
+    technicians: {
+        id: number;
+        name: string;
+        status: string;
+        issues: string[];
+        required_skills: string[];
+        daily_load: {
+            date: string;
+            occupied_minutes: number;
+            proposed_minutes: number;
+            capacity_minutes: number;
+        }[];
+        daily_capacity_minutes: number | null;
+    }[];
+};
+function ScheduleForm({
     order,
     users,
     vehicles,
     onClose,
+    proposal: suggested,
 }: {
     order: Order;
     users: Workspace['users'];
     vehicles: Workspace['vehicles'];
     onClose: () => void;
+    proposal?: Proposal;
 }) {
-    const local = businessDateTimeInput;
+    const dates = proposedDates(order, suggested?.day);
     const form = useForm({
-        assigned_user_id: String(order.assigned_user_id ?? ''),
+        assigned_user_id: String(
+            suggested?.userId ?? order.assigned_user_id ?? '',
+        ),
         vehicle_id: String(order.vehicle_id ?? ''),
         vehicle_required: order.vehicle_required ?? false,
-        scheduled_start: local(order.scheduled_start),
-        scheduled_end: local(order.scheduled_end),
+        scheduled_start: dates.start,
+        scheduled_end: dates.end,
         reschedule_reason: '',
         expected_updated_at: order.updated_at,
     });
 
-    const [availability, setAvailability] = useState<{
-        signature: string;
-        vehicles: {
-            id: number;
-            name: string;
-            registration: string;
-            status: string;
-            issues: string[];
-        }[];
-        technicians: {
-            id: number;
-            name: string;
-            status: string;
-            issues: string[];
-            required_skills: string[];
-            daily_load: {
-                date: string;
-                occupied_minutes: number;
-                proposed_minutes: number;
-                capacity_minutes: number;
-            }[];
-            daily_capacity_minutes: number | null;
-        }[];
-    } | null>(null);
-    const [checking, setChecking] = useState(false);
-    const [checkError, setCheckError] = useState('');
-    const signature = JSON.stringify([
-        form.data.scheduled_start,
-        form.data.scheduled_end,
-        form.data.vehicle_id,
-        form.data.vehicle_required,
-    ]);
-    const checked = availability?.signature === signature;
-    const candidate = checked
-        ? availability.technicians.find(
-              (tech) => String(tech.id) === form.data.assigned_user_id,
-          )
-        : undefined;
-    const vehicleDecision = checked
-        ? availability.vehicles.find(
-              (item) => String(item.id) === form.data.vehicle_id,
-          )
-        : undefined;
+    const [confirmedProposal, setConfirmedProposal] = useState('');
+    const query = new URLSearchParams({
+        scheduled_start: scheduleInput(
+            form.data.scheduled_start,
+            order.scheduled_start,
+        ),
+        scheduled_end: scheduleInput(
+            form.data.scheduled_end,
+            order.scheduled_end,
+        ),
+        vehicle_id: form.data.vehicle_id,
+        vehicle_required: form.data.vehicle_required ? '1' : '0',
+    }).toString();
+    const check = useLiveQuery<Availability>(
+        form.data.scheduled_start && form.data.scheduled_end
+            ? `/operations/planning/${order.id}/availability?${query}`
+            : null,
+    );
+    const availability = check.data;
+    const candidate = availability?.technicians.find(
+        (tech) => String(tech.id) === form.data.assigned_user_id,
+    );
+    // Confirming a warning only counts for the exact proposal that was checked.
+    const proposal = `${query}·${form.data.assigned_user_id}`;
+    // Whoever leaves the charge no longer goes; the rest of the team moves with the order.
+    const others = (order.crew ?? []).filter(
+        (member) => member.key !== userKey(order.assigned_user_id),
+    );
+    const team = companionProblems(
+        others,
+        userKey(form.data.assigned_user_id),
+        availability?.companions,
+    );
+    const candidateWarns =
+        candidate?.status === 'warning' || candidate?.status === 'unknown';
+    const needsConfirmation = candidateWarns || team.warnings.length > 0;
+    const technicianReady =
+        !!candidate &&
+        candidate.status !== 'unavailable' &&
+        team.blocked.length === 0 &&
+        (!needsConfirmation || confirmedProposal === proposal);
+    const vehicleDecision = availability?.vehicles.find(
+        (item) => String(item.id) === form.data.vehicle_id,
+    );
     const vehicleReady = !form.data.vehicle_id
         ? !form.data.vehicle_required
         : vehicleDecision?.status === 'available';
@@ -352,7 +380,7 @@ export function ScheduleForm({
                     e.preventDefault();
 
                     if (
-                        candidate?.status !== 'available' ||
+                        !technicianReady ||
                         !vehicleReady ||
                         !protection.beginSubmit()
                     ) {
@@ -361,6 +389,7 @@ export function ScheduleForm({
 
                     form.transform((d) => ({
                         ...d,
+                        confirm_warnings: needsConfirmation,
                         scheduled_start: scheduleInput(
                             d.scheduled_start,
                             order.scheduled_start,
@@ -379,7 +408,7 @@ export function ScheduleForm({
             >
                 <h3>{order.number} · Asignar / reprogramar</h3>
                 <label>
-                    Técnico
+                    Técnico responsable
                     <select
                         required
                         value={form.data.assigned_user_id}
@@ -458,87 +487,42 @@ export function ScheduleForm({
                         {error}
                     </p>
                 ))}
-                <Button
-                    type="button"
-                    disabled={
-                        checking ||
-                        !form.data.scheduled_start ||
-                        !form.data.scheduled_end
-                    }
-                    onClick={async () => {
-                        setChecking(true);
-                        setCheckError('');
-
-                        try {
-                            const query = new URLSearchParams({
-                                scheduled_start: scheduleInput(
-                                    form.data.scheduled_start,
-                                    order.scheduled_start,
-                                ),
-                                scheduled_end: scheduleInput(
-                                    form.data.scheduled_end,
-                                    order.scheduled_end,
-                                ),
-                                vehicle_id: form.data.vehicle_id,
-                                vehicle_required: form.data.vehicle_required
-                                    ? '1'
-                                    : '0',
-                            });
-                            const response = await fetch(
-                                `/operations/planning/${order.id}/availability?${query}`,
-                                { headers: { Accept: 'application/json' } },
-                            );
-
-                            if (!response.ok) {
-                                throw new Error(
-                                    'No se pudo comprobar la disponibilidad. Revisa la franja horaria.',
-                                );
-                            }
-
-                            const result = await response.json();
-                            setAvailability({
-                                signature,
-                                technicians: result.technicians,
-                                vehicles: result.vehicles,
-                            });
-                        } catch (error) {
-                            setCheckError(
-                                error instanceof Error
-                                    ? error.message
-                                    : 'Error de disponibilidad',
-                            );
-                        } finally {
-                            setChecking(false);
-                        }
-                    }}
-                >
-                    Consultar disponibilidad
-                </Button>
-                {checkError && <p role="alert">{checkError}</p>}
-                {checked && (
+                {check.loading && (
+                    <p role="status" className="ops-hint">
+                        Comprobando disponibilidad…
+                    </p>
+                )}
+                {check.failed && (
+                    <p role="alert">
+                        <span>
+                            No se pudo comprobar la disponibilidad. Revisa la
+                            franja horaria.
+                        </span>{' '}
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={check.retry}
+                        >
+                            Reintentar
+                        </Button>
+                    </p>
+                )}
+                {availability && (
                     <div aria-live="polite">
                         {availability.vehicles.map((vehicle) => (
                             <p key={vehicle.id}>
                                 <strong>
                                     {vehicle.registration} · {vehicle.name}
                                 </strong>{' '}
-                                ·{' '}
-                                {vehicle.status === 'available'
-                                    ? 'Disponible'
-                                    : vehicle.status === 'unknown'
-                                      ? 'Disponibilidad desconocida'
-                                      : 'No disponible'}{' '}
+                                · {availabilityLabel(vehicle.status)}{' '}
                                 {vehicle.issues.join(' ')}
                             </p>
                         ))}
                         {availability.technicians.map((tech) => (
                             <div key={tech.id} className="mb-2 text-foreground">
                                 <strong>{tech.name}</strong> ·{' '}
-                                {tech.status === 'available'
-                                    ? 'Disponible'
-                                    : tech.status === 'unknown'
-                                      ? 'Disponibilidad desconocida'
-                                      : 'No disponible'}
+                                {availabilityLabel(tech.status)}
                                 {tech.required_skills.length > 0 &&
                                     ` · ${tech.required_skills.join(', ')}`}
                                 {tech.daily_capacity_minutes != null &&
@@ -559,11 +543,53 @@ export function ScheduleForm({
                         ))}
                     </div>
                 )}
+                {others.length > 0 && (
+                    <p className="ops-hint">
+                        <span>También van:</span>{' '}
+                        <span translate="no">
+                            {others.map((member) => member.name).join(', ')}
+                        </span>
+                    </p>
+                )}
+                {team.blocked.map((person) => (
+                    <p role="alert" key={person.key}>
+                        <strong translate="no">{person.name}</strong>{' '}
+                        <span>{person.issues.join(' ')}</span>
+                    </p>
+                ))}
+                {needsConfirmation && candidate && (
+                    <div className="ops-warning">
+                        {[
+                            ...(candidateWarns ? [candidate] : []),
+                            ...team.warnings,
+                        ].map((person) => (
+                            <div key={person.name}>
+                                <strong translate="no">{person.name}</strong>
+                                {person.issues.map((issue) => (
+                                    <span className="block" key={issue}>
+                                        {issue}
+                                    </span>
+                                ))}
+                            </div>
+                        ))}
+                        <label>
+                            <input
+                                type="checkbox"
+                                checked={confirmedProposal === proposal}
+                                onChange={(e) =>
+                                    setConfirmedProposal(
+                                        e.target.checked ? proposal : '',
+                                    )
+                                }
+                            />{' '}
+                            Planificar igualmente. Quedará registrado con el
+                            motivo indicado.
+                        </label>
+                    </div>
+                )}
                 <Button
                     disabled={
-                        form.processing ||
-                        candidate?.status !== 'available' ||
-                        !vehicleReady
+                        form.processing || !technicianReady || !vehicleReady
                     }
                 >
                     Confirmar planificación
@@ -576,243 +602,6 @@ export function ScheduleForm({
                     Cancelar
                 </Button>
             </form>
-        </>
-    );
-}
-export function Planning({
-    data,
-    compact = false,
-}: {
-    data: Workspace;
-    compact?: boolean;
-}) {
-    const [selected, setSelected] = useState<Order | null>(null);
-    const orders = data.orders as Order[];
-
-    return (
-        <>
-            {selected && (
-                <ScheduleForm
-                    order={selected}
-                    users={data.users}
-                    vehicles={data.vehicles}
-                    onClose={() => setSelected(null)}
-                />
-            )}
-            {!!data.activities?.length && (
-                <Card title="Visitas y actividades CRM">
-                    {data.activities.map((activity) => (
-                        <p key={activity.id}>
-                            {date(activity.starts_at)} · {activity.title} ·{' '}
-                            {activity.assigned_user?.name ?? 'Sin asignar'} ·{' '}
-                            {activity.status} · {activity.priority}{' '}
-                            {activity.vehicle &&
-                                `· ${activity.vehicle.registration} · ${activity.vehicle.name}`}
-                        </p>
-                    ))}
-                </Card>
-            )}
-            <div className="ops-planning-layout">
-                <Card
-                    title="Planificación"
-                    href={compact ? '/operations/planning' : undefined}
-                >
-                    <div className="ops-matrix">
-                        <div
-                            className="ops-matrix-row"
-                            style={{
-                                gridTemplateColumns: `130px repeat(${data.days.length}, minmax(100px, 1fr))`,
-                                minWidth: 130 + data.days.length * 100,
-                            }}
-                        >
-                            <strong>Técnicos</strong>
-                            {data.days.map((day) => (
-                                <strong key={day}>
-                                    {new Date(
-                                        `${day}T12:00:00`,
-                                    ).toLocaleDateString('es-ES', {
-                                        weekday: 'short',
-                                        day: 'numeric',
-                                    })}
-                                </strong>
-                            ))}
-                        </div>
-                        {data.users.map((user) => (
-                            <div
-                                className="ops-matrix-row"
-                                key={user.id}
-                                style={{
-                                    gridTemplateColumns: `130px repeat(${data.days.length}, minmax(100px, 1fr))`,
-                                    minWidth: 130 + data.days.length * 100,
-                                }}
-                            >
-                                <strong>{user.name}</strong>
-                                {data.days.map((day) => (
-                                    <div key={day}>
-                                        {orders
-                                            .filter(
-                                                (o) =>
-                                                    o.assigned_user_id ===
-                                                        user.id &&
-                                                    (o.scheduled_start_day ??
-                                                        o.scheduled_start!.slice(
-                                                            0,
-                                                            10,
-                                                        )) <= day &&
-                                                    (o.scheduled_end_day ??
-                                                        o.scheduled_end!.slice(
-                                                            0,
-                                                            10,
-                                                        )) >= day,
-                                            )
-                                            .map((o) => (
-                                                <div
-                                                    className={`ops-slot ops-${o.status}`}
-                                                    key={o.id}
-                                                >
-                                                    <Link
-                                                        href={operationsOrderUrl(
-                                                            o.id,
-                                                            '/operations/planning',
-                                                        )}
-                                                    >
-                                                        <b>{o.number}</b>
-                                                        <small>
-                                                            {
-                                                                o.installation
-                                                                    .site_name
-                                                            }
-                                                        </small>
-                                                        <small>
-                                                            {statuses[o.status]}{' '}
-                                                            ·{' '}
-                                                            {o.estimated_duration_minutes ??
-                                                                '—'}{' '}
-                                                            min ·{' '}
-                                                            {o.activities?.[0]
-                                                                ?.priority ??
-                                                                '—'}
-                                                        </small>
-                                                        {o.vehicle && (
-                                                            <small>
-                                                                {
-                                                                    o.vehicle
-                                                                        .registration
-                                                                }{' '}
-                                                                ·{' '}
-                                                                {o.vehicle.name}
-                                                            </small>
-                                                        )}
-                                                        <small>
-                                                            {date(
-                                                                o.scheduled_start,
-                                                            )}{' '}
-                                                            · {kinds[o.kind]}
-                                                        </small>
-                                                    </Link>
-                                                    {o.planning_issues?.map(
-                                                        (issue) => (
-                                                            <small
-                                                                role="status"
-                                                                key={
-                                                                    issue.message
-                                                                }
-                                                            >
-                                                                ⚠{' '}
-                                                                {issue.message}
-                                                            </small>
-                                                        ),
-                                                    )}
-                                                    {!compact &&
-                                                        data.canManage && (
-                                                            <button
-                                                                disabled={
-                                                                    !!selected ||
-                                                                    ![
-                                                                        'planned',
-                                                                        'blocked',
-                                                                    ].includes(
-                                                                        o.status,
-                                                                    )
-                                                                }
-                                                                onClick={() =>
-                                                                    setSelected(
-                                                                        o,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Reprogramar
-                                                            </button>
-                                                        )}
-                                                </div>
-                                            ))}
-                                    </div>
-                                ))}
-                            </div>
-                        ))}
-                    </div>
-                    <div className="ops-planning-mobile">
-                        <OrderCards orders={orders} />
-                        {!compact &&
-                            data.canManage &&
-                            orders.map((o) => (
-                                <Button
-                                    key={o.id}
-                                    variant="outline"
-                                    disabled={
-                                        !!selected ||
-                                        !['planned', 'blocked'].includes(
-                                            o.status,
-                                        )
-                                    }
-                                    onClick={() => setSelected(o)}
-                                >
-                                    Reprogramar {o.number}
-                                </Button>
-                            ))}
-                    </div>
-                    {!orders.length && (
-                        <div className="ops-desktop-empty">
-                            <Empty />
-                        </div>
-                    )}
-                    {data.truncated && (
-                        <p role="status">
-                            Se ha alcanzado el límite de trabajos. Reduce el
-                            rango o selecciona un técnico.
-                        </p>
-                    )}
-                </Card>
-                {!compact && (
-                    <Card title="Pendientes de planificar">
-                        {data.backlog.data.map((o) => (
-                            <div className="ops-backlog" key={o.id}>
-                                <Link
-                                    href={operationsOrderUrl(
-                                        o.id,
-                                        '/operations/planning',
-                                    )}
-                                >
-                                    <b>{o.number}</b>
-                                    <p>{o.title}</p>
-                                </Link>
-                                {data.canManage && (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={!!selected}
-                                        onClick={() => setSelected(o)}
-                                    >
-                                        Asignar
-                                    </Button>
-                                )}
-                            </div>
-                        ))}
-                        {!data.backlog.total && <Empty />}
-                        <Pagination page={data.backlog} />
-                    </Card>
-                )}
-            </div>
         </>
     );
 }
@@ -926,27 +715,17 @@ export function NewOrder({ canManage }: { canManage: boolean }) {
         </Button>
     ) : null;
 }
-export function Progress({ order }: { order: Order }) {
-    const total = order.checklist_items_count;
-
+export function Progress({ done, total }: { done: number; total: number }) {
     return (
         <div className="ops-progress">
-            <CheckCircle2 size={25} />
-            <strong>
-                {total
-                    ? `${Math.round((order.completed_tasks_count / total) * 100)}%`
-                    : '—'}
-            </strong>
             <progress
                 aria-label="Progreso de tareas"
                 max={total || 1}
-                value={order.completed_tasks_count}
+                value={done}
             />
-            <small>
-                {total
-                    ? `${order.completed_tasks_count} / ${total} tareas completadas`
-                    : 'Sin tareas registradas'}
-            </small>
+            <span>
+                {done} de {total} completadas
+            </span>
         </div>
     );
 }
@@ -957,92 +736,6 @@ export const metricIcons = [
     ClipboardList,
     CheckCircle2,
 ];
-export function Transition({
-    order,
-    transitions,
-}: {
-    order: Order;
-    transitions: string[];
-}) {
-    const form = useForm({
-        status: '',
-        completion_notes: order.completion_notes ?? '',
-        expected_updated_at: order.updated_at,
-    });
-
-    const protection = useOperationsFormProtection(() => form);
-
-    return (
-        <>
-            {protection.confirmation}
-            <form
-                className="ops-schedule-form"
-                onSubmit={(e) => {
-                    e.preventDefault();
-
-                    if (!protection.beginSubmit()) {
-                        return;
-                    }
-
-                    form.transform((values) => ({
-                        ...values,
-                        expected_updated_at: order.updated_at,
-                    }));
-                    form.patch(`/work-orders/${order.id}`, {
-                        preserveScroll: true,
-                        onSuccess: (page) => {
-                            const updated = page.props.order as Order;
-                            protection.saved(() => {
-                                const clean = {
-                                    status: '',
-                                    completion_notes:
-                                        updated.completion_notes ?? '',
-                                    expected_updated_at: updated.updated_at,
-                                };
-                                form.setDefaults(clean);
-                                form.setData(clean);
-                            });
-                        },
-                        onFinish: protection.finishSubmit,
-                    });
-                }}
-            >
-                <label>
-                    Estado
-                    <select
-                        required
-                        value={form.data.status}
-                        onChange={(e) => form.setData('status', e.target.value)}
-                    >
-                        <option value="">Seleccionar transición</option>
-                        {transitions.map((s) => (
-                            <option key={s} value={s}>
-                                {statuses[s]}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label>
-                    Notas de finalización
-                    <textarea
-                        value={form.data.completion_notes}
-                        onChange={(e) =>
-                            form.setData('completion_notes', e.target.value)
-                        }
-                    />
-                </label>
-                {Object.values(form.errors).map((e) => (
-                    <p key={e} role="alert">
-                        {e}
-                    </p>
-                ))}
-                <Button disabled={form.processing || !form.data.status}>
-                    Actualizar estado
-                </Button>
-            </form>
-        </>
-    );
-}
 export function completeTask(orderId: number, id: number, completed: boolean) {
     router.patch(
         `/work-orders/${orderId}/checklist/${id}`,

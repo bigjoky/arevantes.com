@@ -14,6 +14,11 @@ class WorkOrderTemplate extends Model
         return ['required_skills' => 'array', 'checklist' => 'array', 'required_evidence' => 'array', 'handover_documents' => 'array', 'allowed_transitions' => 'array', 'is_active' => 'boolean', 'is_system' => 'boolean'];
     }
 
+    public function maintenancePlans(): HasMany
+    {
+        return $this->hasMany(MaintenancePlan::class);
+    }
+
     public function workOrders(): HasMany
     {
         return $this->hasMany(WorkOrder::class);

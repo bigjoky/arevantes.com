@@ -36,7 +36,7 @@ class ProjectDossierClosure
             ['key' => 'quote', 'label' => 'Presupuesto aceptado', 'done' => (bool) $quote, 'detail' => $quote ? $quote->number : 'No hay ningún presupuesto aceptado.',
                 'href' => $quotes ? '/quotes'.($quote ? '/'.$quote->id : '') : null, 'action' => $quote ? 'Ver presupuesto' : 'Ver presupuestos'],
             ['key' => 'tasks', 'label' => 'Tareas obligatorias resueltas', 'done' => $pendingTasks === 0, 'detail' => $pendingTasks ? $pendingTasks.' pendientes.' : 'No queda ninguna pendiente.',
-                'href' => $user->can('manage-operations') ? '/operations/activities?installation='.$installation->id : null, 'action' => 'Ver tareas'],
+                'href' => $user->can('manage-operations') ? '/operations/tasks?installation='.$installation->id : null, 'action' => 'Ver tareas'],
             ['key' => 'delivery', 'label' => 'Entrega de documentación confirmada', 'done' => (bool) $installation->dossier_delivery_confirmed_at,
                 'detail' => $installation->dossier_delivery_confirmed_at ? 'Confirmada el '.$installation->dossier_delivery_confirmed_at->format('d/m/Y').'.' : 'Confírmala cuando hayas revisado y entregado la documentación.', 'href' => null, 'action' => null],
             ['key' => 'economic', 'label' => 'Facturado y cobrado', 'done' => $quote && $invoiced >= $amount && $collected >= $amount && $drafts->isEmpty(),

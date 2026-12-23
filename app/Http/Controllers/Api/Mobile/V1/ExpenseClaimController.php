@@ -60,7 +60,7 @@ class ExpenseClaimController extends Controller
         $user = $request->user();
         if ($data['work_order_id'] ?? null) {
             $order = MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())->whereKey($data['work_order_id'])
-                ->when($user->hasRole('technician'), fn ($query) => $query->where('assigned_user_id', $user->id))->first();
+                ->when($user->hasRole('technician'), fn ($query) => $query->involving($user->id))->first();
             if (! $order) {
                 throw ValidationException::withMessages(['work_order_id' => __('You cannot use this work order.')]);
             }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ExternalWorker;
 use App\Models\FieldServiceProfile;
 use App\Models\User;
 use App\Models\WorkOrderTemplate;
@@ -17,12 +18,20 @@ use Inertia\Response;
 
 class FieldServiceSettingsController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('operations/field-service', [
             'users' => User::with('fieldServiceProfile')->where(fn ($q) => $q->whereIn('role', ['technician', 'admin'])->orWhereHas('staffProfile', fn ($q) => $q->where('category', 'staff')))->orderBy('name')->get(['id', 'name', 'role']),
             'skillOptions' => TechnicianSkills::options(),
-            'templates' => WorkOrderTemplate::orderBy('kind')->orderBy('name')->get(),
+            'externalWorkers' => $request->user()->hasRole('admin') ? ExternalWorker::orderByDesc('is_active')->orderBy('name')->get(['id', 'name', 'company', 'is_active']) : null,
+        ]);
+    }
+
+    public function templates(): Response
+    {
+        return Inertia::render('operations/templates', [
+            'skillOptions' => TechnicianSkills::options(),
+            'templates' => WorkOrderTemplate::withCount(['maintenancePlans as active_plans_count' => fn ($q) => $q->where('is_active', true)])->orderBy('name')->get(),
         ]);
     }
 
@@ -74,7 +83,14 @@ class FieldServiceSettingsController extends Controller
 
     public function updateTemplate(Request $request, WorkOrderTemplate $template): RedirectResponse
     {
-        $template->update($this->validateTemplate($request, true));
+        $data = $this->validateTemplate($request, true);
+        $template->fill($data);
+        // Generating the work of a plan requires its template to be active and to match line and type.
+        if (($template->isDirty(['service_type', 'kind']) || ($template->isDirty('is_active') && ! $template->is_active))
+            && $template->maintenancePlans()->where('is_active', true)->exists()) {
+            throw ValidationException::withMessages(['is_active' => __('Active maintenance plans use this template. Change the template of those plans before deactivating it or changing its business line or work type.')]);
+        }
+        $template->save();
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work-order template updated.')]);
     }
@@ -94,12 +110,12 @@ class FieldServiceSettingsController extends Controller
             'checklist.*.label' => ['required', 'string', 'max:255'],
             'checklist.*.is_required' => ['required', 'boolean'],
             'required_evidence' => ['nullable', 'array', 'max:30'],
-            'required_evidence.*.key' => ['required', 'alpha_dash', 'max:100'],
+            'required_evidence.*.key' => ['required', 'distinct', 'alpha_dash', 'max:100'],
             'required_evidence.*.label' => ['required', 'string', 'max:255'],
             'required_evidence.*.kind' => ['required', Rule::in(['photo', 'document'])],
             'required_evidence.*.min_count' => ['required', 'integer', 'between:1,20'],
             'handover_documents' => ['nullable', 'array', 'max:30'],
-            'handover_documents.*.key' => ['required', 'alpha_dash', 'max:100'],
+            'handover_documents.*.key' => ['required', 'distinct', 'alpha_dash', 'max:100'],
             'handover_documents.*.label' => ['required', 'string', 'max:255'],
             'allowed_transitions' => ['nullable', 'array'],
             'is_active' => ['sometimes', 'boolean'],

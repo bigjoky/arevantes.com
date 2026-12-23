@@ -140,7 +140,7 @@ class WorkOrderTest extends TestCase
         $commercial = User::factory()->withFinance()->create();
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
-        $installation = Installation::create(['service_type' => 'ev_charger', 'status' => 'in_progress', 'site_address_line_1' => 'Calle Carga 2']);
+        $installation = Installation::create(['service_type' => 'ev_charger', 'status' => 'in_progress', 'site_address_line_1' => 'Calle Carga 2', 'commercial_user_id' => $commercial->id]);
         $order = WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $technician->id, 'created_by' => $commercial->id, 'number' => 'WO-2026-00002', 'title' => 'Commission charger']);
 
         $this->actingAs($commercial)->post(route('work-orders.time-entries.store', $order), ['user_id' => $technician->id, 'started_at' => '2026-07-13 08:00', 'ended_at' => '2026-07-13 10:30', 'hourly_cost' => 24, 'travel_km' => 20, 'mileage_rate' => 0.30])->assertRedirect();
@@ -266,7 +266,7 @@ class WorkOrderTest extends TestCase
     public function test_business_line_template_snapshots_and_enforces_typed_evidence(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $installation = Installation::create(['service_type' => 'electrical', 'status' => 'survey_booked', 'site_address_line_1' => 'Calle Luz 12']);
+        $installation = Installation::create(['service_type' => 'electrical', 'status' => 'survey_booked', 'site_address_line_1' => 'Calle Luz 12', 'commercial_user_id' => $commercial->id]);
 
         $order = app(WorkOrderFactory::class)->create([
             'installation_id' => $installation->id,

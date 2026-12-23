@@ -12,6 +12,7 @@ use App\Models\Warehouse;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
 use App\Models\WorkOrderChecklistItem;
+use App\Models\WorkOrderCrewMember;
 use App\Rules\SafeUpload;
 use App\Services\Inventory\StockAvailability;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
@@ -50,7 +51,7 @@ class WorkOrderController extends Controller
             ? CarbonImmutable::parse($validated['updated_after'])->setTimezone(config('app.timezone'))
             : null;
         $query = $this->accessible($request)
-            ->with(['installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference', 'assignedUser:id,name', 'vehicle:id,name,registration', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
+            ->with([...WorkOrderCrewMember::NAMES, 'installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference', 'assignedUser:id,name', 'vehicle:id,name,registration', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
             ->when($updatedAfter, fn (Builder $query, CarbonImmutable $date) => $query->where('updated_at', '>', $date))
             ->when($validated['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status));
         $perPage = $validated['per_page'] ?? 30;
@@ -151,12 +152,12 @@ class WorkOrderController extends Controller
 
     public function complete(Request $request, WorkOrder $workOrder, WorkOrderStateManager $states): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         $data = $request->validate([
             'completion_notes' => ['required', 'string', 'max:5000'],
             'expected_updated_at' => ['nullable', 'date'],
         ]);
-        $updated = $states->transition($workOrder, 'completed', $data['completion_notes'], expectedUpdatedAt: $data['expected_updated_at'] ?? null, actorId: $request->user()->id, authorizeLocked: fn (WorkOrder $locked) => $this->ensureAccess($request, $locked));
+        $updated = $states->transition($workOrder, 'completed', $data['completion_notes'], expectedUpdatedAt: $data['expected_updated_at'] ?? null, actorId: $request->user()->id, authorizeLocked: fn (WorkOrder $locked) => $this->ensureLeads($request, $locked));
         $updated->load(['installation', 'assignedUser:id,name', 'checklistItems']);
 
         return response()->json(['data' => [
@@ -168,7 +169,7 @@ class WorkOrderController extends Controller
 
     public function changeStatus(Request $request, WorkOrder $workOrder, WorkOrderStateManager $states): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         $data = $request->validate([
             'status' => ['required', Rule::in(['blocked', 'planned', 'in_progress'])],
             'blocked_reason' => ['nullable', 'string', 'max:1000', 'required_if:status,blocked'],
@@ -182,7 +183,7 @@ class WorkOrderController extends Controller
             $data['status'],
             blockedReason: $data['blocked_reason'] ?? null,
             expectedUpdatedAt: $data['expected_updated_at'] ?? null,
-            authorizeLocked: fn (WorkOrder $locked) => $this->ensureAccess($request, $locked),
+            authorizeLocked: fn (WorkOrder $locked) => $this->ensureLeads($request, $locked),
         );
         $updated->load(['installation', 'assignedUser:id,name', 'checklistItems', 'activities:id,work_order_id,blocked_reason,priority']);
 
@@ -191,7 +192,7 @@ class WorkOrderController extends Controller
 
     public function consumeMaterial(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialConsumer $consumer): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         abort_unless($reservation->work_order_id === $workOrder->id, 404);
         $data = $request->validate([
             'quantity' => ['required', 'numeric', 'gt:0'],
@@ -204,7 +205,7 @@ class WorkOrderController extends Controller
             $query = WorkOrder::query();
             $locked = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->findOrFail($workOrder->id);
             abort_unless($locked->installation_id === $workOrder->installation_id, 409);
-            $this->ensureAccess($request, $locked);
+            $this->ensureLeads($request, $locked);
 
             return $consumer->consume($locked, $reservation, (float) $data['quantity'], $data['serials'] ?? null, $request->user()->id);
         });
@@ -214,7 +215,7 @@ class WorkOrderController extends Controller
 
     public function releaseMaterial(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialRemover $remover): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
 
         return response()->json(['data' => $this->material($remover->release($workOrder, $reservation, $data['reason'] ?? null), $workOrder)]);
@@ -222,7 +223,7 @@ class WorkOrderController extends Controller
 
     public function returnMaterial(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialRemover $remover): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         $data = $request->validate([
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
             'serials' => ['nullable', 'string', 'max:10000'],
@@ -236,7 +237,7 @@ class WorkOrderController extends Controller
     /** Material no reservado: reserva y consume en una sola operación, con las mismas comprobaciones que la web. */
     public function consumeUnplannedMaterial(Request $request, WorkOrder $workOrder, StockAvailability $availability, WorkOrderMaterialConsumer $consumer, FinancialClearanceGuard $financialClearance): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         if ($installation = $workOrder->loadMissing('installation')->installation) {
             $financialClearance->assertAllows($installation, 'reserve');
         }
@@ -317,6 +318,10 @@ class WorkOrderController extends Controller
             $this->ensureAccess($request, $lockedOrder);
             $lockedItem = WorkOrderChecklistItem::query()->lockForUpdate()->findOrFail($item->id);
             abort_unless($lockedItem->work_order_id === $lockedOrder->id, 404);
+            // A queued retry that changes nothing must still succeed after the order is closed.
+            if ((bool) $data['completed'] !== (bool) $lockedItem->completed_at || ($data['notes'] ?? $lockedItem->notes) !== $lockedItem->notes) {
+                $lockedOrder->assertOpen();
+            }
             $lockedItem->update(['completed_at' => $data['completed'] ? BusinessTime::now() : null, 'completed_by' => $data['completed'] ? $request->user()->id : null, 'notes' => $data['notes'] ?? $lockedItem->notes]);
 
             return $lockedItem;
@@ -385,15 +390,16 @@ class WorkOrderController extends Controller
 
     public function uploadSignature(Request $request, WorkOrder $workOrder): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         $data = $request->validate([
             'signed_by_name' => ['required', 'string', 'max:255'],
             'signature' => ['required', 'file', new SafeUpload(['png'], 750)],
         ]);
+        $workOrder->assertOpen();
         $binary = $data['signature']->get();
         abort_unless(str_starts_with($binary, "\x89PNG\r\n\x1a\n"), 422, __('Invalid signature data.'));
 
-        $workOrder = app(WorkOrderSignatureWriter::class)->replace($workOrder, $data['signed_by_name'], $binary, fn (WorkOrder $locked) => $this->ensureAccess($request, $locked));
+        $workOrder = app(WorkOrderSignatureWriter::class)->replace($workOrder, $data['signed_by_name'], $binary, fn (WorkOrder $locked) => $this->ensureLeads($request, $locked));
 
         return response()->json(['data' => [
             'signed_by_name' => $workOrder->signed_by_name,
@@ -429,12 +435,23 @@ class WorkOrderController extends Controller
     private function accessible(Request $request): Builder
     {
         return MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())
-            ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->where('assigned_user_id', $request->user()->id));
+            ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->involving($request->user()->id));
     }
 
     private function ensureAccess(Request $request, WorkOrder $workOrder): void
     {
         abort_unless($this->accessible($request)->whereKey($workOrder->id)->exists(), 403);
+    }
+
+    private function leads(Request $request, WorkOrder $workOrder): bool
+    {
+        return $request->user()->hasRole('admin') || $workOrder->assigned_user_id === $request->user()->id;
+    }
+
+    private function ensureLeads(Request $request, WorkOrder $workOrder): void
+    {
+        $this->ensureAccess($request, $workOrder);
+        abort_unless($this->leads($request, $workOrder), 403, __('Only the person in charge of this work order can do this.'));
     }
 
     /** @return array<string, mixed>|null */
@@ -458,9 +475,14 @@ class WorkOrderController extends Controller
     private function summary(WorkOrder $order): array
     {
         $evidence = app(WorkOrderEvidenceRequirements::class);
+        $leads = $this->leads(request(), $order);
+        $order->loadMissing(WorkOrderCrewMember::NAMES);
 
         return ['id' => $order->id, 'number' => $order->number, 'title' => $order->title, 'status' => $order->status,
-            'allowed_transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? [],
+            // The rest of the team works on the order; its state is changed by the person in charge.
+            'allowed_transitions' => $leads ? ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? [] : [],
+            'can_lead' => $leads,
+            'crew' => $order->crew->map(fn (WorkOrderCrewMember $member) => ['key' => $member->key, 'id' => $member->user_id, 'name' => $member->name, 'roles' => $member->roles ?? []])->values(),
             'scheduled_start' => $order->scheduled_start?->toISOString(), 'scheduled_end' => $order->scheduled_end?->toISOString(),
             'updated_at' => $order->updated_at->toISOString(), 'assigned_user' => $order->assignedUser?->only(['id', 'name']),
             'vehicle' => $order->vehicle?->only(['id', 'name', 'registration']),

@@ -59,7 +59,7 @@ class TodayAlerts
     {
         return MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())
             ->with('installation:id,project_reference,site_name')
-            ->where('assigned_user_id', $user->id)
+            ->involving($user->id)
             ->whereNotIn('status', ['completed', 'cancelled'])
             ->where(fn ($query) => $query->whereNull('scheduled_start')->orWhere('scheduled_start', '<=', now()->addDays(14)))
             ->orderBy('scheduled_start')
@@ -78,7 +78,7 @@ class TodayAlerts
             $query->whereHas('installation', fn ($installation) => $installation
                 ->where('technician_user_id', $user->id)
                 ->orWhere('commercial_user_id', $user->id)
-                ->orWhereHas('workOrders', fn ($orders) => MobileInstallationAccess::withConfirmedSchedule($orders)->where('assigned_user_id', $user->id))
+                ->orWhereHas('workOrders', fn ($orders) => MobileInstallationAccess::withConfirmedSchedule($orders)->involving($user->id))
                 ->orWhereHas('activities', fn ($activities) => $activities->where('assigned_user_id', $user->id)));
         }
 

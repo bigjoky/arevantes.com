@@ -34,7 +34,7 @@ class EngineeringDossierTest extends TestCase
         $this->assertGreaterThan(0, $order->checklistItems()->count());
         $this->assertSame(1, $order->activities()->count());
         $this->assertSame($order->id, $dossier->scheduleProposals()->first()->work_order_id);
-        $this->post(route('engineering.work-order', $dossier), $data)->assertRedirect(route('work-orders.index', ['work_order' => $order->id]));
+        $this->post(route('engineering.work-order', $dossier), $data)->assertRedirect(route('work-orders.show', $order));
         $this->assertSame(1, WorkOrder::count());
         $this->assertSame(1, $dossier->events()->where('type', 'work_order_created')->count());
         $this->post(route('engineering.work-order', $dossier), [...$data, 'start_time' => '10:00'])->assertSessionHasErrors('execution');

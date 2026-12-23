@@ -23,6 +23,7 @@ class TechnicianCandidateFinder
                         $order->id,
                         $order->required_skills ?? [],
                         $order->service_zone,
+                        acceptWarnings: true,
                     );
 
                     return true;

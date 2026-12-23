@@ -74,7 +74,7 @@ class NotificationController extends Controller
     {
         if (isset($data['work_order_id']) && ($order = WorkOrder::find($data['work_order_id']))) {
             $visible = MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())->whereKey($order->id)
-                ->when($user->hasRole('technician'), fn ($query) => $query->where('assigned_user_id', $user->id))->exists();
+                ->when($user->hasRole('technician'), fn ($query) => $query->involving($user->id))->exists();
 
             return $visible ? ['type' => 'work_order', 'id' => $order->id] : null;
         }

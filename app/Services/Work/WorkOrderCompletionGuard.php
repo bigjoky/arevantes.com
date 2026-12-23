@@ -32,12 +32,16 @@ class WorkOrderCompletionGuard
         if (blank($completionNotes)) {
             $errors['completion_notes'][] = __('Completion observations are required.');
         }
-        if (in_array($order->kind, ['installation', 'repair'], true) && $order->installation->materialRequirements()->exists()) {
-            $remaining = collect($this->materials->summary($order->installation)['rows'])->sum('remaining_quantity');
-            if ($remaining > 0) {
-                $errors['status'][] = __('Record consumption of all planned materials before closing.');
-            }
+        if ($this->materialsPending($order)) {
+            $errors['status'][] = __('Record consumption of all planned materials before closing.');
         }
         abort_if($errors !== [], 422, collect($errors)->flatten()->join(' '));
+    }
+
+    public function materialsPending(WorkOrder $order): bool
+    {
+        return in_array($order->kind, ['installation', 'repair'], true)
+            && $order->installation->materialRequirements()->exists()
+            && collect($this->materials->summary($order->installation)['rows'])->sum('remaining_quantity') > 0;
     }
 }

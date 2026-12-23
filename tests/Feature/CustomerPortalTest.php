@@ -135,7 +135,7 @@ class CustomerPortalTest extends TestCase
         $commercial = User::factory()->create(['role' => 'commercial', 'permission_profile_id' => PermissionProfile::where('slug', 'commercial')->firstOrFail()->id]);
         $admin = User::factory()->create(['role' => 'admin', 'permission_profile_id' => PermissionProfile::where('slug', 'administrator')->firstOrFail()->id]);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Elena', 'email' => 'elena@example.com']);
-        $installation = Installation::create(['person_id' => $customer->id, 'service_type' => 'security', 'status' => 'completed', 'project_reference' => 'SEG-ELENA', 'site_address_line_1' => 'Calle Segura 4']);
+        $installation = Installation::create(['person_id' => $customer->id, 'service_type' => 'security', 'status' => 'completed', 'project_reference' => 'SEG-ELENA', 'site_address_line_1' => 'Calle Segura 4', 'commercial_user_id' => $commercial->id]);
         $order = WorkOrder::create([
             'installation_id' => $installation->id,
             'number' => 'OT-2026-00002',

@@ -223,7 +223,7 @@ class AfterSalesController extends Controller
         abort_if($ticket->work_order_id, 422, __('A work order already exists.'));
         $order = $generator->createForTicket($ticket, $request->user()->id);
 
-        return to_route('work-orders.index', ['work_order' => $order->id])->with('toast', ['type' => 'success', 'message' => __('Work order created.')]);
+        return to_route('work-orders.show', $order)->with('toast', ['type' => 'success', 'message' => __('Work order created.')]);
     }
 
     public function storePlan(Request $request, MaintenancePlanLifecycle $lifecycle): RedirectResponse

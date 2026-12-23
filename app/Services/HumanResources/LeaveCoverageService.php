@@ -6,6 +6,7 @@ use App\Models\HrLeaveRequest;
 use App\Models\Person;
 use App\Models\WorkOrder;
 use App\Services\Security\AssignedRecordAccess;
+use App\Services\Work\WorkOrderCrew;
 use App\Services\Work\WorkOrderRescheduler;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -16,12 +17,10 @@ class LeaveCoverageService
     public function conflicts(HrLeaveRequest $leave): Collection
     {
         $userId = $leave->person->user?->id;
-        if (! $userId) {
-            return collect();
-        }
 
         return WorkOrder::query()
-            ->where('assigned_user_id', $userId)
+            ->where(fn ($query) => $query->whereHas('crew', fn ($crew) => $crew->where('person_id', $leave->person_id))
+                ->when($userId, fn ($query) => $query->orWhere(fn ($query) => $query->involving($userId))))
             ->whereNotIn('status', ['completed', 'cancelled'])
             ->where('scheduled_start', '<=', $leave->end_date->endOfDay())
             ->where(function ($query) use ($leave) {
@@ -57,13 +56,20 @@ class LeaveCoverageService
     }
 
     /** @param Collection<int, WorkOrder> $orders */
-    public function reassign(Collection $orders, Person $substitute): void
+    public function reassign(Collection $orders, Person $substitute, ?Person $absent = null): void
     {
         if ($orders->isEmpty()) {
             return;
         }
         $actor = auth()->user();
         abort_unless($actor && $actor->can('manage-installations'), 403);
+        [$orders, $asTeam] = $orders->partition(fn (WorkOrder $order) => $absent === null || ($absent->user && $order->assigned_user_id === $absent->user->id));
+        foreach ($asTeam as $order) {
+            app(WorkOrderCrew::class)->replace($order, ["person:$absent->id", 'user:'.$absent->user?->id], $substitute->user->id, $actor->id);
+        }
+        if ($orders->isEmpty()) {
+            return;
+        }
         $snapshot = $orders->keyBy('id');
         app(WorkOrderRescheduler::class)->bulk($orders->map(fn (WorkOrder $order) => [
             'work_order_id' => $order->id,
