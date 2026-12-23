@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
+use App\Models\WorkOrderCrewMember;
 use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
@@ -41,7 +42,7 @@ class OperationsWorkspace
 
     public function rows(Builder $query): Builder
     {
-        return $query->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'kind', 'status', 'scheduled_start', 'scheduled_end', 'updated_at', 'estimated_duration_minutes', 'instructions', 'completion_notes', 'completed_at', 'required_skills', 'service_zone', 'allowed_transitions_snapshot', 'signed_at', 'signed_by_name', 'required_evidence', 'handover_documents', 'vehicle_id', 'vehicle_required'])->with(['vehicle:id,name,registration,status', 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_latitude,site_longitude', 'installation.customer:id,company_name,first_name,last_name', 'assignedUser:id,name', 'crew:id,work_order_id,user_id,roles', 'crew.user:id,name'])->with('activities:id,work_order_id,priority,blocked_reason')->withCount(['checklistItems', 'checklistItems as completed_tasks_count' => fn ($q) => $q->whereNotNull('completed_at')]);
+        return $query->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'kind', 'status', 'scheduled_start', 'scheduled_end', 'updated_at', 'estimated_duration_minutes', 'instructions', 'completion_notes', 'completed_at', 'required_skills', 'service_zone', 'allowed_transitions_snapshot', 'signed_at', 'signed_by_name', 'required_evidence', 'handover_documents', 'vehicle_id', 'vehicle_required'])->with(['vehicle:id,name,registration,status', 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_latitude,site_longitude', 'installation.customer:id,company_name,first_name,last_name', 'assignedUser:id,name', 'crew:id,work_order_id,user_id,person_id,external_worker_id,roles', ...WorkOrderCrewMember::NAMES])->with('activities:id,work_order_id,priority,blocked_reason')->withCount(['checklistItems', 'checklistItems as completed_tasks_count' => fn ($q) => $q->whereNotNull('completed_at')]);
     }
 
     public function range(Request $request): array
@@ -283,6 +284,7 @@ class OperationsWorkspace
             'completion' => $this->completion($order),
             'tab' => $tab,
             'crewRoles' => WorkOrderCrew::options(),
+            'crewPeople' => $user->hasRole('admin') ? WorkOrderCrew::candidates() : [],
             'canLead' => $leads = app(AssignedRecordAccess::class)->leadsWorkOrder($user, $order),
             'canStart' => $order->status === 'in_progress' || in_array('in_progress', $transitions, true),
             'transitions' => $leads ? $transitions : [],

@@ -10,6 +10,7 @@ use App\Models\HrEmploymentProfile;
 use App\Models\HrLeaveRequest;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Models\WorkOrderCrewMember;
 use App\Support\TechnicianSkills;
 use App\Support\Time\BusinessTime;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -18,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 class TechnicianSchedule
 {
+    public function __construct(private OutsiderSchedule $outsiders) {}
+
     /**
      * A read-only decision; unknown must never be advertised as confirmed availability.
      *
@@ -59,18 +62,21 @@ class TechnicianSchedule
      */
     public function availabilityForMany(Collection $orders): array
     {
-        (new EloquentCollection($orders))->loadMissing('crew.user:id,name');
-        $dated = $orders->filter(fn (WorkOrder $order) => $order->people() !== [] && $order->scheduled_start && $order->scheduled_end);
+        (new EloquentCollection($orders))->loadMissing(WorkOrderCrewMember::NAMES);
+        $dated = $orders->filter(fn (WorkOrder $order) => $order->team() !== [] && $order->scheduled_start && $order->scheduled_end);
         if ($dated->isEmpty()) {
             return [];
         }
         $userIds = $dated->flatMap(fn (WorkOrder $order) => $order->people())->unique()->values()->all();
+        [$from, $to] = [$dated->min('scheduled_start')->copy()->startOfDay(), $dated->max('scheduled_end')->copy()->endOfDay()->addMicrosecond()];
+        $outsiders = $dated->flatMap(fn (WorkOrder $order) => $order->outsiders())->unique()->values()->all();
+        $outsiderFacts = $outsiders === [] ? null : $this->outsiders->facts($outsiders, $from, $to);
         $facts = [
-            ...$this->facts($userIds, $dated->min('scheduled_start')->copy()->startOfDay(), $dated->max('scheduled_end')->copy()->endOfDay()->addMicrosecond()),
+            ...$this->facts($userIds, $from, $to),
             'profiles' => FieldServiceProfile::whereIn('user_id', $userIds)->get()->keyBy('user_id'),
         ];
 
-        return $dated->mapWithKeys(function (WorkOrder $order) use ($facts): array {
+        return $dated->mapWithKeys(function (WorkOrder $order) use ($facts, $outsiderFacts): array {
             // The required skills are asked of the person in charge; the rest only need to be free.
             $decision = $order->assigned_user_id
                 ? $this->availability($order->assigned_user_id, $order->scheduled_start, $order->scheduled_end, $order->id, $order->required_skills ?? [], $order->service_zone, facts: $facts)
@@ -81,6 +87,11 @@ class TechnicianSchedule
                 $decision['issues'] = [...$decision['issues'], ...array_map(fn (string $issue) => "$name: $issue", $other['issues'])];
                 $decision['status'] = self::worst($decision['status'], $other['status']);
             }
+            foreach ($this->outsiders->blocks($order->outsiders(), $order->scheduled_start, $order->scheduled_end, $order->id, $outsiderFacts) as $key => $blocks) {
+                $name = $order->crew->firstWhere('key', $key)?->name;
+                $decision['issues'] = [...$decision['issues'], ...array_map(fn (string $issue) => "$name: $issue", $blocks)];
+                $decision['status'] = self::worst($decision['status'], $blocks === [] ? 'available' : 'unavailable');
+            }
 
             return [$order->id => $decision];
         })->all();
@@ -89,12 +100,18 @@ class TechnicianSchedule
     /**
      * Who could go along to a job in that period; the required skills are only asked of the person in charge.
      *
-     * @return array<int, array{id:int,name:string,status:string,issues:array<int, string>}>
+     * People without an account are "free" when nothing against is known: their hours are not kept here.
+     *
+     * @return array<int, array{key:string,name:string,status:string,issues:array<int, string>}>
      */
     public function companionDecisions(mixed $start, mixed $end, ?string $serviceZone = null, ?int $exceptOrderId = null): array
     {
-        return User::whereIn('role', ['technician', 'admin'])->orderBy('name')->get(['id', 'name'])
-            ->map(fn (User $user): array => [...$user->only(['id', 'name']), ...array_intersect_key($this->availability($user->id, $start, $end, $exceptOrderId, [], $serviceZone), ['status' => 1, 'issues' => 1])])->all();
+        $candidates = WorkOrderCrew::candidates();
+        $blocks = $this->outsiders->blocks(array_values(array_filter(array_column($candidates, 'key'), fn (string $key) => ! str_starts_with($key, 'user:'))), $start, $end, $exceptOrderId);
+
+        return array_map(fn (array $person): array => ['key' => $person['key'], 'name' => $person['name'], ...isset($blocks[$person['key']])
+            ? ['status' => $blocks[$person['key']] === [] ? 'free' : 'unavailable', 'issues' => $blocks[$person['key']]]
+            : array_intersect_key($this->availability((int) substr($person['key'], 5), $start, $end, $exceptOrderId, [], $serviceZone), ['status' => 1, 'issues' => 1])], $candidates);
     }
 
     private static function worst(string $one, string $other): string
@@ -139,17 +156,18 @@ class TechnicianSchedule
     }
 
     /**
-     * The orders of each person, so work done as part of a team counts like work in charge.
+     * The orders of each user, so work done as part of a team counts like work in charge; with
+     * everyone, also those of people without an account, each one under their key.
      *
      * @param  Collection<int, WorkOrder>  $orders
-     * @return Collection<int, Collection<int, WorkOrder>>
+     * @return Collection<int|string, Collection<int, WorkOrder>>
      */
-    private function byPerson(Collection $orders): Collection
+    private function byPerson(Collection $orders, bool $everyone = false): Collection
     {
         $people = [];
         foreach ($orders as $order) {
-            foreach ($order->people() as $userId) {
-                $people[$userId][] = $order;
+            foreach ($everyone ? $order->team() : $order->people() as $person) {
+                $people[$person][] = $order;
             }
         }
 
@@ -194,9 +212,10 @@ class TechnicianSchedule
      *
      * @param  array<int, int>  $companions
      * @param  array<int, string>  $requiredSkills
+     * @param  array<int, string>  $outsiders  Keys of those who go without an account.
      * @return array<int, string>
      */
-    public function assertTeamAvailable(?int $responsible, array $companions, mixed $start, mixed $end, ?int $exceptOrderId = null, array $requiredSkills = [], ?string $serviceZone = null, bool $acceptWarnings = false, ?int $exceptActivityId = null): array
+    public function assertTeamAvailable(?int $responsible, array $companions, mixed $start, mixed $end, ?int $exceptOrderId = null, array $requiredSkills = [], ?string $serviceZone = null, bool $acceptWarnings = false, ?int $exceptActivityId = null, array $outsiders = []): array
     {
         $names = $companions === [] ? collect() : User::whereKey($companions)->pluck('name', 'id');
         $blocks = [];
@@ -210,6 +229,12 @@ class TechnicianSchedule
                 $warnings = array_merge_recursive($warnings, array_map($named, $exception->errors()));
             } catch (ValidationException $exception) {
                 $blocks = array_merge_recursive($blocks, array_map($named, $exception->errors()));
+            }
+        }
+        $outsiderNames = $outsiders === [] ? collect() : $this->outsiders->names($outsiders);
+        foreach ($this->outsiders->blocks($outsiders, $start, $end, $exceptOrderId) as $key => $messages) {
+            foreach ($messages as $message) {
+                $blocks['scheduled_start'][] = $outsiderNames->get($key).': '.$message;
             }
         }
         if ($blocks !== []) {
@@ -429,12 +454,18 @@ class TechnicianSchedule
             ->get(['id']);
     }
 
+    /** @param array<int, string> $keys */
+    public function lockOutsiders(array $keys): void
+    {
+        $this->outsiders->lock($keys);
+    }
+
     /** @return array<int, true> */
     public function conflictIds(Collection $orders): array
     {
         $conflicts = [];
         $this->byPerson($orders->whereNotIn('status', ['completed', 'cancelled'])
-            ->filter(fn (WorkOrder $order) => $order->scheduled_start && $order->scheduled_end))
+            ->filter(fn (WorkOrder $order) => $order->scheduled_start && $order->scheduled_end), true)
             ->each(function (Collection $technicianOrders) use (&$conflicts): void {
                 $items = $technicianOrders->sortBy('scheduled_start')->values();
                 foreach ($items as $position => $order) {

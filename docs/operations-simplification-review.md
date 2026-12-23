@@ -271,5 +271,19 @@ qué hace cada una.
 - Al cambiar de responsable, la nueva persona recibe las funciones de la anterior, que deja el
   equipo. En una ausencia, el sustituto ocupa el puesto de quien falta.
 
+### Personas sin usuario en el equipo (OPS-SIMPLE-12)
+
+Petición del usuario del 23/12/2026. Además de usuarios, en un equipo pueden ir:
+
+- **Personal propio sin usuario:** sale de sus fichas de personal. Se comprueban contrato,
+  ausencias, festivos y otras órdenes. Si se le crea un usuario técnico o administrador, conserva
+  su puesto y pasa a ver la orden; si se le retira, sigue en el equipo.
+- **Personal externo:** nombre y empresa. Se añade desde la propia orden y queda en una lista que
+  administración corrige o desactiva en «Técnicos y horarios». Solo se comprueban otras órdenes.
+
+No se guarda su horario: el programa dice «Sin choques conocidos», nunca «Disponible». No pueden
+ser responsables, no acceden al programa y no tienen fila propia en el calendario; su nombre sale
+en la orden. Sus horas no se registran (OPS-SIMPLE-13).
+
 Pendiente: aceptación del usuario; mostrar el equipo en la aplicación móvil (OPS-SIMPLE-11);
-personas sin usuario (OPS-SIMPLE-12); OPS-SIMPLE-05 y 06.
+OPS-SIMPLE-05, 06 y 13.

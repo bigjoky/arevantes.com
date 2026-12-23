@@ -1,3 +1,5 @@
+import { ExternalWorkerForm } from '@/components/operations/external-workers';
+import type { ExternalWorker } from '@/components/operations/external-workers';
 import { ProfileForm } from '@/components/operations/profile-form';
 import type { Profile } from '@/components/operations/profile-form';
 import type { SkillOption } from '@/components/operations/skill-checklist';
@@ -17,9 +19,11 @@ type User = {
 export default function FieldService({
     users,
     skillOptions,
+    externalWorkers,
 }: {
     users: User[];
     skillOptions: SkillOption[];
+    externalWorkers: ExternalWorker[] | null;
 }) {
     const { locale } = useLocale();
     const schedule = (profile: Profile | null) =>
@@ -66,6 +70,19 @@ export default function FieldService({
                     <p>Todavía no hay técnicos con acceso a la plataforma.</p>
                 )}
             </Card>
+            {externalWorkers && (
+                <Card title="Personal externo">
+                    <p className="ops-hint">
+                        Gente de fuera, como ayudantes o subcontratas, que puede
+                        ir en el equipo de una orden. No tiene acceso al
+                        programa.
+                    </p>
+                    <ExternalWorkerForm />
+                    {externalWorkers.map((worker) => (
+                        <ExternalWorkerForm key={worker.id} worker={worker} />
+                    ))}
+                </Card>
+            )}
         </Frame>
     );
 }

@@ -16,8 +16,13 @@ import { useOperationsFormProtection } from '@/hooks/use-operations-form-protect
 import { translate } from '@/i18n';
 import { serviceLabel } from '@/lib/business-lines';
 import { endAfter } from '@/lib/operations/calendar';
-import { companionProblems, savedCrew } from '@/lib/operations/crew';
-import type { CrewMember, CrewRole } from '@/lib/operations/crew';
+import { companionProblems, savedCrew, userKey } from '@/lib/operations/crew';
+import type {
+    CrewDecision,
+    CrewMember,
+    CrewPerson,
+    CrewRole,
+} from '@/lib/operations/crew';
 import { proposedTemplate, readyProblem } from '@/lib/operations/new-order';
 import type { Decision, OrderTemplate } from '@/lib/operations/new-order';
 import { duration } from '@/lib/operations/team';
@@ -36,10 +41,11 @@ type Props = Omit<Workspace, 'installations'> & {
     selectedKind?: string;
     templates: OrderTemplate[];
     crewRoles: CrewRole[];
+    crewPeople: CrewPerson[];
 };
 type Availability = {
     technicians: (Decision & { id: number; name: string })[] | null;
-    companions: (Decision & { id: number; name: string })[] | null;
+    companions: CrewDecision[] | null;
     vehicles: (Decision & {
         id: number;
         name: string;
@@ -132,7 +138,7 @@ export default function Create(data: Props) {
             ...values,
             assigned_user_id: id,
             crew: values.crew.filter(
-                (member) => String(member.user_id) !== values.assigned_user_id,
+                (member) => member.key !== userKey(values.assigned_user_id),
             ),
         });
     const choose = (item: Installation) => {
@@ -188,7 +194,7 @@ export default function Create(data: Props) {
     const responsibleId = Number(values.assigned_user_id) || null;
     const team = companionProblems(
         values.crew,
-        responsibleId,
+        userKey(responsibleId),
         decisions?.companions,
     );
     const serverWarnings = (form.errors as Record<string, string>)
@@ -236,7 +242,7 @@ export default function Create(data: Props) {
 
                     form.transform((current) => ({
                         ...current,
-                        crew: savedCrew(current.crew, responsibleId),
+                        crew: savedCrew(current.crew, userKey(responsibleId)),
                         schedule_warning_reason: needsReason
                             ? current.schedule_warning_reason
                             : '',
@@ -580,7 +586,7 @@ export default function Create(data: Props) {
                                                     user.id === responsibleId,
                                             ) ?? null
                                         }
-                                        users={data.users}
+                                        people={data.crewPeople}
                                         roles={data.crewRoles}
                                         value={values.crew}
                                         onChange={(crew) =>

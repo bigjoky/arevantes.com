@@ -4475,10 +4475,46 @@
     accent-color: #00875d;
 }
 .ops-crew-add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px;
+    font-size: 12px;
+}
+.ops-crew-add > label {
     display: grid;
     gap: 5px;
-    max-width: 320px;
+    flex: 0 1 320px;
+    min-width: 0;
+}
+.ops-crew-outsider {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px;
+    min-width: 0;
+    padding: 6px 0;
     font-size: 12px;
+}
+.ops-crew-outsider > legend {
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+.ops-crew-outsider > label:not(.ops-crew-role) {
+    display: grid;
+    gap: 5px;
+    flex: 0 1 240px;
+    min-width: 0;
+}
+.ops-crew-outsider > .ops-crew-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+}
+.ops-crew-outsider > p {
+    flex-basis: 100%;
+    color: var(--muted-foreground);
 }
 .ops-crew-tags {
     display: flex;

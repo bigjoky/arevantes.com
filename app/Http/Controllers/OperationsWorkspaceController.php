@@ -118,7 +118,7 @@ class OperationsWorkspaceController extends Controller
             'documents_count' => count($template->handover_documents ?? []),
         ]);
 
-        return Inertia::render('work-orders/create', [...$w->common($r), 'crewRoles' => WorkOrderCrew::options(), 'installations' => $installations, 'selectedInstallation' => $selected, 'selectedKind' => $filters['kind'] ?? 'installation', 'templates' => $templates]);
+        return Inertia::render('work-orders/create', [...$w->common($r), 'crewRoles' => WorkOrderCrew::options(), 'crewPeople' => $r->user()->hasRole('admin') ? WorkOrderCrew::candidates() : [], 'installations' => $installations, 'selectedInstallation' => $selected, 'selectedKind' => $filters['kind'] ?? 'installation', 'templates' => $templates]);
     }
 
     public function show(Request $r, WorkOrder $workOrder, OperationsWorkspace $w)

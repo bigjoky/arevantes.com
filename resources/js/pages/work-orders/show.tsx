@@ -29,7 +29,7 @@ import {
 } from '@/components/operations/workspace';
 import type { Order, Workspace } from '@/components/operations/workspace';
 import { Button } from '@/components/ui/button';
-import type { CrewRole } from '@/lib/operations/crew';
+import type { CrewPerson, CrewRole } from '@/lib/operations/crew';
 import {
     operationsOrderUrl,
     operationsReturnUrl,
@@ -93,6 +93,7 @@ type Props = Workspace & {
     runningTimer: { id: number; started_at: string } | null;
     transitions: string[];
     crewRoles: CrewRole[];
+    crewPeople: CrewPerson[];
     canLead: boolean;
     canStart: boolean;
 } & (
@@ -220,7 +221,7 @@ export default function Detail(data: Props) {
                     data={data}
                     completion={data.completion}
                     open={open}
-                    users={data.users}
+                    crewPeople={data.crewPeople}
                     crewRoles={data.crewRoles}
                     canEditCrew={open && data.canAssign}
                 />
@@ -256,7 +257,7 @@ function Work({
     data,
     completion,
     open,
-    users,
+    crewPeople,
     crewRoles,
     canEditCrew,
 }: {
@@ -264,7 +265,7 @@ function Work({
     data: WorkData;
     completion: Completion;
     open: boolean;
-    users: Workspace['users'];
+    crewPeople: CrewPerson[];
     crewRoles: CrewRole[];
     canEditCrew: boolean;
 }) {
@@ -367,7 +368,7 @@ function Work({
             <OrderCrew
                 key={o.updated_at}
                 order={o}
-                users={users}
+                candidates={crewPeople}
                 roles={crewRoles}
                 canEdit={canEditCrew}
             />

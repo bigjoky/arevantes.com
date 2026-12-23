@@ -36,6 +36,16 @@ class User extends Authenticatable implements PasskeyUser
                 $user->access_review_due_at ??= now()->addMonths((int) config('security.access_review_months', 3));
             }
         });
+        static::saved(function (User $user): void {
+            if ($user->person_id && $user->hasRole('technician', 'admin') && ($user->wasRecentlyCreated || $user->wasChanged(['person_id', 'role']))) {
+                WorkOrderCrewMember::giveToUser($user);
+            }
+        });
+        static::deleting(function (User $user): void {
+            if ($user->person_id) {
+                WorkOrderCrewMember::giveToPerson($user);
+            }
+        });
     }
 
     /**

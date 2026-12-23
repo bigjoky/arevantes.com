@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\ExternalWorker;
 use App\Models\FieldServiceProfile;
 use App\Models\HrLeaveRequest;
 use App\Models\Installation;
@@ -64,8 +65,8 @@ class WorkOrderCrewTest extends TestCase
     {
         $order = $this->order();
         $this->crew($order, [
-            ['user_id' => $this->lead->id, 'roles' => ['electrician', 'inverter']],
-            ['user_id' => $this->mate->id, 'roles' => ['structure', 'panels']],
+            ['key' => 'user:'.$this->lead->id, 'roles' => ['electrician', 'inverter']],
+            ['key' => 'user:'.$this->mate->id, 'roles' => ['structure', 'panels']],
         ])->assertSessionHasNoErrors();
 
         $this->assertSame([$this->lead->id, $this->mate->id], $order->fresh()->people());
@@ -74,7 +75,10 @@ class WorkOrderCrewTest extends TestCase
         $this->assertSame([['name' => 'Ana', 'roles' => ['Electricista', 'Inversor y baterías']], ['name' => 'Luis', 'roles' => ['Montaje de estructura', 'Montaje de placas']]],
             AuditLog::where('event', 'crew_changed')->sole()->new_values['people']);
 
-        $this->crew($order, [['user_id' => $this->mate->id, 'roles' => ['invented']]])->assertSessionHasErrors('crew.0.roles.0');
+        $this->crew($order, [['key' => 'user:'.$this->mate->id, 'roles' => ['invented']]])->assertSessionHasErrors('crew.0.roles.0');
+        // Changing what someone does keeps them in the team.
+        $this->crew($order, [['key' => 'user:'.$this->mate->id, 'roles' => ['safety']]])->assertSessionHasNoErrors();
+        $this->assertSame(['safety'], $order->crew()->sole()->roles);
         $this->crew($order, [])->assertSessionHasNoErrors();
         $this->assertSame([$this->lead->id], $order->fresh()->people());
     }
@@ -83,7 +87,7 @@ class WorkOrderCrewTest extends TestCase
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $order = $this->order(['created_by' => $commercial->id]);
-        $crew = ['crew' => [['user_id' => $this->mate->id]]];
+        $crew = ['crew' => [['key' => 'user:'.$this->mate->id]]];
         $this->actingAs($commercial)->put("/work-orders/{$order->id}/crew", $crew)->assertForbidden();
         $this->actingAs($this->lead)->put("/work-orders/{$order->id}/crew", $crew)->assertForbidden();
         $this->assertSame([$this->lead->id], $order->fresh()->people());
@@ -94,7 +98,7 @@ class WorkOrderCrewTest extends TestCase
         $busy = $this->order(['assigned_user_id' => $this->mate->id]);
         $site = Installation::create(['service_type' => 'solar', 'status' => 'survey_booked', 'site_address_line_1' => 'Calle Prueba 2']);
         $create = fn (string $day) => $this->actingAs($this->admin)->post('/work-orders', ['installation_id' => $site->id, 'kind' => 'maintenance', 'title' => 'Montaje', 'assigned_user_id' => $this->lead->id, 'required_skills' => [],
-            'scheduled_start' => "$day 08:00", 'scheduled_end' => "$day 14:00", 'crew' => [['user_id' => $this->mate->id, 'roles' => ['assistant']]]]);
+            'scheduled_start' => "$day 08:00", 'scheduled_end' => "$day 14:00", 'crew' => [['key' => 'user:'.$this->mate->id, 'roles' => ['assistant']]]]);
 
         $create('2027-01-12')->assertSessionHasErrors('scheduled_start');
         $this->assertStringContainsString('Luis: ', session('errors')->first('scheduled_start'));
@@ -106,7 +110,7 @@ class WorkOrderCrewTest extends TestCase
     public function test_work_in_a_team_occupies_each_of_its_people(): void
     {
         $order = $this->order();
-        $this->crew($order, [['user_id' => $this->mate->id]])->assertSessionHasNoErrors();
+        $this->crew($order, [['key' => 'user:'.$this->mate->id]])->assertSessionHasNoErrors();
 
         $schedule = app(TechnicianSchedule::class);
         $this->assertSame('unavailable', $schedule->availability($this->mate->id, '2027-01-12 10:00', '2027-01-12 12:00')['status']);
@@ -117,7 +121,7 @@ class WorkOrderCrewTest extends TestCase
 
         // Two jobs at once for the same companion are told in both.
         $other = $this->order(['assigned_user_id' => null]);
-        $this->crew($other, [['user_id' => $this->mate->id]])->assertSessionHasErrors('scheduled_start');
+        $this->crew($other, [['key' => 'user:'.$this->mate->id]])->assertSessionHasErrors('scheduled_start');
         $other->crew()->create(['user_id' => $this->mate->id]);
         $this->assertEqualsCanonicalizing([$order->id, $other->id], array_keys($schedule->conflictIds(WorkOrder::all())));
     }
@@ -125,7 +129,7 @@ class WorkOrderCrewTest extends TestCase
     public function test_moving_an_order_checks_the_whole_team_and_tells_every_warning(): void
     {
         $order = $this->order();
-        $this->crew($order, [['user_id' => $this->mate->id]]);
+        $this->crew($order, [['key' => 'user:'.$this->mate->id]]);
         $move = fn (string $day, string $from, string $to, array $extra = []) => $this->actingAs($this->admin)->patch("/work-orders/{$order->id}/schedule", ['assigned_user_id' => $this->lead->id, 'scheduled_start' => "$day $from", 'scheduled_end' => "$day $to", 'reschedule_reason' => 'Lluvia', ...$extra]);
 
         $this->order(['assigned_user_id' => $this->mate->id, 'scheduled_start' => '2027-01-14 08:00', 'scheduled_end' => '2027-01-14 10:00']);
@@ -145,7 +149,7 @@ class WorkOrderCrewTest extends TestCase
         $order = $this->order(['assigned_user_id' => $this->lead->id]);
         $task = $order->checklistItems()->create(['label' => 'Revisar', 'position' => 1, 'is_required' => true]);
         $this->actingAs($this->mate)->get("/work-orders/{$order->id}")->assertForbidden();
-        $this->crew($order, [['user_id' => $this->mate->id]]);
+        $this->crew($order, [['key' => 'user:'.$this->mate->id]]);
 
         $this->actingAs($this->mate)->get("/work-orders/{$order->id}")->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('canLead', false)->where('transitions', [])->where('canStart', true)->where('canSign', false)->etc());
@@ -169,7 +173,7 @@ class WorkOrderCrewTest extends TestCase
         $order = $this->order();
         Sanctum::actingAs($this->mate, ['*']);
         $this->getJson('/api/mobile/v1/work-orders')->assertOk()->assertJsonCount(0, 'data');
-        app(WorkOrderCrew::class)->save($order, [['user_id' => $this->mate->id, 'roles' => ['panels']]], null, $this->admin->id);
+        app(WorkOrderCrew::class)->save($order, [['key' => 'user:'.$this->mate->id, 'roles' => ['panels']]], null, $this->admin->id);
 
         $this->getJson('/api/mobile/v1/work-orders')->assertOk()->assertJsonPath('data.0.id', $order->id)
             ->assertJsonPath('data.0.can_lead', false)->assertJsonPath('data.0.allowed_transitions', [])->assertJsonPath('data.0.crew.0.roles', ['panels']);
@@ -182,7 +186,7 @@ class WorkOrderCrewTest extends TestCase
     {
         $order = $this->order();
         $third = $this->worker('Eva');
-        $this->crew($order, [['user_id' => $this->lead->id, 'roles' => ['electrician']], ['user_id' => $this->mate->id, 'roles' => ['panels']]]);
+        $this->crew($order, [['key' => 'user:'.$this->lead->id, 'roles' => ['electrician']], ['key' => 'user:'.$this->mate->id, 'roles' => ['panels']]]);
         $order->fresh()->update(['assigned_user_id' => $third->id]);
         $this->assertSame([$third->id, $this->mate->id], $order->fresh()->people());
         $this->assertSame(['electrician'], $order->crew()->where('user_id', $third->id)->sole()->roles);
@@ -195,7 +199,7 @@ class WorkOrderCrewTest extends TestCase
     public function test_an_absence_replaces_the_companion_and_not_the_person_in_charge(): void
     {
         $order = $this->order();
-        $this->crew($order, [['user_id' => $this->mate->id, 'roles' => ['panels']]]);
+        $this->crew($order, [['key' => 'user:'.$this->mate->id, 'roles' => ['panels']]]);
         $person = Person::create(['category' => 'staff', 'first_name' => 'Luis']);
         $this->mate->update(['person_id' => $person->id]);
         $third = $this->worker('Eva');
@@ -204,8 +208,129 @@ class WorkOrderCrewTest extends TestCase
         $coverage = app(LeaveCoverageService::class);
         $this->assertCount(1, $conflicts = $coverage->conflicts($leave->fresh('person.user')));
         $this->actingAs($this->admin);
-        $coverage->reassign($conflicts, $third->staffProfile()->firstOrFail()->load('user'), $this->mate->id);
+        $coverage->reassign($conflicts, $third->staffProfile()->firstOrFail()->load('user'), $person->load('user'));
         $this->assertSame([$this->lead->id, $third->id], $order->fresh()->people());
         $this->assertCount(0, $coverage->conflicts($leave->fresh('person.user')));
+    }
+
+    private function staff(string $name): Person
+    {
+        return Person::create(['category' => 'staff', 'first_name' => $name, 'last_name' => 'Gil']);
+    }
+
+    public function test_people_without_an_account_go_in_the_team(): void
+    {
+        $order = $this->order();
+        $eva = $this->staff('Eva');
+        $new = ['key' => 'new:paco', 'name' => ' Paco  Ruiz', 'company' => 'Montajes Sur', 'roles' => ['assistant']];
+        $this->crew($order, [['key' => "person:$eva->id", 'roles' => ['panels']], $new])->assertSessionHasNoErrors();
+
+        $paco = ExternalWorker::sole();
+        $this->assertSame(['Paco Ruiz', 'Montajes Sur'], [$paco->name, $paco->company]);
+        // Users keep being the only ones with access, hours and notices.
+        $this->assertSame([$this->lead->id], $order->fresh()->people());
+        $this->assertSame(["person:$eva->id", "external:$paco->id"], $order->fresh()->outsiders());
+        $this->assertSame(['Eva Gil', 'Paco Ruiz · Montajes Sur'], array_column(AuditLog::where('event', 'crew_changed')->sole()->new_values['people'], 'name'));
+        $this->actingAs($this->admin)->get("/work-orders/{$order->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('order.crew.0.name', 'Eva Gil')->missing('order.crew.0.person')->where('order.crew.1.name', 'Paco Ruiz · Montajes Sur')
+            ->where('crewPeople', fn ($people) => collect($people)->pluck('kind')->unique()->values()->all() === ['user', 'person', 'external'])->etc());
+        $this->get('/operations/calendar?week=2027-01-12')->assertInertia(fn (Assert $page) => $page->where('orders.0.crew.1.name', 'Paco Ruiz · Montajes Sur')->etc());
+        Sanctum::actingAs($this->lead, ['*']);
+        $this->getJson("/api/mobile/v1/work-orders/{$order->id}")->assertOk()->assertJsonPath('data.crew.0.name', 'Eva Gil')->assertJsonPath('data.crew.0.id', null);
+
+        // Writing the same person again does not repeat them, and customers cannot be chosen.
+        $later = $this->order(['assigned_user_id' => null, 'scheduled_start' => '2027-01-19 08:00', 'scheduled_end' => '2027-01-19 14:00']);
+        $this->crew($later, [[...$new, 'name' => 'paco ruiz']])->assertSessionHasNoErrors();
+        $this->assertSame(["external:$paco->id"], $later->fresh()->outsiders());
+        $this->assertSame(1, ExternalWorker::count());
+        $customer = Person::create(['category' => 'customer', 'first_name' => 'Cliente']);
+        $this->crew($later, [['key' => "person:$customer->id"]])->assertSessionHasErrors('crew.0.key');
+        $this->crew($later, [['key' => 'new:x', 'name' => ' ']])->assertSessionHasErrors('crew.0.name');
+    }
+
+    public function test_people_without_an_account_cannot_be_in_two_jobs_or_go_while_absent(): void
+    {
+        $eva = $this->staff('Eva');
+        $paco = ExternalWorker::create(['name' => 'Paco']);
+        $team = [['key' => "person:$eva->id"], ['key' => "external:$paco->id"]];
+        $first = $this->order();
+        $this->crew($first, $team)->assertSessionHasNoErrors();
+
+        $second = $this->order(['assigned_user_id' => $this->mate->id]);
+        $this->crew($second, $team)->assertSessionHasErrors('scheduled_start');
+        $this->assertStringContainsString('Eva Gil: ', $message = implode(' ', session('errors')->get('scheduled_start')));
+        $this->assertStringContainsString("Paco: Ya va a {$first->number}", $message);
+        $second->crew()->create(['external_worker_id' => $paco->id]);
+        $schedule = app(TechnicianSchedule::class);
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], array_keys($schedule->conflictIds(WorkOrder::all())));
+        $this->assertSame('unavailable', $schedule->availabilityForMany(WorkOrder::all())[$second->id]['status']);
+
+        HrLeaveRequest::create(['person_id' => $eva->id, 'type' => 'vacation', 'start_date' => '2027-01-20', 'end_date' => '2027-01-20', 'requested_days' => 1, 'status' => 'approved']);
+        $status = fn (string $day) => collect($this->actingAs($this->admin)->getJson("/operations/planning/{$first->id}/availability?scheduled_start=$day+08:00&scheduled_end=$day+14:00")->assertOk()->json('companions'))->pluck('status', 'key');
+        $this->assertSame('unavailable', $status('2027-01-20')["person:$eva->id"]);
+        $this->assertSame('free', $status('2027-01-20')["external:$paco->id"]);
+        $this->assertSame('free', $status('2027-01-12')["person:$eva->id"]);
+        $this->patch("/work-orders/{$first->id}/schedule", ['assigned_user_id' => $this->lead->id, 'scheduled_start' => '2027-01-20 08:00', 'scheduled_end' => '2027-01-20 14:00', 'reschedule_reason' => 'Lluvia'])->assertSessionHasErrors('scheduled_start');
+        $this->patch("/work-orders/{$first->id}/schedule", ['assigned_user_id' => $this->lead->id, 'scheduled_start' => '2027-01-21 08:00', 'scheduled_end' => '2027-01-21 14:00', 'reschedule_reason' => 'Lluvia'])->assertSessionHasNoErrors();
+    }
+
+    public function test_a_new_order_can_include_someone_from_outside(): void
+    {
+        $site = Installation::create(['service_type' => 'solar', 'status' => 'survey_booked', 'site_address_line_1' => 'Calle Prueba 2']);
+        $create = fn (string $end) => $this->actingAs($this->admin)->post('/work-orders', ['installation_id' => $site->id, 'kind' => 'maintenance', 'title' => 'Montaje', 'assigned_user_id' => $this->lead->id, 'required_skills' => [],
+            'scheduled_start' => '2027-01-12 08:00', 'scheduled_end' => "2027-01-12 $end", 'crew' => [['key' => 'new:paco', 'name' => 'Paco', 'company' => null, 'roles' => ['assistant']]]]);
+        // A rejected order leaves nobody in the list.
+        $create('20:00')->assertSessionHasErrors('schedule_warnings');
+        $this->assertSame(0, ExternalWorker::count());
+        $create('14:00')->assertSessionHasNoErrors();
+        $this->assertSame(['external:'.ExternalWorker::sole()->id], WorkOrder::sole()->outsiders());
+    }
+
+    public function test_getting_or_losing_an_account_keeps_the_place_in_the_team(): void
+    {
+        $order = $this->order();
+        $eva = $this->staff('Eva');
+        $this->crew($order, [['key' => "person:$eva->id", 'roles' => ['panels']]]);
+        $user = User::factory()->create(['role' => 'technician', 'person_id' => $eva->id]);
+        $this->assertSame([$this->lead->id, $user->id], $order->fresh()->people());
+        $this->actingAs($user)->get("/work-orders/{$order->id}")->assertOk();
+        $this->actingAs($this->admin);
+        $user->delete();
+        $this->assertSame(["person:$eva->id"], $order->fresh()->outsiders());
+        $this->assertSame(['panels'], $order->crew()->sole()->roles);
+    }
+
+    public function test_an_absence_without_an_account_is_covered_in_the_team(): void
+    {
+        $order = $this->order();
+        $eva = $this->staff('Eva');
+        $this->crew($order, [['key' => "person:$eva->id", 'roles' => ['panels']]]);
+        $substitute = $this->staff('Luis');
+        $this->mate->update(['person_id' => $substitute->id]);
+        $leave = HrLeaveRequest::create(['person_id' => $eva->id, 'type' => 'vacation', 'start_date' => '2027-01-11', 'end_date' => '2027-01-15', 'requested_days' => 5, 'status' => 'pending']);
+        $coverage = app(LeaveCoverageService::class);
+        $this->assertCount(1, $conflicts = $coverage->conflicts($leave->fresh('person.user')));
+        $this->actingAs($this->admin);
+        $coverage->reassign($conflicts, $substitute->load('user'), $eva->load('user'));
+        $this->assertSame([$this->lead->id, $this->mate->id], $order->fresh()->people());
+        $this->assertSame([], $order->fresh()->outsiders());
+    }
+
+    public function test_only_administration_keeps_the_list_of_external_workers(): void
+    {
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $this->actingAs($commercial)->post('/operations/external-workers', ['name' => 'Paco'])->assertForbidden();
+        $this->actingAs($this->admin)->post('/operations/external-workers', ['name' => 'Paco', 'company' => 'Sur'])->assertSessionHasNoErrors();
+        $this->post('/operations/external-workers', ['name' => 'paco ', 'company' => 'SUR'])->assertSessionHasErrors('name');
+        $paco = ExternalWorker::sole();
+        $this->put("/operations/external-workers/{$paco->id}", ['name' => 'Paco Ruiz', 'company' => 'Sur', 'is_active' => false])->assertSessionHasNoErrors();
+        $this->get('/operations/field-service')->assertInertia(fn (Assert $page) => $page->where('externalWorkers.0.name', 'Paco Ruiz')->where('externalWorkers.0.is_active', false)->etc());
+
+        // Whoever can no longer be chosen stays in the teams they were in.
+        $order = $this->order();
+        $this->crew($order, [['key' => "external:$paco->id"]])->assertSessionHasErrors('crew.0.key');
+        $order->crew()->create(['external_worker_id' => $paco->id]);
+        $this->crew($order, [['key' => "external:$paco->id", 'roles' => ['safety']]])->assertSessionHasNoErrors();
+        $this->assertSame(['safety'], $order->crew()->sole()->roles);
     }
 }
