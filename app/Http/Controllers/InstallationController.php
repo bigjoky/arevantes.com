@@ -54,14 +54,14 @@ class InstallationController extends Controller
     /**
      * Edit an installation.
      */
-    public function edit(Installation $installation): Response
+    public function edit(Request $request, Installation $installation, AssignedRecordAccess $access): Response
     {
         $installation->load(['customer', 'people', 'remoteStation']);
 
         return Inertia::render('installations/edit', [
             'installation' => $this->installationPayload($installation),
             'editableDates' => $this->editableDates($installation),
-            'customers' => $this->customerOptions(),
+            'customers' => $this->customerOptions($request->user(), $installation, $access),
             'remoteStations' => $this->remoteStationOptions($installation),
             'assignees' => $this->assigneeOptions(),
         ]);
@@ -79,9 +79,7 @@ class InstallationController extends Controller
             'already_completed' => ['sometimes', 'boolean'],
             'completed_date' => ['nullable', 'required_if_accepted:already_completed', 'date', 'before_or_equal:today'],
         ]);
-        if (filled($data['person_id'] ?? null) && ! $access->ownsCustomer($request->user(), $data['person_id'])) {
-            throw ValidationException::withMessages(['person_id' => 'Este cliente lo lleva otra persona. Elige uno de los tuyos.']);
-        }
+        $this->requireOwnCustomer($request->user(), $data['person_id'] ?? null, $access);
         $completed = (bool) ($intake['already_completed'] ?? false);
         $data = [...$data, 'survey_date' => null, 'scheduled_date' => null, 'status' => $completed ? 'completed' : 'lead', 'completed_date' => $completed ? $intake['completed_date'] : null];
         $plan = $survey->plan($intake['scheduled_at'] ?? null, $data['service_type'], $data['technician_user_id'] ?? null);
@@ -107,9 +105,13 @@ class InstallationController extends Controller
     /**
      * Update an installation.
      */
-    public function update(Request $request, Installation $installation, MunicipalProcedureWorkflow $procedures, InstallationWorkOrderSynchronizer $orders): RedirectResponse
+    public function update(Request $request, Installation $installation, MunicipalProcedureWorkflow $procedures, InstallationWorkOrderSynchronizer $orders, AssignedRecordAccess $access): RedirectResponse
     {
         [$data, $remoteStation] = $this->validatedInstallationData($request, $installation);
+        // Keeping the customer the project already has is not choosing one.
+        if ((int) ($data['person_id'] ?? 0) !== (int) $installation->person_id) {
+            $this->requireOwnCustomer($request->user(), $data['person_id'] ?? null, $access);
+        }
         // The amount is hidden without this permission: an empty field is not a decision to erase it.
         if (! $request->user()->can('view-finance')) {
             unset($data['estimated_budget']);
@@ -319,13 +321,21 @@ class InstallationController extends Controller
         $installation->update($monitoring);
     }
 
+    private function requireOwnCustomer(User $user, int|string|null $customer, AssignedRecordAccess $access): void
+    {
+        if (filled($customer) && ! $access->ownsCustomer($user, $customer)) {
+            throw ValidationException::withMessages(['person_id' => 'Este cliente lo lleva otra persona. Elige uno de los tuyos.']);
+        }
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function customerOptions(): array
+    private function customerOptions(User $user, Installation $installation, AssignedRecordAccess $access): array
     {
         return Person::query()
             ->where('category', 'customer')
+            ->where(fn ($query) => $query->whereIn('people.id', $access->customers(Person::query(), $user)->select('people.id'))->orWhere('people.id', $installation->person_id))
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get()

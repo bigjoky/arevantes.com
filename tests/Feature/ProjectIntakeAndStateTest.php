@@ -102,6 +102,30 @@ class ProjectIntakeAndStateTest extends TestCase
         $this->assertSame($own->id, Installation::sole()->person_id);
     }
 
+    public function test_editing_only_offers_own_customers_and_keeps_the_current_one(): void
+    {
+        $seller = User::factory()->create(['role' => 'commercial']);
+        [$current, $own, $foreign] = array_map(fn (string $name) => Person::forceCreate(['category' => 'customer', 'first_name' => $name, 'owner_user_id' => $name === 'B' ? $seller->id : null]), ['A', 'B', 'C']);
+        $project = $this->project(['person_id' => $current->id]);
+        $save = fn (?int $customer) => $this->patch(route('installations.update', $project), [...self::SITE, 'person_id' => $customer]);
+
+        $this->withExceptionHandling()->actingAs($seller);
+        $response = $this->get(route('installations.edit', $project));
+        $response->assertOk();
+        $this->assertSame([$current->id, $own->id], array_column($response->inertiaProps('customers'), 'id'));
+        $save($current->id)->assertSessionHasNoErrors();
+        $save($foreign->id)->assertSessionHasErrors('person_id');
+        // Not even naming themselves on the project lets them take a customer of someone else.
+        $this->patch(route('installations.update', $project), [...self::SITE, 'person_id' => $foreign->id, 'commercial_user_id' => $seller->id])->assertSessionHasErrors('person_id');
+        $this->assertSame($current->id, $project->fresh()->person_id);
+        $save($own->id)->assertSessionHasNoErrors();
+        $this->assertSame($own->id, $project->fresh()->person_id);
+
+        $this->actingAs($this->admin())->get(route('installations.edit', $project))->assertInertia(fn (Assert $page) => $page->has('customers', 3));
+        $save($foreign->id)->assertSessionHasNoErrors();
+        $this->assertSame($foreign->id, $project->fresh()->person_id);
+    }
+
     public function test_a_direct_project_can_book_its_visit_or_be_registered_as_finished(): void
     {
         $visit = now()->addWeek()->startOfWeek()->setTime(10, 0);
