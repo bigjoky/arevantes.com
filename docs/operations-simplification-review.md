@@ -236,4 +236,40 @@ trabajo de las próximas seis semanas», en el calendario.
 
 Corregido de paso: en escritorio, «Más filtros» del listado de órdenes no se podía abrir.
 
-Pendiente: aceptación del usuario; fase 4; OPS-SIMPLE-05 y 06 del roadmap.
+Pendiente: aceptación del usuario; OPS-SIMPLE-05 y 06 del roadmap.
+
+## 10. Fase 4 — resultado
+
+23/12/2026. Implantada en la copia local, sin publicar.
+
+- **Equipo y ajustes** tiene tres pestañas: Técnicos y horarios, Plantillas de trabajo y Vehículos.
+- **Técnicos y horarios:** una línea por persona. El horario habitual se aplica de una vez a los
+  días marcados. Un horario vacío se guarda como «sin configurar».
+- **Plantillas:** se crean, editan y desactivan. Las órdenes ya creadas no cambian. Una plantilla
+  con contratos de mantenimiento activos no se puede desactivar ni cambiar de línea o tipo.
+- **Nueva orden:** tres pasos. Busca la instalación sin recargar, propone plantilla, título y hora
+  de fin, y comprueba la disponibilidad sola. Se puede crear sin fecha.
+- **Reprogramar** comprueba la disponibilidad sin pulsar ningún botón.
+
+### Equipo de personas en cada orden (OPS-SIMPLE-10)
+
+Petición del usuario: a una instalación va más de una persona y hay que registrar quiénes van y
+qué hace cada una.
+
+- Cada orden conserva una persona responsable y suma a las demás. Cada persona puede tener varias
+  funciones: electricista, montaje de estructura, montaje de placas, inversor y baterías, puesta en
+  marcha, seguridad y trabajos en altura, y ayudante. Las mismas valen para todos los tipos de
+  trabajo.
+- Solo administración decide el equipo, al crear la orden o en su ficha («Quién va»). El historial
+  guarda cada cambio.
+- Cada persona queda ocupada: cuenta en su disponibilidad, calendario, horas libres, carga de
+  trabajo, avisos y ausencias. Al mover la orden se comprueba a todo el equipo.
+- Todo el equipo ve la orden, marca tareas, sube pruebas y registra sus horas, también en la API
+  móvil (`crew`, `can_lead`). Cambiar el estado, cerrar, consumir material y recoger la firma
+  corresponde a la persona responsable o a administración.
+- Las habilidades de la plantilla se exigen solo a la persona responsable.
+- Al cambiar de responsable, la nueva persona recibe las funciones de la anterior, que deja el
+  equipo. En una ausencia, el sustituto ocupa el puesto de quien falta.
+
+Pendiente: aceptación del usuario; mostrar el equipo en la aplicación móvil (OPS-SIMPLE-11);
+personas sin usuario (OPS-SIMPLE-12); OPS-SIMPLE-05 y 06.
