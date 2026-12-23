@@ -109,7 +109,7 @@ export default function BanksWorkspace(p: Props) {
     const tab = p.bankTab;
 
     return (
-        <PageShell className="finance-workspace">
+        <PageShell className="finance-workspace finance-banks">
             <Head title="Bancos y conciliación" />
             <PageHeader
                 title="Bancos y conciliación"
