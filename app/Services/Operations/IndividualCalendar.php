@@ -52,7 +52,9 @@ class IndividualCalendar
             $capacity = 0;
             $dayStart = BusinessTime::parse($date.' 00:00');
             $dayEnd = BusinessTime::parse($day->addDay()->toDateString().' 00:00');
-            $allIntervals = $events->filter(fn ($event) => $event[0] && $event[1] && $event[0]->lt($dayEnd) && $event[1]->gt($dayStart))
+            // A job that only passes through a holiday does not work on it.
+            $dayEvents = $holiday ? $events->reject(fn ($event) => $event[0]->lt($dayStart) && $event[1]->gt($dayEnd)) : $events;
+            $allIntervals = $dayEvents->filter(fn ($event) => $event[0] && $event[1] && $event[0]->lt($dayEnd) && $event[1]->gt($dayStart))
                 ->map(fn ($event) => [max($dayStart->timestamp, $event[0]->timestamp), min($dayEnd->timestamp, $event[1]->timestamp)])->sortBy(fn ($event) => $event[0])->values();
             $totalOccupied = 0;
             $lastEnd = null;
@@ -63,7 +65,7 @@ class IndividualCalendar
 
             foreach ($intervals as [$open, $close]) {
                 $capacity += $open->diffInMinutes($close);
-                $clipped = $events->filter(fn ($event) => $event[0] && $event[1] && $event[0]->lt($close) && $event[1]->gt($open))
+                $clipped = $dayEvents->filter(fn ($event) => $event[0] && $event[1] && $event[0]->lt($close) && $event[1]->gt($open))
                     ->map(fn ($event) => [max($open->timestamp, $event[0]->timestamp), min($close->timestamp, $event[1]->timestamp)])->sortBy(fn ($event) => $event[0])->values();
                 $lastEnd = null;
                 foreach ($clipped as [$a, $b]) {

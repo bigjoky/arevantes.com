@@ -343,8 +343,9 @@ class TechnicianSchedule
             }
         }
         $lastDay = $end->copy()->subMicrosecond()->toDateString();
-        if ($facts['holidays']->contains(fn ($holiday) => $holiday->holiday_date->toDateString() >= $firstDay && $holiday->holiday_date->toDateString() <= $lastDay)) {
-            $block('scheduled_start', __('The selected period includes a non-working holiday.'));
+        // A holiday in the middle is a day off, like a weekend; nobody starts or finishes a job on one.
+        if (HrCalendarHoliday::among($facts['holidays'], $firstDay, $lastDay)) {
+            $block('scheduled_start', __('The work cannot start or end on a holiday.'));
         }
 
         $orders = $facts['orders']->get($userId, collect())->where('id', '!=', $exceptOrderId);
@@ -375,9 +376,10 @@ class TechnicianSchedule
         if ($profile) {
             $exceeded = false;
             for ($day = $dayStart->copy(); $day->lt($end); $day->addDay()) {
-                $occupied = $dated->sum(fn ($order) => $this->workingMinutes($profile, $order->scheduled_start, $order->scheduled_end, $day))
+                $holiday = HrCalendarHoliday::among($facts['holidays'], $day->toDateString());
+                $occupied = $holiday ? 0 : $dated->sum(fn ($order) => $this->workingMinutes($profile, $order->scheduled_start, $order->scheduled_end, $day))
                     + $visits->sum(fn ($visit) => $this->workingMinutes($profile, $visit->starts_at, $visit->due_at, $day));
-                $proposed = $this->workingMinutes($profile, $start, $end, $day);
+                $proposed = $holiday ? 0 : $this->workingMinutes($profile, $start, $end, $day);
                 $dailyLoad[] = ['date' => $day->toDateString(), 'occupied_minutes' => (int) round($occupied), 'proposed_minutes' => (int) round($proposed), 'capacity_minutes' => $profile->daily_capacity_minutes];
                 $exceeded = $exceeded || ($proposed > 0 && $occupied + $proposed > $profile->daily_capacity_minutes);
             }

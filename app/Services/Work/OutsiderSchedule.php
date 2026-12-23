@@ -46,8 +46,8 @@ class OutsiderSchedule
                 if ($facts['leaves']->get((int) $id, collect())->contains(fn ($leave) => $leave->start_date->toDateString() <= $lastDay && $leave->end_date->toDateString() >= $firstDay)) {
                     $none[$key][] = __('This person has an approved or pending absence on this date.');
                 }
-                if ($facts['holidays']->contains(fn ($holiday) => $holiday->holiday_date->toDateString() >= $firstDay && $holiday->holiday_date->toDateString() <= $lastDay)) {
-                    $none[$key][] = __('The selected period includes a non-working holiday.');
+                if (HrCalendarHoliday::among($facts['holidays'], $firstDay, $lastDay)) {
+                    $none[$key][] = __('The work cannot start or end on a holiday.');
                 }
             }
             $conflict = $facts['orders']->first(fn (WorkOrder $order) => $order->id !== $exceptOrderId && in_array($key, $order->outsiders(), true)
