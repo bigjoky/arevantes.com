@@ -34122,5 +34122,389 @@
     "Este proyecto lo lleva otra persona. Puedes consultarlo, pero no modificarlo.": {
         "en": "Someone else manages this project. You can view it, but not change it.",
         "es": "Este proyecto lo lleva otra persona. Puedes consultarlo, pero no modificarlo."
+    },
+    "Se preparan a partir de desviaciones confirmadas y se comprueba si las visitas siguientes mejoran.": {
+        "en": "Prepared from confirmed deviations, then checked against later visits for improvement.",
+        "es": "Se preparan a partir de desviaciones confirmadas y se comprueba si las visitas siguientes mejoran."
+    },
+    "Cargando desviaciones…": {
+        "en": "Loading deviations…",
+        "es": "Cargando desviaciones…"
+    },
+    "Cargando proyectos…": {
+        "en": "Loading projects…",
+        "es": "Cargando proyectos…"
+    },
+    "Cargando materiales…": {
+        "en": "Loading materials…",
+        "es": "Cargando materiales…"
+    },
+    "Incidencias": {
+        "en": "Incidents",
+        "es": "Incidencias"
+    },
+    "Averías, garantías y consultas de clientes, con su plazo de respuesta.": {
+        "en": "Faults, warranties and customer queries, with their response deadline.",
+        "es": "Averías, garantías y consultas de clientes, con su plazo de respuesta."
+    },
+    "Sin responder a tiempo": {
+        "en": "Response overdue",
+        "es": "Sin responder a tiempo"
+    },
+    "Sin resolver a tiempo": {
+        "en": "Resolution overdue",
+        "es": "Sin resolver a tiempo"
+    },
+    "Respuesta media": {
+        "en": "Average response time",
+        "es": "Respuesta media"
+    },
+    "Resolución media": {
+        "en": "Average resolution time",
+        "es": "Resolución media"
+    },
+    "Reabiertas": {
+        "en": "Reopened incidents",
+        "es": "Reabiertas"
+    },
+    "Valoración media": {
+        "en": "Average rating",
+        "es": "Valoración media"
+    },
+    "Escalada": {
+        "en": "Escalated incident",
+        "es": "Escalada"
+    },
+    "Solución:": {
+        "en": "Solution:",
+        "es": "Solución:"
+    },
+    "Planes": {
+        "en": "Maintenance plans list",
+        "es": "Planes"
+    },
+    "Instalaciones terminadas": {
+        "en": "Completed installations",
+        "es": "Instalaciones terminadas"
+    },
+    "Por renovar": {
+        "en": "To renew",
+        "es": "Por renovar"
+    },
+    "Ingresos anuales por cuotas": {
+        "en": "Annual fee income",
+        "es": "Ingresos anuales por cuotas"
+    },
+    "Visitas pendientes": {
+        "en": "Pending visits",
+        "es": "Visitas pendientes"
+    },
+    "En pausa": {
+        "en": "On pause",
+        "es": "En pausa"
+    },
+    "Equipos cubiertos": {
+        "en": "Covered equipment",
+        "es": "Equipos cubiertos"
+    },
+    "Preparar renovación": {
+        "en": "Prepare renewal",
+        "es": "Preparar renovación"
+    },
+    "Equipos y garantías": {
+        "en": "Equipment and warranties",
+        "es": "Equipos y garantías"
+    },
+    "Equipos instalados en cada proyecto y fin de su garantía.": {
+        "en": "Equipment installed in each project and its warranty end.",
+        "es": "Equipos instalados en cada proyecto y fin de su garantía."
+    },
+    "Garantías por número de serie": {
+        "en": "Warranties by serial number",
+        "es": "Garantías por número de serie"
+    },
+    "Garantías que vencen en 90 días": {
+        "en": "Warranties ending within 90 days",
+        "es": "Garantías que vencen en 90 días"
+    },
+    "Vistas del apartado": {
+        "en": "Section views",
+        "es": "Vistas del apartado"
+    },
+    "Desviaciones": {
+        "en": "Deviations",
+        "es": "Desviaciones"
+    },
+    "Planes correctivos": {
+        "en": "Corrective plans",
+        "es": "Planes correctivos"
+    },
+    "Mejoras": {
+        "en": "Improvements",
+        "es": "Mejoras"
+    },
+    "Solo del proyecto": {
+        "en": "Only for project",
+        "es": "Solo del proyecto"
+    },
+    "Filtrar por estado": {
+        "en": "Filter by status",
+        "es": "Filtrar por estado"
+    },
+    "Nada coincide con estos filtros.": {
+        "en": "Nothing matches these filters.",
+        "es": "Nada coincide con estos filtros."
+    },
+    "Seleccionar proyecto": {
+        "en": "Choose project",
+        "es": "Seleccionar proyecto"
+    },
+    "Qué ocurre": {
+        "en": "What is happening",
+        "es": "Qué ocurre"
+    },
+    "Tipo de incidencia": {
+        "en": "Incident type",
+        "es": "Tipo de incidencia"
+    },
+    "Crear incidencia": {
+        "en": "Create incident",
+        "es": "Crear incidencia"
+    },
+    "Valoración del cliente": {
+        "en": "Customer rating",
+        "es": "Valoración del cliente"
+    },
+    "Cambios propuestos a raíz de los planes correctivos. Aprobar no los aplica: se hace después, a mano.": {
+        "en": "Changes proposed from corrective plans. Approval does not apply them: that is done later, by hand.",
+        "es": "Cambios propuestos a raíz de los planes correctivos. Aprobar no los aplica: se hace después, a mano."
+    },
+    "En conflicto": {
+        "en": "In conflict",
+        "es": "En conflicto"
+    },
+    "Instalaciones terminadas y su última y próxima revisión.": {
+        "en": "Completed installations with their last and next review.",
+        "es": "Instalaciones terminadas y su última y próxima revisión."
+    },
+    "Ver incidencias": {
+        "en": "View incidents",
+        "es": "Ver incidencias"
+    },
+    "Diferencias entre lo previsto y lo realizado en cada visita, y cómo corregirlas.": {
+        "en": "Differences between plan and actual work on each visit, and how to correct them.",
+        "es": "Diferencias entre lo previsto y lo realizado en cada visita, y cómo corregirlas."
+    },
+    "Analizar visitas terminadas": {
+        "en": "Analyse completed visits",
+        "es": "Analizar visitas terminadas"
+    },
+    "Planes en marcha": {
+        "en": "Plans under way",
+        "es": "Planes en marcha"
+    },
+    "Acciones atrasadas": {
+        "en": "Overdue actions",
+        "es": "Acciones atrasadas"
+    },
+    "Nivel de calidad": {
+        "en": "Quality level",
+        "es": "Nivel de calidad"
+    },
+    "Visitas analizadas": {
+        "en": "Analysed visits",
+        "es": "Visitas analizadas"
+    },
+    "Confirmadas": {
+        "en": "Confirmed deviations list",
+        "es": "Confirmadas"
+    },
+    "Revisión atrasada": {
+        "en": "Late review",
+        "es": "Revisión atrasada"
+    },
+    "Equipos afectados": {
+        "en": "Affected equipment",
+        "es": "Equipos afectados"
+    },
+    "equipos afectados": {
+        "en": "affected items of equipment",
+        "es": "equipos afectados"
+    },
+    "Resueltas": {
+        "en": "Resolved incidents",
+        "es": "Resueltas"
+    },
+    "Visita pendiente": {
+        "en": "Visit due",
+        "es": "Visita pendiente"
+    },
+    "Vencidos": {
+        "en": "Expired contracts",
+        "es": "Vencidos"
+    },
+    "Vence en 90 días": {
+        "en": "Ends within 90 days",
+        "es": "Vence en 90 días"
+    },
+    "Garantía vencida": {
+        "en": "Warranty ended",
+        "es": "Garantía vencida"
+    },
+    "Garantía sin fecha": {
+        "en": "Warranty without date",
+        "es": "Garantía sin fecha"
+    },
+    "En garantía": {
+        "en": "Under warranty",
+        "es": "En garantía"
+    },
+    "Sin fecha de fin": {
+        "en": "No end date",
+        "es": "Sin fecha de fin"
+    },
+    "No hay incidencias registradas.": {
+        "en": "No incidents recorded.",
+        "es": "No hay incidencias registradas."
+    },
+    "No hay contratos registrados.": {
+        "en": "No contracts recorded.",
+        "es": "No hay contratos registrados."
+    },
+    "No hay números de serie instalados.": {
+        "en": "No serial numbers installed.",
+        "es": "No hay números de serie instalados."
+    },
+    "No hay equipos instalados.": {
+        "en": "No equipment installed.",
+        "es": "No hay equipos instalados."
+    },
+    "No hay planes correctivos.": {
+        "en": "No corrective plans.",
+        "es": "No hay planes correctivos."
+    },
+    "No hay desviaciones registradas.": {
+        "en": "No deviations recorded.",
+        "es": "No hay desviaciones registradas."
+    },
+    "Solución aplicada": {
+        "en": "Solution applied",
+        "es": "Solución aplicada"
+    },
+    "Solución aplicada (obligatoria)": {
+        "en": "Solution applied (required)",
+        "es": "Solución aplicada (obligatoria)"
+    },
+    "Buscar por número, asunto o proyecto": {
+        "en": "Search by number, subject or project",
+        "es": "Buscar por número, asunto o proyecto"
+    },
+    "Buscar por nombre o proyecto": {
+        "en": "Search by name or project",
+        "es": "Buscar por nombre o proyecto"
+    },
+    "Buscar por equipo, serie o proyecto": {
+        "en": "Search by equipment, serial or project",
+        "es": "Buscar por equipo, serie o proyecto"
+    },
+    "Cobertura contratada, cuotas y renovaciones.": {
+        "en": "Contracted coverage, fees and renewals.",
+        "es": "Cobertura contratada, cuotas y renovaciones."
+    },
+    "Planes de mantenimiento y próximas visitas.": {
+        "en": "Maintenance plans and upcoming visits.",
+        "es": "Planes de mantenimiento y próximas visitas."
+    },
+    "planes": {
+        "en": "plans",
+        "es": "planes"
+    },
+    "equipos": {
+        "en": "equipment items",
+        "es": "equipos"
+    },
+    "números de serie": {
+        "en": "serial numbers",
+        "es": "números de serie"
+    },
+    "desviaciones": {
+        "en": "deviations",
+        "es": "desviaciones"
+    },
+    "Responder antes de": {
+        "en": "Respond before",
+        "es": "Responder antes de"
+    },
+    "Resolver antes de": {
+        "en": "Resolve before",
+        "es": "Resolver antes de"
+    },
+    "Por decidir": {
+        "en": "To be decided",
+        "es": "Por decidir"
+    },
+    "Rechazadas": {
+        "en": "Rejected proposals",
+        "es": "Rechazadas"
+    },
+    "Avería": {
+        "en": "Fault",
+        "es": "Avería"
+    },
+    "Piezas y mano de obra": {
+        "en": "Parts and labour included",
+        "es": "Piezas y mano de obra"
+    },
+    "Cobertura completa": {
+        "en": "Complete coverage",
+        "es": "Cobertura completa"
+    },
+    "Prioritario": {
+        "en": "Priority service",
+        "es": "Prioritario"
+    },
+    "Crítico": {
+        "en": "Critical service",
+        "es": "Crítico"
+    },
+    "Descartada": {
+        "en": "Dismissed deviation",
+        "es": "Descartada"
+    },
+    "Repetición": {
+        "en": "Recurrence of fault",
+        "es": "Repetición"
+    },
+    "En verificación": {
+        "en": "Being verified",
+        "es": "En verificación"
+    },
+    "Eficaz": {
+        "en": "Effective result",
+        "es": "Eficaz"
+    },
+    "No eficaz": {
+        "en": "Ineffective result",
+        "es": "No eficaz"
+    },
+    "Causa externa": {
+        "en": "External cause",
+        "es": "Causa externa"
+    },
+    "Asignar responsable": {
+        "en": "Assign owner",
+        "es": "Asignar responsable"
+    },
+    "Urgente": {
+        "en": "Urgent priority",
+        "es": "Urgente"
+    },
+    "Abiertas": {
+        "en": "Currently open",
+        "es": "Abiertas"
+    },
+    "Fin del contrato": {
+        "en": "End of contract",
+        "es": "Fin del contrato"
     }
 }

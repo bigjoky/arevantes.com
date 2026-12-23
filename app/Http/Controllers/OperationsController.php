@@ -558,7 +558,7 @@ class OperationsController extends Controller
                 'kind' => 'maintenance',
                 'title' => $plan->name,
                 'detail' => ($plan->installation?->project_reference ?: $plan->installation?->site_name ?: __('Installation')).' · '.__('Due :date', ['date' => $plan->next_due_on->format('d/m/Y')]),
-                'href' => '/after-sales?plan='.$plan->id,
+                'href' => '/maintenance?plan='.$plan->id,
                 'severity' => $plan->next_due_on->isPast() ? 'critical' : 'warning',
                 'sort_at' => $plan->next_due_on->startOfDay()->toIso8601String(),
             ]);

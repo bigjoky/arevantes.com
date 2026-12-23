@@ -1,8 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
+import { maintenanceViews } from '@/components/after-sales/service-workspace';
+import { AfterSalesPage } from '@/components/after-sales/shared';
 import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
-import { PageHeader, PageShell, PaginationBar } from '@/components/page-shell';
+import { PaginationBar } from '@/components/page-shell';
 import { customerName, date, power } from '@/components/projects/types';
 import type {
     Filters,
@@ -29,29 +31,6 @@ type Props = {
     filters: Filters;
     counts: Record<string, number>;
     permissions: Permissions;
-    upcoming: {
-        id: number;
-        installation_id: number;
-        name: string;
-        next_due_on: string;
-        installation: {
-            site_name: string | null;
-            project_reference: string | null;
-        };
-    }[];
-    tickets: {
-        id: number;
-        installation_id: number;
-        number: string;
-        title: string;
-        priority: string;
-        status: string;
-        created_at: string;
-        installation: {
-            site_name: string | null;
-            project_reference: string | null;
-        };
-    }[];
 };
 const states: [string, string][] = [
     ['', 'Todas'],
@@ -65,8 +44,6 @@ export default function AfterSalesOverview({
     pagination,
     filters,
     counts,
-    upcoming,
-    tickets,
 }: Props) {
     const { url: context } = usePage();
     const loading = useCustomerNavigation();
@@ -74,7 +51,7 @@ export default function AfterSalesOverview({
     const { locale } = useLocale();
     const update = (patch: Filters) =>
         router.get(
-            '/after-sales',
+            '/maintenance',
             Object.fromEntries(
                 Object.entries({
                     ...filters,
@@ -94,34 +71,12 @@ export default function AfterSalesOverview({
 
     return (
         <>
-            <Head title="Postventa" />
-            <PageShell className="projects-workspace">
-                <PageHeader
-                    title="Postventa"
-                    description="Gestiona el mantenimiento y seguimiento de tus instalaciones."
-                    breadcrumbs={[
-                        { title: 'Proyectos', href: '/execution' },
-                        {
-                            title: 'Postventa',
-                            href: '/after-sales?view=installations',
-                        },
-                    ]}
-                    secondaryNavigation={null}
-                    actions={
-                        <>
-                            <Button asChild variant="outline">
-                                <Link href="/maintenance">
-                                    Planes de mantenimiento
-                                </Link>
-                            </Button>
-                            <Button asChild variant="outline">
-                                <Link href="/after-sales">
-                                    Gestionar incidencias
-                                </Link>
-                            </Button>
-                        </>
-                    }
-                />
+            <Head title="Instalaciones terminadas" />
+            <AfterSalesPage
+                title="Mantenimiento"
+                description="Instalaciones terminadas y su última y próxima revisión."
+                views={maintenanceViews('installations')}
+            >
                 <form
                     className="projects-filters"
                     onSubmit={(e) => {
@@ -178,7 +133,7 @@ export default function AfterSalesOverview({
                         type="button"
                         variant="outline"
                         onClick={() =>
-                            router.get('/after-sales', {
+                            router.get('/maintenance', {
                                 view: 'installations',
                             })
                         }
@@ -346,9 +301,13 @@ export default function AfterSalesOverview({
                                                 {state(i)}
                                             </span>
                                             {i.open_tickets ? (
-                                                <small>
-                                                    {i.open_tickets} incidencias
-                                                </small>
+                                                <Link
+                                                    className="projects-small-link"
+                                                    href={`/after-sales?status=pending&installation=${i.id}`}
+                                                >
+                                                    <span>Ver incidencias</span>{' '}
+                                                    ({i.open_tickets})
+                                                </Link>
                                             ) : null}
                                         </td>
                                         <td>{date(i.last_review)}</td>
@@ -414,63 +373,7 @@ export default function AfterSalesOverview({
                         </label>
                     </div>
                 </section>
-                <div className="projects-after-sales-grid">
-                    <section className="projects-panel">
-                        <h2>Revisiones pendientes y próximas</h2>
-                        {upcoming.length ? (
-                            upcoming.map((p) => (
-                                <Link
-                                    className="projects-event"
-                                    key={p.id}
-                                    href={
-                                        '/maintenance?installation=' +
-                                        p.installation_id
-                                    }
-                                >
-                                    <strong>{p.name}</strong>
-                                    <span>
-                                        {p.installation.site_name ||
-                                            p.installation.project_reference}
-                                    </span>
-                                    <time>{date(p.next_due_on)}</time>
-                                </Link>
-                            ))
-                        ) : (
-                            <p className="projects-empty">
-                                No hay revisiones programadas.
-                            </p>
-                        )}
-                    </section>
-                    <section className="projects-panel">
-                        <h2>Incidencias abiertas</h2>
-                        {tickets.length ? (
-                            tickets.map((t) => (
-                                <Link
-                                    className="projects-event"
-                                    key={t.id}
-                                    href={
-                                        '/after-sales?installation=' +
-                                        t.installation_id
-                                    }
-                                >
-                                    <strong>
-                                        {t.number} · {t.title}
-                                    </strong>
-                                    <span>
-                                        {t.installation.site_name} ·{' '}
-                                        {t.priority}
-                                    </span>
-                                    <time>{date(t.created_at)}</time>
-                                </Link>
-                            ))
-                        ) : (
-                            <p className="projects-empty">
-                                No hay incidencias abiertas.
-                            </p>
-                        )}
-                    </section>
-                </div>
-            </PageShell>
+            </AfterSalesPage>
         </>
     );
 }

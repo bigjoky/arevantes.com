@@ -8,7 +8,5 @@ export default function ContractsServices(
 }
 
 ContractsServices.layout = {
-    breadcrumbs: [
-        { title: 'Contracts & services', href: '/contracts-services' },
-    ],
+    breadcrumbs: [{ title: 'Contratos', href: '/contracts-services' }],
 };

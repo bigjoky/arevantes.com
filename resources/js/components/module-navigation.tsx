@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { useShellContext } from '@/components/shell-context';
 import {
     activeNavigation,
+    afterSalesUrl,
     contextualHref,
     navigationScore,
 } from '@/lib/workspace-navigation';
@@ -21,9 +22,10 @@ export function ModuleNavigation() {
     }
 
     const links = section.links ?? [];
+    const url = afterSalesUrl(links, page.url);
     const best = Math.max(
         -1,
-        ...links.map((link) => navigationScore(link.href, page.url)),
+        ...links.map((link) => navigationScore(link.href, url)),
     );
 
     if (links.length < 2 && !section.pending?.length) {
@@ -37,8 +39,7 @@ export function ModuleNavigation() {
                     key={link.href}
                     href={contextualHref(link.href, year)}
                     aria-current={
-                        best >= 0 &&
-                        navigationScore(link.href, page.url) === best
+                        best >= 0 && navigationScore(link.href, url) === best
                             ? 'page'
                             : undefined
                     }

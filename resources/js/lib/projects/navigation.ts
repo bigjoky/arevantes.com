@@ -22,6 +22,8 @@ const filters = new Set([
     'warehouse',
     'tab',
     'section_page',
+    'priority',
+    'assigned_to',
 ]);
 
 /** Local, recognized contexts only. Never replay mobile overlays or commands. */
@@ -40,7 +42,7 @@ export function projectReturnUrl(
     const url = new URL(value, 'https://projects.invalid');
 
     if (
-        !/^\/(execution(?:\/projects(?:\/\d+)?)?|installations(?:\/\d+)?|after-sales|inventory|inventory\/reservations|inventory\/movements|supply)$/.test(
+        !/^\/(execution(?:\/projects(?:\/\d+)?)?|installations(?:\/\d+)?|after-sales|maintenance|assets|contracts-services|inventory|inventory\/reservations|inventory\/movements|supply)$/.test(
             url.pathname,
         )
     ) {

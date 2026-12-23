@@ -28,6 +28,14 @@ class WorkspaceNavigation
                 $links = [];
                 foreach ($paths as $path => $override) {
                     $base = strtok($path, '?#');
+                    if ($override === false) {
+                        // Reached from inside the previous destinations: neither a tab nor a loose tool.
+                        if ($links !== []) {
+                            $used[$base] = true;
+                        }
+
+                        continue;
+                    }
                     if ($destinations->has($base)) {
                         $link = $destinations[$base];
                         $link['href'] = $path;
@@ -89,7 +97,7 @@ class WorkspaceNavigation
             ], '/commercial'],
             ['projects', 'Proyectos', 'building-2', [
                 ['projects', 'Proyectos', ['/execution/projects' => 'Proyectos', '/engineering' => 'Expedientes técnicos', '/municipal-procedures' => 'Trámites municipales'], 'view-installations', []],
-                ['after-sales', 'Postventa', ['/after-sales?view=installations' => 'Postventa', '/maintenance' => null, '/assets' => 'Equipos y garantías', '/contracts-services' => null, '/quality/service' => null], null, []],
+                ['after-sales', 'Postventa', ['/after-sales' => 'Incidencias', '/maintenance' => 'Mantenimiento', '/assets' => 'Equipos y garantías', '/contracts-services' => 'Contratos', '/quality/service' => 'Calidad', '/improvement-decisions' => false], null, []],
             ], '/execution'],
             ['operations', 'Operaciones', 'wrench', [
                 ['planning', 'Planificación', ['/operations/planning' => 'Planificación', '/operations/activities' => 'Actividades', '/planning-scenarios' => null, '/planning-requests' => null], null, []],

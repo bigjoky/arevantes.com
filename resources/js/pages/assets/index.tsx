@@ -7,4 +7,6 @@ export default function Assets(
     return <ServiceWorkspace {...props} initialSection="assets" />;
 }
 
-Assets.layout = { breadcrumbs: [{ title: 'Assets', href: '/assets' }] };
+Assets.layout = {
+    breadcrumbs: [{ title: 'Equipos y garantías', href: '/assets' }],
+};
