@@ -72,7 +72,7 @@ class MobileV1Test extends TestCase
         $this->assertDatabaseHas('mobile_operations', ['key' => $key, 'response_status' => 102]);
     }
 
-    public function test_client_error_after_an_action_also_keeps_key_reserved(): void
+    public function test_a_client_error_releases_the_key_so_the_app_can_retry(): void
     {
         $user = User::factory()->create(['role' => 'technician']);
         $key = (string) Str::uuid();
@@ -83,13 +83,14 @@ class MobileV1Test extends TestCase
         $action = function () use (&$calls) {
             $calls++;
 
-            return response()->json([], 422);
+            return response()->json([], $calls === 1 ? 422 : 201);
         };
         $middleware = app(EnsureMobileIdempotency::class);
         $this->assertSame(422, $middleware->handle($request, $action)->getStatusCode());
-        $this->assertSame(409, $middleware->handle($request, $action)->getStatusCode());
-        $this->assertSame(1, $calls);
-        $this->assertDatabaseHas('mobile_operations', ['key' => $key, 'response_status' => 102]);
+        $this->assertSame(201, $middleware->handle($request, $action)->getStatusCode());
+        $this->assertSame('true', $middleware->handle($request, $action)->headers->get('Idempotency-Replayed'));
+        $this->assertSame(2, $calls);
+        $this->assertDatabaseHas('mobile_operations', ['key' => $key, 'response_status' => 201]);
     }
 
     public function test_activity_replay_is_denied_after_reassignment(): void
@@ -972,7 +973,7 @@ class MobileV1Test extends TestCase
             ->assertUnprocessable();
 
         $this->assertSame('in_progress', $order->refresh()->status);
-        $this->assertDatabaseHas('mobile_operations', ['user_id' => $technician->id, 'response_status' => 102]);
+        $this->assertDatabaseCount('mobile_operations', 0);
     }
 
     public function test_technician_can_complete_a_ready_work_order_idempotently(): void
@@ -1024,7 +1025,7 @@ class MobileV1Test extends TestCase
         $this->assertDatabaseCount('mobile_operations', 1);
     }
 
-    public function test_mobile_completion_rejects_an_incomplete_work_order_and_reserves_the_key(): void
+    public function test_mobile_completion_rejects_an_incomplete_work_order_and_releases_the_key(): void
     {
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['user_id' => $technician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
@@ -1043,7 +1044,7 @@ class MobileV1Test extends TestCase
             ->assertUnprocessable();
 
         $this->assertSame('in_progress', $order->refresh()->status);
-        $this->assertDatabaseHas('mobile_operations', ['user_id' => $technician->id, 'response_status' => 102]);
+        $this->assertDatabaseCount('mobile_operations', 0);
     }
 
     public function test_technician_can_consume_reserved_material_from_mobile_idempotently(): void
