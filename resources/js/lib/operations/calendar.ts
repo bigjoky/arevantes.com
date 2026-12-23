@@ -60,6 +60,15 @@ export function proposedDates(order: Dated, day?: string) {
     };
 }
 
+/** The end proposed for a start, by the usual length of the work. */
+export function endAfter(start: string, minutes = 60): string {
+    const end =
+        start && businessDateTimeInput(addScheduleMinutes(start, minutes));
+
+    // While a year is being typed there is no real date yet.
+    return /^[1-9]\d{3}-/.test(end) ? end : '';
+}
+
 type Spanning = { startDay: string; endDay: string };
 
 /** Everything that touches a day, so work of several days appears on each of them. */

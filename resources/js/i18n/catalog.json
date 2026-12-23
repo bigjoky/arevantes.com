@@ -35202,5 +35202,733 @@
     "No hay técnicos ni trabajo en este periodo.": {
         "en": "There are no technicians or work in this period.",
         "es": "No hay técnicos ni trabajo en este periodo."
+    },
+    "Se le pueden asignar trabajos": {
+        "en": "Can be assigned work",
+        "es": "Se le pueden asignar trabajos"
+    },
+    "Minutos de trabajo al día": {
+        "en": "Working minutes per day",
+        "es": "Minutos de trabajo al día"
+    },
+    "Desplazamiento máximo (km)": {
+        "en": "Maximum travel (km)",
+        "es": "Desplazamiento máximo (km)"
+    },
+    "Código postal de salida": {
+        "en": "Starting postal code",
+        "es": "Código postal de salida"
+    },
+    "Códigos postales que atiende": {
+        "en": "Postal codes covered",
+        "es": "Códigos postales que atiende"
+    },
+    "Separados por comas. Vacío: atiende cualquier zona.": {
+        "en": "Separated by commas. Empty: covers any area.",
+        "es": "Separados por comas. Vacío: atiende cualquier zona."
+    },
+    "Guardar horario y datos": {
+        "en": "Save working hours and details",
+        "es": "Guardar horario y datos"
+    },
+    "Los cambios se aplican a las órdenes nuevas. Las ya creadas no cambian.": {
+        "en": "Changes apply to new work orders. Existing ones do not change.",
+        "es": "Los cambios se aplican a las órdenes nuevas. Las ya creadas no cambian."
+    },
+    "Nombre de la plantilla": {
+        "en": "Template name",
+        "es": "Nombre de la plantilla"
+    },
+    "Línea de negocio": {
+        "en": "Business line",
+        "es": "Línea de negocio"
+    },
+    "Todas las líneas": {
+        "en": "All business lines",
+        "es": "Todas las líneas"
+    },
+    "Hay contratos de mantenimiento activos que la usan: no se puede cambiar su línea ni su tipo.": {
+        "en": "Active maintenance plans use it: its business line and type cannot be changed.",
+        "es": "Hay contratos de mantenimiento activos que la usan: no se puede cambiar su línea ni su tipo."
+    },
+    "Título de la orden": {
+        "en": "Work order title",
+        "es": "Título de la orden"
+    },
+    "Añadir tarea": {
+        "en": "Add task",
+        "es": "Añadir tarea"
+    },
+    "Pruebas para cerrar el trabajo": {
+        "en": "Proof needed to close the work",
+        "es": "Pruebas para cerrar el trabajo"
+    },
+    "Foto": {
+        "en": "Photo",
+        "es": "Foto"
+    },
+    "Prueba": {
+        "en": "Proof item",
+        "es": "Prueba"
+    },
+    "Pruebas": {
+        "en": "Proof items",
+        "es": "Pruebas"
+    },
+    "Añadir prueba": {
+        "en": "Add proof item",
+        "es": "Añadir prueba"
+    },
+    "Documentos de entrega": {
+        "en": "Handover documents",
+        "es": "Documentos de entrega"
+    },
+    "Añadir documento": {
+        "en": "Add document",
+        "es": "Añadir documento"
+    },
+    "Guardar plantilla": {
+        "en": "Save template",
+        "es": "Guardar plantilla"
+    },
+    "Añadir turno": {
+        "en": "Add shift",
+        "es": "Añadir turno"
+    },
+    "Quitar turno": {
+        "en": "Remove shift",
+        "es": "Quitar turno"
+    },
+    "Horario semanal": {
+        "en": "Weekly working hours",
+        "es": "Horario semanal"
+    },
+    "Horario habitual": {
+        "en": "Usual working hours",
+        "es": "Horario habitual"
+    },
+    "Mismo horario varios días": {
+        "en": "Same hours on several days",
+        "es": "Mismo horario varios días"
+    },
+    "Aplicar a los días marcados": {
+        "en": "Apply to the selected days",
+        "es": "Aplicar a los días marcados"
+    },
+    "Los demás días no cambian.": {
+        "en": "The other days do not change.",
+        "es": "Los demás días no cambian."
+    },
+    "Sin horario configurado no se puede confirmar si esta persona está disponible.": {
+        "en": "Without working hours, this person's availability cannot be confirmed.",
+        "es": "Sin horario configurado no se puede confirmar si esta persona está disponible."
+    },
+    "No trabaja": {
+        "en": "Day off",
+        "es": "No trabaja"
+    },
+    "Copiar a todos los días": {
+        "en": "Copy to every day",
+        "es": "Copiar a todos los días"
+    },
+    "Revisa los turnos: completos, en orden y sin solaparse.": {
+        "en": "Check the shifts: complete, in order and without overlaps.",
+        "es": "Revisa los turnos: completos, en orden y sin solaparse."
+    },
+    "Comprobando disponibilidad…": {
+        "en": "Checking availability…",
+        "es": "Comprobando disponibilidad…"
+    },
+    "Horario y disponibilidad": {
+        "en": "Working hours and availability",
+        "es": "Horario y disponibilidad"
+    },
+    "Técnicos y horarios": {
+        "en": "Technicians and working hours",
+        "es": "Técnicos y horarios"
+    },
+    "Horario, habilidades y zona de cada persona. El calendario los usa para saber quién puede hacer cada trabajo.": {
+        "en": "Working hours, skills and area of each person. The calendar uses them to know who can do each job.",
+        "es": "Horario, habilidades y zona de cada persona. El calendario los usa para saber quién puede hacer cada trabajo."
+    },
+    "Sin horario": {
+        "en": "No working hours",
+        "es": "Sin horario"
+    },
+    "No se le asignan trabajos": {
+        "en": "Not assigned any work",
+        "es": "No se le asignan trabajos"
+    },
+    "Sin habilidades indicadas": {
+        "en": "No skills listed",
+        "es": "Sin habilidades indicadas"
+    },
+    "Todavía no hay técnicos con acceso a la plataforma.": {
+        "en": "There are no technicians with platform access yet.",
+        "es": "Todavía no hay técnicos con acceso a la plataforma."
+    },
+    "Tareas, pruebas, documentos y duración de cada tipo de trabajo. Una orden nueva parte de su plantilla.": {
+        "en": "Tasks, proof, documents and duration of each type of work. A new work order starts from its template.",
+        "es": "Tareas, pruebas, documentos y duración de cada tipo de trabajo. Una orden nueva parte de su plantilla."
+    },
+    "Desactivada": {
+        "en": "Deactivated",
+        "es": "Desactivada"
+    },
+    "Todavía no hay plantillas de trabajo.": {
+        "en": "There are no work templates yet.",
+        "es": "Todavía no hay plantillas de trabajo."
+    },
+    "Tres pasos: qué instalación, qué trabajo, y cuándo y quién.": {
+        "en": "Three steps: which installation, which work, and when and who.",
+        "es": "Tres pasos: qué instalación, qué trabajo, y cuándo y quién."
+    },
+    "1. Instalación y tipo de trabajo": {
+        "en": "1. Installation and type of work",
+        "es": "1. Instalación y tipo de trabajo"
+    },
+    "Cambiar instalación": {
+        "en": "Change installation",
+        "es": "Cambiar instalación"
+    },
+    "Referencia, nombre, cliente o ciudad": {
+        "en": "Reference, name, customer or city",
+        "es": "Referencia, nombre, cliente o ciudad"
+    },
+    "Buscando…": {
+        "en": "Searching…",
+        "es": "Buscando…"
+    },
+    "No se pudo buscar. Vuelve a intentarlo.": {
+        "en": "The search failed. Try again.",
+        "es": "No se pudo buscar. Vuelve a intentarlo."
+    },
+    "Ninguna instalación coincide con la búsqueda.": {
+        "en": "No installation matches the search.",
+        "es": "Ninguna instalación coincide con la búsqueda."
+    },
+    "Hay más instalaciones. Escribe para encontrar la tuya.": {
+        "en": "There are more installations. Type to find yours.",
+        "es": "Hay más instalaciones. Escribe para encontrar la tuya."
+    },
+    "2. Plantilla y título": {
+        "en": "2. Template and title",
+        "es": "2. Plantilla y título"
+    },
+    "Elige primero la instalación.": {
+        "en": "Choose the installation first.",
+        "es": "Elige primero la instalación."
+    },
+    "Sin plantilla: lista de tareas general": {
+        "en": "No template: general task list",
+        "es": "Sin plantilla: lista de tareas general"
+    },
+    "Instrucciones (opcional)": {
+        "en": "Instructions (optional)",
+        "es": "Instrucciones (opcional)"
+    },
+    "3. Cuándo y quién": {
+        "en": "3. When and who",
+        "es": "3. Cuándo y quién"
+    },
+    "Puedes crearla sin fecha y planificarla después en el calendario.": {
+        "en": "You can create it without a date and plan it later in the calendar.",
+        "es": "Puedes crearla sin fecha y planificarla después en el calendario."
+    },
+    "No se pudo comprobar la disponibilidad.": {
+        "en": "Availability could not be checked.",
+        "es": "No se pudo comprobar la disponibilidad."
+    },
+    "Administración asignará el técnico desde el calendario.": {
+        "en": "An administrator will assign the technician from the calendar.",
+        "es": "Administración asignará el técnico desde el calendario."
+    },
+    "Este trabajo no se puede hacer sin vehículo": {
+        "en": "This work cannot be done without a vehicle",
+        "es": "Este trabajo no se puede hacer sin vehículo"
+    },
+    "Indica el inicio y el fin, o deja los dos vacíos.": {
+        "en": "Enter both start and end, or leave both empty.",
+        "es": "Indica el inicio y el fin, o deja los dos vacíos."
+    },
+    "Elige el vehículo que necesita este trabajo.": {
+        "en": "Choose the vehicle this work needs.",
+        "es": "Elige el vehículo que necesita este trabajo."
+    },
+    "Indica la fecha para comprobar el vehículo.": {
+        "en": "Enter the date to check the vehicle.",
+        "es": "Indica la fecha para comprobar el vehículo."
+    },
+    "Falta comprobar la disponibilidad.": {
+        "en": "Availability has not been checked yet.",
+        "es": "Falta comprobar la disponibilidad."
+    },
+    "La persona elegida no está disponible en esa fecha.": {
+        "en": "The chosen person is not available on that date.",
+        "es": "La persona elegida no está disponible en esa fecha."
+    },
+    "El vehículo elegido no está disponible en esa fecha.": {
+        "en": "The chosen vehicle is not available on that date.",
+        "es": "El vehículo elegido no está disponible en esa fecha."
+    },
+    "Instalaciones solares": {
+        "en": "Solar installations",
+        "es": "Instalaciones solares"
+    },
+    "Puntos de recarga de vehículos eléctricos": {
+        "en": "Electric vehicle charging points",
+        "es": "Puntos de recarga de vehículos eléctricos"
+    },
+    "Refrigeración": {
+        "en": "Refrigeration",
+        "es": "Refrigeración"
+    },
+    "Formación al cliente": {
+        "en": "Customer training",
+        "es": "Formación al cliente"
+    },
+    "Visitas técnicas de electricidad": {
+        "en": "Electrical site visits",
+        "es": "Visitas técnicas de electricidad"
+    },
+    "Seguridad eléctrica": {
+        "en": "Electrical safety",
+        "es": "Seguridad eléctrica"
+    },
+    "Pruebas y mediciones eléctricas": {
+        "en": "Electrical tests and measurements",
+        "es": "Pruebas y mediciones eléctricas"
+    },
+    "Sistemas de seguridad": {
+        "en": "Security systems",
+        "es": "Sistemas de seguridad"
+    },
+    "Instalación de alarmas": {
+        "en": "Alarm installation",
+        "es": "Instalación de alarmas"
+    },
+    "Visitas técnicas de seguridad": {
+        "en": "Security site visits",
+        "es": "Visitas técnicas de seguridad"
+    },
+    "Electrical · Technical survey": {
+        "en": "Electrical · Technical survey",
+        "es": "Electricidad · Visita técnica"
+    },
+    "Electrical technical survey": {
+        "en": "Electrical technical survey",
+        "es": "Visita técnica de electricidad"
+    },
+    "Confirm supply and contracted power": {
+        "en": "Confirm supply and contracted power",
+        "es": "Confirmar el suministro y la potencia contratada"
+    },
+    "Inspect service entrance, panel and protections": {
+        "en": "Inspect service entrance, panel and protections",
+        "es": "Revisar la acometida, el cuadro y las protecciones"
+    },
+    "Record voltage, phase and earthing constraints": {
+        "en": "Record voltage, phase and earthing constraints",
+        "es": "Anotar tensión, fases y condiciones de la toma de tierra"
+    },
+    "Measure routes and identify affected circuits": {
+        "en": "Measure routes and identify affected circuits",
+        "es": "Medir los recorridos e identificar los circuitos afectados"
+    },
+    "Confirm certificate and permit requirements": {
+        "en": "Confirm certificate and permit requirements",
+        "es": "Confirmar los certificados y permisos necesarios"
+    },
+    "Site and work-area overview": {
+        "en": "Site and work-area overview",
+        "es": "Vista general del lugar y de la zona de trabajo"
+    },
+    "Existing panel and protections": {
+        "en": "Existing panel and protections",
+        "es": "Cuadro y protecciones existentes"
+    },
+    "Supply point and meter": {
+        "en": "Supply point and meter",
+        "es": "Punto de suministro y contador"
+    },
+    "Electrical · Installation": {
+        "en": "Electrical · Installation",
+        "es": "Electricidad · Instalación"
+    },
+    "Confirm isolation and lockout": {
+        "en": "Confirm isolation and lockout",
+        "es": "Confirmar el corte y el bloqueo de la tensión"
+    },
+    "Verify conductor sizing and routing": {
+        "en": "Verify conductor sizing and routing",
+        "es": "Comprobar la sección y el recorrido de los conductores"
+    },
+    "Install and label protections and circuits": {
+        "en": "Install and label protections and circuits",
+        "es": "Instalar y rotular protecciones y circuitos"
+    },
+    "Test earthing, insulation and continuity": {
+        "en": "Test earthing, insulation and continuity",
+        "es": "Comprobar la toma de tierra, el aislamiento y la continuidad"
+    },
+    "Record final measurements and as-built changes": {
+        "en": "Record final measurements and as-built changes",
+        "es": "Anotar las mediciones finales y los cambios respecto al proyecto"
+    },
+    "Area before work": {
+        "en": "Area before work",
+        "es": "Zona antes del trabajo"
+    },
+    "Installed protections and labels": {
+        "en": "Installed protections and labels",
+        "es": "Protecciones instaladas y rótulos"
+    },
+    "Finished electrical installation": {
+        "en": "Finished electrical installation",
+        "es": "Instalación eléctrica terminada"
+    },
+    "Signed work report": {
+        "en": "Signed work report",
+        "es": "Parte de trabajo firmado"
+    },
+    "Equipment manuals": {
+        "en": "Equipment manuals",
+        "es": "Manuales de los equipos"
+    },
+    "Electrical test report": {
+        "en": "Electrical test report",
+        "es": "Informe de pruebas eléctricas"
+    },
+    "As-built circuit schedule": {
+        "en": "As-built circuit schedule",
+        "es": "Relación de circuitos ejecutados"
+    },
+    "Electrical certificate when applicable": {
+        "en": "Electrical certificate when applicable",
+        "es": "Certificado eléctrico, si corresponde"
+    },
+    "Electrical · Commissioning": {
+        "en": "Electrical · Commissioning",
+        "es": "Electricidad · Puesta en marcha"
+    },
+    "Electrical commissioning and handover": {
+        "en": "Electrical commissioning and handover",
+        "es": "Puesta en marcha y entrega de la instalación eléctrica"
+    },
+    "Verify installation documentation": {
+        "en": "Verify installation documentation",
+        "es": "Comprobar la documentación de la instalación"
+    },
+    "Record protection and circuit test results": {
+        "en": "Record protection and circuit test results",
+        "es": "Anotar los resultados de las pruebas de protecciones y circuitos"
+    },
+    "Complete energisation and functional tests": {
+        "en": "Complete energisation and functional tests",
+        "es": "Completar la puesta en tensión y las pruebas de funcionamiento"
+    },
+    "Explain operation and safe isolation to customer": {
+        "en": "Explain operation and safe isolation to customer",
+        "es": "Explicar al cliente el uso y el corte seguro"
+    },
+    "Confirm handover documentation": {
+        "en": "Confirm handover documentation",
+        "es": "Confirmar la documentación de entrega"
+    },
+    "Recorded test results": {
+        "en": "Recorded test results",
+        "es": "Resultados de las pruebas"
+    },
+    "Energised panel and final labels": {
+        "en": "Energised panel and final labels",
+        "es": "Cuadro en tensión y rótulos definitivos"
+    },
+    "Completed installation at handover": {
+        "en": "Completed installation at handover",
+        "es": "Instalación terminada en la entrega"
+    },
+    "Security · Technical survey": {
+        "en": "Security · Technical survey",
+        "es": "Seguridad · Visita técnica"
+    },
+    "Security system technical survey": {
+        "en": "Security system technical survey",
+        "es": "Visita técnica del sistema de seguridad"
+    },
+    "Confirm risks, users and operating expectations": {
+        "en": "Confirm risks, users and operating expectations",
+        "es": "Confirmar los riesgos, los usuarios y el uso previsto"
+    },
+    "Map entrances, detection zones and camera coverage": {
+        "en": "Map entrances, detection zones and camera coverage",
+        "es": "Situar los accesos, las zonas de detección y la cobertura de las cámaras"
+    },
+    "Review network, power and communication paths": {
+        "en": "Review network, power and communication paths",
+        "es": "Revisar la red, la alimentación y las comunicaciones"
+    },
+    "Identify privacy-sensitive areas and retention needs": {
+        "en": "Identify privacy-sensitive areas and retention needs",
+        "es": "Identificar las zonas privadas y el tiempo de conservación de imágenes"
+    },
+    "Confirm monitoring and handover requirements": {
+        "en": "Confirm monitoring and handover requirements",
+        "es": "Confirmar los requisitos de supervisión y de entrega"
+    },
+    "Site overview": {
+        "en": "Site overview",
+        "es": "Vista general del lugar"
+    },
+    "Entrances and access points": {
+        "en": "Entrances and access points",
+        "es": "Entradas y puntos de acceso"
+    },
+    "Coverage and installation constraints": {
+        "en": "Coverage and installation constraints",
+        "es": "Limitaciones de cobertura y de instalación"
+    },
+    "Security · Installation": {
+        "en": "Security · Installation",
+        "es": "Seguridad · Instalación"
+    },
+    "Alarm and security system installation": {
+        "en": "Alarm and security system installation",
+        "es": "Instalación de alarma y sistema de seguridad"
+    },
+    "Confirm approved coverage and privacy zones": {
+        "en": "Confirm approved coverage and privacy zones",
+        "es": "Confirmar la cobertura y las zonas privadas aprobadas"
+    },
+    "Install and label panel, detectors, cameras and access devices": {
+        "en": "Install and label panel, detectors, cameras and access devices",
+        "es": "Instalar y rotular la central, los detectores, las cámaras y los accesos"
+    },
+    "Record equipment serial numbers and locations": {
+        "en": "Record equipment serial numbers and locations",
+        "es": "Anotar los números de serie y la ubicación de los equipos"
+    },
+    "Test power-loss, tamper and communication alerts": {
+        "en": "Test power-loss, tamper and communication alerts",
+        "es": "Probar los avisos de corte de luz, sabotaje y comunicación"
+    },
+    "Configure authorised users with least privilege": {
+        "en": "Configure authorised users with least privilege",
+        "es": "Configurar los usuarios autorizados con los permisos mínimos"
+    },
+    "Control panel and communication equipment": {
+        "en": "Control panel and communication equipment",
+        "es": "Central y equipo de comunicación"
+    },
+    "Installed detectors, cameras or access devices": {
+        "en": "Installed detectors, cameras or access devices",
+        "es": "Detectores, cámaras o accesos instalados"
+    },
+    "Device and zone schedule": {
+        "en": "Device and zone schedule",
+        "es": "Relación de dispositivos y zonas"
+    },
+    "Privacy and recording configuration": {
+        "en": "Privacy and recording configuration",
+        "es": "Configuración de privacidad y grabación"
+    },
+    "Monitoring connection document when applicable": {
+        "en": "Monitoring connection document when applicable",
+        "es": "Documento de conexión a la central receptora, si corresponde"
+    },
+    "Security · Commissioning": {
+        "en": "Security · Commissioning",
+        "es": "Seguridad · Puesta en marcha"
+    },
+    "Security system commissioning and handover": {
+        "en": "Security system commissioning and handover",
+        "es": "Puesta en marcha y entrega del sistema de seguridad"
+    },
+    "Test every zone, detector, camera and access point": {
+        "en": "Test every zone, detector, camera and access point",
+        "es": "Probar todas las zonas, detectores, cámaras y accesos"
+    },
+    "Verify tamper, outage and communications behaviour": {
+        "en": "Verify tamper, outage and communications behaviour",
+        "es": "Comprobar la respuesta ante sabotaje, cortes y fallos de comunicación"
+    },
+    "Confirm recording, privacy masks and authorised access": {
+        "en": "Confirm recording, privacy masks and authorised access",
+        "es": "Confirmar la grabación, las zonas ocultas y los accesos autorizados"
+    },
+    "Train customer on arming, alerts and user management": {
+        "en": "Train customer on arming, alerts and user management",
+        "es": "Enseñar al cliente a conectar la alarma, atender avisos y gestionar usuarios"
+    },
+    "Confirm handover documents and support contacts": {
+        "en": "Confirm handover documents and support contacts",
+        "es": "Confirmar los documentos de entrega y los contactos de asistencia"
+    },
+    "Functional test result": {
+        "en": "Functional test result",
+        "es": "Resultado de la prueba de funcionamiento"
+    },
+    "Final device installation": {
+        "en": "Final device installation",
+        "es": "Dispositivos instalados"
+    },
+    "System ready for customer handover": {
+        "en": "System ready for customer handover",
+        "es": "Sistema listo para entregar al cliente"
+    },
+    "Commissioning and functional test report": {
+        "en": "Commissioning and functional test report",
+        "es": "Informe de puesta en marcha y funcionamiento"
+    },
+    "Customer user guide": {
+        "en": "Customer user guide",
+        "es": "Guía de uso para el cliente"
+    },
+    "Solar · Technical survey": {
+        "en": "Solar · Technical survey",
+        "es": "Fotovoltaica · Visita técnica"
+    },
+    "Solar technical survey": {
+        "en": "Solar technical survey",
+        "es": "Visita técnica fotovoltaica"
+    },
+    "Confirm customer requirements and scope": {
+        "en": "Confirm customer requirements and scope",
+        "es": "Confirmar las necesidades del cliente y el alcance"
+    },
+    "Inspect existing services and access": {
+        "en": "Inspect existing services and access",
+        "es": "Revisar las instalaciones existentes y los accesos"
+    },
+    "Record measurements and constraints": {
+        "en": "Record measurements and constraints",
+        "es": "Anotar las medidas y las limitaciones"
+    },
+    "Confirm permits and documentation required": {
+        "en": "Confirm permits and documentation required",
+        "es": "Confirmar los permisos y la documentación necesarios"
+    },
+    "Existing services and installation constraints": {
+        "en": "Existing services and installation constraints",
+        "es": "Instalaciones existentes y limitaciones"
+    },
+    "Solar · Installation": {
+        "en": "Solar · Installation",
+        "es": "Fotovoltaica · Instalación"
+    },
+    "Confirm approved scope and safe working conditions": {
+        "en": "Confirm approved scope and safe working conditions",
+        "es": "Confirmar el alcance aprobado y las condiciones de seguridad"
+    },
+    "Record equipment and serial numbers": {
+        "en": "Record equipment and serial numbers",
+        "es": "Anotar los equipos y los números de serie"
+    },
+    "Complete functional and safety tests": {
+        "en": "Complete functional and safety tests",
+        "es": "Completar las pruebas de funcionamiento y seguridad"
+    },
+    "Explain operation and maintenance to the customer": {
+        "en": "Explain operation and maintenance to the customer",
+        "es": "Explicar al cliente el uso y el mantenimiento"
+    },
+    "Confirm the complete handover package": {
+        "en": "Confirm the complete handover package",
+        "es": "Confirmar que la entrega está completa"
+    },
+    "Finished installation": {
+        "en": "Finished installation",
+        "es": "Instalación terminada"
+    },
+    "Equipment manuals and warranties": {
+        "en": "Equipment manuals and warranties",
+        "es": "Manuales y garantías de los equipos"
+    },
+    "Commissioning and production test report": {
+        "en": "Commissioning and production test report",
+        "es": "Informe de puesta en marcha y producción"
+    },
+    "Monitoring access and user guide": {
+        "en": "Monitoring access and user guide",
+        "es": "Acceso a la monitorización y guía de uso"
+    },
+    "Solar · Commissioning": {
+        "en": "Solar · Commissioning",
+        "es": "Fotovoltaica · Puesta en marcha"
+    },
+    "Solar commissioning and handover": {
+        "en": "Solar commissioning and handover",
+        "es": "Puesta en marcha y entrega de la instalación solar"
+    },
+    "Installation ready for customer handover": {
+        "en": "Installation ready for customer handover",
+        "es": "Instalación lista para entregar al cliente"
+    },
+    "HVAC · Technical survey": {
+        "en": "HVAC · Technical survey",
+        "es": "Climatización · Visita técnica"
+    },
+    "HVAC technical survey": {
+        "en": "HVAC technical survey",
+        "es": "Visita técnica de climatización"
+    },
+    "HVAC · Installation": {
+        "en": "HVAC · Installation",
+        "es": "Climatización · Instalación"
+    },
+    "HVAC installation": {
+        "en": "HVAC installation",
+        "es": "Instalación de climatización"
+    },
+    "Commissioning and operating test report": {
+        "en": "Commissioning and operating test report",
+        "es": "Informe de puesta en marcha y pruebas de uso"
+    },
+    "Refrigerant and leak-test record": {
+        "en": "Refrigerant and leak-test record",
+        "es": "Registro de refrigerante y prueba de fugas"
+    },
+    "Maintenance plan and user guide": {
+        "en": "Maintenance plan and user guide",
+        "es": "Plan de mantenimiento y guía de uso"
+    },
+    "HVAC · Commissioning": {
+        "en": "HVAC · Commissioning",
+        "es": "Climatización · Puesta en marcha"
+    },
+    "HVAC commissioning and handover": {
+        "en": "HVAC commissioning and handover",
+        "es": "Puesta en marcha y entrega de la climatización"
+    },
+    "EV charging · Technical survey": {
+        "en": "EV charging · Technical survey",
+        "es": "Recarga de vehículos · Visita técnica"
+    },
+    "EV charging technical survey": {
+        "en": "EV charging technical survey",
+        "es": "Visita técnica para punto de recarga"
+    },
+    "EV charging · Installation": {
+        "en": "EV charging · Installation",
+        "es": "Recarga de vehículos · Instalación"
+    },
+    "EV charging installation": {
+        "en": "EV charging installation",
+        "es": "Instalación de punto de recarga"
+    },
+    "Protection and charging test report": {
+        "en": "Protection and charging test report",
+        "es": "Informe de pruebas de protecciones y carga"
+    },
+    "Charging access and user guide": {
+        "en": "Charging access and user guide",
+        "es": "Acceso a la recarga y guía de uso"
+    },
+    "EV charging · Commissioning": {
+        "en": "EV charging · Commissioning",
+        "es": "Recarga de vehículos · Puesta en marcha"
+    },
+    "EV charging commissioning and handover": {
+        "en": "EV charging commissioning and handover",
+        "es": "Puesta en marcha y entrega del punto de recarga"
     }
 }

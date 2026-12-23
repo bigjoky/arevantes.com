@@ -7,6 +7,7 @@ use App\Models\Installation;
 use App\Models\OperationalVehicle;
 use App\Models\OperationalVehicleAssignmentHistory;
 use App\Models\OperationalVehicleBlock;
+use App\Models\User;
 use App\Models\WorkOrder;
 use App\Notifications\VehicleReservationCancelledNotification;
 use App\Services\Work\TechnicianSchedule;
@@ -51,7 +52,7 @@ class OperationalVehicleController extends Controller
 
     public function availability(Request $request, VehicleAvailability $availability)
     {
-        $data = $request->validate(['starts_at' => ['required', 'string'], 'ends_at' => ['required', 'string'], 'except_activity_id' => ['nullable', 'integer', 'exists:crm_activities,id'], 'assignee_id' => ['nullable', 'integer', 'exists:users,id'], 'installation_id' => ['nullable', 'integer', 'exists:installations,id'], 'kind' => ['nullable', Rule::in(['survey', 'installation', 'commissioning', 'maintenance', 'repair'])], 'work_order_template_id' => ['nullable', 'integer', 'exists:work_order_templates,id']]);
+        $data = $request->validate(['starts_at' => ['required', 'string'], 'ends_at' => ['required', 'string'], 'except_activity_id' => ['nullable', 'integer', 'exists:crm_activities,id'], 'assignee_id' => ['nullable', 'integer', 'exists:users,id'], 'installation_id' => ['nullable', 'integer', 'exists:installations,id'], 'kind' => ['nullable', Rule::in(['survey', 'installation', 'commissioning', 'maintenance', 'repair'])], 'work_order_template_id' => ['nullable', 'integer', 'exists:work_order_templates,id'], 'all_technicians' => ['sometimes', 'boolean'], 'with_vehicle' => ['sometimes', 'boolean']]);
         if (! empty($data['except_activity_id'])) {
             $activity = CrmActivity::findOrFail($data['except_activity_id']);
             abort_unless($request->user()->can('manage-installations') || $activity->assigned_user_id === $request->user()->id, 403);
@@ -60,19 +61,34 @@ class OperationalVehicleController extends Controller
         $end = BusinessTime::parse($data['ends_at'], 'ends_at');
 
         $assignee = null;
-        if (! empty($data['assignee_id'])) {
+        $technicians = null;
+        // Only administrators choose among everyone, so only they see everyone's availability.
+        $everyone = ($data['all_technicians'] ?? false) && $request->user()->hasRole('admin');
+        if (! empty($data['assignee_id']) || $everyone) {
             $skills = [];
             $zone = null;
+            $schedule = app(TechnicianSchedule::class);
             if (! empty($data['installation_id'])) {
                 $installation = Installation::findOrFail($data['installation_id']);
                 $prepared = app(WorkOrderFactory::class)->prepare(['installation_id' => $installation->id, 'kind' => $data['kind'] ?? 'installation', 'work_order_template_id' => $data['work_order_template_id'] ?? null]);
                 $skills = $prepared['required_skills'] ?? [];
                 $zone = $installation->site_postal_code;
             }
-            $assignee = app(TechnicianSchedule::class)->vehicleAwareAvailability((int) $data['assignee_id'], $start, $end, requiredSkills: $skills, serviceZone: $zone, exceptActivityId: $data['except_activity_id'] ?? null);
+            if (! empty($data['assignee_id'])) {
+                $assignee = $schedule->vehicleAwareAvailability((int) $data['assignee_id'], $start, $end, requiredSkills: $skills, serviceZone: $zone, exceptActivityId: $data['except_activity_id'] ?? null);
+            }
+            if ($everyone) {
+                $technicians = User::whereIn('role', ['technician', 'admin'])->orderBy('name')->get(['id', 'name'])->map(function (User $user) use ($schedule, $data, $start, $end, $skills, $zone) {
+                    $decision = ($data['with_vehicle'] ?? false)
+                        ? $schedule->vehicleAwareAvailability($user->id, $start, $end, requiredSkills: $skills, serviceZone: $zone)
+                        : $schedule->availability($user->id, $start, $end, requiredSkills: $skills, serviceZone: $zone);
+
+                    return ['id' => $user->id, 'name' => $user->name, 'status' => $decision['status'], 'issues' => $decision['issues']];
+                });
+            }
         }
 
-        return response()->json(['assignee' => $assignee, 'vehicles' => OperationalVehicle::orderBy('name')->get(['id', 'name', 'registration', 'status'])->map(fn ($vehicle) => [
+        return response()->json(['assignee' => $assignee, 'technicians' => $technicians, 'vehicles' => OperationalVehicle::orderBy('name')->get(['id', 'name', 'registration', 'status'])->map(fn ($vehicle) => [
             ...$vehicle->toArray(), ...$availability->decision($vehicle->id, $start, $end, exceptActivityId: $data['except_activity_id'] ?? null),
         ])]);
     }

@@ -810,6 +810,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('operations/activities/{activity}/work-order', [OperationsController::class, 'convertToWorkOrder'])->middleware('can:manage-installations')->name('activities.work-order.store');
     Route::get('operations/field-service', [FieldServiceSettingsController::class, 'index'])->middleware('can:manage-installations')->name('field-service.index');
     Route::put('operations/field-service/users/{user}', [FieldServiceSettingsController::class, 'updateProfile'])->middleware('can:manage-installations')->name('field-service.profiles.update');
+    Route::get('operations/work-order-templates', [FieldServiceSettingsController::class, 'templates'])->middleware('can:manage-installations')->name('work-order-templates.index');
     Route::post('operations/work-order-templates', [FieldServiceSettingsController::class, 'storeTemplate'])->middleware('can:manage-installations')->name('work-order-templates.store');
     Route::patch('operations/work-order-templates/{template}', [FieldServiceSettingsController::class, 'updateTemplate'])->middleware('can:manage-installations')->name('work-order-templates.update');
     Route::get('quotes', [QuoteController::class, 'index'])->middleware(['can:manage-quotes', RequireVerifiableQuoteAssignment::class])->name('quotes.index');
