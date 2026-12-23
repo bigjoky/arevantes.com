@@ -908,6 +908,7 @@ asignar. Pendiente: Pint señala `routes/web.php` por reglas que ya fallan en `m
 | SEC-ASSIGN-06 | Aviso en el formulario de oportunidad cuando el móvil es de un cliente ajeno | SEC-ASSIGN-02 | PENDIENTE | La interfaz usa `existing_customer_hidden` y explica que debe pedir la reasignación |
 | SEC-ASSIGN-07 | App móvil con el mismo alcance que la web para clientes y presupuestos | SEC-ASSIGN-02 | PENDIENTE de revisar | Pruebas que demuestren que un comercial no obtiene registros ajenos por la API móvil. La búsqueda global ya devuelve solo clientes y oportunidades propios (`GlobalSearchTest`) |
 | SEC-ASSIGN-PEOPLE | Un comercial podía añadir a su proyecto a un cliente ajeno y así abrir su ficha; el desplegable de personas y los filtros de Presupuestos mostraban nombres de clientes ajenos | SEC-ASSIGN-02 | Corregido con prueba en `fix/personas-proyecto-cliente-ajeno` y publicado el 23/12/2026 (PR 233) | Solo se ofrecen y aceptan clientes propios; quien ya figura en el proyecto conserva su vínculo; administración, todos |
+| SEC-ASSIGN-AREVIA | Arevia en la web daba clientes y oportunidades de otros comerciales | SEC-ASSIGN-02 | Publicado (PR 230) y corregido en local, 23/12/2026. En producción Arevia sigue desactivada | `AreviaAssignmentBoundaryTest`: un comercial que pregunta a Arevia solo obtiene sus clientes y oportunidades; administración, todos |
 
 ## CRM — revisión del flujo oportunidad → cobro, 04/12/2026
 

@@ -99,12 +99,12 @@ class RelevantBusinessContext
         }
 
         if (Gate::forUser($user)->allows('manage-customers')) {
-            $customers = Person::where('category', 'customer')->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['first_name', 'last_name', 'company_name', 'email', 'phone', 'tax_id']))->limit(5)->get();
+            $customers = app(AssignedRecordAccess::class)->customers(Person::where('category', 'customer'), $user)->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['first_name', 'last_name', 'company_name', 'email', 'phone', 'tax_id']))->limit(5)->get();
             if ($customers->isNotEmpty()) {
                 $sections->push("Relevant customers:\n".$customers->map(fn ($person) => sprintf('- #%d %s · %s · %s · %s · %d installations', $person->id, $person->company_name ?: trim($person->first_name.' '.$person->last_name), $person->email ?: 'no email', $person->phone ?: 'no phone', collect([$person->city, $person->province_state])->filter()->implode(', ') ?: 'no location', $person->installations()->count()))->implode("\n"));
             }
 
-            $opportunities = Opportunity::with(['customer:id,first_name,last_name,company_name', 'owner:id,name'])->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['code', 'title', 'stage', 'source', 'notes']))->latest()->limit(5)->get();
+            $opportunities = Opportunity::with(['customer:id,first_name,last_name,company_name', 'owner:id,name'])->when(! $user->hasRole('admin'), fn ($builder) => $builder->where('owner_user_id', $user->id))->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['code', 'title', 'stage', 'source', 'notes']))->latest()->limit(5)->get();
             if ($opportunities->isNotEmpty()) {
                 $sections->push("Relevant sales opportunities:\n".$opportunities->map(fn ($item) => sprintf('- %s %s · %s · %.2f EUR · %d%% · close %s · customer %s · owner %s', $item->code, $item->title, $item->stage, (float) $item->estimated_value, $item->probability, $item->expected_close_on?->format('Y-m-d') ?: 'not set', $item->customer?->company_name ?: trim(($item->customer?->first_name ?? '').' '.($item->customer?->last_name ?? '')) ?: 'unassigned', $item->owner?->name ?: 'unassigned'))->implode("\n"));
             }
