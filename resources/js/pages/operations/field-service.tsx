@@ -84,6 +84,9 @@ export default function FieldServiceSettings({
                             work templates.
                         </p>
                     </div>
+                    <Button asChild variant="outline" className="ml-auto">
+                        <Link href="/operations/vehicles">Vehículos</Link>
+                    </Button>
                 </header>
                 <section>
                     <h2 className="mb-3 font-semibold">Technicians</h2>
