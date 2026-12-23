@@ -4,18 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\CrmActivity;
 use App\Models\Installation;
-use App\Models\MaintenancePlan;
 use App\Models\OperationalVehicle;
 use App\Models\Opportunity;
-use App\Models\ServiceTicket;
 use App\Models\User;
 use App\Models\WorkOrder;
-use App\Models\WorkOrderTemplate;
 use App\Services\Crm\LeadResponseSla;
 use App\Services\Crm\OpportunitySalesCycle;
-use App\Services\Planning\WorkforceCapacityForecast;
+use App\Services\Operations\OperationsWorkspace;
 use App\Services\Security\AssignedRecordAccess;
-use App\Services\Supply\CriticalMaterialRisk;
 use App\Services\Work\InstallationWorkOrderSynchronizer;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
@@ -34,149 +30,53 @@ use Inertia\Response;
 
 class OperationsController extends Controller
 {
-    public function index(Request $request, TechnicianSchedule $schedule, WorkforceCapacityForecast $capacityForecast, CriticalMaterialRisk $criticalMaterialRisk): Response
+    /** Tasks, calls and reminders without a slot on the calendar; administrators see the whole team's. */
+    public function index(Request $request): Response
     {
-        // Administrators see the whole team; everyone else sees only their own work.
-        $team = $request->user()->hasRole('admin');
-
+        $user = $request->user();
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(['active', 'pending', 'in_progress', 'blocked', 'completed', 'cancelled', 'all'])],
             'priority' => ['nullable', Rule::in(['low', 'normal', 'high'])],
-            'type' => ['nullable', Rule::in(['task', 'visit', 'reminder', 'call', 'email', 'meeting'])],
-            'owner' => ['nullable', 'integer'],
-            'view' => ['nullable', Rule::in(['today', 'board', 'week', 'month'])],
-            'week' => ['nullable', 'date_format:Y-m-d'],
+            'type' => ['nullable', Rule::in(['all', 'task', 'visit', 'reminder', 'call', 'email', 'meeting'])],
+            'due' => ['nullable', Rule::in(['overdue', 'today'])],
+            // Zero asks for the activities that nobody has.
+            'owner' => ['nullable', 'integer', 'min:0'],
+            'installation' => ['nullable', 'integer'],
             'focus' => ['nullable', 'integer'],
             'planning_request' => ['nullable', 'integer', Rule::exists('planning_scenario_requests', 'id')->where('area', 'operations')],
         ]);
-        if (isset($filters['planning_request'])) {
-            $filters['planning_request'] = (int) $filters['planning_request'];
-        }
-        $filters['status'] ??= 'active';
-        $filters['view'] ??= 'today';
-
-        $baseActivities = CrmActivity::query()
-            ->with([
-                'installation:id,project_reference,site_name,status',
-                'person:id,first_name,last_name',
-                'assignedUser:id,name,role',
-                'workOrder:id,number,status',
-            ]);
-        $this->scopeForUser($baseActivities, $request);
-        $this->applyFilters($baseActivities, $filters);
-        if ($filters['view'] === 'today' && ! isset($filters['planning_request'])) {
-            $baseActivities->when(
-                $filters['focus'] ?? null,
-                fn (Builder $query, int $focus) => $query->whereKey($focus),
-                fn (Builder $query) => $query->where(fn (Builder $query) => $query
-                    ->where('starts_at', '<=', BusinessTime::now()->endOfDay())
-                    ->orWhere('due_at', '<=', BusinessTime::now()->endOfDay())
-                    ->orWhere(fn (Builder $query) => $query->whereNull('starts_at')->whereNull('due_at')))
-            );
-        }
-
-        $activities = (clone $baseActivities)
-            ->orderByRaw("case when status = 'blocked' then 0 when due_at is null then 2 else 1 end")
-            ->orderBy('due_at')
-            ->latest('id')
-            ->paginate(25)
-            ->withQueryString();
-
-        $boardActivities = $filters['view'] === 'board'
-            ? (clone $baseActivities)
-                ->whereIn('status', ['pending', 'in_progress', 'blocked'])
-                ->orderByRaw('case when due_at is null then 1 else 0 end')
-                ->orderBy('due_at')
-                ->limit(200)
-                ->get()
-            : collect();
-
-        $selectedDate = isset($filters['week'])
-            ? Carbon::createFromFormat('Y-m-d', $filters['week'])
-            : BusinessTime::now();
-        $anchor = $filters['view'] === 'month'
-            ? $selectedDate->copy()->startOfMonth()
-            : $selectedDate->copy()->startOfWeek();
-        $rangeStart = $filters['view'] === 'month' ? $anchor->copy()->startOfWeek() : $anchor;
-        $rangeEnd = $filters['view'] === 'month' ? $anchor->copy()->endOfMonth()->endOfWeek() : $anchor->copy()->endOfWeek();
-        $workOrdersQuery = WorkOrder::query()
-            ->with(['installation:id,project_reference,site_name,status,site_postal_code,site_latitude,site_longitude', 'installation.materialRequirements:id,installation_id', 'assignedUser:id,name,role', 'assignedUser.fieldServiceProfile', 'stockReservations:id,work_order_id,status'])
-            ->whereIn('status', ['planned', 'in_progress', 'blocked']);
-        app(AssignedRecordAccess::class)->workOrders($workOrdersQuery, $request->user());
-        $planningOrdersQuery = (clone $workOrdersQuery)
-            ->when($filters['owner'] ?? null, fn (Builder $query, int $owner) => $query->where('assigned_user_id', $owner))
-            ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->whereSearch('title', $search)->orWhereSearch('number', $search)));
-        $isPlanningView = in_array($filters['view'], ['week', 'month'], true);
-        $scheduledOrdersQuery = (clone $planningOrdersQuery)
-            ->whereNotNull('scheduled_start')
-            ->where('scheduled_start', '<=', $rangeEnd)
-            ->where(fn (Builder $query) => $query->whereNull('scheduled_end')->orWhere('scheduled_end', '>=', $rangeStart));
-        $unscheduledOrdersQuery = (clone $planningOrdersQuery)->whereNull('scheduled_start');
-        $scheduledTotal = $isPlanningView ? (clone $scheduledOrdersQuery)->count() : 0;
-        $unscheduledTotal = $isPlanningView ? (clone $unscheduledOrdersQuery)->count() : 0;
-        $scheduledOrders = $isPlanningView
-            ? $scheduledOrdersQuery->orderBy('scheduled_start')->orderBy('id')->limit(500)->get()
-            : collect();
-        $unscheduledOrders = $isPlanningView
-            ? $unscheduledOrdersQuery->orderBy('created_at')->orderBy('id')->limit(50)->get()
-            : collect();
-        $planningOrders = $scheduledOrders->concat($unscheduledOrders);
-        $materialRisk = $criticalMaterialRisk->forecast(today(), 45, $request->user());
-        $materialRiskByOrder = collect($materialRisk['rows'])->groupBy('work_order_id');
-        $planningIssues = $schedule->planningIssues($planningOrders);
-        $planningOrders->each(function (WorkOrder $order) use (&$planningIssues, $materialRiskByOrder): void {
-            $risks = $materialRiskByOrder->get($order->id, collect());
-            if ($risks->isNotEmpty()) {
-                $shortage = round((float) $risks->sum('shortage_quantity'), 3);
-                $severity = $risks->contains('severity', 'blocked') || $risks->contains('severity', 'critical') ? 'critical' : 'warning';
-                $planningIssues[$order->id] = collect($planningIssues[$order->id] ?? [])->reject(fn (array $issue) => $issue['type'] === 'materials')->push([
-                    'type' => 'materials', 'severity' => $severity,
-                    'message' => $shortage > 0 ? __('Material shortage: :quantity units', ['quantity' => $shortage]) : __('Inbound material arrives after the planned work'),
-                ])->values()->all();
+        foreach (['owner', 'installation', 'focus', 'planning_request'] as $key) {
+            if (isset($filters[$key])) {
+                $filters[$key] = (int) $filters[$key];
             }
-            $order->setAttribute('planning_issues', $planningIssues[$order->id] ?? []);
-            $order->setAttribute('has_schedule_conflict', collect($planningIssues[$order->id] ?? [])->contains('type', 'overlap'));
-            $hasPendingMaterials = collect($planningIssues[$order->id] ?? [])->contains('type', 'materials');
-            $order->setAttribute('material_status', $risks->contains(fn (array $risk) => in_array($risk['severity'], ['blocked', 'critical'], true))
-                ? 'blocked'
-                : ($risks->isNotEmpty() || $hasPendingMaterials ? 'warning' : 'ready'));
-        });
+        }
+        $filters['status'] ??= isset($filters['focus']) ? 'all' : 'active';
 
-        $weekActivities = CrmActivity::query()
-            ->with(['installation:id,project_reference,site_name', 'assignedUser:id,name,role', 'workOrder:id,number,status'])
-            ->whereIn('status', ['pending', 'in_progress', 'blocked'])
-            ->where(fn (Builder $query) => $query->whereBetween('starts_at', [$rangeStart, $rangeEnd])->orWhereBetween('due_at', [$rangeStart, $rangeEnd]));
-        $this->scopeForUser($weekActivities, $request);
-        $this->applyFilters($weekActivities, [...$filters, 'status' => 'active']);
+        $activities = CrmActivity::query()->with(['installation:id,project_reference,site_name,status', 'person:id,first_name,last_name', 'assignedUser:id,name,role', 'workOrder:id,number,status']);
+        $this->scopeForUser($activities, $request);
+        $this->applyFilters($activities, $filters);
 
-        return Inertia::render('operations/index', [
-            'activities' => $activities,
-            'boardActivities' => $boardActivities,
-            'planningOrders' => $planningOrders,
-            'planningMeta' => [
-                'scheduled_total' => $scheduledTotal,
-                'scheduled_loaded' => $scheduledOrders->count(),
-                'unscheduled_total' => $unscheduledTotal,
-                'unscheduled_loaded' => $unscheduledOrders->count(),
-                'truncated' => $scheduledTotal > $scheduledOrders->count() || $unscheduledTotal > $unscheduledOrders->count(),
-            ],
-            'weekActivities' => $isPlanningView
-                ? $weekActivities->orderBy('starts_at')->orderBy('due_at')->limit(500)->get()
-                : collect(),
-            'metrics' => $this->metrics($request, $workOrdersQuery),
-            'exceptions' => $this->operationalExceptions($request, $materialRisk),
-            'installations' => Installation::where('status', '!=', 'cancelled')->when(! $team, fn ($q) => $q->where(fn ($q) => $q->where('commercial_user_id', $request->user()->id)->orWhere('technician_user_id', $request->user()->id)->orWhereHas('workOrders', fn ($w) => $w->where('assigned_user_id', $request->user()->id))->orWhereHas('activities', fn ($a) => $a->where('assigned_user_id', $request->user()->id))))->orderBy('project_reference')->get(['id', 'project_reference', 'site_name', 'status']),
+        return Inertia::render('operations/tasks', [
+            'activities' => $activities
+                ->orderByRaw("case when status = 'blocked' then 0 when due_at is null then 2 else 1 end")
+                ->orderBy('due_at')->latest('id')->paginate(25)->withQueryString(),
+            'metrics' => $this->metrics($request),
+            'installations' => app(OperationsWorkspace::class)->installationOptions($user),
             'vehicles' => OperationalVehicle::orderBy('name')->get(['id', 'registration', 'name', 'status']),
-            'users' => User::with('fieldServiceProfile')->whereIn('role', ['commercial', 'technician', 'admin'])->when(! $team, fn ($q) => $q->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name', 'role']),
-            'templates' => WorkOrderTemplate::where('is_active', true)->orderBy('name')->get(),
-            'filters' => [...$filters, 'week' => $anchor->toDateString()],
-            'canManage' => $request->user()->can('manage-installations'),
-            'currentUserId' => $request->user()->id,
-            'capacityForecast' => $isPlanningView
-                ? $capacityForecast->forecast($anchor->copy()->startOfWeek(), 6, $request->user())
-                : null,
+            'users' => app(OperationsWorkspace::class)->activityOwners($user),
+            'filters' => $filters,
+            'canManage' => $user->can('manage-installations'),
+            'currentUserId' => $user->id,
         ]);
+    }
+
+    /** The former activities page: its week and month were calendars and the rest is the task list. */
+    public function legacy(Request $request): RedirectResponse
+    {
+        return in_array($request->input('view'), ['week', 'month'], true)
+            ? to_route('operations.calendar', $request->only(['view', 'week', 'owner']))
+            : to_route('operations.tasks', $request->except(['view', 'week']));
     }
 
     public function store(Request $request, OpportunitySalesCycle $salesCycle, LeadResponseSla $responseSla): RedirectResponse
@@ -492,100 +392,35 @@ class OperationsController extends Controller
      */
     private function applyFilters(Builder $query, array $filters): void
     {
+        // A link to one activity, project or request shows all of it; otherwise what is dated stays on the calendar.
+        if (! isset($filters['focus']) && ! isset($filters['installation']) && ! isset($filters['planning_request'])) {
+            $query->whereNull('work_order_id')->when(! isset($filters['type']) && ! isset($filters['q']), fn (Builder $query) => $query->offCalendar());
+        }
         $query
+            ->when($filters['focus'] ?? null, fn (Builder $query, int $focus) => $query->whereKey($focus))
             ->when($filters['q'] ?? null, fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query->whereSearch('title', $search)->orWhereSearch('notes', $search)))
-            ->when(($filters['status'] ?? 'active') === 'active', fn (Builder $query) => $query->whereIn('status', ['pending', 'in_progress', 'blocked']))
-            ->when(! in_array($filters['status'] ?? 'active', ['active', 'all'], true), fn (Builder $query) => $query->where('status', $filters['status']))
+            ->when($filters['status'] === 'active', fn (Builder $query) => $query->whereIn('status', ['pending', 'in_progress', 'blocked']))
+            ->when(! in_array($filters['status'], ['active', 'all'], true), fn (Builder $query) => $query->where('status', $filters['status']))
             ->when($filters['priority'] ?? null, fn (Builder $query, string $priority) => $query->where('priority', $priority))
-            ->when($filters['type'] ?? null, fn (Builder $query, string $type) => $query->where('type', $type))
-            ->when($filters['owner'] ?? null, fn (Builder $query, int $owner) => $query->where('assigned_user_id', $owner))
+            ->when(($filters['type'] ?? 'all') !== 'all', fn (Builder $query) => $query->where('type', $filters['type']))
+            ->when(($filters['due'] ?? null) === 'overdue', fn (Builder $query) => $query->where('due_at', '<', BusinessTime::now()))
+            ->when(($filters['due'] ?? null) === 'today', fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereDate('starts_at', today())->orWhereDate('due_at', today())))
+            ->when(isset($filters['owner']), fn (Builder $query) => $query->where('assigned_user_id', $filters['owner'] ?: null))
+            ->when($filters['installation'] ?? null, fn (Builder $query, int $installation) => $query->where('installation_id', $installation))
             ->when($filters['planning_request'] ?? null, fn (Builder $query, int $planningRequest) => $query->where('planning_scenario_request_id', $planningRequest));
     }
 
-    /** @param Builder<WorkOrder> $workOrdersQuery
-     * @return array<string, int>
-     */
-    private function metrics(Request $request, Builder $workOrdersQuery): array
+    /** @return array<string, int> */
+    private function metrics(Request $request): array
     {
-        $activities = CrmActivity::query()->whereIn('status', ['pending', 'in_progress', 'blocked']);
-        $this->scopeForUser($activities, $request);
-        $orders = clone $workOrdersQuery;
+        $tasks = CrmActivity::query()->offCalendar()->whereNull('work_order_id')->whereIn('status', ['pending', 'in_progress', 'blocked']);
+        $this->scopeForUser($tasks, $request);
 
         return [
-            'overdue' => (clone $activities)->whereNotNull('due_at')->where('due_at', '<', BusinessTime::now())->count(),
-            'today' => (clone $activities)->where(fn (Builder $query) => $query->whereDate('starts_at', today())->orWhereDate('due_at', today()))->count(),
-            'blocked' => (clone $activities)->where('status', 'blocked')->count(),
-            'unassigned' => $request->user()->hasRole('technician') ? 0 : (clone $activities)->whereNull('assigned_user_id')->count() + (clone $orders)->whereNull('assigned_user_id')->count(),
-            'unscheduled' => (clone $orders)->whereNull('scheduled_start')->count(),
-            'ready_to_plan' => $request->user()->can('manage-installations')
-                ? Installation::query()->where('status', 'approved')->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->where('commercial_user_id', $request->user()->id))->whereDoesntHave('workOrders', fn (Builder $query) => $query->whereNotIn('status', ['completed', 'cancelled']))->count()
-                : 0,
+            'today' => (clone $tasks)->where(fn (Builder $query) => $query->whereDate('starts_at', today())->orWhereDate('due_at', today()))->count(),
+            'overdue' => (clone $tasks)->where('due_at', '<', BusinessTime::now())->count(),
+            'blocked' => (clone $tasks)->where('status', 'blocked')->count(),
+            'unassigned' => $request->user()->hasRole('admin') ? (clone $tasks)->whereNull('assigned_user_id')->count() : 0,
         ];
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private function operationalExceptions(Request $request, array $materialRisk): array
-    {
-        $tickets = ServiceTicket::query()
-            ->with('installation:id,project_reference,site_name')
-            ->whereIn('status', ['open', 'in_progress'])
-            ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->where(fn (Builder $query) => $query->where('assigned_user_id', $request->user()->id)
-                ->orWhereHas('installation', fn (Builder $query) => $query->where('commercial_user_id', $request->user()->id)->orWhere('technician_user_id', $request->user()->id))))
-            ->orderByRaw("case when priority = 'high' then 0 else 1 end")
-            ->oldest()
-            ->limit(6)
-            ->get()
-            ->map(fn (ServiceTicket $ticket) => [
-                'id' => 'ticket-'.$ticket->id,
-                'kind' => 'incident',
-                'title' => $ticket->number.' · '.$ticket->title,
-                'detail' => ($ticket->installation?->project_reference ?: $ticket->installation?->site_name ?: __('Installation')).' · '.__('After-sales'),
-                'href' => '/after-sales?ticket='.$ticket->id,
-                'severity' => $ticket->priority === 'high' ? 'critical' : 'warning',
-                'sort_at' => $ticket->created_at?->toIso8601String(),
-            ]);
-
-        $maintenance = MaintenancePlan::query()
-            ->with('installation:id,project_reference,site_name,technician_user_id')
-            ->where('is_active', true)
-            ->whereDate('next_due_on', '<=', today()->addDays(30))
-            ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->whereHas('installation', fn (Builder $query) => $query->where('technician_user_id', $request->user()->id)->orWhere('commercial_user_id', $request->user()->id)))
-            ->orderBy('next_due_on')
-            ->limit(6)
-            ->get()
-            ->map(fn (MaintenancePlan $plan) => [
-                'id' => 'maintenance-'.$plan->id,
-                'kind' => 'maintenance',
-                'title' => $plan->name,
-                'detail' => ($plan->installation?->project_reference ?: $plan->installation?->site_name ?: __('Installation')).' · '.__('Due :date', ['date' => $plan->next_due_on->format('d/m/Y')]),
-                'href' => '/maintenance?plan='.$plan->id,
-                'severity' => $plan->next_due_on->isPast() ? 'critical' : 'warning',
-                'sort_at' => $plan->next_due_on->startOfDay()->toIso8601String(),
-            ]);
-
-        $materials = collect($materialRisk['rows'])
-            ->whereIn('severity', ['blocked', 'critical', 'warning'])
-            ->take(6)
-            ->map(fn (array $risk) => [
-                'id' => 'materials-'.$risk['work_order_id'].'-'.$risk['product_id'],
-                'kind' => 'materials',
-                'title' => $risk['work_order_number'].' · '.$risk['product'],
-                'detail' => $request->user()->can('view-finance')
-                    ? __('Shortage :quantity · exposure :amount', [
-                        'quantity' => $risk['shortage_quantity'],
-                        'amount' => number_format($risk['shortage_exposure'], 2).' EUR',
-                    ])
-                    : __('Shortage :quantity', ['quantity' => $risk['shortage_quantity']]),
-                'href' => '/work-orders/'.$risk['work_order_id'],
-                'severity' => in_array($risk['severity'], ['blocked', 'critical'], true) ? 'critical' : 'warning',
-                'sort_at' => $risk['scheduled_start'],
-            ]);
-
-        return $tickets->concat($maintenance)->concat($materials)
-            ->sortBy(fn (array $item) => ($item['severity'] === 'critical' ? '0-' : '1-').($item['sort_at'] ?? '9999'))
-            ->take(12)
-            ->values()
-            ->map(fn (array $item) => collect($item)->except('sort_at')->all())
-            ->all();
     }
 }

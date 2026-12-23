@@ -5877,7 +5877,7 @@
     },
     "Board": {
         "en": "Board",
-        "es": "Junta"
+        "es": "Tablero"
     },
     "Borrador": {
         "en": "Borrador",
@@ -8785,7 +8785,7 @@
     },
     "Field service": {
         "en": "Field service",
-        "es": "Servicio de campaña"
+        "es": "Servicio de campo"
     },
     "Field service settings": {
         "en": "Field service settings",
@@ -14189,7 +14189,7 @@
     },
     "Schedule": {
         "en": "Schedule",
-        "es": "Cuadro"
+        "es": "Programación"
     },
     "Schedule confirmed": {
         "en": "Schedule confirmed",
@@ -16473,7 +16473,7 @@
     },
     "board": {
         "en": "board",
-        "es": "Junta"
+        "es": "Tablero"
     },
     "breadcrumb": {
         "en": "breadcrumb",
@@ -16521,7 +16521,7 @@
     },
     "commissioning": {
         "en": "commissioning",
-        "es": "comisionado"
+        "es": "puesta en marcha"
     },
     "committed": {
         "en": "committed",
@@ -16841,7 +16841,7 @@
     },
     "high": {
         "en": "high",
-        "es": "alto"
+        "es": "alta"
     },
     "https://manufacturer.example/manual": {
         "en": "https://manufacturer.example/manual",
@@ -16989,7 +16989,7 @@
     },
     "matching activities": {
         "en": "matching activities",
-        "es": "actividades paralelas"
+        "es": "actividades coincidentes"
     },
     "messages imported": {
         "en": "messages imported",
@@ -17225,7 +17225,7 @@
     },
     "pending": {
         "en": "pending",
-        "es": "pendientes"
+        "es": "pendiente"
     },
     "pending movements can be safely posted": {
         "en": "pending movements can be safely posted",
@@ -17577,7 +17577,7 @@
     },
     "survey": {
         "en": "survey",
-        "es": "encuesta"
+        "es": "visita técnica"
     },
     "table": {
         "en": "table",
@@ -26615,10 +26615,6 @@
         "en": "Summaries show loaded jobs. Open My jobs for the full list.",
         "es": "Los resúmenes muestran los trabajos cargados. Abre Mis trabajos para consultar el listado completo."
     },
-    "← Volver al listado o agenda": {
-        "en": "← Back to list or agenda",
-        "es": "← Volver al listado o agenda"
-    },
     "Abrir ubicación en mapas": {
         "en": "Open location in maps",
         "es": "Abrir ubicación en mapas"
@@ -34874,5 +34870,325 @@
     "No hay instalaciones disponibles para ti.": {
         "en": "There are no installations available to you.",
         "es": "No hay instalaciones disponibles para ti."
+    },
+    "← Volver": {
+        "en": "← Back",
+        "es": "← Volver"
+    },
+    "Asignada a ti. Puedes vincular instalaciones y clientes desde Tareas.": {
+        "en": "Assigned to you. You can link installations and customers from Tasks.",
+        "es": "Asignada a ti. Puedes vincular instalaciones y clientes desde Tareas."
+    },
+    "Abrir Tareas": {
+        "en": "Open Tasks",
+        "es": "Abrir Tareas"
+    },
+    "Nueva visita": {
+        "en": "New visit",
+        "es": "Nueva visita"
+    },
+    "Con inicio y fin aparece en el calendario; sin ellos, en Tareas.": {
+        "en": "With a start and end it appears in the calendar; without them, in Tasks.",
+        "es": "Con inicio y fin aparece en el calendario; sin ellos, en Tareas."
+    },
+    "Convertir en orden": {
+        "en": "Convert to order",
+        "es": "Convertir en orden"
+    },
+    "Abrir oportunidad": {
+        "en": "Open opportunity",
+        "es": "Abrir oportunidad"
+    },
+    "Fin o vencimiento": {
+        "en": "End or due date",
+        "es": "Fin o vencimiento"
+    },
+    "Vehículo asignado": {
+        "en": "Assigned vehicle",
+        "es": "Vehículo asignado"
+    },
+    "Hace falta un vehículo": {
+        "en": "A vehicle is needed",
+        "es": "Hace falta un vehículo"
+    },
+    "Sin cambios de vehículo.": {
+        "en": "No vehicle changes.",
+        "es": "Sin cambios de vehículo."
+    },
+    "Consulta la disponibilidad del vehículo antes de guardar.": {
+        "en": "Check the vehicle's availability before saving.",
+        "es": "Consulta la disponibilidad del vehículo antes de guardar."
+    },
+    "Elige un vehículo o indica que no hace falta.": {
+        "en": "Choose a vehicle or state that none is needed.",
+        "es": "Elige un vehículo o indica que no hace falta."
+    },
+    "Convertir en orden de trabajo": {
+        "en": "Convert to work order",
+        "es": "Convertir en orden de trabajo"
+    },
+    ". La orden conserva fecha, responsable, vehículo y notas.": {
+        "en": ". The order keeps the date, assignee, vehicle and notes.",
+        "es": ". La orden conserva fecha, responsable, vehículo y notas."
+    },
+    "Tipo de trabajo": {
+        "en": "Type of work",
+        "es": "Tipo de trabajo"
+    },
+    "Crear orden": {
+        "en": "Create order",
+        "es": "Crear orden"
+    },
+    "Indica primero el inicio y el fin.": {
+        "en": "Enter the start and end first.",
+        "es": "Indica primero el inicio y el fin."
+    },
+    "¿Eliminar esta actividad? Dejará de verse en el calendario y en Tareas.": {
+        "en": "Delete this activity? It will no longer appear in the calendar or in Tasks.",
+        "es": "¿Eliminar esta actividad? Dejará de verse en el calendario y en Tareas."
+    },
+    "Abrir el calendario de Operaciones": {
+        "en": "Open the Operations calendar",
+        "es": "Abrir el calendario de Operaciones"
+    },
+    "Órdenes, visitas y reuniones de todo el equipo, y lo que falta por planificar.": {
+        "en": "Orders, visits and meetings for the whole team, and what still needs planning.",
+        "es": "Órdenes, visitas y reuniones de todo el equipo, y lo que falta por planificar."
+    },
+    "Vista del calendario": {
+        "en": "Calendar view",
+        "es": "Vista del calendario"
+    },
+    "Hay más trabajo del que cabe en esta vista. Elige un periodo más corto o una persona.": {
+        "en": "There is more work than fits in this view. Choose a shorter period or a person.",
+        "es": "Hay más trabajo del que cabe en esta vista. Elige un periodo más corto o una persona."
+    },
+    "No hay nada programado en este periodo.": {
+        "en": "Nothing is scheduled in this period.",
+        "es": "No hay nada programado en este periodo."
+    },
+    "más": {
+        "en": "more",
+        "es": "más"
+    },
+    "Ver solo su calendario": {
+        "en": "View only their calendar",
+        "es": "Ver solo su calendario"
+    },
+    "Arrastra una orden a otro día": {
+        "en": "Drag an order to another day",
+        "es": "Arrastra una orden a otro día"
+    },
+    "o a otra persona": {
+        "en": "or to another person",
+        "es": "o a otra persona"
+    },
+    ". Antes de guardar podrás revisar la hora y la disponibilidad.": {
+        "en": ". You can review the time and availability before saving.",
+        "es": ". Antes de guardar podrás revisar la hora y la disponibilidad."
+    },
+    "Todo está planificado.": {
+        "en": "Everything is planned.",
+        "es": "Todo está planificado."
+    },
+    "1 aviso": {
+        "en": "1 warning",
+        "es": "1 aviso"
+    },
+    "Sin turno": {
+        "en": "No shift",
+        "es": "Sin turno"
+    },
+    "por aprobar": {
+        "en": "pending approval",
+        "es": "por aprobar"
+    },
+    "Libre:": {
+        "en": "Free:",
+        "es": "Libre:"
+    },
+    "Trabajo fuera de turno": {
+        "en": "Work outside the shift",
+        "es": "Trabajo fuera de turno"
+    },
+    "Carga de trabajo de las próximas seis semanas": {
+        "en": "Workload for the next six weeks",
+        "es": "Carga de trabajo de las próximas seis semanas"
+    },
+    "Calculando…": {
+        "en": "Calculating…",
+        "es": "Calculando…"
+    },
+    "Ocupación": {
+        "en": "Utilisation",
+        "es": "Ocupación"
+    },
+    "Con exceso:": {
+        "en": "Overloaded:",
+        "es": "Con exceso:"
+    },
+    "Lista": {
+        "en": "List",
+        "es": "Lista"
+    },
+    "Todas menos canceladas": {
+        "en": "All except cancelled",
+        "es": "Todas menos canceladas"
+    },
+    "Qué se hace, qué va tarde y qué falta por planificar.": {
+        "en": "What is being done, what is late and what still needs planning.",
+        "es": "Qué se hace, qué va tarde y qué falta por planificar."
+    },
+    "Accesos de Operaciones": {
+        "en": "Operations shortcuts",
+        "es": "Accesos de Operaciones"
+    },
+    "Órdenes": {
+        "en": "Orders",
+        "es": "Órdenes"
+    },
+    "No hay nada programado para hoy.": {
+        "en": "Nothing is scheduled for today.",
+        "es": "No hay nada programado para hoy."
+    },
+    "Nada bloqueado, retrasado ni con avisos.": {
+        "en": "Nothing blocked, late or with warnings.",
+        "es": "Nada bloqueado, retrasado ni con avisos."
+    },
+    "Por planificar": {
+        "en": "To plan",
+        "es": "Por planificar"
+    },
+    "Con retraso": {
+        "en": "Late",
+        "es": "Con retraso"
+    },
+    "Finalizados esta semana": {
+        "en": "Finished this week",
+        "es": "Finalizados esta semana"
+    },
+    "Aprobada y sin orden de trabajo": {
+        "en": "Approved and without a work order",
+        "es": "Aprobada y sin orden de trabajo"
+    },
+    "instalaciones aprobadas más sin orden.": {
+        "en": "more approved installations without an order.",
+        "es": "instalaciones aprobadas más sin orden."
+    },
+    "Tareas para hoy": {
+        "en": "Tasks for today",
+        "es": "Tareas para hoy"
+    },
+    "Incidencias, mantenimiento y material": {
+        "en": "Incidents, maintenance and materials",
+        "es": "Incidencias, mantenimiento y material"
+    },
+    "Tareas, llamadas y recordatorios. Lo que tiene inicio y fin está en el calendario.": {
+        "en": "Tasks, calls and reminders. Anything with a start and end is in the calendar.",
+        "es": "Tareas, llamadas y recordatorios. Lo que tiene inicio y fin está en el calendario."
+    },
+    "este proyecto": {
+        "en": "this project",
+        "es": "este proyecto"
+    },
+    "Actividad seleccionada.": {
+        "en": "Selected activity.",
+        "es": "Actividad seleccionada."
+    },
+    "Ver todas las tareas": {
+        "en": "View all tasks",
+        "es": "Ver todas las tareas"
+    },
+    "Resumen de tareas": {
+        "en": "Task summary",
+        "es": "Resumen de tareas"
+    },
+    "Título o notas": {
+        "en": "Title or notes",
+        "es": "Título o notas"
+    },
+    "Bloqueada:": {
+        "en": "Blocked:",
+        "es": "Bloqueada:"
+    },
+    "Prioridad alta": {
+        "en": "High priority",
+        "es": "Prioridad alta"
+    },
+    "Venció el": {
+        "en": "Was due on",
+        "es": "Venció el"
+    },
+    "Empezar": {
+        "en": "Start",
+        "es": "Empezar"
+    },
+    "Bloquear": {
+        "en": "Block",
+        "es": "Bloquear"
+    },
+    "No hay tareas con estos filtros.": {
+        "en": "There are no tasks with these filters.",
+        "es": "No hay tareas con estos filtros."
+    },
+    "¿Qué falta para poder seguir?": {
+        "en": "What is needed to continue?",
+        "es": "¿Qué falta para poder seguir?"
+    },
+    "Bloquear tarea": {
+        "en": "Block task",
+        "es": "Bloquear tarea"
+    },
+    "Volver al calendario": {
+        "en": "Back to the calendar",
+        "es": "Volver al calendario"
+    },
+    "Para hoy": {
+        "en": "For today",
+        "es": "Para hoy"
+    },
+    "Vencidas": {
+        "en": "Overdue",
+        "es": "Vencidas"
+    },
+    "Bloqueadas": {
+        "en": "Blocked",
+        "es": "Bloqueadas"
+    },
+    "Sin hueco en el calendario": {
+        "en": "Without a calendar slot",
+        "es": "Sin hueco en el calendario"
+    },
+    "Administración": {
+        "en": "Administration",
+        "es": "Administración"
+    },
+    "Visita": {
+        "en": "Visit",
+        "es": "Visita"
+    },
+    "Recordatorio": {
+        "en": "Reminder",
+        "es": "Recordatorio"
+    },
+    "Llamada": {
+        "en": "Call",
+        "es": "Llamada"
+    },
+    "Reunión": {
+        "en": "Meeting",
+        "es": "Reunión"
+    },
+    "Bloqueada": {
+        "en": "Blocked",
+        "es": "Bloqueada"
+    },
+    "Cancelada": {
+        "en": "Cancelled",
+        "es": "Cancelada"
+    },
+    "Equipo y ajustes": {
+        "en": "Team and settings",
+        "es": "Equipo y ajustes"
     }
 }

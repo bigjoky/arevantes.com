@@ -158,7 +158,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('auth.navigation', function (Collection $navigation): bool {
                     return $navigation->pluck('id')->all() === ['home', 'projects', 'operations', 'company']
-                        && collect($navigation->firstWhere('id', 'operations')['children'])->pluck('id')->all() === ['operations.planning', 'operations.work-orders'];
+                        && collect($navigation->firstWhere('id', 'operations')['children'])->pluck('id')->all() === ['operations.calendar', 'operations.work-orders'];
                 }));
     }
 
@@ -205,7 +205,7 @@ class WorkspaceNavigationAuthorizationTest extends TestCase
         $this->assertCount(9, array_filter($navigation, fn ($module) => $module['navigable'] ?? false));
         $expected = [
             'commercial' => ['crm', 'customers', 'quotes'], 'projects' => ['projects', 'after-sales'],
-            'operations' => ['planning', 'work-orders', 'team'], 'supply' => ['products', 'inventory', 'suppliers', 'purchases', 'company-items', 'store'],
+            'operations' => ['calendar', 'work-orders', 'team'], 'supply' => ['products', 'inventory', 'suppliers', 'purchases', 'company-items', 'store'],
             'billing' => ['customers', 'suppliers', 'payments'], 'accounting' => ['entries', 'accounts', 'reports', 'settings'],
             'finance' => ['treasury', 'banking', 'forecasts', 'budget'], 'tax' => ['vat', 'invoices', 'models', 'settings'], 'company' => ['staff', 'documents', 'settings', 'usage'],
         ];

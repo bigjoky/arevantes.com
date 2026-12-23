@@ -100,9 +100,9 @@ class WorkspaceNavigation
                 ['after-sales', 'Postventa', ['/after-sales' => 'Incidencias', '/maintenance' => 'Mantenimiento', '/assets' => 'Equipos y garantías', '/contracts-services' => 'Contratos', '/quality/service' => 'Calidad', '/improvement-decisions' => false], null, []],
             ], '/execution'],
             ['operations', 'Operaciones', 'wrench', [
-                ['planning', 'Planificación', ['/operations/planning' => 'Planificación', '/operations/agenda' => 'Agenda', '/operations/activities' => 'Actividades', '/planning-scenarios' => null, '/planning-requests' => null], null, []],
+                ['calendar', 'Calendario', ['/operations/calendar' => 'Calendario', '/operations/tasks' => 'Tareas', '/planning-scenarios' => null, '/planning-requests' => null], null, []],
                 ['work-orders', 'Órdenes de trabajo', ['/work-orders' => 'Órdenes de trabajo'], null, []],
-                ['team', 'Equipo y vehículos', ['/operations/field-service' => 'Horarios y plantillas', '/operations/vehicles' => 'Vehículos'], 'manage-installations', []],
+                ['team', 'Equipo y ajustes', ['/operations/field-service' => 'Horarios y plantillas', '/operations/vehicles' => 'Vehículos'], 'manage-installations', []],
             ], '/operations'],
             ['supply', 'Almacén y compras', 'boxes', [
                 ['products', 'Productos', ['/catalog' => 'Productos', '/catalog/brands' => 'Marcas', '/catalog/settings' => null], null, []],
@@ -186,9 +186,8 @@ class WorkspaceNavigation
                 $this->whenAny($user, ['manage-operations', 'manage-catalog', 'manage-purchases', 'manage-treasury'], fn () => $this->item('Planning requests', route('planning-scenario-requests.index', absolute: false))),
             ]),
             $this->section('OPS', 'Operations / SAT', 'wrench', [
-                $this->when($user, 'manage-operations', fn () => $this->item('Planificación', route('operations.planning', absolute: false))),
-                $this->when($user, 'manage-operations', fn () => $this->item('Agenda', route('operations.agenda', absolute: false))),
-                $this->when($user, 'manage-operations', fn () => $this->item('Actividades', route('operations.activities', absolute: false))),
+                $this->when($user, 'manage-operations', fn () => $this->item('Calendario', route('operations.calendar', absolute: false))),
+                $this->when($user, 'manage-operations', fn () => $this->item('Tareas', route('operations.tasks', absolute: false))),
                 $this->when($user, 'manage-installations', fn () => $this->item('Horarios y plantillas', route('field-service.index', absolute: false))),
                 $this->when($user, 'manage-installations', fn () => $this->item('Vehículos', route('operations.vehicles.index', absolute: false))),
                 $this->when($user, 'manage-operations', fn () => $this->item('Operaciones', route('operations.index', absolute: false))),

@@ -4,6 +4,7 @@ namespace App\Services\Operations;
 
 use App\Models\AuditLog;
 use App\Models\CrmActivity;
+use App\Models\HrCalendarHoliday;
 use App\Models\Installation;
 use App\Models\OperationalVehicle;
 use App\Models\Product;
@@ -14,7 +15,6 @@ use App\Models\Warehouse;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
 use App\Services\Security\AssignedRecordAccess;
-use App\Services\Supply\CriticalMaterialRisk;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
 use App\Services\Work\WorkOrderCompletionGuard;
@@ -23,11 +23,16 @@ use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderWorkflow;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 class OperationsWorkspace
 {
+    /** How many days the list view covers from its first day. */
+    private const LIST_DAYS = 30;
+
     public function base(Request $request): Builder
     {
         return app(AssignedRecordAccess::class)->workOrders(WorkOrder::query(), $request->user());
@@ -40,10 +45,14 @@ class OperationsWorkspace
 
     public function range(Request $request): array
     {
-        $data = $request->validate(['week' => ['nullable', 'date_format:Y-m-d'], 'owner' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:150'], 'status' => ['nullable', 'in:planned,in_progress,blocked,completed,cancelled'], 'kind' => ['nullable', 'in:survey,installation,commissioning,maintenance,repair'], 'installation' => ['nullable', 'integer'], 'vehicle' => ['nullable', 'integer', 'exists:operational_vehicles,id'], 'mine' => ['nullable', 'boolean'], 'per_page' => ['nullable', 'in:10,15,30,50'], 'view' => ['nullable', 'in:week,month,day,list'], 'metric' => ['nullable', 'in:today,delayed,completed'], 'date_from' => ['nullable', 'date_format:Y-m-d'], 'date_to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])]]);
+        $data = $request->validate(['week' => ['nullable', 'date_format:Y-m-d'], 'owner' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:150'], 'status' => ['nullable', 'in:planned,in_progress,blocked,completed,cancelled'], 'kind' => ['nullable', 'in:survey,installation,commissioning,maintenance,repair'], 'installation' => ['nullable', 'integer'], 'vehicle' => ['nullable', 'integer', 'exists:operational_vehicles,id'], 'mine' => ['nullable', 'boolean'], 'per_page' => ['nullable', 'in:10,15,30,50'], 'view' => ['nullable', 'in:week,month,day,list'], 'metric' => ['nullable', 'in:today,delayed,completed,attention,pending'], 'date_from' => ['nullable', 'date_format:Y-m-d'], 'date_to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])]]);
         $date = isset($data['week']) ? CarbonImmutable::parse($data['week'], config('app.timezone')) : CarbonImmutable::now(config('app.timezone'));
-        $start = ($data['view'] ?? 'week') === 'month' ? $date->startOfMonth()->startOfWeek() : (($data['view'] ?? 'week') === 'day' ? $date->startOfDay() : $date->startOfWeek());
-        $end = ($data['view'] ?? 'week') === 'month' ? $date->endOfMonth()->endOfWeek() : (($data['view'] ?? 'week') === 'day' ? $date->endOfDay() : $start->endOfWeek());
+        [$start, $end] = match ($data['view'] ?? 'week') {
+            'month' => [$date->startOfMonth()->startOfWeek(), $date->endOfMonth()->endOfWeek()],
+            'day' => [$date->startOfDay(), $date->endOfDay()],
+            'list' => [$date->startOfDay(), $date->addDays(self::LIST_DAYS - 1)->endOfDay()],
+            default => [$date->startOfWeek(), $date->endOfWeek()],
+        };
 
         return [$data, $start, $end];
     }
@@ -53,10 +62,10 @@ class OperationsWorkspace
         $anchor = isset($filters['week']) ? CarbonImmutable::parse($filters['week'], config('app.timezone')) : CarbonImmutable::now(config('app.timezone'));
         $view = $filters['view'] ?? 'week';
         $previous = match ($view) {
-            'day' => $anchor->subDay(),'month' => $anchor->subMonthNoOverflow(),default => $start->subWeek()
+            'day' => $anchor->subDay(), 'month' => $anchor->subMonthNoOverflow(), 'list' => $anchor->subDays(self::LIST_DAYS), default => $start->subWeek(),
         };
         $next = match ($view) {
-            'day' => $anchor->addDay(),'month' => $anchor->addMonthNoOverflow(),default => $start->addWeek()
+            'day' => $anchor->addDay(), 'month' => $anchor->addMonthNoOverflow(), 'list' => $anchor->addDays(self::LIST_DAYS), default => $start->addWeek(),
         };
 
         return ['start' => $start->toDateString(), 'end' => $end->toDateString(), 'anchor' => $anchor->toDateString(), 'previous' => $previous->toDateString(), 'next' => $next->toDateString()];
@@ -67,52 +76,149 @@ class OperationsWorkspace
         return ['vehicles' => $request->user()->can('manage-operations') ? OperationalVehicle::orderBy('name')->get(['id', 'registration', 'name', 'status']) : collect(), 'canManage' => $request->user()->can('manage-installations'), 'canAssign' => $request->user()->hasRole('admin'), 'users' => User::query()->whereIn('role', ['technician', 'admin'])->when(! $request->user()->hasRole('admin'), fn ($q) => $q->whereKey($request->user()->id))->orderBy('name')->get(['id', 'name']), 'timezone' => config('app.timezone'), 'statuses' => array_keys(WorkOrderWorkflow::DEFAULT_TRANSITIONS), 'kinds' => ['survey', 'installation', 'commissioning', 'maintenance', 'repair']];
     }
 
-    public function planning(Request $request): array
+    /**
+     * The only calendar: orders and visits of the period, what is still to be planned and, when a
+     * person is chosen, their shifts and free time.
+     */
+    public function calendar(Request $request): array
     {
-        [$filters,$start,$end] = $this->range($request);
-        $query = $this->base($request)->when(! filled($filters['status'] ?? null), fn ($q) => $q->whereNotIn('status', ['completed', 'cancelled']));
+        [$filters, $start, $end] = $this->range($request);
+        $user = $request->user();
+        $query = $this->base($request);
         foreach (['owner' => 'assigned_user_id', 'installation' => 'installation_id', 'vehicle' => 'vehicle_id', 'kind' => 'kind', 'status' => 'status'] as $key => $column) {
             $query->when($filters[$key] ?? null, fn ($q, $value) => $q->where($column, $value));
         }
-        $scheduled = $this->rows(clone $query)->whereInstant('scheduled_start', '<=', $end)->whereInstant('scheduled_end', '>', $start)->orderBy('scheduled_start')->limit(500)->get();
-        $scheduled->load(['installation.materialRequirements:id,installation_id', 'stockReservations:id,work_order_id,status']);
-        $issues = app(TechnicianSchedule::class)->planningIssues($scheduled);
-        $scheduled->each(function ($o) use ($issues) {
-            $decision = app(TechnicianSchedule::class)->availability($o->assigned_user_id, $o->scheduled_start, $o->scheduled_end, $o->id, $o->required_skills ?? [], $o->service_zone);
-            $o->setAttribute('availability', $decision);
-            $vehicleDecision = app(VehicleAvailability::class)->decision($o->vehicle_id, $o->scheduled_start, $o->scheduled_end, $o->id, $o->vehicle_required);
-            $o->setAttribute('vehicle_availability', $vehicleDecision);
-            $o->setAttribute('planning_issues', [...($issues[$o->id] ?? []), ...array_map(fn ($message) => ['type' => 'vehicle', 'severity' => 'warning', 'message' => $message], $vehicleDecision['issues']), ...array_map(fn ($message) => ['type' => $decision['status'], 'severity' => 'warning', 'message' => $message], $decision['issues'])]);
-            $o->setAttribute('scheduled_start_day', $o->scheduled_start->toDateString());
-            $o->setAttribute('scheduled_end_day', $o->scheduled_end->copy()->subMicrosecond()->toDateString());
+        $orders = $this->rows(clone $query)->when(! filled($filters['status'] ?? null), fn ($q) => $q->where('status', '!=', 'cancelled'))
+            ->whereInstant('scheduled_start', '<=', $end)->whereInstant('scheduled_end', '>', $start)->orderBy('scheduled_start')->limit(500)->get();
+        $this->withPlanningIssues($orders)->each(function (WorkOrder $order): void {
+            $order->setAttribute('scheduled_start_day', $order->scheduled_start->toDateString());
+            $order->setAttribute('scheduled_end_day', $order->scheduled_end->copy()->subMicrosecond()->toDateString());
         });
-        $backlog = $this->rows(clone $query)->where(fn ($q) => $q->whereNull('scheduled_start')->orWhereNull('scheduled_end')->orWhereNull('assigned_user_id'))->orderBy('id')->paginate(10)->withQueryString();
+        // Dated work without a technician is already visible on its day; here only what the period does not show.
+        $backlog = $this->rows(clone $query)->whereNotIn('status', ['completed', 'cancelled'])
+            ->where(fn ($q) => $q->whereNull('scheduled_start')->orWhereNull('scheduled_end')
+                ->orWhere(fn ($q) => $q->whereNull('assigned_user_id')->whereNot(fn ($q) => $q->whereInstant('scheduled_start', '<=', $end)->whereInstant('scheduled_end', '>', $start))))
+            ->orderBy('id')->paginate(10)->withQueryString();
+        $activities = $this->calendarActivities($request, $filters, $start, $end);
         $days = [];
         for ($day = $start; $day <= $end; $day = $day->addDay()) {
             $days[] = $day->toDateString();
         }
+        $person = filled($filters['owner'] ?? null) ? User::find($filters['owner']) : null;
+        $ownCalendar = $person && ($user->is($person) || $user->hasRole('admin'));
 
-        return [...$this->common($request), 'filters' => $filters, 'orders' => $scheduled, 'backlog' => $backlog, 'days' => $days, 'range' => $this->navigation($filters, $start, $end), 'installations' => Installation::query()->when(! $request->user()->hasRole('admin'), fn ($q) => $q->where(fn ($q) => $q->whereHas('workOrders', fn ($w) => $w->where('assigned_user_id', $request->user()->id))->orWhereHas('activities', fn ($a) => $a->where('assigned_user_id', $request->user()->id))))->orderBy('project_reference')->get(['id', 'project_reference', 'site_name']), 'activities' => $this->unlinkedActivities($request, $filters, $start, $end), 'truncated' => $scheduled->count() === 500];
+        return [...$this->common($request), 'filters' => $filters, 'orders' => $orders, 'activities' => $activities, 'backlog' => $backlog, 'days' => $days,
+            'range' => $this->navigation($filters, $start, $end),
+            'people' => $this->people($user, $orders, $activities, $person),
+            'holidays' => HrCalendarHoliday::whereDate('holiday_date', '>=', $start->toDateString())->whereDate('holiday_date', '<=', $end->toDateString())->get(['holiday_date', 'name'])
+                ->mapWithKeys(fn ($holiday) => [$holiday->holiday_date->toDateString() => $holiday->name]),
+            'installations' => $this->installationOptions($user),
+            'owners' => $this->activityOwners($user),
+            'calendarUser' => $ownCalendar ? $person->only(['id', 'name']) : null,
+            'calendarDays' => $ownCalendar ? app(IndividualCalendar::class)->days($user, $person, $start, $end) : [],
+            'truncated' => $orders->count() === 500 || $activities->count() === 200];
     }
 
+    /** Projects offered in filters and forms, with the same rule that accepts them when saving. */
+    public function installationOptions(User $user): Collection
+    {
+        return app(AssignedRecordAccess::class)->installations(Installation::query(), $user)->where('status', '!=', 'cancelled')
+            ->orderBy('project_reference')->get(['id', 'project_reference', 'site_name']);
+    }
+
+    /** Who can have a visit or a task; people without a team only have their own. */
+    public function activityOwners(User $user): Collection
+    {
+        return User::query()->whereIn('role', ['commercial', 'technician', 'admin'])->when(! $user->hasRole('admin'), fn ($q) => $q->whereKey($user->id))->orderBy('name')->get(['id', 'name', 'role']);
+    }
+
+    /**
+     * Whose rows the calendar shows: field staff, whoever has work in the period and, for people who
+     * only see their own work, themselves. Administrators without field work are left out.
+     */
+    private function people(User $viewer, Collection $orders, Collection $activities, ?User $chosen): Collection
+    {
+        $busy = $orders->pluck('assigned_user_id')->concat($activities->pluck('assigned_user_id'))->filter()->unique()->values();
+
+        return User::query()->where(fn ($q) => $q->whereKey($busy)->when($viewer->hasRole('admin'),
+            fn ($q) => $q->orWhere('role', 'technician')->orWhere(fn ($q) => $q->where('role', 'admin')->whereHas('fieldServiceProfile')),
+            fn ($q) => $q->orWhere('id', $viewer->id)))
+            ->when($chosen, fn ($q) => $q->whereKey($chosen->id))->orderBy('name')->get(['id', 'name']);
+    }
+
+    /** Adds to each open order why its plan may fail. The queries do not grow with the orders. */
+    private function withPlanningIssues(EloquentCollection $orders): EloquentCollection
+    {
+        $open = $orders->whereNotIn('status', ['completed', 'cancelled'])->values();
+        $open->load(['installation.materialRequirements:id,installation_id', 'stockReservations:id,work_order_id,status']);
+        $schedule = app(TechnicianSchedule::class);
+        $issues = $schedule->planningIssues($open);
+        $availability = $schedule->availabilityForMany($open);
+        $vehicles = app(VehicleAvailability::class)->decisionsFor($open);
+        $orders->each(function (WorkOrder $order) use ($issues, $availability, $vehicles): void {
+            $decision = $availability[$order->id] ?? null;
+            $order->setAttribute('planning_issues', collect($issues[$order->id] ?? [])
+                ->concat(array_map(fn ($message) => ['type' => 'vehicle', 'severity' => 'warning', 'message' => $message], $vehicles[$order->id]['issues'] ?? []))
+                ->concat(array_map(fn ($message) => ['type' => $decision['status'], 'severity' => 'warning', 'message' => $message], $decision['issues'] ?? []))
+                ->unique('message')->values()->all());
+        });
+
+        return $orders;
+    }
+
+    /** Today at a glance: what is done, what is late and what is still to be planned. */
     public function dashboard(Request $request): array
     {
+        $user = $request->user();
         $base = $this->base($request);
-        $materialRisks = collect(app(CriticalMaterialRisk::class)->forecast(today(), 7, $request->user())['rows'])->take(5)->map(fn ($row) => collect($row)->only(['work_order_id', 'work_order', 'product', 'shortage_quantity', 'severity'])->all())->values();
         $active = (clone $base)->whereNotIn('status', ['completed', 'cancelled']);
-        $today = (clone $active)->where('scheduled_start', '<=', now()->endOfDay())->where('scheduled_end', '>=', now()->startOfDay());
-        $pending = (clone $active)->where(fn ($q) => $q->whereNull('scheduled_start')->orWhereNull('scheduled_end')->orWhereNull('assigned_user_id'));
-        $late = (clone $active)->where(fn ($q) => $q->where('scheduled_end', '<', now())->orWhere(fn ($s) => $s->where('status', 'planned')->where('scheduled_start', '<', now())));
+        $today = $this->today(clone $active);
+        $pending = $this->pending(clone $active);
+        $late = $this->late(clone $active);
         $progress = (clone $base)->where('status', 'in_progress');
+        $soon = $this->withPlanningIssues($this->rows(clone $active)->whereInstant('scheduled_start', '<=', now()->addDays(7)->endOfDay())->whereInstant('scheduled_end', '>', now()->startOfDay())->orderBy('scheduled_start')->limit(100)->get());
+        $attention = $this->rows($this->attention(clone $active))->orderBy('scheduled_start')->limit(5)->get()
+            ->concat($soon->filter(fn ($order) => $order->planning_issues !== []))->unique('id')->take(5)->values();
+        $approved = $user->can('manage-installations')
+            ? app(AssignedRecordAccess::class)->installations(Installation::query(), $user)->where('status', 'approved')->whereDoesntHave('workOrders', fn ($q) => $q->whereNotIn('status', ['completed', 'cancelled']))
+            : null;
 
-        $planning = $this->planning($request);
-        $attention = $this->rows(clone $active)->where(fn ($q) => $q->where('status', 'blocked')->orWhereNull('assigned_user_id')->orWhereNull('scheduled_start')->orWhere('scheduled_end', '<', now()))->orderBy('scheduled_start')->limit(5)->get();
-        $attention = $attention->concat($planning['orders']->filter(fn ($o) => count($o->planning_issues ?? []) > 0))->unique('id')->take(5)->values();
-
-        return [...$planning, 'materialRisks' => $materialRisks, 'metrics' => ['today' => $today->count(), 'pending' => $pending->count(), 'in_progress' => $progress->count(), 'delayed' => $late->count(), 'completed' => (clone $base)->where('status', 'completed')->whereBetween('completed_at', [now()->startOfWeek(), now()->endOfWeek()])->count()],
+        return [...$this->common($request), 'filters' => [],
+            'metrics' => ['today' => (clone $today)->count(), 'pending' => (clone $pending)->count(), 'in_progress' => (clone $progress)->count(), 'delayed' => (clone $late)->count(),
+                'completed' => (clone $base)->where('status', 'completed')->whereBetween('completed_at', [now()->startOfWeek(), now()->endOfWeek()])->count()],
+            'today' => $this->rows($today)->orderBy('scheduled_start')->limit(10)->get(),
+            'visits' => $this->calendarActivities($request, [], now()->toImmutable()->startOfDay(), now()->toImmutable()->endOfDay()),
             'attention' => $attention,
+            'pending' => $this->rows($pending)->orderBy('id')->limit(5)->get(),
+            'approved' => $approved ? ['total' => (clone $approved)->count(), 'rows' => $approved->oldest('id')->limit(5)->get(['id', 'project_reference', 'site_name'])] : ['total' => 0, 'rows' => []],
             'execution' => $this->rows($progress)->orderBy('scheduled_start')->limit(5)->get(),
-            'upcoming' => $this->rows(clone $active)->where('scheduled_start', '>=', now())->orderBy('scheduled_start')->limit(5)->get()];
+            'upcoming' => $this->rows(clone $active)->where('scheduled_start', '>=', now())->orderBy('scheduled_start')->limit(5)->get(),
+            'tasks' => CrmActivity::query()->offCalendar()->whereNull('work_order_id')->whereIn('status', ['pending', 'in_progress', 'blocked'])
+                ->when(! $user->hasRole('admin'), fn ($q) => $q->where('assigned_user_id', $user->id))
+                ->where(fn ($q) => $q->where('due_at', '<=', now()->endOfDay())->orWhere('starts_at', '<=', now()->endOfDay())->orWhere('status', 'blocked'))
+                ->with('assignedUser:id,name')->orderByRaw('case when due_at is null then 1 else 0 end')->orderBy('due_at')->limit(5)->get(['id', 'title', 'type', 'status', 'priority', 'starts_at', 'due_at', 'assigned_user_id']),
+            'exceptions' => app(OperationsAlerts::class)->for($user)];
+    }
+
+    private function today(Builder $active): Builder
+    {
+        return $active->where('scheduled_start', '<=', now()->endOfDay())->where('scheduled_end', '>=', now()->startOfDay());
+    }
+
+    private function pending(Builder $active): Builder
+    {
+        return $active->where(fn ($q) => $q->whereNull('scheduled_start')->orWhereNull('scheduled_end')->orWhereNull('assigned_user_id'));
+    }
+
+    private function late(Builder $active): Builder
+    {
+        return $active->where(fn ($q) => $q->where('scheduled_end', '<', now())->orWhere(fn ($s) => $s->where('status', 'planned')->where('scheduled_start', '<', now())));
+    }
+
+    /** Blocked or late; what lacks a date or a technician has its own list. */
+    private function attention(Builder $active): Builder
+    {
+        return $active->where(fn ($q) => $q->where('status', 'blocked')->orWhere(fn ($q) => $this->late($q)));
     }
 
     public function listing(Request $request): array
@@ -127,13 +233,14 @@ class OperationsWorkspace
         if ($f['mine'] ?? false) {
             $q->where('assigned_user_id', $request->user()->id);
         }
-        if (($f['metric'] ?? null) === 'today') {
-            $q->whereNotIn('status', ['completed', 'cancelled'])->where('scheduled_start', '<=', now()->endOfDay())->where('scheduled_end', '>=', now()->startOfDay());
+        $metric = $f['metric'] ?? null;
+        if (in_array($metric, ['today', 'delayed', 'attention', 'pending'], true)) {
+            $q->whereNotIn('status', ['completed', 'cancelled']);
+            match ($metric) {
+                'today' => $this->today($q), 'delayed' => $this->late($q), 'attention' => $this->attention($q), 'pending' => $this->pending($q),
+            };
         }
-        if (($f['metric'] ?? null) === 'delayed') {
-            $q->whereNotIn('status', ['completed', 'cancelled'])->where(fn ($s) => $s->where('scheduled_end', '<', now())->orWhere(fn ($t) => $t->where('status', 'planned')->where('scheduled_start', '<', now())));
-        }
-        if (($f['metric'] ?? null) === 'completed') {
+        if ($metric === 'completed') {
             $q->where('status', 'completed')->whereBetween('completed_at', [now()->startOfWeek(), now()->endOfWeek()]);
         }
         if (! empty($f['date_from'])) {
@@ -273,32 +380,25 @@ class OperationsWorkspace
         ];
     }
 
-    private function unlinkedActivities(Request $request, array $filters, $start, $end)
+    /** Visits and other dated activities of the period; those of an order are already shown as the order. */
+    private function calendarActivities(Request $request, array $filters, $start, $end): EloquentCollection
     {
-        return CrmActivity::query()->whereNull('work_order_id')
+        return CrmActivity::query()->onCalendar()->whereNull('work_order_id')
             ->when(! $request->user()->hasRole('admin'), fn ($q) => $q->where('assigned_user_id', $request->user()->id))
             ->when($filters['owner'] ?? null, fn ($q, $id) => $q->where('assigned_user_id', $id))
             ->when($filters['installation'] ?? null, fn ($q, $id) => $q->where('installation_id', $id))
             ->when($filters['vehicle'] ?? null, fn ($q, $id) => $q->where('vehicle_id', $id))
             ->when($filters['kind'] ?? null, fn ($q, $kind) => $kind === 'survey' ? $q->where('type', 'visit') : $q->whereRaw('1 = 0'))
-            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status === 'planned' ? 'pending' : $status))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status === 'planned' ? 'pending' : $status), fn ($q) => $q->where('status', '!=', 'cancelled'))
             ->where(fn ($q) => $q->where(fn ($q) => $q->whereInstant('starts_at', '<=', $end)->whereInstant('due_at', '>=', $start))
                 ->orWhere(fn ($q) => $q->whereNull('starts_at')->whereBetween('due_at', [$start, $end]))
                 ->orWhere(fn ($q) => $q->whereNull('due_at')->whereBetween('starts_at', [$start, $end])))
-            ->with(['assignedUser:id,name', 'vehicle:id,registration,name,status'])->orderBy('starts_at')->limit(200)
-            ->get(['id', 'title', 'type', 'status', 'priority', 'starts_at', 'due_at', 'assigned_user_id', 'installation_id', 'opportunity_id', 'vehicle_id', 'vehicle_required']);
-    }
-
-    public function agenda(Request $request): array
-    {
-        [$filters,$start,$end] = $this->range($request);
-        $query = $this->base($request);
-        foreach (['owner' => 'assigned_user_id', 'installation' => 'installation_id', 'vehicle' => 'vehicle_id', 'kind' => 'kind', 'status' => 'status'] as $key => $column) {
-            $query->when($filters[$key] ?? null, fn ($q, $value) => $q->where($column, $value));
-        }
-        $orders = $this->rows($query)->whereInstant('scheduled_start', '<=', $end)->where(fn ($q) => $q->whereInstant('scheduled_end', '>', $start)->orWhere(fn ($s) => $s->whereNull('scheduled_end')->whereInstant('scheduled_start', '>=', $start)))->orderBy('scheduled_start')->limit(500)->get();
-        $activities = $this->unlinkedActivities($request, $filters, $start, $end);
-
-        return [...$this->common($request), 'filters' => $filters, 'orders' => $orders, 'activities' => $activities, 'range' => $this->navigation($filters, $start, $end), 'truncated' => $orders->count() === 500 || $activities->count() === 200];
+            ->with(['assignedUser:id,name', 'vehicle:id,registration,name,status', 'installation:id,project_reference,site_name', 'person:id,first_name,last_name'])->orderBy('starts_at')->limit(200)
+            ->get(['id', 'title', 'type', 'status', 'priority', 'notes', 'blocked_reason', 'starts_at', 'due_at', 'assigned_user_id', 'installation_id', 'opportunity_id', 'person_id', 'vehicle_id', 'vehicle_required', 'updated_at'])
+            ->each(function (CrmActivity $activity): void {
+                $from = $activity->starts_at ?? $activity->due_at;
+                $activity->setAttribute('start_day', $from->toDateString());
+                $activity->setAttribute('end_day', $activity->due_at ? $from->max($activity->due_at->copy()->subMicrosecond())->toDateString() : $from->toDateString());
+            });
     }
 }

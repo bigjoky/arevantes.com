@@ -2,19 +2,24 @@ import { useForm } from '@inertiajs/react';
 import type { Order } from '@/components/operations/workspace';
 import { Button } from '@/components/ui/button';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
-import { businessDateTimeInput, scheduleInput } from '@/lib/business-time';
+import { scheduleInput } from '@/lib/business-time';
+import { proposedDates } from '@/lib/operations/calendar';
+import type { Proposal } from '@/lib/operations/calendar';
 
 /** Moves an order in time for people who cannot change its technician or vehicle. */
 export function OrderDatesForm({
     order,
     onClose,
+    proposal,
 }: {
     order: Order;
     onClose: () => void;
+    proposal?: Proposal;
 }) {
+    const dates = proposedDates(order, proposal?.day);
     const form = useForm({
-        scheduled_start: businessDateTimeInput(order.scheduled_start),
-        scheduled_end: businessDateTimeInput(order.scheduled_end),
+        scheduled_start: dates.start,
+        scheduled_end: dates.end,
         reschedule_reason: '',
         confirm_warnings: false,
         expected_updated_at: order.updated_at,

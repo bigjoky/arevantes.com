@@ -15,7 +15,9 @@ import { OrderDatesForm } from '@/components/operations/order-dates';
 import { PageShell, PageHeader } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
-import { businessDateTimeInput, scheduleInput } from '@/lib/business-time';
+import { scheduleInput } from '@/lib/business-time';
+import { proposedDates } from '@/lib/operations/calendar';
+import type { Proposal } from '@/lib/operations/calendar';
 import { operationsOrderUrl } from '@/lib/operations/navigation';
 
 export type Order = {
@@ -63,7 +65,7 @@ export type Order = {
     service_zone?: string | null;
     completed_at: string | null;
 };
-type Page<T> = {
+export type Page<T> = {
     data: T[];
     total: number;
     current_page: number;
@@ -92,28 +94,6 @@ export type Workspace = {
     statuses: string[];
     kinds: string[];
     timezone: string;
-    range: {
-        start: string;
-        end: string;
-        anchor: string;
-        previous: string;
-        next: string;
-    };
-    days: string[];
-    backlog: Page<Order>;
-    activities?: {
-        opportunity_id: number | null;
-        id: number;
-        title: string;
-        type: string;
-        status: string;
-        priority: string;
-        starts_at: string | null;
-        due_at: string | null;
-        assigned_user?: { name: string } | null;
-        vehicle?: { id: number; name: string; registration: string } | null;
-    }[];
-    truncated: boolean;
 };
 export const statuses: Record<string, string> = {
     planned: 'Planificada',
@@ -262,38 +242,6 @@ export function Frame({
         </PageShell>
     );
 }
-export function Range({ data, path }: { data: Workspace; path: string }) {
-    const query = (week: string) =>
-        `${path}?${new URLSearchParams({ ...data.filters, week, view: data.filters.view ?? 'week' })}`;
-
-    return (
-        <div className="ops-range">
-            <Button asChild variant="outline">
-                <Link
-                    href={query(data.range.previous)}
-                    aria-label="Periodo anterior"
-                >
-                    ←
-                </Link>
-            </Button>
-            <span>
-                <CalendarDays size={15} />
-                {data.range.start} – {data.range.end}
-            </span>
-            <Button asChild variant="outline">
-                <Link
-                    href={query(data.range.next)}
-                    aria-label="Periodo siguiente"
-                >
-                    →
-                </Link>
-            </Button>
-            <Button asChild variant="outline">
-                <Link href={path}>Hoy</Link>
-            </Button>
-        </div>
-    );
-}
 export function availabilityLabel(status: string) {
     return (
         {
@@ -308,10 +256,12 @@ export function RescheduleOrder({
     order,
     data,
     onClose,
+    proposal,
 }: {
     order: Order;
     data: Pick<Workspace, 'users' | 'vehicles' | 'canAssign'>;
     onClose: () => void;
+    proposal?: Proposal;
 }) {
     return data.canAssign ? (
         <ScheduleForm
@@ -319,9 +269,10 @@ export function RescheduleOrder({
             users={data.users}
             vehicles={data.vehicles}
             onClose={onClose}
+            proposal={proposal}
         />
     ) : (
-        <OrderDatesForm order={order} onClose={onClose} />
+        <OrderDatesForm order={order} onClose={onClose} proposal={proposal} />
     );
 }
 function ScheduleForm({
@@ -329,19 +280,23 @@ function ScheduleForm({
     users,
     vehicles,
     onClose,
+    proposal: suggested,
 }: {
     order: Order;
     users: Workspace['users'];
     vehicles: Workspace['vehicles'];
     onClose: () => void;
+    proposal?: Proposal;
 }) {
-    const local = businessDateTimeInput;
+    const dates = proposedDates(order, suggested?.day);
     const form = useForm({
-        assigned_user_id: String(order.assigned_user_id ?? ''),
+        assigned_user_id: String(
+            suggested?.userId ?? order.assigned_user_id ?? '',
+        ),
         vehicle_id: String(order.vehicle_id ?? ''),
         vehicle_required: order.vehicle_required ?? false,
-        scheduled_start: local(order.scheduled_start),
-        scheduled_end: local(order.scheduled_end),
+        scheduled_start: dates.start,
+        scheduled_end: dates.end,
         reschedule_reason: '',
         expected_updated_at: order.updated_at,
     });
@@ -646,244 +601,6 @@ function ScheduleForm({
                     Cancelar
                 </Button>
             </form>
-        </>
-    );
-}
-export function Planning({
-    data,
-    compact = false,
-}: {
-    data: Workspace;
-    compact?: boolean;
-}) {
-    const [selected, setSelected] = useState<Order | null>(null);
-    const orders = data.orders as Order[];
-
-    return (
-        <>
-            {selected && (
-                <RescheduleOrder
-                    order={selected}
-                    data={data}
-                    onClose={() => setSelected(null)}
-                />
-            )}
-            {!!data.activities?.length && (
-                <Card title="Visitas y actividades CRM">
-                    {data.activities.map((activity) => (
-                        <p key={activity.id}>
-                            {date(activity.starts_at)} · {activity.title} ·{' '}
-                            {activity.assigned_user?.name ?? 'Sin asignar'} ·{' '}
-                            {activity.status} · {activity.priority}{' '}
-                            {activity.vehicle &&
-                                `· ${activity.vehicle.registration} · ${activity.vehicle.name}`}
-                        </p>
-                    ))}
-                </Card>
-            )}
-            <div className="ops-planning-layout">
-                <Card
-                    title="Planificación"
-                    href={compact ? '/operations/planning' : undefined}
-                >
-                    <div className="ops-matrix">
-                        <div
-                            className="ops-matrix-row"
-                            style={{
-                                gridTemplateColumns: `130px repeat(${data.days.length}, minmax(100px, 1fr))`,
-                                minWidth: 130 + data.days.length * 100,
-                            }}
-                        >
-                            <strong>Técnicos</strong>
-                            {data.days.map((day) => (
-                                <strong key={day}>
-                                    {new Date(
-                                        `${day}T12:00:00`,
-                                    ).toLocaleDateString('es-ES', {
-                                        weekday: 'short',
-                                        day: 'numeric',
-                                    })}
-                                </strong>
-                            ))}
-                        </div>
-                        {data.users.map((user) => (
-                            <div
-                                className="ops-matrix-row"
-                                key={user.id}
-                                style={{
-                                    gridTemplateColumns: `130px repeat(${data.days.length}, minmax(100px, 1fr))`,
-                                    minWidth: 130 + data.days.length * 100,
-                                }}
-                            >
-                                <strong>{user.name}</strong>
-                                {data.days.map((day) => (
-                                    <div key={day}>
-                                        {orders
-                                            .filter(
-                                                (o) =>
-                                                    o.assigned_user_id ===
-                                                        user.id &&
-                                                    (o.scheduled_start_day ??
-                                                        o.scheduled_start!.slice(
-                                                            0,
-                                                            10,
-                                                        )) <= day &&
-                                                    (o.scheduled_end_day ??
-                                                        o.scheduled_end!.slice(
-                                                            0,
-                                                            10,
-                                                        )) >= day,
-                                            )
-                                            .map((o) => (
-                                                <div
-                                                    className={`ops-slot ops-${o.status}`}
-                                                    key={o.id}
-                                                >
-                                                    <Link
-                                                        href={operationsOrderUrl(
-                                                            o.id,
-                                                            '/operations/planning',
-                                                        )}
-                                                    >
-                                                        <b>{o.number}</b>
-                                                        <small>
-                                                            {
-                                                                o.installation
-                                                                    .site_name
-                                                            }
-                                                        </small>
-                                                        <small>
-                                                            {statuses[o.status]}{' '}
-                                                            ·{' '}
-                                                            {o.estimated_duration_minutes ??
-                                                                '—'}{' '}
-                                                            min ·{' '}
-                                                            {o.activities?.[0]
-                                                                ?.priority ??
-                                                                '—'}
-                                                        </small>
-                                                        {o.vehicle && (
-                                                            <small>
-                                                                {
-                                                                    o.vehicle
-                                                                        .registration
-                                                                }{' '}
-                                                                ·{' '}
-                                                                {o.vehicle.name}
-                                                            </small>
-                                                        )}
-                                                        <small>
-                                                            {date(
-                                                                o.scheduled_start,
-                                                            )}{' '}
-                                                            · {kinds[o.kind]}
-                                                        </small>
-                                                    </Link>
-                                                    {o.planning_issues?.map(
-                                                        (issue) => (
-                                                            <small
-                                                                role="status"
-                                                                key={
-                                                                    issue.message
-                                                                }
-                                                            >
-                                                                ⚠{' '}
-                                                                {issue.message}
-                                                            </small>
-                                                        ),
-                                                    )}
-                                                    {!compact &&
-                                                        data.canManage && (
-                                                            <button
-                                                                disabled={
-                                                                    !!selected ||
-                                                                    ![
-                                                                        'planned',
-                                                                        'blocked',
-                                                                    ].includes(
-                                                                        o.status,
-                                                                    )
-                                                                }
-                                                                onClick={() =>
-                                                                    setSelected(
-                                                                        o,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Reprogramar
-                                                            </button>
-                                                        )}
-                                                </div>
-                                            ))}
-                                    </div>
-                                ))}
-                            </div>
-                        ))}
-                    </div>
-                    <div className="ops-planning-mobile">
-                        <OrderCards orders={orders} />
-                        {!compact &&
-                            data.canManage &&
-                            orders.map((o) => (
-                                <Button
-                                    key={o.id}
-                                    variant="outline"
-                                    disabled={
-                                        !!selected ||
-                                        !['planned', 'blocked'].includes(
-                                            o.status,
-                                        )
-                                    }
-                                    onClick={() => setSelected(o)}
-                                >
-                                    Reprogramar {o.number}
-                                </Button>
-                            ))}
-                    </div>
-                    {!orders.length && (
-                        <div className="ops-desktop-empty">
-                            <Empty />
-                        </div>
-                    )}
-                    {data.truncated && (
-                        <p role="status">
-                            Se ha alcanzado el límite de trabajos. Reduce el
-                            rango o selecciona un técnico.
-                        </p>
-                    )}
-                </Card>
-                {!compact && (
-                    <Card title="Pendientes de planificar">
-                        {data.backlog.data.map((o) => (
-                            <div className="ops-backlog" key={o.id}>
-                                <Link
-                                    href={operationsOrderUrl(
-                                        o.id,
-                                        '/operations/planning',
-                                    )}
-                                >
-                                    <b>{o.number}</b>
-                                    <p>{o.title}</p>
-                                </Link>
-                                {data.canManage && (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={!!selected}
-                                        onClick={() => setSelected(o)}
-                                    >
-                                        {data.canAssign
-                                            ? 'Asignar'
-                                            : 'Programar'}
-                                    </Button>
-                                )}
-                            </div>
-                        ))}
-                        {!data.backlog.total && <Empty />}
-                        <Pagination page={data.backlog} />
-                    </Card>
-                )}
-            </div>
         </>
     );
 }

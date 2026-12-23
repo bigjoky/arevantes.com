@@ -290,7 +290,7 @@ class ActionCenterController extends Controller
                 'id' => 'activity-'.$activity->id,
                 'title' => $activity->title,
                 'subtitle' => __('Activity').' · '.($activity->due_at?->format('d/m/Y H:i') ?: __('No due date')),
-                'href' => '/operations?focus='.$activity->id,
+                'href' => '/operations/tasks?focus='.$activity->id,
                 'severity' => $this->dateSeverity($activity->due_at),
                 'due_at' => $activity->due_at?->toIso8601String(),
             ]);

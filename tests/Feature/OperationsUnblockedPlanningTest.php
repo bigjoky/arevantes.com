@@ -90,7 +90,7 @@ class OperationsUnblockedPlanningTest extends TestCase
         $user = $this->technician();
         $this->order(['assigned_user_id' => $user->id]);
         $this->admin();
-        $this->get('/operations/calendar/'.$user->id.'?week=2026-11-03')->assertInertia(fn (Assert $page) => $page->where('calendarDays.0.incomplete', false));
+        $this->get('/operations/calendar?week=2026-11-03&owner='.$user->id)->assertInertia(fn (Assert $page) => $page->where('calendarDays.0.incomplete', false));
     }
 
     public function test_a_technician_without_working_hours_can_be_planned_with_a_recorded_confirmation(): void
@@ -217,10 +217,8 @@ class OperationsUnblockedPlanningTest extends TestCase
     public function test_filtering_a_month_stays_in_that_month(): void
     {
         $this->admin();
-        foreach (['planning', 'agenda'] as $screen) {
-            $this->get("/operations/{$screen}?view=month&week=2026-12-15")->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-11-30')->where('range.anchor', '2026-12-15'));
-            $this->get("/operations/{$screen}?view=month&week=2026-12-15&kind=repair")->assertInertia(fn (Assert $p) => $p->where('range.end', '2027-01-03'));
-        }
+        $this->get('/operations/calendar?view=month&week=2026-12-15')->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-11-30')->where('range.anchor', '2026-12-15'));
+        $this->get('/operations/calendar?view=month&week=2026-12-15&kind=repair')->assertInertia(fn (Assert $p) => $p->where('range.end', '2027-01-03'));
     }
 
     public function test_upcoming_work_includes_every_kind(): void

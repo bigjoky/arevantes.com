@@ -361,8 +361,10 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('knowledge/{knowledgeDocument}', [KnowledgeDocumentController::class, 'update'])->middleware('can:manage-staff')->name('knowledge.update');
     Route::post('knowledge/{knowledgeDocument}/reindex', [KnowledgeDocumentController::class, 'reindex'])->middleware('can:manage-staff')->name('knowledge.reindex');
     Route::delete('knowledge/{knowledgeDocument}', [KnowledgeDocumentController::class, 'destroy'])->middleware('can:manage-staff')->name('knowledge.destroy');
-    Route::get('operations/activities', [OperationsController::class, 'index'])->middleware('can:manage-operations')->name('operations.activities');
-    Route::get('operations/calendar/{user}', [OperationsWorkspaceController::class, 'calendar'])->middleware('can:manage-operations')->name('operations.calendar');
+    Route::get('operations/tasks', [OperationsController::class, 'index'])->middleware('can:manage-operations')->name('operations.tasks');
+    Route::get('operations/activities', [OperationsController::class, 'legacy'])->middleware('can:manage-operations')->name('operations.activities');
+    Route::get('operations/calendar', [OperationsWorkspaceController::class, 'calendar'])->middleware('can:manage-operations')->name('operations.calendar');
+    Route::get('operations/calendar/{user}', [OperationsWorkspaceController::class, 'personCalendar'])->middleware('can:manage-operations')->name('operations.calendar.person');
     Route::get('operations/vehicles/availability', [OperationalVehicleController::class, 'availability'])->middleware('can:manage-installations')->name('operations.vehicles.availability');
     Route::get('operations/activities/{activity}/vehicle-history', [OperationalVehicleController::class, 'activityHistory'])->middleware('can:manage-operations')->name('operations.activities.vehicle-history');
     Route::get('operations/vehicles', [OperationalVehicleController::class, 'index'])->middleware('can:manage-operations')->name('operations.vehicles.index');
@@ -372,8 +374,8 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('operations/vehicles/{vehicle}/blocks/{block}/cancel', [OperationalVehicleController::class, 'cancelBlock'])->middleware('can:manage-installations')->name('operations.vehicles.blocks.cancel');
     Route::post('operations/vehicles/{vehicle}/blocks', [OperationalVehicleController::class, 'block'])->middleware('can:manage-installations')->name('operations.vehicles.blocks');
     Route::get('operations/planning/{workOrder}/availability', [OperationsWorkspaceController::class, 'availability'])->middleware(['can:manage-installations', RequireAdministratorForUnscopedOperations::class])->name('operations.planning.availability');
-    Route::get('operations/planning', [OperationsWorkspaceController::class, 'planning'])->middleware('can:manage-operations')->name('operations.planning');
-    Route::get('operations/agenda', [OperationsWorkspaceController::class, 'agenda'])->middleware('can:manage-operations')->name('operations.agenda');
+    Route::get('operations/planning', [OperationsWorkspaceController::class, 'legacyCalendar'])->middleware('can:manage-operations')->name('operations.planning');
+    Route::get('operations/agenda', [OperationsWorkspaceController::class, 'legacyCalendar'])->middleware('can:manage-operations')->name('operations.agenda');
     Route::get('operations', [OperationsWorkspaceController::class, 'dashboard'])->middleware('can:manage-operations')->name('operations.index');
     Route::get('work-orders/create', [OperationsWorkspaceController::class, 'create'])->middleware('can:manage-installations')->name('work-orders.create');
     Route::get('work-orders/manage', [OperationsWorkspaceController::class, 'manage'])->middleware('can:manage-operations')->name('work-orders.manage');
