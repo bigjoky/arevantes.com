@@ -3,11 +3,14 @@
 use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\MonitoringReading;
+use App\Models\OfficialHolidayList;
 use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
+use App\Models\User;
 use App\Models\WebsiteContactMail;
 use App\Models\WebsiteContactReceipt;
 use App\Models\WebVitalSample;
+use App\Notifications\OfficialHolidaysNotification;
 use App\Services\Accounting\AccountingHealthReport;
 use App\Services\Accounting\AccountingSynchronizer;
 use App\Services\Accounting\GroupingAccounts;
@@ -17,12 +20,14 @@ use App\Services\Accounting\ThirdPartyAccountNormalizer;
 use App\Services\AfterSales\ServiceWorkGenerator;
 use App\Services\AfterSales\SlaManager;
 use App\Services\Finance\ReceivedInvoiceNumbering;
+use App\Services\Holidays\HolidayProposals;
 use App\Services\Inventory\StockCounts;
 use App\Services\Store\StoreBusinessAccess;
 use App\Services\Website\WebsiteContactOutbox;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('accounting:sync', function (AccountingSynchronizer $synchronizer) {
@@ -105,6 +110,19 @@ Artisan::command('stock:prepare-counts', function (StockCounts $counts) {
 
 if (config('automation.approved.stock_counts')) {
     Schedule::command('stock:prepare-counts')->dailyAt('06:15')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
+}
+
+Artisan::command('holidays:check', function (HolidayProposals $proposals) {
+    ['new' => $new, 'failed' => $failed] = $proposals->refresh();
+    $admins = User::where('role', 'admin')->get();
+    $new->filter(fn (OfficialHolidayList $list) => $list->year > today()->year)->each(fn (OfficialHolidayList $list) => Notification::send($admins, new OfficialHolidaysNotification($list)));
+    $this->info($new->count().' listas nuevas de festivos.'.($failed === [] ? '' : ' Sin respuesta válida: '.implode(', ', $failed).'.'));
+
+    return $failed === [] ? 0 : 1;
+})->purpose('Buscar los festivos publicados en el BOE y en festivos.io, sin añadirlos al calendario');
+
+if (config('automation.approved.holidays')) {
+    Schedule::command('holidays:check')->dailyAt('08:20')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
 }
 
 Artisan::command('store:notify-business-access', function (StoreBusinessAccess $access) {
