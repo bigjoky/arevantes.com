@@ -896,6 +896,7 @@ asignar. Pendiente: Pint señala `routes/web.php` por reglas que ya fallan en `m
 | SEC-ASSIGN-05 | Pantalla de administración para reasignar el propietario de un cliente | SEC-ASSIGN-02 | PENDIENTE | Un administrador cambia `owner_user_id` con auditoría; el comercial que recibe un error de móvil ajeno tiene a quién pedirlo |
 | SEC-ASSIGN-06 | Aviso en el formulario de oportunidad cuando el móvil es de un cliente ajeno | SEC-ASSIGN-02 | PENDIENTE | La interfaz usa `existing_customer_hidden` y explica que debe pedir la reasignación |
 | SEC-ASSIGN-07 | App móvil con el mismo alcance que la web para clientes y presupuestos | SEC-ASSIGN-02 | PENDIENTE de revisar | Pruebas que demuestren que un comercial no obtiene registros ajenos por la API móvil. La búsqueda global ya devuelve solo clientes y oportunidades propios (`GlobalSearchTest`) |
+| SEC-ASSIGN-PEOPLE | Un comercial podía añadir a su proyecto a un cliente ajeno y así abrir su ficha; el desplegable de personas y los filtros de Presupuestos mostraban nombres de clientes ajenos | SEC-ASSIGN-02 | Corregido en local y en `main` (PR 233), 23/12/2026; pendiente de desplegar en producción | Solo se ofrecen y aceptan clientes propios; quien ya figura en el proyecto conserva su vínculo; administración, todos |
 
 ## CRM — revisión del flujo oportunidad → cobro, 04/12/2026
 
