@@ -204,3 +204,33 @@ Cambios de comportamiento:
 - Los contadores del listado siguen los demás filtros.
 
 Pendiente: aceptación del usuario; OPS-SIMPLE-05 y 06 del roadmap.
+
+## 9. Fase 3 — resultado
+
+23/12/2026. Implantada en la copia local, sin migraciones y sin publicar.
+
+Menú de Operaciones: **Hoy**, **Calendario** (con la pestaña Tareas), **Órdenes** y **Equipo y
+ajustes**.
+
+| Pantalla | Contiene |
+| --- | --- |
+| Hoy | Trabajos y visitas del día, lo que requiere atención, lo pendiente de planificar, incidencias, mantenimiento y material |
+| Calendario | Órdenes, visitas y reuniones con hora; día, semana, mes y lista; una fila por persona; «Por planificar» al lado |
+| Tareas | Lo que no ocupa un hueco: tareas, llamadas, recordatorios y visitas sin fecha |
+
+- Una actividad está en Calendario o en Tareas, nunca en las dos. Si pertenece a una orden, solo
+  se ve la orden.
+- Arrastrar una orden a otro día o persona abre el formulario con la hora y la duración
+  conservadas; no se guarda nada hasta confirmarlo. También hay botón, sin arrastrar.
+- Al elegir a una persona se ven su turno, festivos, ausencias y horas libres. Solo los ven ella
+  y un administrador.
+- En móvil el calendario es siempre una lista por días.
+- La carga de seis semanas se calcula solo al abrirla.
+- La disponibilidad se comprueba para todas las órdenes a la vez: calendario, panel y tareas
+  hacen las mismas consultas con 10 que con 50 órdenes (`OperationsCalendarTest`).
+
+Retiradas: `index`, `planning`, `agenda` e `individual-calendar`, y sus versiones móviles. Sus
+direcciones llevan a la pantalla nueva y conservan los filtros. Escenarios y Solicitudes salen de
+las pestañas diarias; su dirección y sus datos se mantienen.
+
+Pendiente: aceptación del usuario; fase 4; OPS-SIMPLE-05 y 06 del roadmap.
