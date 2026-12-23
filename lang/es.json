@@ -2456,5 +2456,11 @@
     "Urgent": "Urgente",
     "This asset has already been removed or replaced.": "Este equipo ya se ha retirado o sustituido.",
     "An active asset with this serial number is already registered at this installation.": "Ya hay un equipo activo con este número de serie en esta instalación.",
-    "This record was already registered from the app.": "Este registro ya se había enviado desde la app."
+    "This record was already registered from the app.": "Este registro ya se había enviado desde la app.",
+    "The quote is already accepted.": "El presupuesto ya está aceptado.",
+    "Only a sent quote can be accepted.": "Solo se puede aceptar un presupuesto enviado al cliente.",
+    "The quote has no customer.": "El presupuesto no tiene cliente.",
+    "Accepted and signed in person in the mobile app.": "Aceptado y firmado en persona en la app.",
+    "Type at least 2 characters.": "Escribe al menos 2 caracteres.",
+    "Quote :number signed in person by :name": "Presupuesto :number firmado en persona por :name"
 }

@@ -87,6 +87,9 @@ class EnsureMobileIdempotency
                     'response_status' => $response->getStatusCode(),
                     'response_body' => $response->getData(true),
                 ]);
+            } elseif ($response->isClientError()) {
+                // A clear rejection did nothing: the app may correct it and retry with the same key.
+                $operation->delete();
             }
         } catch (Throwable $exception) {
             // The action may already have committed. Keep the key reserved so a retry

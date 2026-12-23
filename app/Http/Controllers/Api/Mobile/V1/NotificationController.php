@@ -7,10 +7,13 @@ use App\Models\CrmActivity;
 use App\Models\Installation;
 use App\Models\MaterialRequest;
 use App\Models\Opportunity;
+use App\Models\Person;
+use App\Models\Quote;
 use App\Models\StockCount;
 use App\Models\UnexpectedReceipt;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Mobile\CommercialAccess;
 use App\Services\Mobile\MobileInstallationAccess;
 use App\Services\Notifications\NotificationText;
 use Illuminate\Http\JsonResponse;
@@ -89,11 +92,17 @@ class NotificationController extends Controller
 
             return $own ? ['type' => 'unexpected_receipt', 'id' => (int) $data['unexpected_receipt_id']] : null;
         }
+        if (isset($data['quote_id']) && ($quote = Quote::find($data['quote_id']))) {
+            return Gate::forUser($user)->allows('manage-quotes') && app(CommercialAccess::class)->ownsQuote($user, $quote) ? ['type' => 'quote', 'id' => $quote->id] : null;
+        }
         if (isset($data['opportunity_id']) && ($opportunity = Opportunity::find($data['opportunity_id']))) {
             // Cada comercial gestiona sus propias oportunidades.
             $owns = $user->hasRole('admin') || $opportunity->owner_user_id === $user->id;
 
             return $owns && Gate::forUser($user)->allows('manage-customers') ? ['type' => 'opportunity', 'id' => $opportunity->id] : null;
+        }
+        if (isset($data['person_id']) && ($person = Person::find($data['person_id']))) {
+            return Gate::forUser($user)->allows('manage-customers') && app(CommercialAccess::class)->ownsCustomer($user, $person) ? ['type' => 'customer', 'id' => $person->id] : null;
         }
         if (isset($data['installation_id']) && ($installation = Installation::find($data['installation_id']))) {
             return $access->allows($user, $installation) ? ['type' => 'installation', 'id' => $installation->id] : null;

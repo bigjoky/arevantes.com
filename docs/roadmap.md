@@ -625,7 +625,7 @@ migraciones aditivas. Verificación: suite Laravel de 1.989 pruebas sin fallos (
 e interfaz 129/129; las cuatro de Almacén, también en PostgreSQL.
 Pendiente:
 - Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman
-  el contrato 1.11.0.
+  el contrato 1.12.0.
 - Preparación diaria de recuentos: desactivada hasta aprobar
   `OPS_STOCK_COUNTS_APPROVED`; a mano funciona desde Inventario → Recuentos.
   Aceptado cuando se apruebe y la lista del día aparezca sola.
@@ -643,7 +643,7 @@ cuentan a todo el equipo de la orden, no solo a su responsable. Sin migraciones.
 Verificación: suite Laravel de 1.999 pruebas sin fallos (115 omitidas) e interfaz
 129/129; las de «Hoy», avisos y recuentos, también en PostgreSQL.
 Pendiente:
-- Destinos de gastos, mermas comunicadas, vehículos, RR. HH., clientes y presupuestos
+- Destinos de gastos, mermas comunicadas, vehículos y RR. HH.
   → dependen de traer de `main` esos bloques de la API móvil; mientras, ningún aviso
   local los lleva. Aceptado cuando cada aviso abra su ficha y pasen sus pruebas.
 - Consulta propia de una oportunidad → no existe tampoco en `main`: el aviso la
@@ -666,9 +666,30 @@ Verificación: suite Laravel de 2.019 pruebas sin fallos (115 omitidas) e interf
 129/129; las de la ficha y las de acceso a proyectos, también en PostgreSQL.
 Pendiente:
 - Pantallas de la ficha en la aplicación móvil → sesión propia de la app; aceptado cuando
-  consuman el contrato 1.11.0.
+  consuman el contrato 1.12.0.
 - Resumen con IA y actualización de Huawei y Deye con datos reales → probados solo con
   servicios simulados; aceptado cuando se comprueben con una instalación conectada.
+
+Clientes y presupuestos de la API móvil (23/12/2026, traídos de `main`: `720411cf`,
+`fe046f8b`, `ec7a13f5` y `81132432`; en la copia local, sin publicar). Cada comercial
+busca y abre solo sus clientes, con oportunidades, presupuestos, instalaciones e
+historial; ve sus presupuestos con líneas, totales y PDF, y recoge la aceptación
+firmada en persona sobre la versión exacta que vio el cliente. Captar un contacto no
+modifica el cliente que lleva otro comercial, y el que nadie lleva queda a nombre de
+quien lo capta. Un rechazo claro libera la petición para corregirla y reintentar. Los
+avisos abren presupuestos y clientes propios. Contrato 1.12.0. Añadido en la copia
+local: la web muestra y descarga la firma recogida en persona (en `main` se archiva,
+pero no se puede abrir). Sin migraciones.
+Verificación: suite Laravel de 2.041 pruebas (115 omitidas) e interfaz 129/129; una prueba
+ajena (`SecurityAdministrationTest`, salud de Deye) falló una vez con el equipo saturado
+y pasó al repetir su bloque completo. Las de clientes, presupuestos, captación y ficha
+de instalación, también en PostgreSQL.
+Pendiente:
+- Comprobar desde la aplicación la firma en persona y el envío sin conexión → sesión
+  propia de la app; aceptado cuando se acepte un presupuesto de prueba desde el móvil.
+- Llevar a `main` la descarga de la firma en persona y el error 500 del identificador mal
+  formado de la ficha de instalación → PR selectiva cuando se pida publicar. Aceptado
+  cuando producción abra la firma y devuelva un error de validación.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
@@ -927,7 +948,7 @@ asignar. Pendiente: Pint señala `routes/web.php` por reglas que ya fallan en `m
 | SEC-ASSIGN-04 | Alcance de los paneles de operaciones para comerciales y técnicos | Decisión del usuario (04/12/2026: lo propio) | HECHO en la rama | Cada proyección limitada a lo propio; `OperationsActivityAssignmentBoundaryTest` y suite completa en verde |
 | SEC-ASSIGN-05 | Pantalla de administración para reasignar el propietario de un cliente | SEC-ASSIGN-02 | PENDIENTE | Un administrador cambia `owner_user_id` con auditoría; el comercial que recibe un error de móvil ajeno tiene a quién pedirlo |
 | SEC-ASSIGN-06 | Aviso en el formulario de oportunidad cuando el móvil es de un cliente ajeno | SEC-ASSIGN-02 | PENDIENTE | La interfaz usa `existing_customer_hidden` y explica que debe pedir la reasignación |
-| SEC-ASSIGN-07 | App móvil con el mismo alcance que la web para clientes y presupuestos | SEC-ASSIGN-02 | PENDIENTE de revisar | Pruebas que demuestren que un comercial no obtiene registros ajenos por la API móvil. La búsqueda global ya devuelve solo clientes y oportunidades propios (`GlobalSearchTest`) |
+| SEC-ASSIGN-07 | App móvil con el mismo alcance que la web para clientes y presupuestos | SEC-ASSIGN-02 | Implantado localmente el 23/12/2026, sin publicar esta copia | Pruebas que demuestren que un comercial no obtiene registros ajenos por la API móvil (`CommercialLeadOwnershipTest`, `MobileCustomersQuotesTest`). La búsqueda global ya devuelve solo clientes y oportunidades propios (`GlobalSearchTest`) |
 | SEC-ASSIGN-PEOPLE | Un comercial podía añadir a su proyecto a un cliente ajeno y así abrir su ficha; el desplegable de personas y los filtros de Presupuestos mostraban nombres de clientes ajenos | SEC-ASSIGN-02 | Corregido con prueba en `fix/personas-proyecto-cliente-ajeno` y publicado el 23/12/2026 (PR 233) | Solo se ofrecen y aceptan clientes propios; quien ya figura en el proyecto conserva su vínculo; administración, todos |
 | SEC-ASSIGN-AREVIA | Arevia en la web daba clientes y oportunidades de otros comerciales | SEC-ASSIGN-02 | Publicado (PR 230) y corregido en local, 23/12/2026. En producción Arevia sigue desactivada | `AreviaAssignmentBoundaryTest`: un comercial que pregunta a Arevia solo obtiene sus clientes y oportunidades; administración, todos |
 

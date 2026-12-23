@@ -32,21 +32,27 @@ export default function QuotePaperAcceptance({
         reason: '',
         proof: null,
     });
-    const paper = history.find((h) => h.channel === 'paper');
+    const signed = history.find((h) =>
+        ['paper', 'in_person'].includes(h.channel),
+    );
 
-    if (paper) {
+    if (signed) {
         return (
             <section className="rounded-lg border p-4">
-                <h2 className="font-semibold">Aceptación firmada en papel</h2>
+                <h2 className="font-semibold">
+                    {signed.channel === 'paper'
+                        ? 'Aceptación firmada en papel'
+                        : 'Aceptación firmada en persona en la app'}
+                </h2>
                 <p className="mt-2 text-sm">
-                    Firmante: {paper.signed_by_name} · Fecha:{' '}
-                    {paper.changed_at.slice(0, 10)} · Registrada por:{' '}
-                    {paper.changed_by?.name || 'Sin registrar'}
+                    Firmante: {signed.signed_by_name} · Fecha:{' '}
+                    {signed.changed_at.slice(0, 10)} · Registrada por:{' '}
+                    {signed.changed_by?.name || 'Sin registrar'}
                 </p>
-                {paper.proof_name && (
+                {signed.proof_name && (
                     <a
                         className="mt-2 inline-block text-sm underline"
-                        href={`/quotes/${quoteId}/paper-acceptance/${paper.id}`}
+                        href={`/quotes/${quoteId}/paper-acceptance/${signed.id}`}
                     >
                         Descargar justificante firmado
                     </a>
