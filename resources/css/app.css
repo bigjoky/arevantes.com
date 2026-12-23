@@ -4204,7 +4204,8 @@
 .ops-event-issue svg {
     display: inline;
 }
-.ops-event-issue {
+.ops-event-issue,
+.ops-unassigned {
     color: #9a5b00;
 }
 .ops-event-issue summary {
@@ -4373,6 +4374,7 @@
 .dark
     :is(
         .ops-event-issue,
+        .ops-unassigned,
         .ops-workspace small.ops-holiday,
         .ops-workspace small.ops-attention
     ) {
