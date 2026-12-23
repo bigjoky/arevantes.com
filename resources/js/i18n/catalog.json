@@ -36142,5 +36142,173 @@
     "No se suma aquí para no contarlo dos veces. Asigna esa factura al proyecto para que cuente en su margen.": {
         "en": "It is not added here so it is not counted twice. Assign that invoice to the project so it counts in its margin.",
         "es": "No se suma aquí para no contarlo dos veces. Asigna esa factura al proyecto para que cuente en su margen."
+    },
+    "Las de débito pagan desde su cuenta bancaria; las de crédito y las pólizas tienen límite y recibo propios.": {
+        "en": "Debit cards pay from their bank account; credit cards and facilities have their own limit and bill.",
+        "es": "Las de débito pagan desde su cuenta bancaria; las de crédito y las pólizas tienen límite y recibo propios."
+    },
+    "Tarjeta de débito": {
+        "en": "Debit card",
+        "es": "Tarjeta de débito"
+    },
+    "Paga desde": {
+        "en": "Pays from",
+        "es": "Paga desde"
+    },
+    "Resolver movimiento de la tarjeta": {
+        "en": "Resolve card movement",
+        "es": "Resolver movimiento de la tarjeta"
+    },
+    "Pago registrado con esta tarjeta el": {
+        "en": "Payment registered with this card on",
+        "es": "Pago registrado con esta tarjeta el"
+    },
+    ", por el mismo importe. Vincularlo no crea ningún asiento.": {
+        "en": ", for the same amount. Linking it creates no entry.",
+        "es": ", por el mismo importe. Vincularlo no crea ningún asiento."
+    },
+    "Vincular a este pago": {
+        "en": "Link to this payment",
+        "es": "Vincular a este pago"
+    },
+    "Sin pagar, del": {
+        "en": "Unpaid, dated",
+        "es": "Sin pagar, del"
+    },
+    "y por el mismo importe. Ábrelo y registra el pago con esta tarjeta; después podrás vincularlo aquí.": {
+        "en": "and for the same amount. Open it and register the payment with this card; you can then link it here.",
+        "es": "y por el mismo importe. Ábrelo y registra el pago con esta tarjeta; después podrás vincularlo aquí."
+    },
+    "Para comisiones, intereses o compras sin factura: eliges la cuenta del gasto.": {
+        "en": "For fees, interest or purchases without an invoice: you choose the expense account.",
+        "es": "Para comisiones, intereses o compras sin factura: eliges la cuenta del gasto."
+    },
+    "Descartar sin contabilizar": {
+        "en": "Dismiss without posting",
+        "es": "Descartar sin contabilizar"
+    },
+    "Descartar el movimiento": {
+        "en": "Dismiss the movement",
+        "es": "Descartar el movimiento"
+    },
+    "Para líneas que no necesitan asiento propio, como el pago del recibo, que se contabiliza en los movimientos del banco.": {
+        "en": "For lines that need no entry of their own, such as the bill payment, which is posted from the bank movements.",
+        "es": "Para líneas que no necesitan asiento propio, como el pago del recibo, que se contabiliza en los movimientos del banco."
+    },
+    "Se crea un asiento entre la cuenta que elijas y la deuda de la tarjeta (": {
+        "en": "An entry is created between the account you choose and the card debt (",
+        "es": "Se crea un asiento entre la cuenta que elijas y la deuda de la tarjeta ("
+    },
+    "Descarga de tu banco los movimientos de la tarjeta en CSV, con fecha, concepto e importe. Los repetidos no se duplican.": {
+        "en": "Download the card movements from your bank as CSV, with date, description and amount. Repeated ones are not duplicated.",
+        "es": "Descarga de tu banco los movimientos de la tarjeta en CSV, con fecha, concepto e importe. Los repetidos no se duplican."
+    },
+    "Extracto de la tarjeta (CSV)": {
+        "en": "Card statement (CSV)",
+        "es": "Extracto de la tarjeta (CSV)"
+    },
+    "Las compras aparecen en": {
+        "en": "Purchases are shown as",
+        "es": "Las compras aparecen en"
+    },
+    "Negativo (-25,00)": {
+        "en": "Negative (-25.00)",
+        "es": "Negativo (-25,00)"
+    },
+    "Positivo (25,00)": {
+        "en": "Positive (25.00)",
+        "es": "Positivo (25,00)"
+    },
+    "Abono": {
+        "en": "Credit",
+        "es": "Abono"
+    },
+    "· ya importado": {
+        "en": "· already imported",
+        "es": "· ya importado"
+    },
+    "Importar movimientos": {
+        "en": "Import movements",
+        "es": "Importar movimientos"
+    },
+    "Movimientos de las tarjetas": {
+        "en": "Card movements",
+        "es": "Movimientos de las tarjetas"
+    },
+    "Añade una tarjeta para ver aquí lo que se paga con ella.": {
+        "en": "Add a card to see here what is paid with it.",
+        "es": "Añade una tarjeta para ver aquí lo que se paga con ella."
+    },
+    "(inactiva)": {
+        "en": "(inactive)",
+        "es": "(inactiva)"
+    },
+    "su cuenta": {
+        "en": "its account",
+        "es": "su cuenta"
+    },
+    "Las compras a crédito no aparecen una a una en la cuenta del banco: importa el extracto de la tarjeta para comprobarlas.": {
+        "en": "Credit purchases do not appear one by one in the bank account: import the card statement to check them.",
+        "es": "Las compras a crédito no aparecen una a una en la cuenta del banco: importa el extracto de la tarjeta para comprobarlas."
+    },
+    "Pagos sin vincular al banco": {
+        "en": "Payments not linked to the bank",
+        "es": "Pagos sin vincular al banco"
+    },
+    "Pagos que no están en el extracto": {
+        "en": "Payments missing from the statement",
+        "es": "Pagos que no están en el extracto"
+    },
+    "Ver en el banco": {
+        "en": "View in the bank",
+        "es": "Ver en el banco"
+    },
+    "Deshacer y volver a revisar": {
+        "en": "Undo and review again",
+        "es": "Deshacer y volver a revisar"
+    },
+    "El movimiento vuelve a «Por revisar». Si tenía un asiento, se anula con otro inverso y el original se conserva.": {
+        "en": "The movement returns to “To review”. If it had an entry, it is reversed with another one and the original is kept.",
+        "es": "El movimiento vuelve a «Por revisar». Si tenía un asiento, se anula con otro inverso y el original se conserva."
+    },
+    "No hay movimientos ni pagos de esta tarjeta en este mes.": {
+        "en": "There are no movements or payments for this card this month.",
+        "es": "No hay movimientos ni pagos de esta tarjeta en este mes."
+    },
+    "No hay movimientos importados ni pagos registrados en este mes.": {
+        "en": "There are no imported movements or registered payments this month.",
+        "es": "No hay movimientos importados ni pagos registrados en este mes."
+    },
+    "Recibos cargados en el banco este mes": {
+        "en": "Bills charged to the bank this month",
+        "es": "Recibos cargados en el banco este mes"
+    },
+    "Ningún recibo contabilizado este mes contra la deuda de la tarjeta.": {
+        "en": "No bill posted against the card debt this month.",
+        "es": "Ningún recibo contabilizado este mes contra la deuda de la tarjeta."
+    },
+    "Varias tarjetas usan la cuenta contable": {
+        "en": "Several cards use the ledger account",
+        "es": "Varias tarjetas usan la cuenta contable"
+    },
+    ", así que estos recibos pueden incluir compras de todas ellas.": {
+        "en": ", so these bills may include purchases from all of them.",
+        "es": ", así que estos recibos pueden incluir compras de todas ellas."
+    },
+    "Tu usuario puede consultar los movimientos, pero no importar extractos.": {
+        "en": "Your user can view the movements but not import statements.",
+        "es": "Tu usuario puede consultar los movimientos, pero no importar extractos."
+    },
+    "Importación deshecha": {
+        "en": "Import undone",
+        "es": "Importación deshecha"
+    },
+    "Deshacer la importación": {
+        "en": "Undo the import",
+        "es": "Deshacer la importación"
+    },
+    "Se eliminan los movimientos por revisar que creó este archivo. La importación y el motivo quedan registrados.": {
+        "en": "The movements to review created by this file are removed. The import and the reason are kept on record.",
+        "es": "Se eliminan los movimientos por revisar que creó este archivo. La importación y el motivo quedan registrados."
     }
 }

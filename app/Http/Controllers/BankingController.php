@@ -33,6 +33,7 @@ use App\Services\Banking\BankReconciliationRuleEngine;
 use App\Services\Banking\BankTransactionAnalyzer;
 use App\Services\Banking\BankTransactionPoster;
 use App\Services\Banking\CardSettlementSchedule;
+use App\Services\Banking\CardWorkspace;
 use App\Services\Banking\ControlledReconciliation;
 use App\Services\Banking\ReconciliationWorkspace;
 use App\Services\Banking\StatementImporter;
@@ -110,9 +111,15 @@ class BankingController extends Controller
             ->withQueryString();
         $rules = $account ? BankReconciliationRule::with(['ledgerAccount:id,code,name', 'versions.changer:id,name'])->whereBelongsTo($account, 'account')->orderBy('priority')->orderBy('name')->get() : collect();
         $activeRules = $rules->where('is_active', true)->sortBy([['priority', 'asc'], ['id', 'asc']])->values();
+        $products = BankFinancialProduct::with(['bankAccount:id,name', 'ledgerAccount:id,code,name', 'sharedCreditFacility:id,type,name,credit_limit,used_amount,currency,bank_account_id,billing_day,payment_day', 'sharedCreditFacility.bankAccount:id,name', 'linkedCards:id,name,shared_credit_facility_id,used_amount'])
+            ->orderByDesc('is_active')
+            ->orderBy('type')
+            ->orderBy('name')
+            ->get();
         $this->loadTransfers($transactions->getCollection());
         $transactions->getCollection()->each->setRelation('account', $account?->withoutRelations());
         $reconciliationWorkspace = app(ReconciliationWorkspace::class);
+        $reconciliationWorkspace->useCards($products);
         $reconciliationWorkspace->prepare($transactions->getCollection());
         $concepts = app(BankConcept::class);
         $candidatePool = $this->candidatePool($transactions->getCollection(), $reconciliationWorkspace, $bankAccounts);
@@ -128,17 +135,15 @@ class BankingController extends Controller
                 'reconciliation_details' => $reconciliationWorkspace->transaction($transaction),
                 'rule_suggestion' => $transaction->status === 'pending' ? $this->ruleEngine->suggest($transaction, $activeRules) : null,
                 'concept' => $concepts->describe($transaction),
+                'card' => $reconciliationWorkspace->card($transaction)?->only(['id', 'name', 'identifier_last_four']),
                 ...$this->transactionAnalyzer->analyze($transaction, $candidates, $medianAmount),
             ];
         });
 
         $summary = $this->summary($account, $medianAmount);
 
-        $products = BankFinancialProduct::with(['bankAccount:id,name', 'ledgerAccount:id,code,name', 'sharedCreditFacility:id,type,name,credit_limit,used_amount,currency,bank_account_id,billing_day,payment_day', 'sharedCreditFacility.bankAccount:id,name', 'linkedCards:id,name,shared_credit_facility_id,used_amount'])
-            ->orderByDesc('is_active')
-            ->orderBy('type')
-            ->orderBy('name')
-            ->get()
+        $cards = $products;
+        $products = $products
             ->map(function (BankFinancialProduct $product) {
                 $creditPool = $product->sharedCreditFacility ?? $product;
                 $settlement = $creditPool->type === 'credit_facility' && ($product->shared_credit_facility_id || $creditPool->linkedCards->isNotEmpty())
@@ -156,7 +161,7 @@ class BankingController extends Controller
                     'payment_bank_account' => $settlement ? $creditPool->bankAccount?->only(['id', 'name']) : null,
                 ];
             });
-        $productSummary = $products->where('is_active', true)->whereNull('shared_credit_facility_id')->groupBy('currency')->map(fn (Collection $currencyProducts, string $currency) => [
+        $productSummary = $products->where('is_active', true)->where('type', '!=', 'debit_card')->whereNull('shared_credit_facility_id')->groupBy('currency')->map(fn (Collection $currencyProducts, string $currency) => [
             'currency' => $currency,
             'limit' => round((float) $currencyProducts->sum(fn ($product) => (float) $product['credit_limit']), 2),
             'used' => round((float) $currencyProducts->sum(fn ($product) => (float) $product['used_amount']), 2),
@@ -200,9 +205,17 @@ class BankingController extends Controller
 
         return Inertia::render('banking/index', ['unmatchedOperations' => $reconciliationWorkspace->unmatched($request, $account?->id), 'accounts' => $accounts, 'selectedAccount' => $account ? [...$account->toArray(), 'iban' => $account->iban ? '•••• '.substr($account->iban, -4) : null] : null, 'transactions' => $transactions, 'imports' => $imports, 'control' => $account ? $this->bankControl($account) : null, 'ledgerAccounts' => $ledgerAccounts->whereNotIn('code', ['430', '400', '410', '43000000', '40000000', '41000000', '472', '477'])->values(), 'liabilityAccounts' => $ledgerAccounts->where('type', 'liability')->map->only(['id', 'code', 'name'])->values(), 'products' => $products, 'productSummary' => $productSummary, 'summary' => $summary, 'financeAccounts' => app(FinanceWorkspace::class)->accounts(), 'capabilities' => ['manage' => $request->user()->can('manage-treasury'), 'accounting' => $request->user()->can('manage-accounting'), 'reconcile' => ControlledReconciliation::authorized($request->user()), 'correctReconciliation' => $request->user()->can('correct-bank-reconciliations'), 'automaticReconciliation' => false], 'bankTab' => match ($request->input('tab')) {
             'movements', 'reconciliation' => 'movements',
-            'import', 'rules' => $request->input('tab'),
+            'cards', 'import', 'rules' => $request->input('tab'),
             default => 'accounts',
-        }, 'filters' => $filters, 'reconciliationRules' => $rules, 'rulePreview' => $account ? $this->ruleEngine->preview($account, $activeRules) : null, 'ruleRuns' => $ruleRuns]);
+        }, 'cardStatement' => $request->input('tab') === 'cards' ? $this->cardStatement($request, $cards) : null, 'filters' => $filters, 'reconciliationRules' => $rules, 'rulePreview' => $account ? $this->ruleEngine->preview($account, $activeRules) : null, 'ruleRuns' => $ruleRuns]);
+    }
+
+    private function cardStatement(Request $request, Collection $products): ?array
+    {
+        $request->validate(['card' => ['nullable', 'integer'], 'month' => ['nullable', 'date_format:Y-m']]);
+        $card = $request->filled('card') ? $products->find($request->integer('card')) : $products->first(fn (BankFinancialProduct $product) => $product->is_active && $product->isCard());
+
+        return $card ? app(CardWorkspace::class)->month($card, $request->input('month')) : null;
     }
 
     /** Latest transfer of each movement, on either side. */
@@ -461,17 +474,17 @@ class BankingController extends Controller
             $request->merge(['shared_credit_facility_id' => null]);
         }
         $data = $request->validate([
-            'type' => ['required', Rule::in(['credit_card', 'credit_facility'])],
+            'type' => ['required', Rule::in(['credit_card', 'debit_card', 'credit_facility'])],
             'bank_account_id' => ['required', 'exists:bank_accounts,id'],
             'shared_credit_facility_id' => ['nullable', 'integer', 'exists:bank_financial_products,id'],
-            'ledger_account_id' => ['required', Rule::exists('ledger_accounts', 'id')->where(fn ($query) => $query->where('type', 'liability')->where('is_active', true)->where('is_postable', true))],
+            'ledger_account_id' => ['exclude_if:type,debit_card', 'required', Rule::exists('ledger_accounts', 'id')->where(fn ($query) => $query->where('type', 'liability')->where('is_active', true)->where('is_postable', true))],
             'name' => ['required', 'string', 'max:255'],
             'provider' => ['nullable', 'string', 'max:255'],
-            'currency' => ['required', 'string', 'size:3'],
+            'currency' => ['required_unless:type,debit_card', 'string', 'size:3'],
             'identifier_last_four' => ['nullable', 'digits:4'],
             'contract_reference' => ['nullable', 'string', 'max:100'],
             'credit_limit' => ['nullable', 'numeric', 'gt:0'],
-            'used_amount' => ['required', 'numeric', 'min:0'],
+            'used_amount' => ['required_unless:type,debit_card', 'numeric', 'min:0'],
             'annual_interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'annual_fee' => ['nullable', 'numeric', 'min:0'],
             'billing_day' => ['nullable', 'integer', 'between:1,31'],
@@ -481,8 +494,8 @@ class BankingController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['required', 'boolean'],
         ]);
-        $data['currency'] = Str::upper($data['currency']);
-        if ($data['type'] === 'credit_card') {
+        $data['currency'] = Str::upper($data['currency'] ?? '');
+        if ($data['type'] !== 'credit_facility') {
             $data['contract_reference'] = null;
         } else {
             $data['identifier_last_four'] = null;
@@ -695,7 +708,7 @@ class BankingController extends Controller
         $amount = abs((float) $transaction->amount);
         $inbound = (float) $transaction->amount > 0;
         $payments = ($inbound ? $pool['customerPayments'] : $pool['supplierPayments'])
-            ->filter(fn ($payment) => round((float) $payment->amount, 2) === round($amount, 2) && $payment->paid_at->betweenIncluded($from, $to))
+            ->filter(fn ($payment) => round((float) $payment->amount, 2) === round($amount, 2) && $payment->paid_at->betweenIncluded($from, $to) && ($inbound || $pool['workspace']->reachesBank($payment, $transaction->bank_account_id)))
             ->map(fn ($payment) => ['type' => $inbound ? 'customer' : 'supplier', 'payment' => $payment, 'number' => $inbound ? $payment->document?->number : ($payment->expense?->number ?? $payment->purchaseDocument?->number), 'date' => $payment->paid_at]);
         $tax = $pool['taxPayments']
             ->filter(fn ($payment) => round((float) $payment->amount, 2) === round($amount, 2) && $payment->paid_on->betweenIncluded($from, $to) && ($inbound ? (float) $payment->taxReturn->result < 0 : (float) $payment->taxReturn->result > 0))
@@ -726,6 +739,7 @@ class BankingController extends Controller
         $to = $pending->max('booked_on')->copy()->addDays(5);
 
         return [
+            'workspace' => $workspace,
             'customerPayments' => $workspace->unallocated('customer') ?? SalesDocumentPayment::with('document:id,number')->whereDoesntHave('reconciliation')->whereBetween('paid_at', [$from, $to])->get(),
             'supplierPayments' => $workspace->unallocated('supplier') ?? SupplierPayment::with(['expense:id,number,document_number', 'purchaseDocument:id,number,supplier_number'])->whereDoesntHave('reconciliation')->whereBetween('paid_at', [$from, $to])->get(),
             'taxPayments' => TaxReturnPayment::with('taxReturn:id,year,quarter,result')->whereDoesntHave('reconciliation')->whereBetween('paid_on', [$from, $to])->get(),

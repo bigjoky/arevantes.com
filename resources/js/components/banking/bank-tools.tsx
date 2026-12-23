@@ -135,8 +135,8 @@ type FinancialProduct = {
     id: number;
     bank_account_id: number;
     shared_credit_facility_id: number | null;
-    ledger_account_id: number;
-    type: 'credit_card' | 'credit_facility';
+    ledger_account_id: number | null;
+    type: 'credit_card' | 'debit_card' | 'credit_facility';
     name: string;
     provider: string | null;
     currency: string;
@@ -1411,16 +1411,22 @@ function RuleGovernance({
     );
 }
 
+const isDebit = (product: FinancialProduct) => product.type === 'debit_card';
+const isFacility = (product: FinancialProduct) =>
+    product.type === 'credit_facility';
+
 export function FinancialProducts({
     products,
     summaries,
     accounts,
     liabilityAccounts,
+    canManage,
 }: {
     products: FinancialProduct[];
     summaries: ProductSummary[];
     accounts: Account[];
     liabilityAccounts: LiabilityAccount[];
+    canManage: boolean;
 }) {
     return (
         <section className="grid gap-4 rounded-lg border p-4">
@@ -1430,27 +1436,32 @@ export function FinancialProducts({
                         Tarjetas y pólizas de crédito
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Límite, dispuesto, disponible y vencimiento de cada una.
+                        Las de débito pagan desde su cuenta bancaria; las de
+                        crédito y las pólizas tienen límite y recibo propios.
                     </p>
                 </div>
-                <ProductDialog
-                    accounts={accounts}
-                    liabilityAccounts={liabilityAccounts}
-                    facilities={products.filter(
-                        (product) =>
-                            product.type === 'credit_facility' &&
-                            product.is_active,
-                    )}
-                />
-                <SharedCreditDialog
-                    accounts={accounts}
-                    cards={products.filter(
-                        (product) =>
-                            product.type === 'credit_card' &&
-                            product.is_active &&
-                            !product.shared_credit_facility_id,
-                    )}
-                />
+                {canManage && (
+                    <>
+                        <ProductDialog
+                            accounts={accounts}
+                            liabilityAccounts={liabilityAccounts}
+                            facilities={products.filter(
+                                (product) =>
+                                    product.type === 'credit_facility' &&
+                                    product.is_active,
+                            )}
+                        />
+                        <SharedCreditDialog
+                            accounts={accounts}
+                            cards={products.filter(
+                                (product) =>
+                                    product.type === 'credit_card' &&
+                                    product.is_active &&
+                                    !product.shared_credit_facility_id,
+                            )}
+                        />
+                    </>
+                )}
             </div>
             {summaries.length > 0 && (
                 <div className="grid gap-px overflow-hidden rounded-md border bg-border md:grid-cols-3">
@@ -1482,7 +1493,7 @@ export function FinancialProducts({
                         <div className="flex items-start justify-between gap-3">
                             <div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    {product.type === 'credit_card' ? (
+                                    {!isFacility(product) ? (
                                         <CreditCard className="size-4" />
                                     ) : (
                                         <WalletCards className="size-4" />
@@ -1493,9 +1504,11 @@ export function FinancialProducts({
                                     <Badge variant="outline">
                                         {product.type === 'credit_card'
                                             ? 'Tarjeta de crédito'
-                                            : product.linked_cards.length > 0
-                                              ? 'Límite compartido entre tarjetas'
-                                              : 'Póliza de crédito'}
+                                            : isDebit(product)
+                                              ? 'Tarjeta de débito'
+                                              : product.linked_cards.length > 0
+                                                ? 'Límite compartido entre tarjetas'
+                                                : 'Póliza de crédito'}
                                     </Badge>
                                     {product.expired && (
                                         <Badge variant="destructive">
@@ -1528,86 +1541,104 @@ export function FinancialProducts({
                                         : ''}
                                 </p>
                             </div>
-                            <ProductDialog
-                                product={product}
-                                accounts={accounts}
-                                liabilityAccounts={liabilityAccounts}
-                                facilities={products.filter(
-                                    (candidate) =>
-                                        candidate.type === 'credit_facility' &&
-                                        candidate.is_active &&
-                                        candidate.id !== product.id,
-                                )}
-                            />
-                        </div>
-                        <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-                            <ProductValue
-                                label={
-                                    product.shared_credit_facility
-                                        ? 'Límite compartido'
-                                        : 'Límite'
-                                }
-                                value={money(
-                                    Number(
-                                        product.shared_credit_facility
-                                            ?.credit_limit ??
-                                            product.credit_limit,
-                                    ),
-                                    product.currency,
-                                )}
-                            />
-                            <ProductValue
-                                label={
-                                    product.shared_credit_facility
-                                        ? 'Esta tarjeta'
-                                        : 'Dispuesto'
-                                }
-                                value={money(
-                                    Number(product.used_amount),
-                                    product.currency,
-                                )}
-                            />
-                            <ProductValue
-                                label="Disponible"
-                                value={money(
-                                    product.available_amount,
-                                    product.currency,
-                                )}
-                            />
-                        </div>
-                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-                            <div
-                                className={`h-full ${product.utilization >= 90 ? 'bg-destructive' : product.utilization >= 70 ? 'bg-amber-500' : 'bg-primary'}`}
-                                style={{
-                                    width: `${Math.min(100, product.utilization)}%`,
-                                }}
-                            />
-                        </div>
-                        <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-                            <span>{product.utilization}% dispuesto</span>
-                            {!product.shared_credit_facility_id && (
-                                <span>
-                                    {product.linked_cards.length > 0
-                                        ? 'Cuenta de cargo'
-                                        : 'Se carga en'}
-                                    : {product.bank_account.name}
-                                    {product.ledger_account
-                                        ? ` · ${product.ledger_account.code}`
-                                        : ''}
-                                </span>
-                            )}
-                            {product.expires_on && (
-                                <span>Vence el {date(product.expires_on)}</span>
-                            )}
-                            {product.linked_cards.length > 0 && (
-                                <span>
-                                    Lo comparten:{' '}
-                                    {product.linked_cards
-                                        .map((card) => card.name)
-                                        .join(', ')}
-                                </span>
+                            {canManage && (
+                                <ProductDialog
+                                    product={product}
+                                    accounts={accounts}
+                                    liabilityAccounts={liabilityAccounts}
+                                    facilities={products.filter(
+                                        (candidate) =>
+                                            candidate.type ===
+                                                'credit_facility' &&
+                                            candidate.is_active &&
+                                            candidate.id !== product.id,
+                                    )}
+                                />
                             )}
                         </div>
+                        {isDebit(product) ? (
+                            <p className="mt-4 text-sm text-muted-foreground">
+                                Paga desde {product.bank_account.name}
+                                {product.expires_on
+                                    ? ` · vence el ${date(product.expires_on)}`
+                                    : ''}
+                            </p>
+                        ) : (
+                            <>
+                                <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
+                                    <ProductValue
+                                        label={
+                                            product.shared_credit_facility
+                                                ? 'Límite compartido'
+                                                : 'Límite'
+                                        }
+                                        value={money(
+                                            Number(
+                                                product.shared_credit_facility
+                                                    ?.credit_limit ??
+                                                    product.credit_limit,
+                                            ),
+                                            product.currency,
+                                        )}
+                                    />
+                                    <ProductValue
+                                        label={
+                                            product.shared_credit_facility
+                                                ? 'Esta tarjeta'
+                                                : 'Dispuesto'
+                                        }
+                                        value={money(
+                                            Number(product.used_amount),
+                                            product.currency,
+                                        )}
+                                    />
+                                    <ProductValue
+                                        label="Disponible"
+                                        value={money(
+                                            product.available_amount,
+                                            product.currency,
+                                        )}
+                                    />
+                                </div>
+                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+                                    <div
+                                        className={`h-full ${product.utilization >= 90 ? 'bg-destructive' : product.utilization >= 70 ? 'bg-amber-500' : 'bg-primary'}`}
+                                        style={{
+                                            width: `${Math.min(100, product.utilization)}%`,
+                                        }}
+                                    />
+                                </div>
+                                <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                                    <span>
+                                        {product.utilization}% dispuesto
+                                    </span>
+                                    {!product.shared_credit_facility_id && (
+                                        <span>
+                                            {product.linked_cards.length > 0
+                                                ? 'Cuenta de cargo'
+                                                : 'Se carga en'}
+                                            : {product.bank_account.name}
+                                            {product.ledger_account
+                                                ? ` · ${product.ledger_account.code}`
+                                                : ''}
+                                        </span>
+                                    )}
+                                    {product.expires_on && (
+                                        <span>
+                                            Vence el {date(product.expires_on)}
+                                        </span>
+                                    )}
+                                    {product.linked_cards.length > 0 && (
+                                        <span>
+                                            Lo comparten:{' '}
+                                            {product.linked_cards
+                                                .map((card) => card.name)
+                                                .join(', ')}
+                                        </span>
+                                    )}
+                                </div>
+                            </>
+                        )}
                         {product.next_closing_on && product.next_payment_on && (
                             <div className="mt-3 rounded-md bg-muted/60 px-3 py-2 text-xs">
                                 <span className="font-medium">
@@ -1834,6 +1865,8 @@ function ProductDialog({
 }) {
     const [open, setOpen] = useState(false);
     const [type, setType] = useState<string>(product?.type ?? 'credit_card');
+    const isDebit = type === 'debit_card';
+    const isFacility = type === 'credit_facility';
     const [sharedFacility, setSharedFacility] = useState<string>(
         product?.shared_credit_facility_id
             ? String(product.shared_credit_facility_id)
@@ -1896,6 +1929,9 @@ function ProductDialog({
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            <SelectItem value="debit_card">
+                                                Tarjeta de débito
+                                            </SelectItem>
                                             <SelectItem value="credit_card">
                                                 Tarjeta de crédito
                                             </SelectItem>
@@ -1918,7 +1954,13 @@ function ProductDialog({
                                         defaultValue={product?.provider ?? ''}
                                     />
                                 </ProductField>
-                                <ProductField label="Cuenta de cargo">
+                                <ProductField
+                                    label={
+                                        isDebit
+                                            ? 'Cuenta bancaria de la tarjeta'
+                                            : 'Cuenta de cargo'
+                                    }
+                                >
                                     <Select
                                         name="bank_account_id"
                                         defaultValue={String(
@@ -1941,31 +1983,35 @@ function ProductDialog({
                                         </SelectContent>
                                     </Select>
                                 </ProductField>
-                                <ProductField label="Cuenta contable de la deuda">
-                                    <Select
-                                        name="ledger_account_id"
-                                        defaultValue={String(defaultLiability)}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {liabilityAccounts.map(
-                                                (account) => (
-                                                    <SelectItem
-                                                        key={account.id}
-                                                        value={String(
-                                                            account.id,
-                                                        )}
-                                                    >
-                                                        {account.code} ·{' '}
-                                                        {account.name}
-                                                    </SelectItem>
-                                                ),
+                                {!isDebit && (
+                                    <ProductField label="Cuenta contable de la deuda">
+                                        <Select
+                                            name="ledger_account_id"
+                                            defaultValue={String(
+                                                defaultLiability,
                                             )}
-                                        </SelectContent>
-                                    </Select>
-                                </ProductField>
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {liabilityAccounts.map(
+                                                    (account) => (
+                                                        <SelectItem
+                                                            key={account.id}
+                                                            value={String(
+                                                                account.id,
+                                                            )}
+                                                        >
+                                                            {account.code} ·{' '}
+                                                            {account.name}
+                                                        </SelectItem>
+                                                    ),
+                                                )}
+                                            </SelectContent>
+                                        </Select>
+                                    </ProductField>
+                                )}
                                 {type === 'credit_card' && (
                                     <ProductField label="Límite de la tarjeta">
                                         <Select
@@ -2000,7 +2046,7 @@ function ProductDialog({
                                         </Select>
                                     </ProductField>
                                 )}
-                                {type === 'credit_card' ? (
+                                {!isFacility ? (
                                     <ProductField label="Cuatro últimos dígitos">
                                         <Input
                                             name="identifier_last_four"
@@ -2024,18 +2070,21 @@ function ProductDialog({
                                         />
                                     </ProductField>
                                 )}
-                                <ProductField label="Moneda">
-                                    <Input
-                                        name="currency"
-                                        maxLength={3}
-                                        defaultValue={
-                                            product?.currency ?? 'EUR'
-                                        }
-                                        required
-                                    />
-                                </ProductField>
-                                {(type !== 'credit_card' ||
-                                    sharedFacility === 'independent') && (
+                                {!isDebit && (
+                                    <ProductField label="Moneda">
+                                        <Input
+                                            name="currency"
+                                            maxLength={3}
+                                            defaultValue={
+                                                product?.currency ?? 'EUR'
+                                            }
+                                            required
+                                        />
+                                    </ProductField>
+                                )}
+                                {(isFacility ||
+                                    (type === 'credit_card' &&
+                                        sharedFacility === 'independent')) && (
                                     <ProductField label="Límite de crédito">
                                         <Input
                                             name="credit_limit"
@@ -2047,36 +2096,42 @@ function ProductDialog({
                                         />
                                     </ProductField>
                                 )}
-                                <ProductField label="Dispuesto ahora">
-                                    <Input
-                                        name="used_amount"
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
-                                        defaultValue={
-                                            product?.used_amount ?? '0'
-                                        }
-                                        readOnly={
-                                            type === 'credit_facility' &&
-                                            Boolean(
-                                                product?.linked_cards.length,
-                                            )
-                                        }
-                                        required
-                                    />
-                                </ProductField>
-                                <ProductField label="Interés anual (%)">
-                                    <Input
-                                        name="annual_interest_rate"
-                                        type="number"
-                                        min="0"
-                                        max="100"
-                                        step="0.0001"
-                                        defaultValue={
-                                            product?.annual_interest_rate ?? ''
-                                        }
-                                    />
-                                </ProductField>
+                                {!isDebit && (
+                                    <ProductField label="Dispuesto ahora">
+                                        <Input
+                                            name="used_amount"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            defaultValue={
+                                                product?.used_amount ?? '0'
+                                            }
+                                            readOnly={
+                                                isFacility &&
+                                                Boolean(
+                                                    product?.linked_cards
+                                                        .length,
+                                                )
+                                            }
+                                            required
+                                        />
+                                    </ProductField>
+                                )}
+                                {!isDebit && (
+                                    <ProductField label="Interés anual (%)">
+                                        <Input
+                                            name="annual_interest_rate"
+                                            type="number"
+                                            min="0"
+                                            max="100"
+                                            step="0.0001"
+                                            defaultValue={
+                                                product?.annual_interest_rate ??
+                                                ''
+                                            }
+                                        />
+                                    </ProductField>
+                                )}
                                 <ProductField label="Cuota anual">
                                     <Input
                                         name="annual_fee"
@@ -2088,28 +2143,32 @@ function ProductDialog({
                                         }
                                     />
                                 </ProductField>
-                                <ProductField label="Día de cierre">
-                                    <Input
-                                        name="billing_day"
-                                        type="number"
-                                        min="1"
-                                        max="31"
-                                        defaultValue={
-                                            product?.billing_day ?? ''
-                                        }
-                                    />
-                                </ProductField>
-                                <ProductField label="Día de cargo">
-                                    <Input
-                                        name="payment_day"
-                                        type="number"
-                                        min="1"
-                                        max="31"
-                                        defaultValue={
-                                            product?.payment_day ?? ''
-                                        }
-                                    />
-                                </ProductField>
+                                {!isDebit && (
+                                    <ProductField label="Día de cierre">
+                                        <Input
+                                            name="billing_day"
+                                            type="number"
+                                            min="1"
+                                            max="31"
+                                            defaultValue={
+                                                product?.billing_day ?? ''
+                                            }
+                                        />
+                                    </ProductField>
+                                )}
+                                {!isDebit && (
+                                    <ProductField label="Día de cargo">
+                                        <Input
+                                            name="payment_day"
+                                            type="number"
+                                            min="1"
+                                            max="31"
+                                            defaultValue={
+                                                product?.payment_day ?? ''
+                                            }
+                                        />
+                                    </ProductField>
+                                )}
                                 <ProductField label="Fecha de inicio">
                                     <Input
                                         name="starts_on"

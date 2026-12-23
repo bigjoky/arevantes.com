@@ -166,6 +166,14 @@ class ControlledReconciliation
                 $this->fail('This supplier payment belongs to another bank account or currency.');
             }
         }
+        if ($payment instanceof SupplierPayment && $payment->funding_source_type === 'card' && $card = $payment->fundingCard) {
+            if (! $card->isDebit()) {
+                $this->fail('Un pago con tarjeta de crédito se vincula con el extracto de la tarjeta, no con la cuenta bancaria.');
+            }
+            if ($card->bank_account_id !== $bank->bank_account_id) {
+                $this->fail('This supplier payment belongs to another bank account or currency.');
+            }
+        }
         if ($payment->origin_bank_transaction_id && (int) $payment->origin_bank_transaction_id !== $bank->id) {
             $this->fail('This ERP operation originates from another bank movement.');
         }
