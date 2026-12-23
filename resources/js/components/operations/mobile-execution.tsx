@@ -3,10 +3,24 @@ import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
 
-export function OrderEvidenceUpload({ orderId }: { orderId: number }) {
-    const form = useForm<{ files: File[]; caption: string }>({
+export function OrderEvidenceUpload({
+    orderId,
+    options = [],
+    suggested = '',
+}: {
+    orderId: number;
+    options?: { key: string; label: string }[];
+    /** Preselected type: the first one still missing to close the order. */
+    suggested?: string;
+}) {
+    const form = useForm<{
+        files: File[];
+        caption: string;
+        evidence_key: string | null;
+    }>({
         files: [],
         caption: '',
+        evidence_key: null,
     });
     const input = useRef<HTMLInputElement>(null);
     const protection = useOperationsFormProtection(() => ({
@@ -32,6 +46,10 @@ export function OrderEvidenceUpload({ orderId }: { orderId: number }) {
                         return;
                     }
 
+                    form.transform((values) => ({
+                        ...values,
+                        evidence_key: values.evidence_key ?? suggested,
+                    }));
                     form.post(`/work-orders/${orderId}/attachments`, {
                         forceFormData: true,
                         preserveScroll: true,
@@ -60,7 +78,25 @@ export function OrderEvidenceUpload({ orderId }: { orderId: number }) {
                         }
                     />
                 </label>
-                <p>
+                {options.length > 0 && (
+                    <label>
+                        Qué muestran
+                        <select
+                            value={form.data.evidence_key ?? suggested}
+                            onChange={(e) =>
+                                form.setData('evidence_key', e.target.value)
+                            }
+                        >
+                            <option value="">Otra evidencia</option>
+                            {options.map((option) => (
+                                <option key={option.key} value={option.key}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+                <p className="ops-hint">
                     Hasta 12 archivos JPG, PNG, WebP o PDF, de 12 MB cada uno.
                     Uso interno; no se publican al cliente.
                 </p>

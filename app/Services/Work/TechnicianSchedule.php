@@ -2,6 +2,7 @@
 
 namespace App\Services\Work;
 
+use App\Models\AuditLog;
 use App\Models\CrmActivity;
 use App\Models\FieldServiceProfile;
 use App\Models\HrCalendarHoliday;
@@ -16,191 +17,266 @@ use Illuminate\Validation\ValidationException;
 
 class TechnicianSchedule
 {
-    private array $dailyLoad = [];
-
-    /** A read-only decision; unknown must never be advertised as confirmed availability. */
+    /**
+     * A read-only decision; unknown must never be advertised as confirmed availability.
+     *
+     * unavailable: a blocking rule fails and nobody can confirm it.
+     * warning: outside hours or over capacity; it can be confirmed with a recorded reason.
+     * unknown: data is missing to decide; it can also be confirmed with a recorded reason.
+     */
     public function availability(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId = null, array $requiredSkills = [], ?string $serviceZone = null, ?int $exceptActivityId = null): array
     {
-        $issues = [];
-        $this->dailyLoad = [];
         try {
-            $this->assertAvailable($userId, $start, $end, $exceptOrderId, $requiredSkills, $serviceZone, exceptActivityId: $exceptActivityId);
+            $result = $this->assess($userId, $start, $end, $exceptOrderId, $requiredSkills, $serviceZone, $exceptActivityId);
         } catch (ValidationException $exception) {
-            $issues = array_merge(...array_values($exception->errors()));
+            $result = ['blocks' => array_map(fn ($message) => ['message' => $message], array_merge(...array_values($exception->errors()))), 'warnings' => [], 'daily_load' => []];
         }
         $profile = $userId ? FieldServiceProfile::where('user_id', $userId)->first() : null;
-        $unknown = ! $userId || ! $start || ! $end || $profile?->weekly_schedule === null;
-        $reason = __('Working hours are not configured. Availability cannot be confirmed.');
-        if ($unknown && $issues === []) {
-            $issues[] = $reason;
+        $blocks = array_column($result['blocks'], 'message');
+        $warnings = $result['warnings'];
+        if ($blocks === [] && $warnings === [] && (! $userId || ! $start || ! $end || $profile?->weekly_schedule === null)) {
+            $warnings[] = ['type' => 'unknown', 'message' => __('Working hours are not configured. Availability cannot be confirmed.')];
         }
-        $status = $issues === [] ? 'available' : ((($unknown && $issues === [$reason]) || $issues === [__('An existing assignment has an incomplete schedule. Availability cannot be confirmed.')] || $issues === [__('The assignee has no linked staff record. Absences cannot be checked.')]) ? 'unknown' : 'unavailable');
+        $status = match (true) {
+            $blocks !== [] => 'unavailable',
+            $warnings === [] => 'available',
+            collect($warnings)->contains('type', 'limit') => 'warning',
+            default => 'unknown',
+        };
 
-        return ['status' => $status, 'issues' => $issues, 'timezone' => BusinessTime::zone(),
-            'daily_capacity_minutes' => $profile?->daily_capacity_minutes, 'daily_load' => $this->dailyLoad,
+        return ['status' => $status, 'issues' => [...$blocks, ...array_column($warnings, 'message')], 'timezone' => BusinessTime::zone(),
+            'daily_capacity_minutes' => $profile?->daily_capacity_minutes, 'daily_load' => $result['daily_load'],
             'required_skills' => array_map(TechnicianSkills::label(...), $requiredSkills)];
     }
 
     public function vehicleAwareAvailability(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId = null, array $requiredSkills = [], ?string $serviceZone = null, ?int $exceptActivityId = null): array
     {
         $decision = $this->availability($userId, $start, $end, $exceptOrderId, $requiredSkills, $serviceZone, $exceptActivityId);
-        if ($decision['status'] === 'available') {
-            try {
-                $this->assertStaffRecord($userId);
-            } catch (ValidationException $exception) {
-                $decision['status'] = 'unknown';
-                $decision['issues'] = array_merge(...array_values($exception->errors()));
-            }
+        if ($decision['status'] !== 'unavailable' && ! $this->hasStaffRecord($userId)) {
+            $decision['status'] = $decision['status'] === 'available' ? 'unknown' : $decision['status'];
+            $decision['issues'][] = $this->missingStaffRecordMessage();
         }
 
         return $decision;
     }
 
-    /** @param array<int, string> $requiredSkills */
-    public function assertAvailable(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId = null, array $requiredSkills = [], ?string $serviceZone = null, bool $allowPendingAbsenceWarning = false, ?int $exceptActivityId = null): void
+    /**
+     * Blocking rules always throw. Warnings throw too unless the caller has a person's explicit
+     * confirmation; accepted warnings are returned so the caller can record them with the reason.
+     *
+     * @param  array<int, string>  $requiredSkills
+     * @return array<int, string>
+     */
+    public function assertAvailable(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId = null, array $requiredSkills = [], ?string $serviceZone = null, ?int $exceptActivityId = null, bool $acceptWarnings = false): array
     {
+        $result = $this->assess($userId, $start, $end, $exceptOrderId, $requiredSkills, $serviceZone, $exceptActivityId);
+        $byField = fn (array $issues): array => collect($issues)->groupBy('field')->map(fn ($items) => $items->pluck('message')->all())->all();
+        if ($result['blocks'] !== []) {
+            throw ValidationException::withMessages($byField($result['blocks']));
+        }
+        if ($result['warnings'] !== [] && ! $acceptWarnings) {
+            throw ScheduleWarningException::withMessages($byField($result['warnings']));
+        }
+
+        return array_column($result['warnings'], 'message');
+    }
+
+    /**
+     * @param  array<int, string>  $requiredSkills
+     * @return array{blocks: array<int, array{field:string,message:string}>, warnings: array<int, array{type:string,field:string,message:string}>, daily_load: array<int, array<string, mixed>>}
+     */
+    private function assess(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId, array $requiredSkills, ?string $serviceZone, ?int $exceptActivityId): array
+    {
+        $blocks = [];
+        $warnings = [];
+        $dailyLoad = [];
+        $result = function () use (&$blocks, &$warnings, &$dailyLoad): array {
+            return ['blocks' => $blocks, 'warnings' => $warnings, 'daily_load' => $dailyLoad];
+        };
+        $block = function (string $field, string $message) use (&$blocks): void {
+            $blocks[] = ['field' => $field, 'message' => $message];
+        };
+        $warn = function (string $type, string $field, string $message) use (&$warnings): void {
+            $warnings[] = ['type' => $type, 'field' => $field, 'message' => $message];
+        };
         if (! $userId) {
-            return;
+            return $result();
         }
 
         $profile = FieldServiceProfile::where('user_id', $userId)->first();
         if ($profile && ! $profile->is_available) {
-            throw ValidationException::withMessages(['assigned_user_id' => __('This technician is not available for field service.')]);
+            $block('assigned_user_id', __('This technician is not available for field service.'));
         }
         $missingSkills = array_values(array_diff($requiredSkills, $profile?->skills ?? []));
         if ($missingSkills !== []) {
-            throw ValidationException::withMessages(['assigned_user_id' => __('Technician lacks required skills: :skills.', ['skills' => implode(', ', array_map(TechnicianSkills::label(...), $missingSkills))])]);
+            $block('assigned_user_id', __('Technician lacks required skills: :skills.', ['skills' => implode(', ', array_map(TechnicianSkills::label(...), $missingSkills))]));
         }
         if ($serviceZone && filled($profile?->service_zones) && ! in_array($serviceZone, $profile->service_zones, true)) {
-            throw ValidationException::withMessages(['assigned_user_id' => __('Technician does not cover service zone :zone.', ['zone' => $serviceZone])]);
+            $block('assigned_user_id', __('Technician does not cover service zone :zone.', ['zone' => $serviceZone]));
         }
 
         if (! $start && ! $end) {
-            return;
+            return $result();
         }
         if (! $start || ! $end) {
-            throw ValidationException::withMessages(['scheduled_start' => __('The assignment must include both a start and an end.')]);
+            $block('scheduled_start', __('The assignment must include both a start and an end.'));
+
+            return $result();
         }
 
         $start = BusinessTime::parse($start, 'scheduled_start');
         $end = BusinessTime::parse($end, 'scheduled_end');
         if ($end->lessThanOrEqualTo($start)) {
-            throw ValidationException::withMessages(['scheduled_end' => __('The scheduled end must be after the scheduled start.')]);
-        }
+            $block('scheduled_end', __('The scheduled end must be after the scheduled start.'));
 
+            return $result();
+        }
         if ($start->diffInDays($end) > 31) {
-            throw ValidationException::withMessages(['scheduled_end' => __('An intervention cannot exceed 31 days.')]);
+            $block('scheduled_end', __('An intervention cannot exceed 31 days.'));
+
+            return $result();
         }
 
         $personId = User::whereKey($userId)->value('person_id');
         if ($personId) {
             $employment = HrEmploymentProfile::where('person_id', $personId)->first();
             if ($employment && ($employment->status !== 'active' || ($employment->start_date && $employment->start_date->gt($start->copy()->startOfDay())) || ($employment->end_date && $employment->end_date->lt($start->copy()->startOfDay())))) {
-                throw ValidationException::withMessages(['assigned_user_id' => 'El técnico no tiene una relación laboral activa para esta fecha.']);
+                $block('assigned_user_id', 'El técnico no tiene una relación laboral activa para esta fecha.');
             }
-            if (HrLeaveRequest::where('person_id', $personId)->whereIn('status', $allowPendingAbsenceWarning ? ['approved'] : ['pending', 'approved'])->whereDate('start_date', '<=', $end->copy()->subSecond()->toDateString())->whereDate('end_date', '>=', $start->toDateString())->exists()) {
-                throw ValidationException::withMessages(['assigned_user_id' => 'El técnico tiene una ausencia aprobada o pendiente de resolver para esta fecha.']);
+            if (HrLeaveRequest::where('person_id', $personId)->whereIn('status', ['pending', 'approved'])->whereDate('start_date', '<=', $end->copy()->subSecond()->toDateString())->whereDate('end_date', '>=', $start->toDateString())->exists()) {
+                $block('assigned_user_id', 'El técnico tiene una ausencia aprobada o pendiente de resolver para esta fecha.');
             }
         }
-
-        $conflict = WorkOrder::query()
-            ->where('assigned_user_id', $userId)
-            ->whereNotIn('status', ['completed', 'cancelled'])
-            ->when($exceptOrderId, fn ($query) => $query->where('id', '!=', $exceptOrderId))
-            ->whereNotNull('scheduled_start')
-            ->whereNotNull('scheduled_end')
-            ->whereInstant('scheduled_start', '<', $end)
-            ->whereInstant('scheduled_end', '>', $start)
-            ->get(['id', 'number', 'scheduled_start', 'scheduled_end'])
-            ->first(fn ($order) => $order->scheduled_start && $order->scheduled_end && $order->scheduled_start->lt($end) && $order->scheduled_end->gt($start));
-
-        if ($conflict) {
-            throw ValidationException::withMessages([
-                'scheduled_start' => __('This technician is already assigned to :number from :start to :end.', [
-                    'number' => $conflict->number,
-                    'start' => $conflict->scheduled_start->format('d/m/Y H:i'),
-                    'end' => $conflict->scheduled_end->format('d/m/Y H:i'),
-                ]),
-            ]);
+        if (HrCalendarHoliday::whereDate('holiday_date', '>=', $start->toDateString())->whereDate('holiday_date', '<=', $end->copy()->subMicrosecond()->toDateString())->exists()) {
+            $block('scheduled_start', __('The selected period includes a non-working holiday.'));
         }
 
         $dayStart = $start->copy()->startOfDay();
         $dayEnd = $end->copy()->subMicrosecond()->endOfDay()->addMicrosecond();
         $orders = WorkOrder::where('assigned_user_id', $userId)->whereNotIn('status', ['completed', 'cancelled'])
-            ->when($exceptOrderId, fn ($q) => $q->whereKeyNot($exceptOrderId))
-            ->where(fn ($q) => $q->whereInstant('scheduled_start', '<', $dayEnd)->orWhereNull('scheduled_start'))
-            ->where(fn ($q) => $q->whereInstant('scheduled_end', '>', $dayStart)->orWhereNull('scheduled_end'))
-            ->get(['scheduled_start', 'scheduled_end']);
-        if ($orders->contains(fn ($order) => ! $order->scheduled_start || ! $order->scheduled_end)) {
-            throw ValidationException::withMessages(['scheduled_start' => __('An existing assignment has an incomplete schedule. Availability cannot be confirmed.')]);
+            ->when($exceptOrderId, fn ($q) => $q->whereKeyNot($exceptOrderId));
+        $activities = CrmActivity::where('assigned_user_id', $userId)->whereNull('work_order_id')->whereNotIn('status', ['completed', 'cancelled'])
+            ->when($exceptActivityId, fn ($q) => $q->whereKeyNot($exceptActivityId));
+        $dated = (clone $orders)->whereInstant('scheduled_start', '<', $dayEnd)->whereInstant('scheduled_end', '>', $dayStart)
+            ->orderBy('scheduled_start')->get(['id', 'number', 'scheduled_start', 'scheduled_end']);
+        $visits = (clone $activities)->whereInstant('starts_at', '<', $dayEnd)->whereInstant('due_at', '>', $dayStart)->get(['id', 'starts_at', 'due_at']);
+
+        $conflict = $dated->first(fn ($order) => $order->scheduled_start->lt($end) && $order->scheduled_end->gt($start));
+        if ($conflict) {
+            $block('scheduled_start', __('This technician is already assigned to :number from :start to :end.', [
+                'number' => $conflict->number,
+                'start' => $conflict->scheduled_start->format('d/m/Y H:i'),
+                'end' => $conflict->scheduled_end->format('d/m/Y H:i'),
+            ]));
         }
-        $activities = CrmActivity::where('assigned_user_id', $userId)->whereNull('work_order_id')
-            ->when($exceptActivityId, fn ($q) => $q->whereKeyNot($exceptActivityId))
-            ->whereNotIn('status', ['completed', 'cancelled'])
-            ->where(fn ($q) => $q->where(fn ($q) => $q->whereInstant('starts_at', '<', $dayEnd)->where(fn ($q) => $q->whereInstant('due_at', '>', $dayStart)->orWhereNull('due_at')))
-                ->orWhere(fn ($q) => $q->whereIn('type', ['visit', 'meeting'])->whereNull('starts_at')->whereInstant('due_at', '>=', $dayStart)->whereInstant('due_at', '<', $dayEnd)))
-            ->get(['starts_at', 'due_at']);
-        if ($activities->contains(fn ($activity) => ! $activity->starts_at || ! $activity->due_at)) {
-            throw ValidationException::withMessages(['scheduled_start' => __('An existing assignment has an incomplete schedule. Availability cannot be confirmed.')]);
+        if ($visits->contains(fn ($visit) => $visit->starts_at->lt($end) && $visit->due_at->gt($start))) {
+            $block('scheduled_start', __('This technician has another scheduled visit or activity during this period.'));
         }
+
+        // Work without any date says nothing about these days; only a half-dated assignment on them does.
+        $halfDated = fn ($query, string $from, string $to) => $query->where(fn ($q) => $q
+            ->where(fn ($q) => $q->whereNull($to)->whereInstant($from, '>=', $dayStart)->whereInstant($from, '<', $dayEnd))
+            ->orWhere(fn ($q) => $q->whereNull($from)->whereInstant($to, '>', $dayStart)->whereInstant($to, '<=', $dayEnd)));
+        $incomplete = $halfDated(clone $orders, 'scheduled_start', 'scheduled_end')->exists()
+            || $halfDated((clone $activities)->where(fn ($q) => $q->whereNotNull('starts_at')->orWhereIn('type', ['visit', 'meeting'])), 'starts_at', 'due_at')->exists();
+        if ($incomplete) {
+            $warn('unknown', 'scheduled_start', __('An existing assignment has an incomplete schedule. Availability cannot be confirmed.'));
+        }
+
         if ($profile) {
+            $exceeded = false;
             for ($day = $dayStart->copy(); $day->lt($end); $day->addDay()) {
-                $next = $day->copy()->addDay();
-                $minutes = fn ($a, $b) => max(0, $a->max($day)->diffInMinutes($b->min($next), false));
-                $occupied = $orders->sum(fn ($o) => $minutes($o->scheduled_start, $o->scheduled_end))
-                    + $activities->sum(fn ($a) => $minutes($a->starts_at, $a->due_at));
-                $this->dailyLoad[] = ['date' => $day->toDateString(), 'occupied_minutes' => (int) round($occupied), 'proposed_minutes' => (int) round($minutes($start, $end)), 'capacity_minutes' => $profile->daily_capacity_minutes];
-                if ($occupied + $minutes($start, $end) > $profile->daily_capacity_minutes) {
-                    throw ValidationException::withMessages(['scheduled_start' => __('Assignment exceeds the technician daily capacity of :minutes minutes.', ['minutes' => $profile->daily_capacity_minutes])]);
-                }
+                $occupied = $dated->sum(fn ($order) => $this->workingMinutes($profile, $order->scheduled_start, $order->scheduled_end, $day))
+                    + $visits->sum(fn ($visit) => $this->workingMinutes($profile, $visit->starts_at, $visit->due_at, $day));
+                $proposed = $this->workingMinutes($profile, $start, $end, $day);
+                $dailyLoad[] = ['date' => $day->toDateString(), 'occupied_minutes' => (int) round($occupied), 'proposed_minutes' => (int) round($proposed), 'capacity_minutes' => $profile->daily_capacity_minutes];
+                $exceeded = $exceeded || ($proposed > 0 && $occupied + $proposed > $profile->daily_capacity_minutes);
+            }
+            if ($exceeded) {
+                $warn('limit', 'scheduled_start', __('Assignment exceeds the technician daily capacity of :minutes minutes.', ['minutes' => $profile->daily_capacity_minutes]));
             }
         }
-        $activityConflict = CrmActivity::query()->where('assigned_user_id', $userId)->whereNull('work_order_id')->when($exceptActivityId, fn ($q) => $q->whereKeyNot($exceptActivityId))
-            ->whereNotIn('status', ['completed', 'cancelled'])
-            ->whereInstant('starts_at', '<', $end)->whereInstant('due_at', '>', $start)->exists();
-        if ($activityConflict) {
-            throw ValidationException::withMessages(['scheduled_start' => __('This technician has another scheduled visit or activity during this period.')]);
-        }
-
-        $this->assertWorkingHours($profile, $start, $end);
-
-    }
-
-    private function assertWorkingHours(?FieldServiceProfile $profile, $start, $end): void
-    {
         if ($profile?->weekly_schedule === null) {
-            throw ValidationException::withMessages(['assigned_user_id' => __('Working hours are not configured. Availability cannot be confirmed.')]);
+            $warn('unknown', 'assigned_user_id', __('Working hours are not configured. Availability cannot be confirmed.'));
+        } elseif (! $this->startsAndEndsInWorkingHours($profile, $start, $end)) {
+            $warn('limit', 'scheduled_start', __('The selected period is outside configured working hours.'));
         }
-        if ($start->diffInDays($end) > 31) {
-            throw ValidationException::withMessages(['scheduled_end' => __('An intervention cannot exceed 31 days.')]);
-        }
-        for ($day = $start->copy()->startOfDay(); $day->lt($end); $day->addDay()) {
-            if (HrCalendarHoliday::whereDate('holiday_date', $day->toDateString())->exists()) {
-                throw ValidationException::withMessages(['scheduled_start' => __('The selected period includes a non-working holiday.')]);
-            }
-            $partStart = $start->max($day);
-            $partEnd = $end->min($day->copy()->addDay());
-            $covered = false;
-            foreach ($profile->weekly_schedule[(string) $day->isoWeekday()] ?? [] as $slot) {
-                // Enumerate DST boundaries explicitly; ambiguous or nonexistent boundaries are unsafe.
-                $opens = BusinessTime::candidates($day->toDateString().' '.$slot['start']);
-                $closes = BusinessTime::candidates($slot['end'] === '24:00' ? $day->copy()->addDay()->toDateString().' 00:00' : $day->toDateString().' '.$slot['end']);
-                if (count($opens) === 1 && count($closes) === 1 && $partStart->gte($opens[0]) && $partEnd->lte($closes[0])) {
-                    $covered = true;
-                    break;
-                }
-            }
-            if (! $covered) {
-                throw ValidationException::withMessages(['scheduled_start' => __('The selected period is outside configured working hours.')]);
-            }
-        }
+
+        return $result();
     }
 
-    public function assertStaffRecord(?int $userId): void
+    /** Nights, breaks and rest days between both ends are not work, so only the ends must fall in a shift. */
+    private function startsAndEndsInWorkingHours(FieldServiceProfile $profile, $start, $end): bool
     {
-        if ($userId && ! User::whereKey($userId)->whereHas('staffProfile', fn ($q) => $q->where('category', 'staff'))->exists()) {
-            throw ValidationException::withMessages(['assigned_user_id' => __('The assignee has no linked staff record. Absences cannot be checked.')]);
+        $starts = collect($this->shifts($profile, $start->copy()->startOfDay()))->contains(fn ($shift) => $start->gte($shift[0]) && $start->lt($shift[1]));
+        $ends = collect($this->shifts($profile, $end->copy()->subMicrosecond()->startOfDay()))->contains(fn ($shift) => $end->gt($shift[0]) && $end->lte($shift[1]));
+
+        return $starts && $ends;
+    }
+
+    /** Minutes of an assignment that count as work on a day: those inside the shifts configured for it. */
+    private function workingMinutes(FieldServiceProfile $profile, $start, $end, $day): float
+    {
+        $minutes = fn ($from, $to) => max(0, $start->max($from)->diffInMinutes($end->min($to), false));
+        if ($profile->weekly_schedule === null) {
+            // Without shifts the night cannot be told from work; never count more than one full day.
+            return min($profile->daily_capacity_minutes, $minutes($day, $day->copy()->addDay()));
         }
+
+        return collect($this->shifts($profile, $day))->sum(fn ($shift) => $minutes($shift[0], $shift[1]));
+    }
+
+    /** @return array<int, array{0:mixed,1:mixed}> */
+    private function shifts(FieldServiceProfile $profile, $day): array
+    {
+        $shifts = [];
+        foreach ($profile->weekly_schedule[(string) $day->isoWeekday()] ?? [] as $slot) {
+            // Enumerate DST boundaries explicitly; ambiguous or nonexistent boundaries are unsafe.
+            $opens = BusinessTime::candidates($day->toDateString().' '.$slot['start']);
+            $closes = BusinessTime::candidates($slot['end'] === '24:00' ? $day->copy()->addDay()->toDateString().' 00:00' : $day->toDateString().' '.$slot['end']);
+            if (count($opens) === 1 && count($closes) === 1) {
+                $shifts[] = [$opens[0], $closes[0]];
+            }
+        }
+
+        return $shifts;
+    }
+
+    /** @return array<int, string> Accepted warnings, to be recorded by the caller. */
+    public function assertStaffRecord(?int $userId, bool $acceptWarnings = false): array
+    {
+        if (! $userId || $this->hasStaffRecord($userId)) {
+            return [];
+        }
+        if (! $acceptWarnings) {
+            throw ScheduleWarningException::withMessages(['assigned_user_id' => $this->missingStaffRecordMessage()]);
+        }
+
+        return [$this->missingStaffRecordMessage()];
+    }
+
+    private function hasStaffRecord(?int $userId): bool
+    {
+        return ! $userId || User::whereKey($userId)->whereHas('staffProfile', fn ($q) => $q->where('category', 'staff'))->exists();
+    }
+
+    private function missingStaffRecordMessage(): string
+    {
+        return __('The assignee has no linked staff record. Absences cannot be checked.');
+    }
+
+    /**
+     * Who confirmed what, and why: the only trace of planning beyond a warning.
+     *
+     * @param  array<int, string>  $warnings
+     */
+    public function recordConfirmedWarnings(WorkOrder $order, array $warnings, string $reason, ?int $userId): void
+    {
+        if ($warnings === []) {
+            return;
+        }
+        AuditLog::create(['user_id' => $userId, 'event' => 'schedule_warning_confirmed', 'auditable_type' => $order->getMorphClass(), 'auditable_id' => $order->id,
+            'new_values' => ['reason' => $reason, 'warnings' => array_values(array_unique($warnings))]]);
     }
 
     /** @param array<int, int|null|string> $userIds */
@@ -253,7 +329,8 @@ class TechnicianSchedule
                 if (! $profile) {
                     return;
                 }
-                $minutes = $dayOrders->sum(fn (WorkOrder $order) => $order->scheduled_start && $order->scheduled_end ? $order->scheduled_start->diffInMinutes($order->scheduled_end) : ($order->estimated_duration_minutes ?? 0));
+                $day = $dayOrders->first()->scheduled_start->copy()->startOfDay();
+                $minutes = $dayOrders->sum(fn (WorkOrder $order) => $order->scheduled_end ? $this->workingMinutes($profile, $order->scheduled_start, $order->scheduled_end, $day) : ($order->estimated_duration_minutes ?? 0));
                 if ($minutes > $profile->daily_capacity_minutes) {
                     foreach ($dayOrders as $order) {
                         $issues[$order->id][] = ['type' => 'capacity', 'severity' => 'warning', 'message' => __('Daily capacity exceeded')];

@@ -317,6 +317,10 @@ class WorkOrderController extends Controller
             $this->ensureAccess($request, $lockedOrder);
             $lockedItem = WorkOrderChecklistItem::query()->lockForUpdate()->findOrFail($item->id);
             abort_unless($lockedItem->work_order_id === $lockedOrder->id, 404);
+            // A queued retry that changes nothing must still succeed after the order is closed.
+            if ((bool) $data['completed'] !== (bool) $lockedItem->completed_at || ($data['notes'] ?? $lockedItem->notes) !== $lockedItem->notes) {
+                $lockedOrder->assertOpen();
+            }
             $lockedItem->update(['completed_at' => $data['completed'] ? BusinessTime::now() : null, 'completed_by' => $data['completed'] ? $request->user()->id : null, 'notes' => $data['notes'] ?? $lockedItem->notes]);
 
             return $lockedItem;
@@ -390,6 +394,7 @@ class WorkOrderController extends Controller
             'signed_by_name' => ['required', 'string', 'max:255'],
             'signature' => ['required', 'file', new SafeUpload(['png'], 750)],
         ]);
+        $workOrder->assertOpen();
         $binary = $data['signature']->get();
         abort_unless(str_starts_with($binary, "\x89PNG\r\n\x1a\n"), 422, __('Invalid signature data.'));
 

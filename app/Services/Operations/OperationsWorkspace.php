@@ -14,6 +14,8 @@ use App\Services\Security\AssignedRecordAccess;
 use App\Services\Supply\CriticalMaterialRisk;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
+use App\Services\Work\WorkOrderCompletionGuard;
+use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderWorkflow;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +30,7 @@ class OperationsWorkspace
 
     public function rows(Builder $query): Builder
     {
-        return $query->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'kind', 'status', 'scheduled_start', 'scheduled_end', 'updated_at', 'estimated_duration_minutes', 'instructions', 'completion_notes', 'completed_at', 'required_skills', 'service_zone', 'allowed_transitions_snapshot', 'signed_at', 'vehicle_id', 'vehicle_required'])->with(['vehicle:id,name,registration,status', 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_latitude,site_longitude', 'installation.customer:id,company_name,first_name,last_name', 'assignedUser:id,name'])->with('activities:id,work_order_id,priority')->withCount(['checklistItems', 'checklistItems as completed_tasks_count' => fn ($q) => $q->whereNotNull('completed_at')]);
+        return $query->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'kind', 'status', 'scheduled_start', 'scheduled_end', 'updated_at', 'estimated_duration_minutes', 'instructions', 'completion_notes', 'completed_at', 'required_skills', 'service_zone', 'allowed_transitions_snapshot', 'signed_at', 'signed_by_name', 'required_evidence', 'handover_documents', 'vehicle_id', 'vehicle_required'])->with(['vehicle:id,name,registration,status', 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_latitude,site_longitude', 'installation.customer:id,company_name,first_name,last_name', 'assignedUser:id,name'])->with('activities:id,work_order_id,priority,blocked_reason')->withCount(['checklistItems', 'checklistItems as completed_tasks_count' => fn ($q) => $q->whereNotNull('completed_at')]);
     }
 
     public function range(Request $request): array
@@ -52,7 +54,7 @@ class OperationsWorkspace
             'day' => $anchor->addDay(),'month' => $anchor->addMonthNoOverflow(),default => $start->addWeek()
         };
 
-        return ['start' => $start->toDateString(), 'end' => $end->toDateString(), 'previous' => $previous->toDateString(), 'next' => $next->toDateString()];
+        return ['start' => $start->toDateString(), 'end' => $end->toDateString(), 'anchor' => $anchor->toDateString(), 'previous' => $previous->toDateString(), 'next' => $next->toDateString()];
     }
 
     public function common(Request $request): array
@@ -105,7 +107,7 @@ class OperationsWorkspace
         return [...$planning, 'materialRisks' => $materialRisks, 'metrics' => ['today' => $today->count(), 'pending' => $pending->count(), 'in_progress' => $progress->count(), 'delayed' => $late->count(), 'completed' => (clone $base)->where('status', 'completed')->whereBetween('completed_at', [now()->startOfWeek(), now()->endOfWeek()])->count()],
             'attention' => $attention,
             'execution' => $this->rows($progress)->orderBy('scheduled_start')->limit(5)->get(),
-            'upcoming' => $this->rows(clone $active)->where('kind', 'installation')->where('scheduled_start', '>=', now())->orderBy('scheduled_start')->limit(5)->get()];
+            'upcoming' => $this->rows(clone $active)->where('scheduled_start', '>=', now())->orderBy('scheduled_start')->limit(5)->get()];
     }
 
     public function listing(Request $request): array
@@ -152,9 +154,11 @@ class OperationsWorkspace
         $content = match ($tab) {
             'tasks' => $order->checklistItems()->paginate(20)->withQueryString(),
             'materials' => $order->stockReservations()->listed()->with(['product:id,name,sku,unit_id,track_serials', 'product.unit:id,symbol', 'warehouse:id,name'])->paginate(15)->withQueryString(),
-            'documents','photos' => $order->attachments()->where('kind', $tab === 'photos' ? 'photo' : 'document')->select(['id', 'work_order_id', 'kind', 'original_name', 'mime_type', 'size', 'created_at'])->paginate(15)->withQueryString(),
+            'documents','photos' => $order->attachments()->where('kind', $tab === 'photos' ? 'photo' : 'document')->select(['id', 'work_order_id', 'kind', 'original_name', 'mime_type', 'size', 'created_at', 'evidence_key', 'publication_status'])->paginate(15)->withQueryString(),
             'reports' => $order->timeEntries()->with('user:id,name')->select(['id', 'work_order_id', 'user_id', 'started_at', 'ended_at', 'duration_minutes', 'notes'])->paginate(15)->withQueryString()->through(fn ($entry) => $entry->setAppends([])),
-            'activity' => AuditLog::query()->where('auditable_type', WorkOrder::class)->where('auditable_id', $order->id)->latest()->paginate(15, ['id', 'user_id', 'event', 'created_at'])->withQueryString(),
+            'activity' => AuditLog::query()->where('auditable_type', WorkOrder::class)->where('auditable_id', $order->id)->with('user:id,name')->latest()->latest('id')->paginate(15, ['id', 'user_id', 'event', 'new_values', 'created_at'])->withQueryString()
+                ->through(fn (AuditLog $log) => [...$log->only(['id', 'event', 'created_at']), 'user' => $log->user?->only(['name']),
+                    'confirmation' => $log->event === 'schedule_warning_confirmed' ? $log->new_values : null]),
             default => null
         };
 
@@ -163,7 +167,23 @@ class OperationsWorkspace
             'warehouses' => Warehouse::where('is_active', true)->where('is_usable', true)->orderBy('name')->get(['id', 'name']),
         ] : null;
 
-        return [...$this->common($request), 'order' => $order, 'vehicleHistory' => $tab === 'activity' ? $order->vehicleHistory()->with(['actor:id,name', 'previousVehicle:id,name,registration', 'nextVehicle:id,name,registration', 'previousAssignee:id,name', 'nextAssignee:id,name'])->limit(50)->get() : [], 'scheduleHistory' => $tab === 'activity' ? $order->reschedules()->with(['actor:id,name', 'previousTechnician:id,name', 'nextTechnician:id,name'])->latest('id')->limit(50)->get() : [], 'tab' => $tab, 'content' => $content, 'materialOptions' => $materialOptions, 'runningTimer' => $order->timeEntries()->where('user_id', $request->user()->id)->whereNull('ended_at')->first(['id', 'started_at'])?->setAppends([]), 'transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? []];
+        return [...$this->common($request), 'order' => $order, 'completion' => $this->completion($order), 'vehicleHistory' => $tab === 'activity' ? $order->vehicleHistory()->with(['actor:id,name', 'previousVehicle:id,name,registration', 'nextVehicle:id,name,registration', 'previousAssignee:id,name', 'nextAssignee:id,name'])->limit(50)->get() : [], 'scheduleHistory' => $tab === 'activity' ? $order->reschedules()->with(['actor:id,name', 'previousTechnician:id,name', 'nextTechnician:id,name'])->latest('id')->limit(50)->get() : [], 'tab' => $tab, 'content' => $content, 'materialOptions' => $materialOptions, 'runningTimer' => $order->timeEntries()->where('user_id', $request->user()->id)->whereNull('ended_at')->first(['id', 'started_at'])?->setAppends([]), 'transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? []];
+    }
+
+    /** What is still missing to close the order, with the same rules that closing applies. */
+    private function completion(WorkOrder $order): array
+    {
+        $evidence = app(WorkOrderEvidenceRequirements::class);
+
+        return [
+            'timer_running' => $order->timeEntries()->whereNull('ended_at')->exists(),
+            'pending_tasks' => $order->checklistItems()->where('is_required', true)->whereNull('completed_at')->count(),
+            'photos' => $order->attachments()->where('kind', 'photo')->count(),
+            'evidence' => collect($evidence->progress($order))->map(fn ($item) => ['key' => $item['key'] ?? null, 'label' => $item['label'] ?? $item['key'] ?? '', 'min_count' => $item['min_count'], 'captured_count' => $item['captured_count'], 'is_complete' => $item['is_complete']])->all(),
+            'documents' => collect($order->handover_documents ?? [])->filter(fn ($item) => filled($item['key'] ?? null))->map(fn ($item) => ['key' => $item['key'], 'label' => $item['label'] ?? $item['key']])->values()->all(),
+            'signed_at' => $order->signed_at, 'signed_by_name' => $order->signed_by_name,
+            'materials_pending' => app(WorkOrderCompletionGuard::class)->materialsPending($order),
+        ];
     }
 
     private function unlinkedActivities(Request $request, array $filters, $start, $end)

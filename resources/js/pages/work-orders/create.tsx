@@ -1,6 +1,11 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Frame, Card, kinds } from '@/components/operations/workspace';
+import {
+    Frame,
+    Card,
+    availabilityLabel,
+    kinds,
+} from '@/components/operations/workspace';
 import type { Workspace } from '@/components/operations/workspace';
 import { Button } from '@/components/ui/button';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
@@ -32,6 +37,7 @@ export default function Create(data: Props) {
         scheduled_start: '',
         scheduled_end: '',
         instructions: '',
+        schedule_warning_reason: '',
     });
 
     const [vehiclePreview, setVehiclePreview] = useState<{
@@ -61,7 +67,13 @@ export default function Create(data: Props) {
               (item) => String(item.id) === form.data.vehicle_id,
           )?.status === 'available' &&
           (!form.data.assigned_user_id ||
-              vehiclePreview.assignee?.status === 'available');
+              (!!vehiclePreview.assignee &&
+                  vehiclePreview.assignee.status !== 'unavailable'));
+    const warnings =
+        vehiclePreview?.signature === signature &&
+        ['warning', 'unknown'].includes(vehiclePreview.assignee?.status ?? '')
+            ? vehiclePreview.assignee?.issues.join(' ')
+            : (form.errors as Record<string, string>).schedule_warnings;
     const protection = useOperationsFormProtection(() => form);
 
     return (
@@ -95,6 +107,9 @@ export default function Create(data: Props) {
                             ...d,
                             scheduled_start: d.scheduled_start,
                             scheduled_end: d.scheduled_end,
+                            schedule_warning_reason: warnings
+                                ? d.schedule_warning_reason
+                                : '',
                         }));
                         form.post('/work-orders', {
                             onSuccess: () => protection.saved(),
@@ -234,7 +249,7 @@ export default function Create(data: Props) {
                             }
                         }}
                     >
-                        Consultar disponibilidad de vehículos
+                        Consultar disponibilidad
                     </Button>
                     {vehicleError && <p role="alert">{vehicleError}</p>}
                     {vehiclePreview?.signature === signature && (
@@ -242,24 +257,16 @@ export default function Create(data: Props) {
                             {vehiclePreview.assignee && (
                                 <p>
                                     Técnico ·{' '}
-                                    {vehiclePreview.assignee.status ===
-                                    'available'
-                                        ? 'Disponible'
-                                        : vehiclePreview.assignee.status ===
-                                            'unknown'
-                                          ? 'Disponibilidad desconocida'
-                                          : 'No disponible'}{' '}
+                                    {availabilityLabel(
+                                        vehiclePreview.assignee.status,
+                                    )}{' '}
                                     {vehiclePreview.assignee.issues.join(' ')}
                                 </p>
                             )}
                             {vehiclePreview.vehicles.map((vehicle) => (
                                 <p key={vehicle.id}>
                                     {vehicle.registration} · {vehicle.name} ·{' '}
-                                    {vehicle.status === 'available'
-                                        ? 'Disponible'
-                                        : vehicle.status === 'unknown'
-                                          ? 'Disponibilidad desconocida'
-                                          : 'No disponible'}{' '}
+                                    {availabilityLabel(vehicle.status)}{' '}
                                     {vehicle.issues.join(' ')}
                                 </p>
                             ))}
@@ -355,11 +362,32 @@ export default function Create(data: Props) {
                             }
                         />
                     </label>
-                    {Object.values(form.errors).map((error) => (
-                        <p key={error} role="alert">
-                            {error}
-                        </p>
-                    ))}
+                    {warnings && (
+                        <div className="ops-warning">
+                            <span role="alert">{warnings}</span>
+                            <label>
+                                Motivo para planificar igualmente
+                                <input
+                                    required
+                                    maxLength={1000}
+                                    value={form.data.schedule_warning_reason}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'schedule_warning_reason',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                        </div>
+                    )}
+                    {Object.entries(form.errors)
+                        .filter(([key]) => key !== 'schedule_warnings')
+                        .map(([key, error]) => (
+                            <p key={key} role="alert">
+                                {error}
+                            </p>
+                        ))}
                     <Button disabled={form.processing || !vehicleReady}>
                         Crear orden de trabajo
                     </Button>

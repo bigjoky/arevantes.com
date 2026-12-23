@@ -71,8 +71,10 @@ class IndividualCalendar
                     $lastEnd = max($lastEnd ?? $b, $b);
                 }
             }
-            $incomplete = $incompleteOrders->contains(fn ($order) => (! $order->scheduled_start || $order->scheduled_start->lt($dayEnd)) && (! $order->scheduled_end || $order->scheduled_end->gt($dayStart)))
-                || $incompleteActivities->contains(fn ($activity) => (! $activity->starts_at || $activity->starts_at->lt($dayEnd)) && (! $activity->due_at || $activity->due_at->gt($dayStart)));
+            // Same rule as TechnicianSchedule: work without any date says nothing about this day.
+            $halfDated = fn ($from, $to) => $from ? ! $to && $from->gte($dayStart) && $from->lt($dayEnd) : $to && $to->gt($dayStart) && $to->lte($dayEnd);
+            $incomplete = $incompleteOrders->contains(fn ($order) => $halfDated($order->scheduled_start, $order->scheduled_end))
+                || $incompleteActivities->contains(fn ($activity) => $halfDated($activity->starts_at, $activity->due_at));
             $dailyCapacity = $profile?->daily_capacity_minutes;
             $blocked = (bool) $holiday || $leave?->status === 'approved';
             $days[] = ['date' => $date, 'slots' => $slots, 'holiday' => $holiday?->name,

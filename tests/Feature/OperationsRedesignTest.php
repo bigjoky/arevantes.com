@@ -145,7 +145,7 @@ class OperationsRedesignTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $order = $this->order();
-        $this->patch('/work-orders/'.$order->id, ['status' => 'blocked', 'expected_updated_at' => '2020-01-01'])->assertSessionHasErrors('expected_updated_at');
+        $this->patch('/work-orders/'.$order->id, ['status' => 'blocked', 'blocked_reason' => 'Falta material', 'expected_updated_at' => '2020-01-01'])->assertSessionHasErrors('expected_updated_at');
         $this->assertSame('planned', $order->refresh()->status);
         $this->withHeader('X-Inertia', 'true')->patch('/work-orders/'.$order->id, ['status' => 'completed', 'completion_notes' => 'Inspección'])->assertSessionHasErrors('status');
         $this->assertNull($order->refresh()->completed_at);

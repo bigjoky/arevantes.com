@@ -34530,5 +34530,101 @@
     "Solo ves la postventa de tus proyectos y de tus clientes.": {
         "en": "You only see the after-sales of your own projects and customers.",
         "es": "Solo ves la postventa de tus proyectos y de tus clientes."
+    },
+    "Qué muestran": {
+        "en": "What they show",
+        "es": "Qué muestran"
+    },
+    "Otra evidencia": {
+        "en": "Other evidence",
+        "es": "Otra evidencia"
+    },
+    "Detener el temporizador en curso": {
+        "en": "Stop the running timer",
+        "es": "Detener el temporizador en curso"
+    },
+    "Al menos una foto": {
+        "en": "At least one photo",
+        "es": "Al menos una foto"
+    },
+    "Registrar el consumo de los materiales previstos": {
+        "en": "Record consumption of the planned materials",
+        "es": "Registrar el consumo de los materiales previstos"
+    },
+    "Firma del cliente": {
+        "en": "Customer signature",
+        "es": "Firma del cliente"
+    },
+    "Qué falta para cerrar": {
+        "en": "What is missing to close",
+        "es": "Qué falta para cerrar"
+    },
+    "Todo listo. Escribe las notas de finalización y marca la orden como finalizada.": {
+        "en": "All set. Write the completion notes and mark the order as completed.",
+        "es": "Todo listo. Escribe las notas de finalización y marca la orden como finalizada."
+    },
+    "Ver firma": {
+        "en": "View signature",
+        "es": "Ver firma"
+    },
+    "Sin firma registrada": {
+        "en": "No signature recorded",
+        "es": "Sin firma registrada"
+    },
+    "Nombre de quien firma": {
+        "en": "Name of the signer",
+        "es": "Nombre de quien firma"
+    },
+    "Zona para firmar": {
+        "en": "Signing area",
+        "es": "Zona para firmar"
+    },
+    "Guardar firma": {
+        "en": "Save signature",
+        "es": "Guardar firma"
+    },
+    "Planificar igualmente. Quedará registrado con el motivo indicado.": {
+        "en": "Plan it anyway. It will be recorded with the reason given.",
+        "es": "Planificar igualmente. Quedará registrado con el motivo indicado."
+    },
+    "Motivo para planificar igualmente": {
+        "en": "Reason to plan it anyway",
+        "es": "Motivo para planificar igualmente"
+    },
+    "Motivo del bloqueo:": {
+        "en": "Reason for the block:",
+        "es": "Motivo del bloqueo:"
+    },
+    "Disponible con avisos": {
+        "en": "Available with warnings",
+        "es": "Disponible con avisos"
+    },
+    "Faltan datos para confirmarlo": {
+        "en": "Data is missing to confirm it",
+        "es": "Faltan datos para confirmarlo"
+    },
+    "Orden creada": {
+        "en": "Order created",
+        "es": "Orden creada"
+    },
+    "Orden modificada": {
+        "en": "Order updated",
+        "es": "Orden modificada"
+    },
+    "Orden eliminada": {
+        "en": "Order deleted",
+        "es": "Orden eliminada"
+    },
+    "Planificada con avisos confirmados": {
+        "en": "Planned with confirmed warnings",
+        "es": "Planificada con avisos confirmados"
+    },
+    "Equipo y vehículos": {
+        "en": "Team and vehicles",
+        "es": "Equipo y vehículos"
+    },
+    "Horarios y plantillas": {
+        "en": "Working hours and templates",
+        "es": "Horarios y plantillas"
     }
 }
