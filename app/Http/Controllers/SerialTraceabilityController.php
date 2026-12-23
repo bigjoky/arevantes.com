@@ -27,7 +27,7 @@ class SerialTraceabilityController extends Controller
                 'events.installation:id,project_reference,site_name',
                 'events.movement:id,created_by,purchase_document_id,sales_document_id,work_order_id,number,type,reference,posted_at',
                 'events.movement.creator:id,name',
-                'events.movement.purchaseDocument:id,supplier_id,number',
+                'events.movement.purchaseDocument:id,supplier_id,number,supplier_number',
                 'events.movement.purchaseDocument.supplier:id,legal_name,trade_name',
                 'events.movement.salesDocument:id,number',
                 'events.movement.workOrder:id,number',

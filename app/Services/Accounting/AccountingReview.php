@@ -3,6 +3,8 @@
 namespace App\Services\Accounting;
 
 use App\Models\AccountingConfiguration;
+use App\Models\Expense;
+use App\Models\PurchaseDocument;
 use Illuminate\Support\Facades\DB;
 
 class AccountingReview
@@ -44,8 +46,8 @@ class AccountingReview
         } elseif ($issue === 'poor_concepts') {
             $q = DB::table('journal_entries')->where('status', 'posted')->where(fn ($q) => $q->whereNull('description')->orWhereRaw('length(trim(description))<8')->orWhere('description', 'like', 'Invoice created%')->orWhere('description', 'like', 'Payment processed%')->orWhere('description', 'like', 'Auto journal%')->orWhere('description', 'like', 'App\\%'))->selectRaw("id, number as title, '/accounting/entries/' || cast(id as text) as href");
         } elseif ($issue === 'missing_references') {
-            $q = DB::table('purchase_documents')->whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNotIn('status', ['draft', 'cancelled'])->where(fn ($q) => $q->whereNull('supplier_number')->orWhere('supplier_number', ''))->selectRaw("id, number as title, '/purchases/' || cast(id as text) as href");
-            $q->unionAll(DB::table('expenses')->where('type', 'invoice')->where(fn ($q) => $q->whereNull('document_number')->orWhere('document_number', ''))->selectRaw("id, number as title, '/expenses/' || cast(id as text) as href"));
+            $q = DB::table('purchase_documents')->whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNotIn('status', ['draft', 'cancelled'])->where(fn ($q) => $q->whereNull('supplier_number')->orWhere('supplier_number', ''))->selectRaw('id, '.PurchaseDocument::numberSql('purchase_documents')." as title, '/purchases/' || cast(id as text) as href");
+            $q->unionAll(DB::table('expenses')->where('type', 'invoice')->where(fn ($q) => $q->whereNull('document_number')->orWhere('document_number', ''))->selectRaw('id, '.Expense::numberSql('expenses')." as title, '/expenses/' || cast(id as text) as href"));
         } elseif ($issue === 'pending_classification') {
             $q = DB::table('bank_transactions')->whereIn('status', ['pending', 'partial'])->selectRaw("id, coalesce(reference,description) as title, '/banking?tab=reconciliation&account=' || cast(bank_account_id as text) as href");
         } else {

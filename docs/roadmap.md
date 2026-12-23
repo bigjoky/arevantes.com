@@ -1,5 +1,14 @@
 # Roadmap unificado de Arevantes
 
+## FIN-NUM-01 — Numeración de facturas recibidas al cierre, 23/12/2026
+
+| ID | Alcance | Estado | Verificación y aceptación |
+| --- | --- | --- | --- |
+| FIN-NUM-01.1 | Las facturas de proveedor, sus rectificativas y los gastos se registran sin número interno, en cualquier orden. Mientras tanto se muestran como «S/ fra.» y el número del proveedor (o «Pendiente de numerar» si no lo tienen); la contabilidad no cambia | Implementado en rama; pendiente publicación | ReceivedInvoiceNumberingTest; PurchaseTest; ExpenseTest |
+| FIN-NUM-01.2 | Al registrar la presentación del 303 original de un trimestre se numeran sus documentos por fecha de factura (series EXP, FR y AR). El trimestre es el del libro de IVA: fecha de registro o, si falta, de expedición. Un trimestre posterior espera a los anteriores sin presentar que aún tengan documentos sin número. Las facturas con diferencias sin aprobar esperan | Implementado en rama; pendiente publicación | ReceivedInvoiceNumberingTest, en SQLite y PostgreSQL 18 |
+| FIN-NUM-01.3 | El cierre del ejercicio numera por fecha todo lo que quede. El número asignado es definitivo: reabrir el ejercicio no lo cambia. Asignaciones y retiradas quedan en auditoría | Implementado en rama; pendiente publicación | ReceivedInvoiceNumberingTest |
+| FIN-NUM-01.4 | Documentos numerados antes de este cambio: `php artisan invoices:release-numbers` (vista previa) y `--apply` retiran el número solo en ejercicios abiertos y trimestres sin liquidar, para darlo por fecha al cierre | Comando disponible; aplicarlo requiere decisión, en local y en producción | ReceivedInvoiceNumberingTest |
+
 ## PRJ-SIMPLE — Simplificación de Proyectos, 22/12/2026
 
 Diagnóstico y fases en [projects-simplification-review.md](projects-simplification-review.md).

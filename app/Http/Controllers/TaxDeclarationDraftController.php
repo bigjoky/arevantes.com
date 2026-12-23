@@ -129,6 +129,9 @@ class TaxDeclarationDraftController extends Controller
             $result['return'] !== null => __('Filing recorded: the period is protected and its settlement entry posted.'),
             default => __('Filing recorded with its receipt.'),
         };
+        if ($result['numbered'] > 0) {
+            $message .= ' '.__(':count received invoices and expenses have been numbered by date.', ['count' => $result['numbered']]);
+        }
 
         return back()->with('toast', ['type' => $result['issues'] === [] ? 'success' : 'warning', 'message' => $message]);
     }

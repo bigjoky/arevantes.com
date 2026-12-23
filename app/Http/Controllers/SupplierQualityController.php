@@ -23,7 +23,7 @@ class SupplierQualityController extends Controller
 
         $query = SupplierQualityIncident::query()
             ->with([
-                'purchaseDocument:id,supplier_id,number',
+                'purchaseDocument:id,supplier_id,number,supplier_number',
                 'purchaseDocument.supplier:id,legal_name,trade_name',
                 'product:id,sku,name',
                 'warehouse:id,code,name',

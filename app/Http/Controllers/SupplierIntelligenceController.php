@@ -26,7 +26,7 @@ class SupplierIntelligenceController extends Controller
             'contacts',
             'products' => fn ($query) => $query->with([
                 'product:id,sku,name',
-                'prices' => fn ($query) => $query->limit(12)->with('purchaseDocumentLine.document:id,number,type,issue_date'),
+                'prices' => fn ($query) => $query->limit(12)->with('purchaseDocumentLine.document:id,number,supplier_number,type,issue_date'),
             ])->orderByDesc('is_preferred')->orderBy('id'),
         ]);
 

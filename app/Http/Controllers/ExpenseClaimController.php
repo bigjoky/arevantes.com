@@ -41,7 +41,7 @@ class ExpenseClaimController extends Controller
         $this->authorizeReview($request);
 
         return Inertia::render('expenses/claims/show', [
-            'claim' => $claim->load(['user:id,name', 'reviewer:id,name', 'workOrder:id,number,title', 'installation:id,project_reference,site_name', 'expense:id,number']),
+            'claim' => $claim->load(['user:id,name', 'reviewer:id,name', 'workOrder:id,number,title', 'installation:id,project_reference,site_name', 'expense:id,number,document_number']),
             'categories' => ExpenseCategory::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'today' => today()->toDateString(),
         ]);

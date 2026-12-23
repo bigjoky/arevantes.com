@@ -13,7 +13,7 @@ class MaterialRequestPresenter
     public const RELATIONS = [
         'user:id,name', 'reviewer:id,name', 'warehouse:id,code,name', 'workOrder:id,number', 'installation:id,project_reference,site_name',
         'lines.product:id,sku,name,unit_id,track_serials', 'lines.product.unit:id,symbol',
-        'lines.purchaseDocument:id,number,type,status,expected_delivery_date,supplier_confirmed_delivery_date',
+        'lines.purchaseDocument:id,number,supplier_number,type,status,expected_delivery_date,supplier_confirmed_delivery_date',
         'lines.purchaseDocument.derivedDocuments:id,source_document_id,number,type,status,expected_delivery_date,supplier_confirmed_delivery_date',
     ];
 

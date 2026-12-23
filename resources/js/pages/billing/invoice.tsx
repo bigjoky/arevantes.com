@@ -314,6 +314,7 @@ export default function InvoiceDetail({
     voidedPayments = [],
     canCancelReceipts = false,
     collection = null,
+    registrationNumber = null,
     custodyStatus,
     reconstructionHref,
 }: {
@@ -335,6 +336,7 @@ export default function InvoiceDetail({
         user: string | null;
     }[];
     canCancelReceipts?: boolean;
+    registrationNumber?: string | null;
     collection?: CollectionFollowUpProps | null;
     voidedPayments?: {
         id: number;
@@ -556,7 +558,13 @@ export default function InvoiceDetail({
                         <Panel title="Información general">
                             <dl className="billing-info">
                                 {[
-                                    ['Referencia', invoice.number],
+                                    customer
+                                        ? ['Referencia', invoice.number]
+                                        : [
+                                              'Número interno',
+                                              registrationNumber ||
+                                                  'Se asigna por fecha al presentar el IVA del trimestre o al cerrar el ejercicio',
+                                          ],
                                     [
                                         'Número del proveedor',
                                         detail.supplier_number ||

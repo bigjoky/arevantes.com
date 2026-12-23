@@ -298,7 +298,7 @@ class SupplyWorkspaceController extends Controller
 
     private function movements()
     {
-        return StockMovement::with(['recipient:id,name', 'sourceMovement:id,number', 'creator:id,name', 'installation:id,project_reference,site_name', 'workOrder:id,number', 'purchaseDocument:id,number', 'lines.product:id,name,sku,unit_id', 'lines.product.unit:id,symbol', 'lines.warehouse:id,name'])->latest('posted_at')->latest('id');
+        return StockMovement::with(['recipient:id,name', 'sourceMovement:id,number', 'creator:id,name', 'installation:id,project_reference,site_name', 'workOrder:id,number', 'purchaseDocument:id,number,supplier_number', 'lines.product:id,name,sku,unit_id', 'lines.product.unit:id,symbol', 'lines.warehouse:id,name'])->latest('posted_at')->latest('id');
     }
 
     private function movement(StockMovement $row): array

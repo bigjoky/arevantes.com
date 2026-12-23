@@ -31,7 +31,7 @@ class PurchaseReceiptController extends Controller
             'today' => today()->toDateString(),
             'dates' => ['from' => $filters['from'] ?? null, 'to' => $filters['to'] ?? null],
             'orders' => $view === 'expected' ? $expected->query(['q' => $filters['search'] ?? null, 'from' => $filters['from'] ?? null, 'to' => $filters['to'] ?? null])->paginate(50)->withQueryString()->through($expected->present(...)) : null,
-            'unexpected' => $view === 'unexpected' ? UnexpectedReceipt::with(['user:id,name', 'warehouse:id,code,name', 'reviewer:id,name', 'purchaseDocument:id,number'])
+            'unexpected' => $view === 'unexpected' ? UnexpectedReceipt::with(['user:id,name', 'warehouse:id,code,name', 'reviewer:id,name', 'purchaseDocument:id,number,supplier_number'])
                 ->orderByRaw("case when status = 'pending' then 0 else 1 end")->latest()->latest('id')->paginate(20)->withQueryString() : null,
             'pendingUnexpected' => $canManage ? UnexpectedReceipt::where('status', 'pending')->count() : 0,
             'openOrders' => $view === 'unexpected' ? PurchaseDocument::with('supplier:id,legal_name')->where('type', 'purchase_order')->whereNotIn('status', ['cancelled'])->latest('id')->limit(200)->get(['id', 'number', 'supplier_id', 'status']) : [],

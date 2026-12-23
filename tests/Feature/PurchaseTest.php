@@ -340,7 +340,8 @@ class PurchaseTest extends TestCase
 
         $this->post(route('purchases.invoice', $order), ['supplier_number' => 'FS-2026-88', 'issue_date' => '2026-07-12', 'due_date' => '2026-08-11'])->assertRedirect();
         $invoice = PurchaseDocument::where('type', 'supplier_invoice')->firstOrFail();
-        $this->assertSame('FR-2026-00001', $invoice->number);
+        $this->assertNull($invoice->registrationNumber());
+        $this->assertSame('S/ fra. FS-2026-88', $invoice->number);
         $this->assertSame('FS-2026-88', $invoice->supplier_number);
         $this->assertSame('matched', $invoice->matching_status);
         $this->assertSame('0.00', $invoice->match_variance_amount);
