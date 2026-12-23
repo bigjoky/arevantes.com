@@ -1,6 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
-    CalendarClock,
     ChevronLeft,
     ChevronRight,
     MapPin,
@@ -213,7 +212,9 @@ export default function CalendarPage(data: Props) {
         <DayNotes holiday={data.holidays[day]} person={personDays.get(day)} />
     );
 
-    const chip = (event: CalendarEvent, small = false) => {
+    const chip = (event: CalendarEvent, day: string, small = false) => {
+        // On its later days, work of several days shows that it continues, not its starting time.
+        const when = event.startDay < day ? '↪' : time(event.at);
         const { order, visit: item } = event;
 
         if (item) {
@@ -225,7 +226,7 @@ export default function CalendarPage(data: Props) {
                     onClick={() => setVisit(item)}
                 >
                     <b>
-                        {time(event.at)} {item.title}
+                        {when} {item.title}
                     </b>
                     {!small && (
                         <>
@@ -255,7 +256,7 @@ export default function CalendarPage(data: Props) {
                     draggable={false}
                 >
                     <b>
-                        {time(event.at)} {order!.title}
+                        {when} {order!.title}
                     </b>
                     {!small && (
                         <>
@@ -283,7 +284,6 @@ export default function CalendarPage(data: Props) {
                         className="ops-event-move"
                         onClick={() => setMoving({ order: order! })}
                     >
-                        <CalendarClock size={12} />{' '}
                         {order!.assigned_user_id ? 'Reprogramar' : 'Asignar'}
                     </button>
                 )}
@@ -458,7 +458,7 @@ export default function CalendarPage(data: Props) {
                                             className="ops-day-event"
                                             key={event.key}
                                         >
-                                            {chip(event)}
+                                            {chip(event, group.day)}
                                             <small>
                                                 {(
                                                     event.order
@@ -517,7 +517,9 @@ export default function CalendarPage(data: Props) {
                                         {dayNotes(day)}
                                         {items
                                             .slice(0, items.length > 4 ? 3 : 4)
-                                            .map((event) => chip(event, true))}
+                                            .map((event) =>
+                                                chip(event, day, true),
+                                            )}
                                         {items.length > 4 && (
                                             <Link
                                                 className="ops-more"
@@ -571,7 +573,7 @@ export default function CalendarPage(data: Props) {
                                 <Fragment key={row.id ?? 'none'}>
                                     <strong>
                                         {row.id === null ? (
-                                            <span className="text-destructive">
+                                            <span className="ops-unassigned">
                                                 {row.name}
                                             </span>
                                         ) : (
@@ -603,7 +605,9 @@ export default function CalendarPage(data: Props) {
                                                     (event) =>
                                                         event.userId === row.id,
                                                 )
-                                                .map((event) => chip(event))}
+                                                .map((event) =>
+                                                    chip(event, day),
+                                                )}
                                         </div>
                                     ))}
                                 </Fragment>
