@@ -6223,6 +6223,14 @@
         "en": "Channel",
         "es": "Canal"
     },
+    "If left empty, the amount pending on the order is used.": {
+        "en": "If left empty, the amount pending on the order is used.",
+        "es": "Si lo dejas vacío, se usa lo pendiente en el pedido."
+    },
+    "Charge type": {
+        "en": "Charge type",
+        "es": "Tipo de cargo"
+    },
     "Chart of accounts": {
         "en": "Chart of accounts",
         "es": "Gráfico de cuentas"
@@ -15619,6 +15627,14 @@
         "en": "Trade name",
         "es": "Nombre comercial"
     },
+    "Picking (goes to purchases)": {
+        "en": "Picking (goes to purchases)",
+        "es": "Picking (va a compras)"
+    },
+    "Picking (before tax)": {
+        "en": "Picking (before tax)",
+        "es": "Picking (sin IVA)"
+    },
     "Transport": {
         "en": "Transport",
         "es": "Transporte"
@@ -15634,6 +15650,14 @@
     "Transport cost (before tax)": {
         "en": "Transport cost (before tax)",
         "es": "Costo de transporte (antes de impuestos)"
+    },
+    "Transport or picking (before tax)": {
+        "en": "Transport or picking (before tax)",
+        "es": "Transporte o picking (sin IVA)"
+    },
+    "Transport or picking (included in subtotal)": {
+        "en": "Transport or picking (included in subtotal)",
+        "es": "Transporte o picking (incluido en el subtotal)"
     },
     "Transport tax percent": {
         "en": "Transport tax percent",

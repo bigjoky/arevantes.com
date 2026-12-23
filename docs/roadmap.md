@@ -8034,3 +8034,16 @@ Pendiente:
 - **Verificación:** `CreditNoteRevenueAccountsTest`, 4 pruebas, incluida una factura final que descuenta un anticipo.
 - **Dependencia:** las líneas deben estar vinculadas a su servicio del catálogo.
 - **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario).
+
+## Compras — el picking se contabiliza en compras, 23/12/2026
+
+- **Problema:** el cargo adicional de una factura de compra iba siempre a 62400000 (Transportes), aunque fuera preparación de pedido (picking), que forma parte del coste de compra.
+- **Implantado:**
+  - campo aditivo `purchase_documents.shipping_concept` (`transport` por defecto, `picking`); las facturas existentes no cambian;
+  - importe del cargo y selector «Tipo de cargo» en «Registrar factura recibida → Vinculada a pedido», que antes no permitía indicar ningún cargo; el selector está también en la gestión del pedido y en la bandeja de documentos;
+  - el picking va a la cuenta de compras del material de mayor importe de la factura o, si no tiene líneas, a la cuenta de compras que corresponda al documento;
+  - la nota de abono creada desde la factura hereda el tipo de cargo y devuelve el importe a la misma cuenta;
+  - corregido: abonar solo el cargo adicional de una factura con varias cuentas de compra se rechazaba siempre.
+- **Límite:** cada factura admite un único cargo adicional, transporte o picking. Si trae los dos, uno debe registrarse como línea del pedido.
+- **Verificación:** `PurchasePickingChargeTest`, 5 pruebas, y regresión de compras, contabilidad, impuestos y finanzas sobre el código publicado.
+- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y comprobar allí que una factura con picking se contabiliza en compras.

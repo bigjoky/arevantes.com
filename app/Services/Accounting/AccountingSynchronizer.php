@@ -204,11 +204,14 @@ class AccountingSynchronizer
             $document->loadMissing(['lines.product', 'supplier']);
             $supplierAccount = $this->account('supplier', $document, $document->supplier, $document->supplier?->payable_account_code, '400');
             $costs = $document->lines->groupBy(fn ($line) => $this->account('purchase', $document, $line->product, $line->product?->purchase_account_code, '600'))->map(fn ($lines) => round((float) $lines->sum('subtotal'), 2));
-            if ($costs->isEmpty()) {
-                $costs = collect([$this->account('purchase', $document, null, null, '600') => (float) $document->subtotal - (float) $document->shipping_cost]);
+            $goods = round((float) $document->subtotal - (float) $document->shipping_cost, 2);
+            // A credit note of the extra charge alone has no goods, so it needs no goods account.
+            if ($costs->isEmpty() && abs($goods) > 0.005) {
+                $costs = collect([$this->account('purchase', $document, null, null, '600') => $goods]);
             }
             if (abs((float) $document->shipping_cost) > 0.005) {
-                $costs['624'] = round((float) ($costs['624'] ?? 0) + (float) $document->shipping_cost, 2);
+                $code = $document->shipping_concept === 'picking' ? $this->pickingAccount($document) : '624';
+                $costs[$code] = round((float) ($costs[$code] ?? 0) + (float) $document->shipping_cost, 2);
             }
             $lines = [];
             foreach ($costs as $code => $amount) {
@@ -233,6 +236,18 @@ class AccountingSynchronizer
 
             return $this->post($document, 'document', ($document->accounting_date ?? $document->issue_date)->toDateString(), $document->number, $userId, $lines);
         });
+    }
+
+    /** Picking is part of the acquisition cost: it follows the main goods of the invoice (or of the credited one). */
+    private function pickingAccount(PurchaseDocument $document): string
+    {
+        $lines = $document->lines;
+        if ($lines->isEmpty() && $document->type === 'supplier_credit_note') {
+            $lines = $document->sourceDocument?->loadMissing('lines.product')->lines ?? $lines;
+        }
+        $main = $lines->sortByDesc(fn ($line) => abs((float) $line->subtotal))->first();
+
+        return $this->account('purchase', $document, $main?->product, $main?->product?->purchase_account_code, '600');
     }
 
     private function expense(Expense $expense, ?int $userId, ?array $controlDecision = null, ?string $accountingDate = null): int

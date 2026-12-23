@@ -225,6 +225,7 @@ class PurchaseController extends Controller
             'document_reference' => ['nullable', 'string', 'max:255'],
             'confirm_other_year' => ['sometimes', 'boolean'],
             'shipping_cost' => ['nullable', 'numeric', 'min:0'],
+            'shipping_concept' => ['nullable', Rule::in(PurchaseDocument::SHIPPING_CONCEPTS)],
             'lines' => ['nullable', 'array'],
             'lines.*.line_id' => ['required', 'integer'],
             'lines.*.quantity' => ['required', 'numeric', 'min:0'],
@@ -243,7 +244,7 @@ class PurchaseController extends Controller
             $reviewRequired = $match['matching_status'] === 'review_required';
             $invoice = PurchaseDocument::create(['accounting_overrides' => $data['accounting_overrides'] ?? $purchaseDocument->accounting_overrides, 'accounting_category_id' => $data['accounting_category_id'] ?? $purchaseDocument->accounting_category_id, 'type' => 'supplier_invoice', 'source_document_id' => $purchaseDocument->id, 'installation_id' => $purchaseDocument->installation_id, 'work_order_id' => $purchaseDocument->work_order_id, 'sales_document_id' => $purchaseDocument->sales_document_id, 'supplier_id' => $purchaseDocument->supplier_id, 'created_by' => $request->user()->id, 'supplier_number' => $data['supplier_number'], 'status' => $reviewRequired ? 'review_required' : 'registered', 'matching_status' => $match['matching_status'], 'match_variance_amount' => $match['variance_amount'], 'issue_date' => $data['issue_date'], 'due_date' => $data['due_date'] ?? null, 'operation_date' => $dates['operation_date'],
                 'accounting_date' => ($data['intake'] ?? null) === 'unified' ? $dates['accounting_date'] : null, 'registered_on' => $dates['registered_on'],
-                'document_reference' => filled($data['document_reference'] ?? null) ? trim($data['document_reference']) : null, ...$match['totals'], 'notes' => $purchaseDocument->notes, 'locked_at' => now()]);
+                'document_reference' => filled($data['document_reference'] ?? null) ? trim($data['document_reference']) : null, ...$match['totals'], 'shipping_concept' => $data['shipping_concept'] ?? 'transport', 'notes' => $purchaseDocument->notes, 'locked_at' => now()]);
             $invoice->lines()->createMany($match['lines']);
             if (! $reviewRequired) {
                 $accounting->syncPurchaseDocument($invoice, $request->user()->id);
@@ -310,7 +311,7 @@ class PurchaseController extends Controller
                 'type' => 'supplier_credit_note', 'source_document_id' => $invoice->id, 'installation_id' => $invoice->installation_id, 'work_order_id' => $invoice->work_order_id,
                 'sales_document_id' => $invoice->sales_document_id, 'supplier_id' => $invoice->supplier_id, 'created_by' => $request->user()->id,
                 'supplier_number' => $data['supplier_number'], 'status' => 'registered', 'matching_status' => 'matched', 'issue_date' => $data['issue_date'],
-                'subtotal' => round($subtotal, 2), 'tax_amount' => round($tax, 2), 'shipping_cost' => -$shippingCost, 'amount' => round($amount, 2), 'notes' => __('Credit of supplier invoice :number', ['number' => $invoice->number]), 'locked_at' => now(),
+                'subtotal' => round($subtotal, 2), 'tax_amount' => round($tax, 2), 'shipping_cost' => -$shippingCost, 'shipping_concept' => $invoice->shipping_concept, 'amount' => round($amount, 2), 'notes' => __('Credit of supplier invoice :number', ['number' => $invoice->number]), 'locked_at' => now(),
             ]);
             $credit->lines()->createMany($lines->all());
             $accounting->syncPurchaseDocument($credit, $request->user()->id);
