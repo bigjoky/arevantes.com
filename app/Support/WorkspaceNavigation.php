@@ -100,7 +100,7 @@ class WorkspaceNavigation
                 ['after-sales', 'Postventa', ['/after-sales' => 'Incidencias', '/maintenance' => 'Mantenimiento', '/assets' => 'Equipos y garantías', '/contracts-services' => 'Contratos', '/quality/service' => 'Calidad', '/improvement-decisions' => false], null, []],
             ], '/execution'],
             ['operations', 'Operaciones', 'wrench', [
-                ['calendar', 'Calendario', ['/operations/calendar' => 'Calendario', '/operations/tasks' => 'Tareas', '/planning-scenarios' => null, '/planning-requests' => null], null, []],
+                ['calendar', 'Calendario', ['/operations/calendar' => 'Calendario', '/operations/tasks' => 'Tareas', '/planning-scenarios' => false, '/planning-requests' => false], null, []],
                 ['work-orders', 'Órdenes de trabajo', ['/work-orders' => 'Órdenes de trabajo'], null, []],
                 ['team', 'Equipo y ajustes', ['/operations/field-service' => 'Horarios y plantillas', '/operations/vehicles' => 'Vehículos'], 'manage-installations', []],
             ], '/operations'],

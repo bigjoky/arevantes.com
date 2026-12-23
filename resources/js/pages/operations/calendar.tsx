@@ -352,7 +352,7 @@ export default function CalendarPage(data: Props) {
                     ))}
                 </nav>
             </div>
-            <div className="ops-filters">
+            <div className="ops-filters ops-calendar-filters">
                 {persons.length > 1 && (
                     <Choice
                         label="Persona"
@@ -559,6 +559,14 @@ export default function CalendarPage(data: Props) {
                                     {dayNotes(day)}
                                 </strong>
                             ))}
+                            {rows.length === 0 && (
+                                <p
+                                    className="ops-empty"
+                                    style={{ gridColumn: '1 / -1' }}
+                                >
+                                    No hay técnicos ni trabajo en este periodo.
+                                </p>
+                            )}
                             {rows.map((row) => (
                                 <Fragment key={row.id ?? 'none'}>
                                     <strong>
@@ -602,14 +610,17 @@ export default function CalendarPage(data: Props) {
                             ))}
                         </div>
                     )}
-                    {!mobile && data.canManage && view !== 'list' && (
-                        <p className="ops-calendar-hint">
-                            Arrastra una orden a otro día
-                            {data.canAssign ? ' o a otra persona' : ''}. Antes
-                            de guardar podrás revisar la hora y la
-                            disponibilidad.
-                        </p>
-                    )}
+                    {!mobile &&
+                        data.canManage &&
+                        view !== 'list' &&
+                        data.orders.some(movable) && (
+                            <p className="ops-calendar-hint">
+                                Arrastra una orden a otro día
+                                {data.canAssign ? ' o a otra persona' : ''}.
+                                Antes de guardar podrás revisar la hora y la
+                                disponibilidad.
+                            </p>
+                        )}
                 </section>
                 <Card title={`Por planificar (${data.backlog.total})`}>
                     {data.backlog.data.map((order) => (
@@ -655,7 +666,11 @@ export default function CalendarPage(data: Props) {
                 </Card>
             </div>
             {user.role !== 'commercial' && (
-                <Capacity forecast={data.capacityForecast} format={format} />
+                <Capacity
+                    forecast={data.capacityForecast}
+                    format={format}
+                    scenarios={data.canAssign}
+                />
             )}
             {moving && (
                 <Dialog open>
@@ -798,7 +813,9 @@ function DayNotes({
 function Capacity({
     forecast,
     format,
+    scenarios,
 }: {
+    scenarios: boolean;
     forecast?: Forecast;
     format: (day: string, options: Intl.DateTimeFormatOptions) => string;
 }) {
@@ -855,6 +872,17 @@ function Capacity({
                         );
                     })}
                 </div>
+            )}
+            {scenarios && (
+                <p className="ops-calendar-hint">
+                    <Link href="/planning-scenarios" className="underline">
+                        Simular escenarios
+                    </Link>{' '}
+                    ·{' '}
+                    <Link href="/planning-requests" className="underline">
+                        Solicitudes de planificación
+                    </Link>
+                </p>
             )}
         </details>
     );

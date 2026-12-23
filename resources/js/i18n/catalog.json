@@ -35190,5 +35190,17 @@
     "Equipo y ajustes": {
         "en": "Team and settings",
         "es": "Equipo y ajustes"
+    },
+    "Simular escenarios": {
+        "en": "Simulate scenarios",
+        "es": "Simular escenarios"
+    },
+    "Solicitudes de planificación": {
+        "en": "Planning requests",
+        "es": "Solicitudes de planificación"
+    },
+    "No hay técnicos ni trabajo en este periodo.": {
+        "en": "There are no technicians or work in this period.",
+        "es": "No hay técnicos ni trabajo en este periodo."
     }
 }
