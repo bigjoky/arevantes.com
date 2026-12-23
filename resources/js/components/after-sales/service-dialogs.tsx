@@ -116,7 +116,7 @@ export function PlanDialog({
                         className="grid gap-4"
                     >
                         <SelectField
-                            label="Installation"
+                            label="Proyecto"
                             name="installation_id"
                             options={installations.map((i) => [
                                 String(i.id),
@@ -138,9 +138,9 @@ export function PlanDialog({
                                 name="service_level"
                                 value={plan?.service_level ?? 'standard'}
                                 options={[
-                                    ['standard', 'Standard'],
-                                    ['priority', 'Priority'],
-                                    ['critical', 'Critical'],
+                                    ['standard', 'Estándar'],
+                                    ['priority', 'Prioritario'],
+                                    ['critical', 'Crítico'],
                                 ]}
                             />
                             <SelectField
@@ -148,10 +148,13 @@ export function PlanDialog({
                                 name="coverage_type"
                                 value={plan?.coverage_type ?? 'preventive'}
                                 options={[
-                                    ['preventive', 'Preventive'],
-                                    ['labour', 'Labour'],
-                                    ['parts_and_labour', 'Parts and labour'],
-                                    ['full', 'Full coverage'],
+                                    ['preventive', 'Preventivo'],
+                                    ['labour', 'Mano de obra'],
+                                    [
+                                        'parts_and_labour',
+                                        'Piezas y mano de obra',
+                                    ],
+                                    ['full', 'Cobertura completa'],
                                 ]}
                             />
                         </div>
@@ -262,7 +265,7 @@ export function PlanDialog({
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Field
-                                label="Starts"
+                                label="Inicio"
                                 name="starts_on"
                                 type="date"
                                 value={plan?.starts_on?.slice(0, 10) ?? today()}
@@ -295,7 +298,7 @@ export function PlanDialog({
                                     ['none', 'No recurring forecast'],
                                     ['1', 'Monthly'],
                                     ['3', 'Quarterly'],
-                                    ['12', 'Annual'],
+                                    ['12', 'Anual'],
                                 ]}
                             />
                             <Field
@@ -899,7 +902,7 @@ function RecurringBillingDialog({
                         value="30"
                     />
                     <div className="grid gap-2">
-                        <Label>Generation note</Label>
+                        <Label>Nota</Label>
                         <textarea
                             name="generation_note"
                             required
@@ -1009,7 +1012,7 @@ function ServiceCommunicationDialog({
                                             name="delivery_note"
                                             required
                                             minLength={5}
-                                            aria-label="Delivery note"
+                                            aria-label="Nota de envío"
                                             placeholder="Delivery evidence"
                                             className="h-8 w-40"
                                         />
@@ -1092,10 +1095,10 @@ export function ServiceEconomicsPanel({
                             <tr>
                                 <th className="px-4 py-3">Contract cycle</th>
                                 <th className="px-3 py-3 text-right">
-                                    Planned
+                                    Previsto
                                 </th>
-                                <th className="px-3 py-3 text-right">Actual</th>
-                                <th className="px-3 py-3 text-right">Margin</th>
+                                <th className="px-3 py-3 text-right">Real</th>
+                                <th className="px-3 py-3 text-right">Margen</th>
                                 <th className="px-4 py-3">Approval</th>
                             </tr>
                         </thead>
@@ -1114,18 +1117,19 @@ export function ServiceEconomicsPanel({
                                         </div>
                                     </td>
                                     <td className="px-3 py-3 text-right">
-                                        {currency(cycle.planned_revenue)}{' '}
-                                        revenue
+                                        {currency(cycle.planned_revenue)} de
+                                        ingresos
                                         <div className="text-xs text-muted-foreground">
-                                            {currency(cycle.planned_cost)} cost
+                                            {currency(cycle.planned_cost)} de
+                                            coste
                                         </div>
                                     </td>
                                     <td className="px-3 py-3 text-right">
                                         {currency(cycle.settled_revenue)}{' '}
-                                        settled
+                                        facturados
                                         <div className="text-xs text-muted-foreground">
-                                            {currency(cycle.actual_cost)} cost ·{' '}
-                                            {cycle.tickets} tickets
+                                            {currency(cycle.actual_cost)} de
+                                            coste · {cycle.tickets} incidencias
                                         </div>
                                     </td>
                                     <td
@@ -1133,7 +1137,7 @@ export function ServiceEconomicsPanel({
                                     >
                                         {currency(cycle.actual_margin)}
                                         <div className="text-xs font-normal text-muted-foreground">
-                                            planned{' '}
+                                            previsto{' '}
                                             {currency(cycle.planned_margin)}
                                         </div>
                                     </td>

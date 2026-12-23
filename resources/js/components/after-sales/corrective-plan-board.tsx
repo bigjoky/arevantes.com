@@ -676,7 +676,7 @@ function AddActionDialog({
                 className="grid gap-4"
             >
                 <SelectField
-                    label="Type"
+                    label="Tipo"
                     name="type"
                     options={['corrective', 'preventive'].map(option)}
                 />

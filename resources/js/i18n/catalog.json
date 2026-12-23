@@ -4409,7 +4409,7 @@
     },
     "% expected · minimum stock": {
         "en": "% expected · minimum stock",
-        "es": "% esperado · stock mínimo"
+        "es": "% de uso previsto · existencias mínimas"
     },
     "% of the receivable portfolio.": {
         "en": "% of the receivable portfolio.",
@@ -4445,7 +4445,7 @@
     },
     ". Approval does not create a work order, reserve stock or communicate a date to the customer.": {
         "en": ". Approval does not create a work order, reserve stock or communicate a date to the customer.",
-        "es": ". La aprobación no crea una orden de trabajo, no reserva existencias ni comunica una fecha al cliente."
+        "es": ". No crea la orden de trabajo, no reserva existencias ni avisa al cliente."
     },
     ". File Modelo 200 electronically through AEAT Sociedades WEB and record its reference and receipt here.": {
         "en": ". File Modelo 200 electronically through AEAT Sociedades WEB and record its reference and receipt here.",
@@ -5381,11 +5381,11 @@
     },
     "Approve capacity and economics": {
         "en": "Approve capacity and economics",
-        "es": "Aprobar la capacidad y la economía"
+        "es": "Aprobar tiempo y costes"
     },
     "Approve cycle": {
         "en": "Approve cycle",
-        "es": "Ciclo aprobado"
+        "es": "Aprobar visita"
     },
     "Approve for RAG": {
         "en": "Approve for RAG",
@@ -5405,7 +5405,7 @@
     },
     "Approve service cycle": {
         "en": "Approve service cycle",
-        "es": "Aprobar ciclo de servicio"
+        "es": "Aprobar la próxima visita"
     },
     "Approved assumptions and scope": {
         "en": "Approved assumptions and scope",
@@ -5837,7 +5837,7 @@
     },
     "Billing frequency": {
         "en": "Billing frequency",
-        "es": "Frecuencia de facturación"
+        "es": "Frecuencia de la cuota"
     },
     "Billing notice": {
         "en": "Billing notice",
@@ -6097,7 +6097,7 @@
     },
     "Capacity, responsible technician and assumptions reviewed.": {
         "en": "Capacity, responsible technician and assumptions reviewed.",
-        "es": "Revisión de capacidades, técnicos responsables y supuestos."
+        "es": "Revisados disponibilidad, técnico y supuestos."
     },
     "Card": {
         "en": "Card",
@@ -6241,7 +6241,7 @@
     },
     "Ciclo contractual": {
         "en": "Contract cycle",
-        "es": "Ciclo contractual"
+        "es": "Periodo del contrato"
     },
     "Ciclo medio": {
         "en": "Medium cycle",
@@ -6629,7 +6629,7 @@
     },
     "Confirm schedule": {
         "en": "Confirm schedule",
-        "es": "Fecha de confirmación"
+        "es": "Confirmar fecha"
     },
     "Confirm services directly or open stock dispatches to select warehouse and serial numbers.": {
         "en": "Confirm services directly or open stock dispatches to select warehouse and serial numbers.",
@@ -6765,11 +6765,11 @@
     },
     "Contract cycle": {
         "en": "Contract cycle",
-        "es": "Ciclo de contratos"
+        "es": "Periodo del contrato"
     },
     "Contract ends": {
         "en": "Contract ends",
-        "es": "Finales del contrato"
+        "es": "Fin del contrato"
     },
     "Contract reference": {
         "en": "Contract reference",
@@ -6957,7 +6957,7 @@
     },
     "Covered assets": {
         "en": "Covered assets",
-        "es": "Activos cubiertos"
+        "es": "Equipos cubiertos"
     },
     "Covered now": {
         "en": "Covered now",
@@ -7133,7 +7133,7 @@
     },
     "Create policy": {
         "en": "Create policy",
-        "es": "Crear política"
+        "es": "Crear plazo"
     },
     "Create product": {
         "en": "Create product",
@@ -7197,11 +7197,11 @@
     },
     "Creates one draft for this exact contract version and cycle. A finance user must still review and issue it.": {
         "en": "Creates one draft for this exact contract version and cycle. A finance user must still review and issue it.",
-        "es": "Crea un borrador para esta versión y ciclo de contrato exactos. Un usuario financiero todavía debe revisarlo y emitirlo."
+        "es": "Crea un borrador para este contrato y periodo. Finanzas debe revisarlo y emitirlo."
     },
     "Creates one ticket and one work order from the frozen plan version. The date remains internal until it is confirmed.": {
         "en": "Creates one ticket and one work order from the frozen plan version. The date remains internal until it is confirmed.",
-        "es": "Crea un billete y un pedido de trabajo de la versión del plan congelado. La fecha permanece interna hasta que se confirma."
+        "es": "Crea una incidencia y una orden de trabajo con el plan aprobado. La fecha no se comunica hasta confirmarla."
     },
     "Credit": {
         "en": "Credit",
@@ -7593,7 +7593,7 @@
     },
     "Delivery evidence": {
         "en": "Delivery evidence",
-        "es": "Pruebas de entrega"
+        "es": "Justificante del envío"
     },
     "Delivery history": {
         "en": "Delivery history",
@@ -8389,7 +8389,7 @@
     },
     "Escalation min": {
         "en": "Escalation min",
-        "es": "Escalada min"
+        "es": "Aviso previo (min)"
     },
     "Escriba": {
         "en": "Write",
@@ -8641,7 +8641,7 @@
     },
     "Explain what changed and why…": {
         "en": "Explain what changed and why…",
-        "es": "Explique qué cambió y por qué..."
+        "es": "Explica qué ha cambiado y por qué…"
     },
     "Explain why the approved budget must change": {
         "en": "Explain why the approved budget must change",
@@ -8877,7 +8877,7 @@
     },
     "First due": {
         "en": "First due",
-        "es": "Primera vez"
+        "es": "Primera visita"
     },
     "First name": {
         "en": "First name",
@@ -8937,7 +8937,7 @@
     },
     "Forecast demand": {
         "en": "Forecast demand",
-        "es": "Demanda de previsión"
+        "es": "Trabajo previsto"
     },
     "Forecast evidence and drill-down": {
         "en": "Forecast evidence and drill-down",
@@ -8957,7 +8957,7 @@
     },
     "Forecast only. These quantities do not reserve stock or create purchase documents.": {
         "en": "Forecast only. These quantities do not reserve stock or create purchase documents.",
-        "es": "Pronóstico. Estas cantidades no reservan stock o crean documentos de compra."
+        "es": "Es una previsión: no reserva existencias ni crea compras."
     },
     "Forecast shortage": {
         "en": "Forecast shortage",
@@ -9105,7 +9105,7 @@
     },
     "Generation lead (days)": {
         "en": "Generation lead (days)",
-        "es": "Generation lead (days)"
+        "es": "Antelación al crear la visita (días)"
     },
     "Generation note": {
         "en": "Generation note",
@@ -9125,7 +9125,7 @@
     },
     "Governed customer notice": {
         "en": "Governed customer notice",
-        "es": "Governed customer notice"
+        "es": "Aviso al cliente"
     },
     "Gracias por contarnos tu proyecto. Nuestro equipo la revisará y se pondrá en contacto contigo.": {
         "en": "Thanks for telling us about your project. Our team will check and contact you.",
@@ -9389,7 +9389,7 @@
     },
     "Included visits/year": {
         "en": "Included visits/year",
-        "es": "Visitas incluidas/año"
+        "es": "Visitas incluidas al año"
     },
     "Incluida": {
         "en": "Including",
@@ -10049,7 +10049,7 @@
     },
     "Maintenance scope": {
         "en": "Maintenance scope",
-        "es": "Alcance de mantenimiento"
+        "es": "Alcance del mantenimiento"
     },
     "Maintenance visit": {
         "en": "Maintenance visit",
@@ -10173,7 +10173,7 @@
     },
     "Mark sent": {
         "en": "Mark sent",
-        "es": "Mark envió"
+        "es": "Marcar enviado"
     },
     "Mark this delivery note as delivered before invoicing it.": {
         "en": "Mark this delivery note as delivered before invoicing it.",
@@ -10313,7 +10313,7 @@
     },
     "Minimum free stock": {
         "en": "Minimum free stock",
-        "es": "Stock mínimo gratuito"
+        "es": "Existencias mínimas disponibles"
     },
     "Minimum liquidity buffer": {
         "en": "Minimum liquidity buffer",
@@ -10705,7 +10705,7 @@
     },
     "Next billing forecast": {
         "en": "Next billing forecast",
-        "es": "Siguiente pronóstico de facturación"
+        "es": "Próxima cuota prevista"
     },
     "Next contact": {
         "en": "Next contact",
@@ -12109,7 +12109,7 @@
     },
     "Planned travel (km)": {
         "en": "Planned travel (km)",
-        "es": "Viajes previstos (km)"
+        "es": "Desplazamiento previsto (km)"
     },
     "Planned treasury items": {
         "en": "Planned treasury items",
@@ -12153,7 +12153,7 @@
     },
     "Policy name": {
         "en": "Policy name",
-        "es": "Nombre de política"
+        "es": "Nombre del plazo"
     },
     "Política activa": {
         "en": "Active policy",
@@ -12361,15 +12361,15 @@
     },
     "Prepare draft for review": {
         "en": "Prepare draft for review",
-        "es": "Preparar el proyecto de examen"
+        "es": "Crear borrador"
     },
     "Prepare internal draft": {
         "en": "Prepare internal draft",
-        "es": "Preparar el proyecto interno"
+        "es": "Guardar borrador"
     },
     "Prepare invoice": {
         "en": "Prepare invoice",
-        "es": "Preparar la factura"
+        "es": "Preparar factura"
     },
     "Prepare quote": {
         "en": "Prepare quote",
@@ -12377,11 +12377,11 @@
     },
     "Prepare recurring invoice": {
         "en": "Prepare recurring invoice",
-        "es": "Preparar factura recurrente"
+        "es": "Preparar la factura de la cuota"
     },
     "Prepare recurring service work": {
         "en": "Prepare recurring service work",
-        "es": "Preparación del trabajo de servicio recurrente"
+        "es": "Preparar la visita de mantenimiento"
     },
     "Prepare return": {
         "en": "Prepare return",
@@ -12389,11 +12389,11 @@
     },
     "Prepare service": {
         "en": "Prepare service",
-        "es": "Servicio de preparación"
+        "es": "Preparar visita"
     },
     "Prepare ticket and work order": {
         "en": "Prepare ticket and work order",
-        "es": "Prepare ticket y orden de trabajo"
+        "es": "Crear incidencia y orden de trabajo"
     },
     "Prepare, dispatch and invoice customer orders.": {
         "en": "Prepare, dispatch and invoice customer orders.",
@@ -12413,7 +12413,7 @@
     },
     "Preventive demand ·": {
         "en": "Preventive demand ·",
-        "es": "Demanda preventiva ·"
+        "es": "Recambios previstos ·"
     },
     "Preventive service demand": {
         "en": "Preventive service demand",
@@ -13217,11 +13217,11 @@
     },
     "Recurring service capacity · next 6 weeks": {
         "en": "Recurring service capacity · next 6 weeks",
-        "es": "Capacidad de servicio recurrente · próximas 6 semanas"
+        "es": "Capacidad para mantenimiento · próximas 6 semanas"
     },
     "Recurring service cycle economics": {
         "en": "Recurring service cycle economics",
-        "es": "Economía del ciclo de servicio recurrente"
+        "es": "Resultado económico de las visitas"
     },
     "Recursos Humanos": {
         "en": "Human resources",
@@ -13461,7 +13461,7 @@
     },
     "Renewal notice (days)": {
         "en": "Renewal notice (days)",
-        "es": "Aviso de renovación (días)"
+        "es": "Aviso de renovación (días antes)"
     },
     "Renewals to prepare": {
         "en": "Renewals to prepare",
@@ -13677,7 +13677,7 @@
     },
     "Resolution min": {
         "en": "Resolution min",
-        "es": "Resolución min"
+        "es": "Resolución (min)"
     },
     "Resolution reference and notes": {
         "en": "Resolution reference and notes",
@@ -13685,7 +13685,7 @@
     },
     "Resolution target (minutes)": {
         "en": "Resolution target (minutes)",
-        "es": "Objetivo de la resolución (minutos)"
+        "es": "Plazo de resolución (minutos)"
     },
     "Resolution:": {
         "en": "Resolution:",
@@ -13721,7 +13721,7 @@
     },
     "Response commitment (minutes)": {
         "en": "Response commitment (minutes)",
-        "es": "Compromiso de respuesta (minutos)"
+        "es": "Plazo de respuesta (minutos)"
     },
     "Response due": {
         "en": "Response due",
@@ -13729,7 +13729,7 @@
     },
     "Response min": {
         "en": "Response min",
-        "es": "Respuesta min"
+        "es": "Respuesta (min)"
     },
     "Response recorded:": {
         "en": "Response recorded:",
@@ -13985,7 +13985,7 @@
     },
     "SLA policies": {
         "en": "SLA policies",
-        "es": "Políticas de nivel de servicio"
+        "es": "Plazos de atención"
     },
     "SLA resolución": {
         "en": "SLA resolution",
@@ -14125,7 +14125,7 @@
     },
     "Save preventive forecast": {
         "en": "Save preventive forecast",
-        "es": "Guardar pronóstico preventivo"
+        "es": "Guardar previsión"
     },
     "Save product": {
         "en": "Save product",
@@ -14193,7 +14193,7 @@
     },
     "Schedule confirmed": {
         "en": "Schedule confirmed",
-        "es": "Cuadro confirmado"
+        "es": "Fecha confirmada"
     },
     "Schedule conflict": {
         "en": "Schedule conflict",
@@ -14505,7 +14505,7 @@
     },
     "Service-level policies": {
         "en": "Service-level policies",
-        "es": "Políticas a nivel de servicios"
+        "es": "Plazos de atención"
     },
     "Servicio": {
         "en": "Service",
@@ -14561,7 +14561,7 @@
     },
     "Settled revenue": {
         "en": "Settled revenue",
-        "es": "Ingresos acelerados"
+        "es": "Ingresos facturados"
     },
     "Settlement": {
         "en": "Settlement",
@@ -14877,7 +14877,7 @@
     },
     "Spares": {
         "en": "Spares",
-        "es": "Spares"
+        "es": "Recambios"
     },
     "Split across": {
         "en": "Split across",
@@ -14965,7 +14965,7 @@
     },
     "Stock product": {
         "en": "Stock product",
-        "es": "Producto de stock"
+        "es": "Artículo de almacén"
     },
     "Stock shortages": {
         "en": "Stock shortages",
@@ -15353,7 +15353,7 @@
     },
     "The channel is taken from the customer preference. Drafts remain internal until an authorised user confirms them.": {
         "en": "The channel is taken from the customer preference. Drafts remain internal until an authorised user confirms them.",
-        "es": "El canal se toma de la preferencia del cliente. Los borradores permanecen internos hasta que un usuario autorizado los confirme."
+        "es": "Se usa el canal preferido por el cliente. El borrador no se comparte hasta confirmarlo."
     },
     "The complete quoted kit is currently available.": {
         "en": "The complete quoted kit is currently available.",
@@ -15397,7 +15397,7 @@
     },
     "This freezes capacity and planned economics for": {
         "en": "This freezes capacity and planned economics for",
-        "es": "Esta capacidad de congelación y la economía planificada"
+        "es": "Deja fijados el tiempo y los costes previstos de"
     },
     "This is a secure area of the application. Please confirm your password before continuing.": {
         "en": "This is a secure area of the application. Please confirm your password before continuing.",
@@ -15849,7 +15849,7 @@
     },
     "Unsettled cycles": {
         "en": "Unsettled cycles",
-        "es": "Ciclos no resueltos"
+        "es": "Visitas sin liquidar"
     },
     "Unusual amount": {
         "en": "Unusual amount",
@@ -16233,7 +16233,7 @@
     },
     "Why is this spare expected for the plan?": {
         "en": "Why is this spare expected for the plan?",
-        "es": "¿Por qué se espera este repuesto para el plan?"
+        "es": "¿Por qué se prevé este recambio?"
     },
     "Why should future matches stop?": {
         "en": "Why should future matches stop?",
@@ -16413,7 +16413,7 @@
     },
     "approved cycles": {
         "en": "approved cycles",
-        "es": "ciclos aprobados"
+        "es": "visitas aprobadas"
     },
     "archived": {
         "en": "archived",
@@ -16593,7 +16593,7 @@
     },
     "critical unassigned": {
         "en": "critical unassigned",
-        "es": "crítica no firmada"
+        "es": "críticas sin técnico"
     },
     "crm": {
         "en": "crm",
@@ -17181,7 +17181,7 @@
     },
     "overloaded weeks": {
         "en": "overloaded weeks",
-        "es": "sobrecargado semanas"
+        "es": "semanas sobrecargadas"
     },
     "overview": {
         "en": "overview",
@@ -17617,7 +17617,7 @@
     },
     "unassigned plans": {
         "en": "unassigned plans",
-        "es": "planes no asignados"
+        "es": "planes sin técnico"
     },
     "units through": {
         "en": "units through",
@@ -28144,7 +28144,7 @@
         "en": "Availability unknown"
     },
     "Confirmar planificación": {
-        "es": "Confirmar planificación",
+        "es": "Confirmar fecha",
         "en": "Confirm schedule"
     },
     "Visitas y actividades CRM": {
@@ -34506,5 +34506,25 @@
     "Fin del contrato": {
         "en": "End of contract",
         "es": "Fin del contrato"
+    },
+    "Default checklist": {
+        "en": "Default checklist",
+        "es": "Lista de comprobación por defecto"
+    },
+    "No recurring forecast": {
+        "en": "No recurring forecast",
+        "es": "Sin cuota periódica"
+    },
+    "No preventive materials configured.": {
+        "en": "No preventive materials configured.",
+        "es": "No hay recambios previstos."
+    },
+    "Next »": {
+        "en": "Next »",
+        "es": "Siguiente »"
+    },
+    "« Previous": {
+        "en": "« Previous",
+        "es": "« Anterior"
     }
 }

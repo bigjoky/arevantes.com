@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import { useShellContext } from '@/components/shell-context';
 import {
     activeNavigation,
@@ -10,6 +11,21 @@ import {
 export function ModuleNavigation() {
     const page = usePage();
     const { year } = useShellContext();
+    const tabs = useRef<HTMLElement>(null);
+
+    // On narrow screens the current tab may start outside the visible strip.
+    useEffect(() => {
+        const strip = tabs.current;
+        const current = strip?.querySelector<HTMLElement>('[aria-current]');
+
+        if (strip && current) {
+            strip.scrollLeft +=
+                current.getBoundingClientRect().left -
+                strip.getBoundingClientRect().left -
+                (strip.clientWidth - current.clientWidth) / 2;
+        }
+    }, [page.url]);
+
     const navigation = page.props.auth.navigation;
     const selected = activeNavigation(navigation, page.url);
     const module = navigation.find((item) =>
@@ -33,7 +49,7 @@ export function ModuleNavigation() {
     }
 
     return (
-        <nav aria-label={section.title} className="shell-tabs">
+        <nav ref={tabs} aria-label={section.title} className="shell-tabs">
             {links.map((link) => (
                 <Link
                     key={link.href}

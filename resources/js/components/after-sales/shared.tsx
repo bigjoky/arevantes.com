@@ -168,14 +168,14 @@ export function ListFilters({
         <>
             {(searchLabel || selects.length > 0 || active) && (
                 <form
-                    className="grid gap-3 rounded-md border bg-card p-3 sm:flex sm:flex-wrap sm:items-end"
+                    className="grid grid-cols-2 gap-3 rounded-md border bg-card p-3 sm:flex sm:flex-wrap sm:items-end"
                     onSubmit={(event) => {
                         event.preventDefault();
                         update({});
                     }}
                 >
                     {searchLabel && (
-                        <div className="flex min-w-0 gap-2 sm:min-w-72 sm:flex-1">
+                        <div className="col-span-2 flex min-w-0 gap-2 sm:min-w-72 sm:flex-1">
                             <label className="projects-search">
                                 <Search size={15} />
                                 <input
@@ -188,7 +188,11 @@ export function ListFilters({
                                     }
                                 />
                             </label>
-                            <Button type="submit" variant="outline">
+                            <Button
+                                type="submit"
+                                variant="outline"
+                                className="h-auto"
+                            >
                                 Buscar
                             </Button>
                         </div>
@@ -206,7 +210,7 @@ export function ListFilters({
                                     update({ [key]: event.target.value })
                                 }
                             >
-                                <option value="">Todos</option>
+                                <option value="">Cualquiera</option>
                                 {options.map(([value, text]) => (
                                     <option key={value} value={value}>
                                         {text}
