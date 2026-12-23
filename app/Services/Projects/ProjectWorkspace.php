@@ -268,7 +268,7 @@ class ProjectWorkspace
 
         return ['technical' => $technical, 'journey' => app(ProjectJourney::class)->for($request->user(), $installation), 'installation' => $record, 'quote' => $quote, 'opportunity' => $opportunity, 'tab' => $tab,
             'records' => $records, 'dossiers' => $dossiers, 'permissions' => $permissions,
-            ...$this->tabData($installation, $tab, $permissions, $quoteFields),
+            ...$this->tabData($request, $installation, $tab, $permissions, $quoteFields),
             'costs' => $tab === 'costs' ? app(ProjectProfitability::class)->for($installation) : null,
             'milestones' => ['created' => $installation->created_at?->toISOString(), 'survey' => $installation->survey_date?->toDateString(), 'accepted' => $quote?->accepted_at?->toISOString(), 'materials' => $materialRequested, 'scheduled' => $installation->scheduled_date?->toDateString(), 'completed' => $installation->status === 'completed' ? $installation->completed_date?->toDateString() : null]];
     }
@@ -280,13 +280,13 @@ class ProjectWorkspace
      * @param  list<string>  $quoteFields
      * @return array<string, mixed>
      */
-    private function tabData(Installation $installation, string $tab, array $permissions, array $quoteFields): array
+    private function tabData(Request $request, Installation $installation, string $tab, array $permissions, array $quoteFields): array
     {
         return match ($tab) {
             'summary' => [
                 'quotes' => $permissions['quotes'] ? $installation->quotes()->latest('id')->limit(15)->get($quoteFields) : [],
                 'latestAiGeneration' => $permissions['ai'] ? InstallationAiController::payload($installation->aiGenerations()->latest()->first()) : null,
-                'customers' => $permissions['manage'] ? Inertia::optional(fn () => Person::query()->where('category', 'customer')->orderBy('first_name')->orderBy('last_name')
+                'customers' => $permissions['manage'] ? Inertia::optional(fn () => app(AssignedRecordAccess::class)->customers(Person::query(), $request->user())->where('category', 'customer')->orderBy('first_name')->orderBy('last_name')
                     ->get(['id', 'first_name', 'last_name', 'company_name'])->map(fn (Person $person) => ['id' => $person->id, 'name' => $person->company_name ?: trim($person->first_name.' '.$person->last_name)])->all()) : null,
                 'stateDecision' => $permissions['manage'] ? app(ProjectState::class)->decision($installation) : null,
                 'deletionBlockers' => $permissions['manage'] ? Inertia::optional(fn () => app(ProjectDeletion::class)->blockers($installation)) : null,

@@ -84,7 +84,7 @@ asignar. Pendiente: Pint señala `routes/web.php` por reglas que ya fallan en `m
 | SEC-ASSIGN-04 | Alcance de los paneles de operaciones para comerciales y técnicos | Decisión del usuario (04/12/2026: lo propio) | HECHO en la rama | Cada proyección limitada a lo propio; `OperationsActivityAssignmentBoundaryTest` y suite completa en verde |
 | SEC-ASSIGN-05 | Pantalla de administración para reasignar el propietario de un cliente | SEC-ASSIGN-02 | PENDIENTE | Un administrador cambia `owner_user_id` con auditoría; el comercial que recibe un error de móvil ajeno tiene a quién pedirlo |
 | SEC-ASSIGN-06 | Aviso en el formulario de oportunidad cuando el móvil es de un cliente ajeno | SEC-ASSIGN-02 | PENDIENTE | La interfaz usa `existing_customer_hidden` y explica que debe pedir la reasignación |
-| SEC-ASSIGN-07 | App móvil con el mismo alcance que la web para clientes y presupuestos | SEC-ASSIGN-02 | PENDIENTE de revisar | Pruebas que demuestren que un comercial no obtiene registros ajenos por la API móvil. La búsqueda global ya devuelve solo clientes y oportunidades propios (`GlobalSearchTest`) |
+| SEC-ASSIGN-07 | App móvil con el mismo alcance que la web para clientes y presupuestos | SEC-ASSIGN-02 | HECHO: 07A publicado (PR 231); 07B fusionado (PR 230), pendiente de desplegar | Ver SEC-ASSIGN-07A y 07B |
 
 | ID | Elemento | Depende de | Estado | Criterio de aceptación |
 | --- | --- | --- | --- | --- |
@@ -97,6 +97,7 @@ asignar. Pendiente: Pint señala `routes/web.php` por reglas que ya fallan en `m
 | PRJ-SERVICE-CAPACITY | Un comercial puede aprobar la próxima visita de los planes de sus proyectos: la capacidad y la carga se calculan con todo el equipo técnico, no con su propio usuario | SEC-ASSIGN-AFTERSALES | Implantado en local, 23/12/2026, sin publicar. Los planes ajenos cuentan como carga, sin mostrar cuáles son; el técnico sigue viendo solo su semana | `RecurringServiceCommitmentTest`: la visita se aprueba si cabe en la semana del equipo y se rechaza si otra visita la llena |
 | SEC-ASSIGN-AREVIA | Arevia en la web daba clientes y oportunidades de otros comerciales | SEC-ASSIGN-02 | Implantado con prueba en `release/proyectos-postventa-permisos` (23/12/2026) | Un comercial que pregunta a Arevia solo obtiene sus clientes y oportunidades |
 | SEC-ASSIGN-RETRY | Una operación móvil rechazada (4xx) dejaba reservada su `Idempotency-Key` y los reintentos de Almacén recibían 409 | SEC-ASSIGN-02 | Corregido con prueba en `release/proyectos-postventa-permisos` (23/12/2026) | Un 4xx libera la clave; un error del servidor o una respuesta sin guardar la mantiene reservada |
+| SEC-ASSIGN-PEOPLE | Un comercial podía añadir a su proyecto a un cliente ajeno y así abrir su ficha; el desplegable de personas y los filtros de Presupuestos mostraban nombres de clientes ajenos | SEC-ASSIGN-02 | Corregido con prueba en `fix/personas-proyecto-cliente-ajeno` (23/12/2026), sin publicar | Solo se ofrecen y aceptan clientes propios; quien ya figura en el proyecto conserva su vínculo; administración, todos |
 
 ## AST-01 — Herramientas, equipos y material de uso propio, 22/12/2026
 
