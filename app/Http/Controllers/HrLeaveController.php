@@ -150,7 +150,7 @@ class HrLeaveController extends Controller
                         ->lockForUpdate()
                         ->firstOrFail();
                     $coverage->assertSubstituteAvailable($substitute, $lockedLeave);
-                    $coverage->reassign($conflicts, $substitute);
+                    $coverage->reassign($conflicts, $substitute, (int) $lockedLeave->person->user?->id);
                 }
             }
 

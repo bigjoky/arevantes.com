@@ -35930,5 +35930,149 @@
     "EV charging commissioning and handover": {
         "en": "EV charging commissioning and handover",
         "es": "Puesta en marcha y entrega del punto de recarga"
+    },
+    "Quién va": {
+        "en": "Who is going",
+        "es": "Quién va"
+    },
+    "Equipo y funciones": {
+        "en": "Team and functions",
+        "es": "Equipo y funciones"
+    },
+    "Añade a las demás personas que van y marca lo que hace cada una.": {
+        "en": "Add the other people who are going and mark what each one does.",
+        "es": "Añade a las demás personas que van y marca lo que hace cada una."
+    },
+    "Marca lo que hace cada persona en este trabajo. La persona responsable se cambia al reprogramar.": {
+        "en": "Mark what each person does in this job. The person in charge is changed when rescheduling.",
+        "es": "Marca lo que hace cada persona en este trabajo. La persona responsable se cambia al reprogramar."
+    },
+    "Añadir persona al equipo": {
+        "en": "Add someone to the team",
+        "es": "Añadir persona al equipo"
+    },
+    "Quitar del equipo": {
+        "en": "Remove from the team",
+        "es": "Quitar del equipo"
+    },
+    "Cambiar equipo": {
+        "en": "Change team",
+        "es": "Cambiar equipo"
+    },
+    "Guardar equipo": {
+        "en": "Save team",
+        "es": "Guardar equipo"
+    },
+    "Sin función indicada": {
+        "en": "No function set",
+        "es": "Sin función indicada"
+    },
+    "Todavía no hay nadie asignado.": {
+        "en": "Nobody has been assigned yet.",
+        "es": "Todavía no hay nadie asignado."
+    },
+    "También van:": {
+        "en": "Also going:",
+        "es": "También van:"
+    },
+    "Hay personas del equipo que no están disponibles en esa fecha.": {
+        "en": "Some people in the team are not available on that date.",
+        "es": "Hay personas del equipo que no están disponibles en esa fecha."
+    },
+    "Equipo cambiado": {
+        "en": "Team changed",
+        "es": "Equipo cambiado"
+    },
+    "Electricista": {
+        "en": "Electrician",
+        "es": "Electricista"
+    },
+    "Montaje de estructura": {
+        "en": "Structure mounting",
+        "es": "Montaje de estructura"
+    },
+    "Montaje de placas": {
+        "en": "Panel mounting",
+        "es": "Montaje de placas"
+    },
+    "Inversor y baterías": {
+        "en": "Inverter and batteries",
+        "es": "Inversor y baterías"
+    },
+    "Seguridad y trabajos en altura": {
+        "en": "Safety and work at height",
+        "es": "Seguridad y trabajos en altura"
+    },
+    "Ayudante": {
+        "en": "Assistant",
+        "es": "Ayudante"
+    },
+    "Planificación de instalaciones": {
+        "en": "Installation planning",
+        "es": "Planificación de instalaciones"
+    },
+    "No se le puede planificar todavía. Falta:": {
+        "en": "This person cannot be planned yet. Missing:",
+        "es": "No se le puede planificar todavía. Falta:"
+    },
+    "Listo para recibir instalaciones.": {
+        "en": "Ready to receive installations.",
+        "es": "Listo para recibir instalaciones."
+    },
+    "Ver horario y disponibilidad": {
+        "en": "View working hours and availability",
+        "es": "Ver horario y disponibilidad"
+    },
+    "Estos son todos los requisitos que comprueba la planificación de órdenes de trabajo. Corrígelos aquí mismo.": {
+        "en": "These are all the requirements checked when planning work orders. Fix them right here.",
+        "es": "Estos son todos los requisitos que comprueba la planificación de órdenes de trabajo. Corrígelos aquí mismo."
+    },
+    "Configurar abajo": {
+        "en": "Set up below",
+        "es": "Configurar abajo"
+    },
+    "Vincular usuario del ERP": {
+        "en": "Link ERP user",
+        "es": "Vincular usuario del ERP"
+    },
+    "Usuario existente sin vincular": {
+        "en": "Existing unlinked user",
+        "es": "Usuario existente sin vincular"
+    },
+    "Vincular usuario": {
+        "en": "Link user",
+        "es": "Vincular usuario"
+    },
+    "¿No tiene usuario?": {
+        "en": "No user yet?",
+        "es": "¿No tiene usuario?"
+    },
+    "Crear acceso al ERP": {
+        "en": "Create ERP access",
+        "es": "Crear acceso al ERP"
+    },
+    "Pide a un administrador de accesos que vincule su usuario del ERP. Hasta entonces no se le puede configurar el horario.": {
+        "en": "Ask an access administrator to link their ERP user. Until then their working hours cannot be set.",
+        "es": "Pide a un administrador de accesos que vincule su usuario del ERP. Hasta entonces no se le puede configurar el horario."
+    },
+    "Necesitas permiso de gestión de instalaciones para modificar el horario.": {
+        "en": "You need permission to manage installations to change the working hours.",
+        "es": "Necesitas permiso de gestión de instalaciones para modificar el horario."
+    },
+    "Ausencias y festivos que bloquean fechas": {
+        "en": "Absences and holidays that block dates",
+        "es": "Ausencias y festivos que bloquean fechas"
+    },
+    "No hay ausencias próximas.": {
+        "en": "No upcoming absences.",
+        "es": "No hay ausencias próximas."
+    },
+    "Festivos en los próximos 60 días:": {
+        "en": "Holidays in the next 60 days:",
+        "es": "Festivos en los próximos 60 días:"
+    },
+    "Registrar o resolver ausencias": {
+        "en": "Record or resolve absences",
+        "es": "Registrar o resolver ausencias"
     }
 }

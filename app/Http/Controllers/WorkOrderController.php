@@ -14,6 +14,7 @@ use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\InstallationWorkOrderSynchronizer;
 use App\Services\Work\ScheduleWarningException;
 use App\Services\Work\TechnicianSchedule;
+use App\Services\Work\WorkOrderCrew;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderFactory;
 use App\Services\Work\WorkOrderRescheduler;
@@ -35,6 +36,7 @@ class WorkOrderController extends Controller
     public function store(Request $request, WorkOrderFactory $factory, TechnicianSchedule $schedule, InstallationWorkOrderSynchronizer $installations): RedirectResponse
     {
         $data = $this->validatedSchedule($request, true);
+        $data = [...$data, ...$this->validatedCrew($request)];
         $data['kind'] ??= 'installation';
         $data = $factory->prepare($data);
         $warningReason = $request->validate(['schedule_warning_reason' => ['nullable', 'string', 'max:1000']])['schedule_warning_reason'] ?? null;
@@ -43,8 +45,9 @@ class WorkOrderController extends Controller
             $query = Installation::whereKey($data['installation_id']);
             $installation = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->firstOrFail();
             abort_unless(app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation), 403);
-            $schedule->lockTechnicians([$ownerId]);
-            $schedule->assertAvailable($ownerId, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? [], $data['service_zone'] ?? null, acceptWarnings: filled($warningReason));
+            $people = array_map(fn (array $member): int => (int) $member['user_id'], $data['crew'] ?? []);
+            $schedule->lockTechnicians([$ownerId, ...$people]);
+            $schedule->assertTeamAvailable($ownerId, $people, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? [], $data['service_zone'] ?? null, acceptWarnings: filled($warningReason));
 
             return $factory->create([...$data, 'schedule_warning_reason' => $warningReason], $request->user()->id);
         }));
@@ -63,6 +66,16 @@ class WorkOrderController extends Controller
         $installations->sync($workOrder);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work order schedule updated.')]);
+    }
+
+    public function updateCrew(Request $request, WorkOrder $workOrder, WorkOrderCrew $crew): RedirectResponse
+    {
+        $this->ensureAccess($request, $workOrder);
+        $data = $this->validatedCrew($request);
+        $options = $request->validate(['crew' => ['present'], 'expected_updated_at' => ['nullable', 'date'], 'schedule_warning_reason' => ['nullable', 'string', 'max:1000']]);
+        $this->explainingWarnings(fn () => $crew->save($workOrder, $data['crew'] ?? [], $options['schedule_warning_reason'] ?? null, $request->user()->id, $options['expected_updated_at'] ?? null));
+
+        return back()->with('toast', ['type' => 'success', 'message' => __('Work order team updated.')]);
     }
 
     public function bulkReschedule(Request $request, WorkOrderRescheduler $rescheduler): RedirectResponse
@@ -86,7 +99,7 @@ class WorkOrderController extends Controller
 
     public function update(Request $request, WorkOrder $workOrder, WorkOrderStateManager $states): RedirectResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        app(AssignedRecordAccess::class)->authorizeLeading($request->user(), $workOrder);
         $data = $request->validate(['status' => ['required', Rule::in(['planned', 'in_progress', 'blocked', 'completed', 'cancelled'])], 'completion_notes' => ['nullable', 'string'], 'blocked_reason' => ['nullable', 'string', 'max:1000', 'required_if:status,blocked']], ['blocked_reason.required_if' => __('Explain why the work order is blocked.')]);
         try {
             $states->transition($workOrder, $data['status'], $data['completion_notes'] ?? null, $data['blocked_reason'] ?? null, expectedUpdatedAt: $request->validate(['expected_updated_at' => ['nullable', 'date']])['expected_updated_at'] ?? null, actorId: $request->user()->id);
@@ -109,7 +122,7 @@ class WorkOrderController extends Controller
 
     public function updateDetails(Request $request, WorkOrder $workOrder, InstallationWorkOrderSynchronizer $installations): RedirectResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        app(AssignedRecordAccess::class)->authorizeLeading($request->user(), $workOrder);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'kind' => ['required', Rule::in(['survey', 'installation', 'commissioning', 'maintenance', 'repair'])],
@@ -347,6 +360,14 @@ class WorkOrderController extends Controller
     private function ensureAccess(Request $request, WorkOrder $workOrder): void
     {
         app(AssignedRecordAccess::class)->authorizeWorkOrder($request->user(), $workOrder);
+    }
+
+    /** Only administrators decide who goes to a work order. */
+    private function validatedCrew(Request $request): array
+    {
+        abort_if($request->has('crew') && ! $request->user()->hasRole('admin'), 403);
+
+        return $request->validate(WorkOrderCrew::rules());
     }
 
     private function validatedSchedule(Request $request, bool $creating = false): array

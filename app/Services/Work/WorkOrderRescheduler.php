@@ -27,7 +27,7 @@ class WorkOrderRescheduler
             }
             unset($changes['expected_updated_at']);
             $newOwner = array_key_exists('assigned_user_id', $changes) ? $changes['assigned_user_id'] : $lockedOrder->assigned_user_id;
-            $this->schedule->lockTechnicians([$lockedOrder->assigned_user_id, $newOwner]);
+            $this->schedule->lockTechnicians([$lockedOrder->assigned_user_id, $newOwner, ...$lockedOrder->companions()]);
             $this->vehicles->lockVehicles([$lockedOrder->vehicle_id, $changes['vehicle_id'] ?? null]);
             $this->rescheduleLocked($lockedOrder, $changes, $reason, $userId, $batchUuid, $confirmWarnings);
         });
@@ -43,12 +43,12 @@ class WorkOrderRescheduler
             abort_unless($orderIds->count() === count($items), 422, __('A work order can only appear once in a rescheduling batch.'));
             $installationIds = WorkOrder::whereKey($orderIds)->pluck('installation_id')->unique()->sort()->values();
             Installation::whereKey($installationIds)->orderBy('id')->lockForUpdate()->get(['id']);
-            $orders = WorkOrder::query()->whereKey($orderIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $orders = WorkOrder::query()->with('crew')->whereKey($orderIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             abort_unless($orders->count() === $orderIds->count(), 404);
             foreach ($orders as $order) {
                 $authorizeLocked?->__invoke($order);
             }
-            $owners = collect($items)->pluck('assigned_user_id')->merge($orders->pluck('assigned_user_id'))->all();
+            $owners = collect($items)->pluck('assigned_user_id')->merge($orders->flatMap(fn (WorkOrder $order) => $order->people()))->all();
             $this->schedule->lockTechnicians($owners);
             $this->vehicles->lockVehicles(collect($items)->pluck('vehicle_id')->merge($orders->pluck('vehicle_id'))->all());
 
@@ -88,8 +88,9 @@ class WorkOrderRescheduler
         if ($commitment && $newStart && ($newStart->toDateString() < $commitment->period_starts_on->toDateString() || $newStart->toDateString() > $commitment->period_ends_on->toDateString())) {
             throw ValidationException::withMessages(['scheduled_start' => __('The visit must remain within its approved service cycle.')]);
         }
-        $warnings = $this->schedule->assertAvailable(
+        $warnings = $this->schedule->assertTeamAvailable(
             $newOwner ? (int) $newOwner : null,
+            $order->companions(),
             $newStart,
             $newEnd,
             $order->id,

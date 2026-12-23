@@ -16,7 +16,7 @@ class IndividualCalendar
     /** Shifts, absences and free time of one person for each day; work outside the filters also counts. */
     public function days(User $viewer, User $user, CarbonImmutable $start, CarbonImmutable $end): array
     {
-        $orders = WorkOrder::where('assigned_user_id', $user->id)->where('status', '!=', 'cancelled')
+        $orders = WorkOrder::involving($user->id)->where('status', '!=', 'cancelled')
             ->whereInstant('scheduled_start', '<=', $end)->whereInstant('scheduled_end', '>', $start)->get(['id', 'status', 'scheduled_start', 'scheduled_end']);
         $activities = CrmActivity::where('assigned_user_id', $user->id)->whereNull('work_order_id')->where('status', '!=', 'cancelled')
             ->whereInstant('starts_at', '<=', $end)->whereInstant('due_at', '>', $start)->get(['id', 'status', 'starts_at', 'due_at']);
@@ -24,7 +24,7 @@ class IndividualCalendar
         $profile = FieldServiceProfile::where('user_id', $user->id)->first();
         $holidays = HrCalendarHoliday::whereDate('holiday_date', '>=', $start->toDateString())->whereDate('holiday_date', '<=', $end->toDateString())->get(['holiday_date', 'name'])->keyBy(fn ($h) => $h->holiday_date->toDateString());
         $leaves = $user->person_id ? HrLeaveRequest::where('person_id', $user->person_id)->whereIn('status', ['approved', 'pending'])->whereDate('start_date', '<=', $end->toDateString())->whereDate('end_date', '>=', $start->toDateString())->get(['start_date', 'end_date', 'status', 'type']) : collect();
-        $incompleteOrders = WorkOrder::where('assigned_user_id', $user->id)->whereNotIn('status', ['completed', 'cancelled'])->where(fn ($q) => $q->whereNull('scheduled_start')->orWhereNull('scheduled_end'))->get(['scheduled_start', 'scheduled_end']);
+        $incompleteOrders = WorkOrder::involving($user->id)->whereNotIn('status', ['completed', 'cancelled'])->where(fn ($q) => $q->whereNull('scheduled_start')->orWhereNull('scheduled_end'))->get(['scheduled_start', 'scheduled_end']);
         $incompleteActivities = CrmActivity::where('assigned_user_id', $user->id)->whereNull('work_order_id')->whereNotIn('status', ['completed', 'cancelled'])->where(fn ($q) => $q->whereNull('starts_at')->orWhereNull('due_at'))->get(['starts_at', 'due_at']);
         $now = BusinessTime::now();
         $events = $orders->filter(fn ($o) => $o->status !== 'completed' || $o->scheduled_end->lte($now))

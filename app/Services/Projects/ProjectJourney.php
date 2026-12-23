@@ -51,7 +51,7 @@ class ProjectJourney
             return ['status' => null, 'blocks' => $blocks, 'closure' => null, 'next' => collect($blocks)->first(fn ($b) => in_array($b['state'], ['pending', 'unrecorded'], true) && $b['href'])];
         }
         $canOperate = $user->can('manage-operations');
-        $orders = $canOperate ? $installation->workOrders()->when($user->hasRole('technician'), fn ($q) => $q->where('assigned_user_id', $user->id))->with('assignedUser:id,name')->orderBy('id')->get() : collect();
+        $orders = $canOperate ? $installation->workOrders()->when($user->hasRole('technician'), fn ($q) => $q->involving($user->id))->with('assignedUser:id,name')->orderBy('id')->get() : collect();
         $execution = $orders->whereIn('kind', ['installation', 'commissioning']);
         $technical = $canOperate && app(TechnicalExecutionGuard::class)->validated($installation);
         $required = $installation->technical_validation_required;

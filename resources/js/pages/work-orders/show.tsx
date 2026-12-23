@@ -9,6 +9,7 @@ import {
     MissingToClose,
 } from '@/components/operations/order-closing';
 import type { Completion } from '@/components/operations/order-closing';
+import { OrderCrew } from '@/components/operations/order-crew';
 import { OrderFiles } from '@/components/operations/order-files';
 import type { OrderFile } from '@/components/operations/order-files';
 import { OrderHours } from '@/components/operations/order-hours';
@@ -28,6 +29,7 @@ import {
 } from '@/components/operations/workspace';
 import type { Order, Workspace } from '@/components/operations/workspace';
 import { Button } from '@/components/ui/button';
+import type { CrewRole } from '@/lib/operations/crew';
 import {
     operationsOrderUrl,
     operationsReturnUrl,
@@ -55,6 +57,7 @@ type HistoryData = {
             event: string;
             created_at: string;
             user: { name: string } | null;
+            crew: { name: string; roles: string[] }[] | null;
             confirmation: { reason: string; warnings: string[] } | null;
         }[];
         total: number;
@@ -89,6 +92,9 @@ type Props = Workspace & {
     completion: Completion;
     runningTimer: { id: number; started_at: string } | null;
     transitions: string[];
+    crewRoles: CrewRole[];
+    canLead: boolean;
+    canStart: boolean;
 } & (
         | WorkData
         | (MaterialsData & { tab: 'materials' })
@@ -106,6 +112,7 @@ const events: Record<string, string> = {
     created: 'Orden creada',
     updated: 'Orden modificada',
     deleted: 'Orden eliminada',
+    crew_changed: 'Equipo cambiado',
     schedule_warning_confirmed: 'Planificada con avisos confirmados',
 };
 
@@ -142,13 +149,15 @@ export default function Detail(data: Props) {
                                     Reprogramar
                                 </Button>
                             )}
-                        <Button
-                            variant="outline"
-                            disabled={panel !== null}
-                            onClick={() => setPanel('details')}
-                        >
-                            Editar datos
-                        </Button>
+                        {data.canLead && (
+                            <Button
+                                variant="outline"
+                                disabled={panel !== null}
+                                onClick={() => setPanel('details')}
+                            >
+                                Editar datos
+                            </Button>
+                        )}
                     </div>
                 )
             }
@@ -211,6 +220,9 @@ export default function Detail(data: Props) {
                     data={data}
                     completion={data.completion}
                     open={open}
+                    users={data.users}
+                    crewRoles={data.crewRoles}
+                    canEditCrew={open && data.canAssign}
                 />
             )}
             {data.tab === 'materials' && (
@@ -230,10 +242,7 @@ export default function Detail(data: Props) {
                         data={data}
                         canManage={data.canManage}
                         running={data.runningTimer}
-                        canStart={
-                            o.status === 'in_progress' ||
-                            data.transitions.includes('in_progress')
-                        }
+                        canStart={data.canStart}
                     />
                 </div>
             )}
@@ -247,11 +256,17 @@ function Work({
     data,
     completion,
     open,
+    users,
+    crewRoles,
+    canEditCrew,
 }: {
     order: Order;
     data: WorkData;
     completion: Completion;
     open: boolean;
+    users: Workspace['users'];
+    crewRoles: CrewRole[];
+    canEditCrew: boolean;
 }) {
     const customer = o.installation.customer;
     const address = [
@@ -323,7 +338,7 @@ function Work({
                                 ? `${date(o.scheduled_start)} – ${date(o.scheduled_end)}`
                                 : 'Sin planificar'}
                         </dd>
-                        <dt>Técnico</dt>
+                        <dt>Responsable</dt>
                         <dd>{o.assigned_user?.name ?? 'Sin asignar'}</dd>
                         {o.vehicle && (
                             <>
@@ -349,6 +364,13 @@ function Work({
                     )}
                 </Card>
             </div>
+            <OrderCrew
+                key={o.updated_at}
+                order={o}
+                users={users}
+                roles={crewRoles}
+                canEdit={canEditCrew}
+            />
             <div id="tareas">
                 <Card title="Tareas">
                     {data.tasks.length > 0 ? (
@@ -458,6 +480,17 @@ function History({ data }: { data: HistoryData }) {
                     <div className="ops-backlog" key={item.id}>
                         <span>
                             {events[item.event] ?? item.event}
+                            {item.crew?.map((person) => (
+                                <small key={person.name}>
+                                    <span translate="no">{person.name}</span>
+                                    {person.roles.map((role) => (
+                                        <span key={role}>
+                                            {' · '}
+                                            <span>{role}</span>
+                                        </span>
+                                    ))}
+                                </small>
+                            ))}
                             {item.confirmation && (
                                 <small>
                                     {item.confirmation.reason} ·{' '}

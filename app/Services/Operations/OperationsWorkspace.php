@@ -18,6 +18,7 @@ use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
 use App\Services\Work\WorkOrderCompletionGuard;
+use App\Services\Work\WorkOrderCrew;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderWorkflow;
@@ -40,7 +41,7 @@ class OperationsWorkspace
 
     public function rows(Builder $query): Builder
     {
-        return $query->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'kind', 'status', 'scheduled_start', 'scheduled_end', 'updated_at', 'estimated_duration_minutes', 'instructions', 'completion_notes', 'completed_at', 'required_skills', 'service_zone', 'allowed_transitions_snapshot', 'signed_at', 'signed_by_name', 'required_evidence', 'handover_documents', 'vehicle_id', 'vehicle_required'])->with(['vehicle:id,name,registration,status', 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_latitude,site_longitude', 'installation.customer:id,company_name,first_name,last_name', 'assignedUser:id,name'])->with('activities:id,work_order_id,priority,blocked_reason')->withCount(['checklistItems', 'checklistItems as completed_tasks_count' => fn ($q) => $q->whereNotNull('completed_at')]);
+        return $query->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'kind', 'status', 'scheduled_start', 'scheduled_end', 'updated_at', 'estimated_duration_minutes', 'instructions', 'completion_notes', 'completed_at', 'required_skills', 'service_zone', 'allowed_transitions_snapshot', 'signed_at', 'signed_by_name', 'required_evidence', 'handover_documents', 'vehicle_id', 'vehicle_required'])->with(['vehicle:id,name,registration,status', 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_latitude,site_longitude', 'installation.customer:id,company_name,first_name,last_name', 'assignedUser:id,name', 'crew:id,work_order_id,user_id,roles', 'crew.user:id,name'])->with('activities:id,work_order_id,priority,blocked_reason')->withCount(['checklistItems', 'checklistItems as completed_tasks_count' => fn ($q) => $q->whereNotNull('completed_at')]);
     }
 
     public function range(Request $request): array
@@ -85,7 +86,8 @@ class OperationsWorkspace
         [$filters, $start, $end] = $this->range($request);
         $user = $request->user();
         $query = $this->base($request);
-        foreach (['owner' => 'assigned_user_id', 'installation' => 'installation_id', 'vehicle' => 'vehicle_id', 'kind' => 'kind', 'status' => 'status'] as $key => $column) {
+        $query->when($filters['owner'] ?? null, fn ($q, $id) => $q->involving((int) $id));
+        foreach (['installation' => 'installation_id', 'vehicle' => 'vehicle_id', 'kind' => 'kind', 'status' => 'status'] as $key => $column) {
             $query->when($filters[$key] ?? null, fn ($q, $value) => $q->where($column, $value));
         }
         $orders = $this->rows(clone $query)->when(! filled($filters['status'] ?? null), fn ($q) => $q->where('status', '!=', 'cancelled'))
@@ -138,7 +140,7 @@ class OperationsWorkspace
      */
     private function people(User $viewer, Collection $orders, Collection $activities, ?User $chosen): Collection
     {
-        $busy = $orders->pluck('assigned_user_id')->concat($activities->pluck('assigned_user_id'))->filter()->unique()->values();
+        $busy = $orders->flatMap(fn (WorkOrder $order) => $order->people())->concat($activities->pluck('assigned_user_id'))->filter()->unique()->values();
 
         return User::query()->where(fn ($q) => $q->whereKey($busy)->when($viewer->hasRole('admin'),
             fn ($q) => $q->orWhere('role', 'technician')->orWhere(fn ($q) => $q->where('role', 'admin')->whereHas('fieldServiceProfile')),
@@ -225,13 +227,14 @@ class OperationsWorkspace
     {
         [$f] = $this->range($request);
         $q = $this->base($request);
-        foreach (['kind' => 'kind', 'owner' => 'assigned_user_id', 'installation' => 'installation_id'] as $key => $column) {
+        $q->when($f['owner'] ?? null, fn ($q, $id) => $q->involving((int) $id));
+        foreach (['kind' => 'kind', 'installation' => 'installation_id'] as $key => $column) {
             if (filled($f[$key] ?? null)) {
                 $q->where($column, $f[$key]);
             }
         }
         if ($f['mine'] ?? false) {
-            $q->where('assigned_user_id', $request->user()->id);
+            $q->involving($request->user()->id);
         }
         $metric = $f['metric'] ?? null;
         if (in_array($metric, ['today', 'delayed', 'attention', 'pending'], true)) {
@@ -272,13 +275,17 @@ class OperationsWorkspace
         $order->installation->makeHidden(['estimated_budget']);
         $order->makeHidden(['signature_path']);
         $user = $request->user();
+        $transitions = ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? [];
 
         return [
             ...$this->common($request),
             'order' => $order,
             'completion' => $this->completion($order),
             'tab' => $tab,
-            'transitions' => ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? [],
+            'crewRoles' => WorkOrderCrew::options(),
+            'canLead' => $leads = app(AssignedRecordAccess::class)->leadsWorkOrder($user, $order),
+            'canStart' => $order->status === 'in_progress' || in_array('in_progress', $transitions, true),
+            'transitions' => $leads ? $transitions : [],
             'runningTimer' => $order->timeEntries()->where('user_id', $user->id)->whereNull('ended_at')->first(['id', 'started_at'])?->setAppends([]),
             ...match ($tab) {
                 'materials' => $this->materials($order, $user),
@@ -291,8 +298,8 @@ class OperationsWorkspace
 
     private function work(WorkOrder $order, User $user): array
     {
-        $issues = in_array($order->status, ['planned', 'blocked'], true) && $order->assigned_user_id && $order->scheduled_start && $order->scheduled_end
-            ? app(TechnicianSchedule::class)->availability($order->assigned_user_id, $order->scheduled_start, $order->scheduled_end, $order->id, $order->required_skills ?? [], $order->service_zone)['issues']
+        $issues = in_array($order->status, ['planned', 'blocked'], true)
+            ? app(TechnicianSchedule::class)->availabilityForMany(collect([$order]))[$order->id]['issues'] ?? []
             : [];
 
         return [
@@ -358,7 +365,8 @@ class OperationsWorkspace
         return [
             'content' => AuditLog::query()->where('auditable_type', WorkOrder::class)->where('auditable_id', $order->id)->with('user:id,name')->latest()->latest('id')->paginate(15, ['id', 'user_id', 'event', 'new_values', 'created_at'])->withQueryString()
                 ->through(fn (AuditLog $log) => [...$log->only(['id', 'event', 'created_at']), 'user' => $log->user?->only(['name']),
-                    'confirmation' => $log->event === 'schedule_warning_confirmed' ? $log->new_values : null]),
+                    'confirmation' => $log->event === 'schedule_warning_confirmed' ? $log->new_values : null,
+                    'crew' => $log->event === 'crew_changed' ? $log->new_values['people'] ?? [] : null]),
             'vehicleHistory' => $order->vehicleHistory()->with(['actor:id,name', 'previousVehicle:id,name,registration', 'nextVehicle:id,name,registration', 'previousAssignee:id,name', 'nextAssignee:id,name'])->limit(50)->get(),
             'scheduleHistory' => $order->reschedules()->with(['actor:id,name', 'previousTechnician:id,name', 'nextTechnician:id,name'])->latest('id')->limit(50)->get(),
         ];

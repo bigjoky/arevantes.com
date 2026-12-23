@@ -143,6 +143,6 @@ test('every reason an order cannot be created has both languages', () => {
     const messages = [...source.matchAll(/return '([^']+)';/g)].map(
         (m) => m[1],
     );
-    assert.equal(messages.length, 7);
+    assert.equal(messages.length, 8);
     messages.forEach((message) => assert.ok(catalog[message]?.en, message));
 });

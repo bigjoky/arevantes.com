@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
+import { availabilityLabel } from '@/components/operations/availability';
 import { OrderDatesForm } from '@/components/operations/order-dates';
 import { PageShell, PageHeader } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,8 @@ import { useOperationsFormProtection } from '@/hooks/use-operations-form-protect
 import { scheduleInput } from '@/lib/business-time';
 import { proposedDates } from '@/lib/operations/calendar';
 import type { Proposal } from '@/lib/operations/calendar';
+import { companionProblems, teamNames } from '@/lib/operations/crew';
+import type { CrewMember } from '@/lib/operations/crew';
 import { operationsOrderUrl } from '@/lib/operations/navigation';
 
 export type Order = {
@@ -43,6 +46,7 @@ export type Order = {
         status: string;
     } | null;
     assigned_user: { id: number; name: string } | null;
+    crew?: (CrewMember & { user?: { id: number; name: string } | null })[];
     installation: {
         id: number;
         project_reference: string | null;
@@ -195,7 +199,7 @@ export function OrderCards({
                             <p>{o.title}</p>
                             <small>
                                 {o.installation.site_name} ·{' '}
-                                {o.assigned_user?.name ?? 'Sin asignar'}{' '}
+                                {teamNames(o).join(', ') || 'Sin asignar'}{' '}
                                 {o.vehicle
                                     ? `· ${o.vehicle.registration} · ${o.vehicle.name}`
                                     : ''}
@@ -243,15 +247,7 @@ export function Frame({
         </PageShell>
     );
 }
-export function availabilityLabel(status: string) {
-    return (
-        {
-            available: 'Disponible',
-            warning: 'Disponible con avisos',
-            unknown: 'Faltan datos para confirmarlo',
-        }[status] ?? 'No disponible'
-    );
-}
+export { availabilityLabel };
 /** Administrators plan technician, vehicle and dates; everyone else only moves the dates. */
 export function RescheduleOrder({
     order,
@@ -277,6 +273,12 @@ export function RescheduleOrder({
     );
 }
 type Availability = {
+    companions: {
+        id: number;
+        name: string;
+        status: string;
+        issues: string[];
+    }[];
     vehicles: {
         id: number;
         name: string;
@@ -349,11 +351,23 @@ function ScheduleForm({
     );
     // Confirming a warning only counts for the exact proposal that was checked.
     const proposal = `${query}·${form.data.assigned_user_id}`;
-    const needsConfirmation =
+    // Whoever leaves the charge no longer goes; the rest of the team moves with the order.
+    const others = (order.crew ?? []).filter(
+        (member) => member.user_id !== order.assigned_user_id,
+    );
+    const team = companionProblems(
+        others,
+        Number(form.data.assigned_user_id) || null,
+        availability?.companions,
+    );
+    const candidateWarns =
         candidate?.status === 'warning' || candidate?.status === 'unknown';
+    const needsConfirmation = candidateWarns || team.warnings.length > 0;
     const technicianReady =
-        candidate?.status === 'available' ||
-        (needsConfirmation && confirmedProposal === proposal);
+        !!candidate &&
+        candidate.status !== 'unavailable' &&
+        team.blocked.length === 0 &&
+        (!needsConfirmation || confirmedProposal === proposal);
     const vehicleDecision = availability?.vehicles.find(
         (item) => String(item.id) === form.data.vehicle_id,
     );
@@ -399,7 +413,7 @@ function ScheduleForm({
             >
                 <h3>{order.number} · Asignar / reprogramar</h3>
                 <label>
-                    Técnico
+                    Técnico responsable
                     <select
                         required
                         value={form.data.assigned_user_id}
@@ -534,11 +548,36 @@ function ScheduleForm({
                         ))}
                     </div>
                 )}
+                {others.length > 0 && (
+                    <p className="ops-hint">
+                        <span>También van:</span>{' '}
+                        <span translate="no">
+                            {others
+                                .map((member) => member.user?.name)
+                                .join(', ')}
+                        </span>
+                    </p>
+                )}
+                {team.blocked.map((person) => (
+                    <p role="alert" key={person.id}>
+                        <strong translate="no">{person.name}</strong>{' '}
+                        <span>{person.issues.join(' ')}</span>
+                    </p>
+                ))}
                 {needsConfirmation && candidate && (
                     <div className="ops-warning">
-                        <strong>{candidate.name}</strong>
-                        {candidate.issues.map((issue) => (
-                            <span key={issue}>{issue}</span>
+                        {[
+                            ...(candidateWarns ? [candidate] : []),
+                            ...team.warnings,
+                        ].map((person) => (
+                            <div key={person.id}>
+                                <strong translate="no">{person.name}</strong>
+                                {person.issues.map((issue) => (
+                                    <span className="block" key={issue}>
+                                        {issue}
+                                    </span>
+                                ))}
+                            </div>
                         ))}
                         <label>
                             <input

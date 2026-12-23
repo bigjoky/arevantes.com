@@ -2433,5 +2433,9 @@
     "This work order is closed and can no longer be changed.": "Esta orden está cerrada y ya no se puede modificar.",
     "Explain why the work order is blocked.": "Indica por qué se bloquea la orden.",
     "Only an administrator can change the technician, the vehicle or the installation.": "Solo administración puede cambiar el técnico, el vehículo o la instalación.",
-    "Active maintenance plans use this template. Change the template of those plans before deactivating it or changing its business line or work type.": "Hay contratos de mantenimiento activos que usan esta plantilla. Cambia su plantilla antes de desactivarla o de cambiar su línea de negocio o tipo de trabajo."
+    "Active maintenance plans use this template. Change the template of those plans before deactivating it or changing its business line or work type.": "Hay contratos de mantenimiento activos que usan esta plantilla. Cambia su plantilla antes de desactivarla o de cambiar su línea de negocio o tipo de trabajo.",
+    ":name has a running timer in this work order. Stop it before removing them.": ":name tiene el cronómetro en marcha en esta orden. Hay que pararlo antes de quitar a esta persona.",
+    "The substitute already goes to :number. Change that team first.": "La persona sustituta ya va a :number. Cambia antes ese equipo.",
+    "Only the person in charge of this work order can do this.": "Solo puede hacerlo la persona responsable de esta orden.",
+    "Work order team updated.": "Equipo de la orden actualizado."
 }

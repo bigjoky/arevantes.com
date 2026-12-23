@@ -45,7 +45,8 @@ class AssignedRecordAccess
             ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('installations')->whereColumn('installations.person_id', "$table.id")
                 ->where(fn (QueryBuilder $mine) => $mine->where('installations.commercial_user_id', $id)->orWhere('installations.technician_user_id', $id)))
             ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('work_orders')->join('installations', 'installations.id', '=', 'work_orders.installation_id')
-                ->whereColumn('installations.person_id', "$table.id")->where('work_orders.assigned_user_id', $id))
+                ->whereColumn('installations.person_id', "$table.id")
+                ->where(fn (QueryBuilder $mine) => $this->involves($mine, 'work_orders', $id)))
             ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('installation_person')->join('installations', 'installations.id', '=', 'installation_person.installation_id')
                 ->whereColumn('installation_person.person_id', "$table.id")->where('installations.commercial_user_id', $id))
             ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('quotes')->whereColumn('quotes.person_id', "$table.id")->where('quotes.created_by', $id)));
@@ -199,12 +200,24 @@ class AssignedRecordAccess
             && ! Quote::query()->where('person_id', $id)->whereNotNull('created_by')->exists();
     }
 
-    /** Technicians act only on orders assigned to them; everyone else, only on the orders they can open. */
+    /** Technicians act only on the orders they go to; everyone else, only on the orders they can open. */
     public function authorizeWorkOrder(User $user, WorkOrder $order): void
     {
         abort_unless($user->hasRole('technician')
-            ? (string) $order->assigned_user_id === (string) $user->getKey()
+            ? WorkOrder::query()->whereKey($order->getKey())->involving($user->getKey())->exists()
             : $this->workOrders(WorkOrder::query(), $user)->whereKey($order->getKey())->exists(), 403);
+    }
+
+    /** The rest of the team works on the order, but only the person in charge changes its data or its state and closes it. */
+    public function leadsWorkOrder(User $user, WorkOrder $order): bool
+    {
+        return ! $user->hasRole('technician') || $order->assigned_user_id === $user->getKey();
+    }
+
+    public function authorizeLeading(User $user, WorkOrder $order): void
+    {
+        $this->authorizeWorkOrder($user, $order);
+        abort_unless($this->leadsWorkOrder($user, $order), 403, __('Only the person in charge of this work order can do this.'));
     }
 
     /**
@@ -226,7 +239,7 @@ class AssignedRecordAccess
         }
     }
 
-    /** Work orders assigned to the user, created by them or belonging to an installation they sell or execute. */
+    /** Work orders the user goes to, created by them or belonging to an installation they sell or execute. */
     public function workOrders(Builder $query, User $user): Builder
     {
         if ($user->hasRole('admin')) {
@@ -235,8 +248,15 @@ class AssignedRecordAccess
         $id = $user->getKey();
         $table = $query->getModel()->getTable();
 
-        return $query->where(fn (Builder $q) => $q->where("$table.assigned_user_id", $id)->orWhere("$table.created_by", $id)
+        return $query->where(fn (Builder $q) => $q->where(fn (Builder $mine) => $this->involves($mine, $table, $id))->orWhere("$table.created_by", $id)
             ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('installations')->whereColumn('installations.id', "$table.installation_id")
                 ->where(fn (QueryBuilder $mine) => $mine->where('installations.commercial_user_id', $id)->orWhere('installations.technician_user_id', $id))));
+    }
+
+    /** The user goes to the order, in charge or as part of the team. Accepts plain and model queries. */
+    private function involves(Builder|QueryBuilder $query, string $table, int $userId): Builder|QueryBuilder
+    {
+        return $query->where("$table.assigned_user_id", $userId)
+            ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('work_order_crew')->whereColumn('work_order_crew.work_order_id', "$table.id")->where('work_order_crew.user_id', $userId));
     }
 }

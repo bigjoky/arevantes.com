@@ -56,7 +56,8 @@ class WorkOrderFactory
                 ? WorkOrderTemplate::where('is_active', true)->findOrFail($data['work_order_template_id'])
                 : null;
             $warningReason = $data['schedule_warning_reason'] ?? null;
-            unset($data['schedule_warning_reason']);
+            $crew = $data['crew'] ?? [];
+            unset($data['schedule_warning_reason'], $data['crew']);
             $warnings = [];
             $kind = $data['kind'] ?? $template?->kind ?? 'installation';
             if (isset($data['assigned_user_id'])) {
@@ -104,6 +105,9 @@ class WorkOrderFactory
             }
             $order->update(['number' => 'WO-'.now()->format('Y').'-'.str_pad((string) $order->id, 5, '0', STR_PAD_LEFT)]);
             app(TechnicianSchedule::class)->recordConfirmedWarnings($order, $warnings, (string) $warningReason, $createdBy);
+            if ($crew !== []) {
+                app(WorkOrderCrew::class)->save($order, $crew, $warningReason, $createdBy);
+            }
             $items = array_key_exists('checklist', $data)
                 ? $data['checklist']
                 : ($template?->checklist ?: $this->checklists->for($installation->service_type, $kind));

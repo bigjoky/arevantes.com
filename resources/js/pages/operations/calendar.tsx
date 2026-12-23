@@ -5,6 +5,7 @@ import {
     MapPin,
     Plus,
     TriangleAlert,
+    Users,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import type { DragEvent } from 'react';
@@ -40,6 +41,7 @@ import {
     onDay,
 } from '@/lib/operations/calendar';
 import type { Proposal } from '@/lib/operations/calendar';
+import { teamIds, teamNames } from '@/lib/operations/crew';
 import { operationsOrderUrl } from '@/lib/operations/navigation';
 
 type Visit = Activity & {
@@ -92,7 +94,8 @@ type CalendarEvent = {
     startDay: string;
     endDay: string;
     at: string;
-    userId: number | null;
+    /** Everyone it belongs to; null means that nobody is in charge. */
+    userIds: (number | null)[];
     order?: Order;
     visit?: Visit;
 };
@@ -135,7 +138,7 @@ export default function CalendarPage(data: Props) {
             startDay: order.scheduled_start_day!,
             endDay: order.scheduled_end_day!,
             at: order.scheduled_start!,
-            userId: order.assigned_user_id,
+            userIds: teamIds(order),
             order,
         })),
         ...data.activities.map((item) => ({
@@ -143,7 +146,7 @@ export default function CalendarPage(data: Props) {
             startDay: item.start_day,
             endDay: item.end_day,
             at: (item.starts_at ?? item.due_at)!,
-            userId: item.assigned_user?.id ?? null,
+            userIds: [item.assigned_user?.id ?? null],
             visit: item,
         })),
     ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -269,6 +272,12 @@ export default function CalendarPage(data: Props) {
                                     {order!.installation.site_name}
                                 </small>
                             )}
+                            {teamNames(order!).length > 1 && (
+                                <small translate="no">
+                                    <Users size={11} />{' '}
+                                    {teamNames(order!).join(', ')}
+                                </small>
+                            )}
                             {order!.vehicle && (
                                 <small>{order!.vehicle.registration}</small>
                             )}
@@ -291,7 +300,7 @@ export default function CalendarPage(data: Props) {
         );
     };
 
-    const unassigned = events.some((event) => event.userId === null);
+    const unassigned = events.some((event) => event.userIds.includes(null));
     const rows: { id: number | null; name: string }[] = [
         ...(unassigned ? [{ id: null, name: 'Sin asignar' }] : []),
         ...data.people,
@@ -460,11 +469,13 @@ export default function CalendarPage(data: Props) {
                                         >
                                             {chip(event, group.day)}
                                             <small>
-                                                {(
-                                                    event.order
-                                                        ?.assigned_user ??
-                                                    event.visit?.assigned_user
-                                                )?.name ?? 'Sin asignar'}
+                                                {(event.order
+                                                    ? teamNames(
+                                                          event.order,
+                                                      ).join(', ')
+                                                    : event.visit?.assigned_user
+                                                          ?.name) ||
+                                                    'Sin asignar'}
                                                 {event.endDay !==
                                                     event.startDay &&
                                                     ` · hasta el ${format(event.endDay, { day: 'numeric', month: 'long' })}`}
@@ -601,9 +612,10 @@ export default function CalendarPage(data: Props) {
                                             })}
                                         >
                                             {onDay(events, day)
-                                                .filter(
-                                                    (event) =>
-                                                        event.userId === row.id,
+                                                .filter((event) =>
+                                                    event.userIds.includes(
+                                                        row.id,
+                                                    ),
                                                 )
                                                 .map((event) =>
                                                     chip(event, day),

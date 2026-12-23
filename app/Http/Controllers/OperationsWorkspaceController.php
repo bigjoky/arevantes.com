@@ -12,6 +12,7 @@ use App\Services\Planning\WorkforceCapacityForecast;
 use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
+use App\Services\Work\WorkOrderCrew;
 use App\Support\TechnicianSkills;
 use App\Support\Time\BusinessTime;
 use Illuminate\Http\Request;
@@ -51,7 +52,7 @@ class OperationsWorkspaceController extends Controller
 
         $vehicles = OperationalVehicle::orderBy('name')->get(['id', 'name', 'registration', 'status'])->map(fn ($vehicle) => [...$vehicle->toArray(), ...app(VehicleAvailability::class)->decision($vehicle->id, $start, $end, $workOrder->id)]);
 
-        return response()->json(['vehicles' => $vehicles, 'technicians' => User::whereIn('role', ['technician', 'admin'])->orderBy('name')->get(['id', 'name'])->map(fn ($user) => [
+        return response()->json(['vehicles' => $vehicles, 'companions' => $schedule->companionDecisions($start, $end, $workOrder->service_zone, $workOrder->id), 'technicians' => User::whereIn('role', ['technician', 'admin'])->orderBy('name')->get(['id', 'name'])->map(fn ($user) => [
             'id' => $user->id, 'name' => $user->name,
             ...((! empty($data['vehicle_id']) || ! empty($data['vehicle_required'])) ? $schedule->vehicleAwareAvailability($user->id, $start, $end, $workOrder->id, $workOrder->required_skills ?? [], $workOrder->service_zone) : $schedule->availability($user->id, $start, $end, $workOrder->id, $workOrder->required_skills ?? [], $workOrder->service_zone)),
         ])]);
@@ -117,7 +118,7 @@ class OperationsWorkspaceController extends Controller
             'documents_count' => count($template->handover_documents ?? []),
         ]);
 
-        return Inertia::render('work-orders/create', [...$w->common($r), 'installations' => $installations, 'selectedInstallation' => $selected, 'selectedKind' => $filters['kind'] ?? 'installation', 'templates' => $templates]);
+        return Inertia::render('work-orders/create', [...$w->common($r), 'crewRoles' => WorkOrderCrew::options(), 'installations' => $installations, 'selectedInstallation' => $selected, 'selectedKind' => $filters['kind'] ?? 'installation', 'templates' => $templates]);
     }
 
     public function show(Request $r, WorkOrder $workOrder, OperationsWorkspace $w)

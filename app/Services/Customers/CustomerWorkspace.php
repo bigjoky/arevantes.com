@@ -153,7 +153,7 @@ class CustomerWorkspace
             'invoices' => SalesDocument::query()->where('person_id', $person->id)->where('type', 'invoice')->latest('issue_date')->latest('id'),
             'installations' => $this->installations($person)->with('commercial:id,name')->latest(),
             'projects' => EngineeringDossier::query()->where(fn ($q) => $q->whereHas('opportunity', fn ($o) => $o->where('person_id', $person->id))->orWhereHas('installation', fn ($i) => $i->whereIn('installations.id', $this->installations($person)->select('installations.id'))))->latest(),
-            'documents' => WorkOrderAttachment::query()->where('kind', 'document')->when(auth()->user()?->hasRole('technician'), fn ($q) => $q->whereHas('workOrder', fn ($o) => $o->where('assigned_user_id', auth()->id())))->with('workOrder:id,installation_id,number')->whereHas('workOrder.installation', fn ($i) => $i->whereIn('installations.id', $this->installations($person)->select('installations.id')))->latest(),
+            'documents' => WorkOrderAttachment::query()->where('kind', 'document')->when(auth()->user()?->hasRole('technician'), fn ($q) => $q->whereHas('workOrder', fn ($o) => $o->involving(auth()->id())))->with('workOrder:id,installation_id,number')->whereHas('workOrder.installation', fn ($i) => $i->whereIn('installations.id', $this->installations($person)->select('installations.id')))->latest(),
             'activity' => $this->activities($person),
         };
     }
@@ -183,7 +183,7 @@ class CustomerWorkspace
         }
         if (auth()->user()?->can('manage-operations')) {
             $activities->unionAll(WorkOrder::query()->whereHas('installation', fn ($i) => $i->whereIn('installations.id', $this->installations($person)->select('installations.id')))
-                ->when(auth()->user()?->hasRole('technician'), fn ($q) => $q->where('assigned_user_id', auth()->id()))
+                ->when(auth()->user()?->hasRole('technician'), fn ($q) => $q->involving(auth()->id()))
                 ->selectRaw("id, number || ' · ' || title AS title, status, NULL AS note, COALESCE($workCompleted, $workStart, $activityCreated) AS happened_at, NULL AS opportunity_id, 'work_order' AS source"));
         }
 

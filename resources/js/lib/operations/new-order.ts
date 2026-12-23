@@ -35,6 +35,8 @@ export function readyProblem(order: {
     vehicleId: string;
     vehicleRequired: boolean;
     vehicle?: Decision;
+    crew?: boolean;
+    crewBlocked?: boolean;
     checked: boolean;
 }): string | null {
     const dated = !!order.start && !!order.end;
@@ -55,12 +57,20 @@ export function readyProblem(order: {
         return 'Indica la fecha para comprobar el vehículo.';
     }
 
-    if (dated && !order.checked && (order.technicianId || order.vehicleId)) {
+    if (
+        dated &&
+        !order.checked &&
+        (order.technicianId || order.vehicleId || order.crew)
+    ) {
         return 'Falta comprobar la disponibilidad.';
     }
 
     if (dated && order.technician?.status === 'unavailable') {
         return 'La persona elegida no está disponible en esa fecha.';
+    }
+
+    if (dated && order.crewBlocked) {
+        return 'Hay personas del equipo que no están disponibles en esa fecha.';
     }
 
     if (order.vehicleId && order.vehicle?.status !== 'available') {

@@ -38,7 +38,7 @@ class OperationalVehicleController extends Controller
             'blocks' => $manage ? $vehicle->blocks()->with('holder:id,name')->orderBy('starts_at_utc')->get(['id', 'vehicle_id', 'starts_at_utc', 'ends_at_utc', 'reason', 'cancelled_at_utc', 'cancellation_reason', 'reserved_by']) : [],
         ]);
         $orders = WorkOrder::query()->whereNotNull('vehicle_id')->whereNotIn('status', ['completed', 'cancelled'])
-            ->when(! $manage, fn ($q) => $q->where('assigned_user_id', $request->user()->id))
+            ->when(! $manage, fn ($q) => $q->involving($request->user()->id))
             ->with(['vehicle:id,registration,name', 'assignedUser:id,name'])
             ->orderBy('scheduled_start')->limit(200)
             ->get(['id', 'number', 'title', 'status', 'vehicle_id', 'installation_id', 'assigned_user_id', 'scheduled_start', 'scheduled_end']);
@@ -88,7 +88,7 @@ class OperationalVehicleController extends Controller
             }
         }
 
-        return response()->json(['assignee' => $assignee, 'technicians' => $technicians, 'vehicles' => OperationalVehicle::orderBy('name')->get(['id', 'name', 'registration', 'status'])->map(fn ($vehicle) => [
+        return response()->json(['assignee' => $assignee, 'technicians' => $technicians, 'companions' => $everyone ? app(TechnicianSchedule::class)->companionDecisions($start, $end, $zone ?? null) : null, 'vehicles' => OperationalVehicle::orderBy('name')->get(['id', 'name', 'registration', 'status'])->map(fn ($vehicle) => [
             ...$vehicle->toArray(), ...$availability->decision($vehicle->id, $start, $end, exceptActivityId: $data['except_activity_id'] ?? null),
         ])]);
     }
@@ -98,7 +98,7 @@ class OperationalVehicleController extends Controller
         $manage = $request->user()->can('manage-installations');
         $rows = OperationalVehicleAssignmentHistory::query()
             ->where(fn ($q) => $q->where('old_vehicle_id', $vehicle->id)->orWhere('new_vehicle_id', $vehicle->id))
-            ->when(! $manage, fn ($q) => $q->where(fn ($q) => $q->whereHas('workOrder', fn ($w) => $w->where('assigned_user_id', $request->user()->id))
+            ->when(! $manage, fn ($q) => $q->where(fn ($q) => $q->whereHas('workOrder', fn ($w) => $w->involving($request->user()->id))
                 ->orWhereHas('activity', fn ($a) => $a->where('assigned_user_id', $request->user()->id))))
             ->with(['actor:id,name', 'previousVehicle:id,registration,name', 'nextVehicle:id,registration,name', 'previousAssignee:id,name', 'nextAssignee:id,name', 'workOrder:id,number,title', 'activity:id,title'])
             ->latest('id')->limit(100)->get();
