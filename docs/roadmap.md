@@ -8550,3 +8550,14 @@ Pendiente:
 - Primera importación real en la AEAT.
 - Publicación en producción (decisión del usuario).
 - Registro manual de declarados del 347 sin fichero: no tiene pantalla (solo desde el fichero).
+
+## Contabilidad — rectificativas de facturas con varias cuentas de ingreso, 23/12/2026 (solo local)
+
+- **Problema:** si el ingreso de una factura está repartido entre dos cuentas (700 y 705) y no hay registro válido de la cuenta de cada línea, contabilizar su rectificativa se rechazaba siempre.
+- **Corrección (`AccountingSynchronizer`):**
+  - se usa la cuenta actual de cada línea (producto o servicio vinculado) solo si el conjunto de la factura reproduce al céntimo el ingreso contabilizado;
+  - si no coincide, se mantiene el rechazo y no se crea ningún asiento;
+  - afecta solo a los ingresos de ventas; las compras conservan su comportamiento.
+- **Verificación:** `CreditNoteRevenueAccountsTest`, 3 pruebas. Regresión en la copia local y sobre el código publicado (`origin/main`), incluida una factura final que descuenta un anticipo.
+- **Dependencia:** las líneas deben estar vinculadas a su servicio del catálogo.
+- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario). En la copia local, las facturas que descuentan anticipos necesitan además el reparto de anticipos ya publicado en `main`; sin él se mantiene el rechazo.
