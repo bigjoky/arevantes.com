@@ -23,7 +23,7 @@ class AreviaWorkContext
         $until = BusinessTime::now()->addDays(7)->endOfDay();
         $sections = collect();
         $orders = $this->orders($mobile)->with([...self::INSTALLATION, 'activities:id,work_order_id,blocked_reason', 'stockReservations.product:id,name'])
-            ->where('assigned_user_id', $user->id)->whereNotIn('status', ['completed', 'cancelled'])
+            ->involving($user->id)->whereNotIn('status', ['completed', 'cancelled'])
             ->where(fn ($query) => $query->whereNull('scheduled_start')->orWhere(fn ($dated) => $dated->whereInstant('scheduled_start', '<=', $until)))
             ->orderByRaw('case when scheduled_start is null then 1 else 0 end')->orderBy('scheduled_start')->limit(20)->get();
         if ($orders->isNotEmpty()) {
@@ -37,7 +37,7 @@ class AreviaWorkContext
         if ($activities->isNotEmpty()) {
             $sections->push("The user's own open activities (overdue and next 7 days):\n".$activities->map(fn (CrmActivity $activity) => $this->activity($activity))->implode("\n"));
         }
-        if ($contextType === 'work_order' && ($order = $this->orders($mobile)->whereKey($contextId)->when($user->hasRole('technician'), fn ($query) => $query->where('assigned_user_id', $user->id))->first())) {
+        if ($contextType === 'work_order' && ($order = $this->orders($mobile)->whereKey($contextId)->when($user->hasRole('technician'), fn ($query) => $query->involving($user->id))->first())) {
             $order->load([...self::INSTALLATION, 'activities:id,work_order_id,blocked_reason', 'stockReservations.product:id,name', 'checklistItems']);
             $sections->push("Work order the user is asking about:\n".$this->order($order)
                 ."\nInstructions: ".($order->instructions ? Str::limit($order->instructions, 4000) : 'none')

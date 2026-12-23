@@ -13,6 +13,7 @@ class WorkOrderObserver
     {
         if ($workOrder->assigned_user_id) {
             $this->crew->notify($workOrder, [$workOrder->assigned_user_id], 'Nueva orden asignada');
+            $this->crew->store($workOrder, [$workOrder->assigned_user_id], 'assigned');
         }
     }
 
@@ -23,10 +24,15 @@ class WorkOrderObserver
             $this->crew->changeResponsible($workOrder, $workOrder->getOriginal('assigned_user_id'), $workOrder->assigned_user_id);
             if ($workOrder->assigned_user_id) {
                 $this->crew->notify($workOrder, [$workOrder->assigned_user_id], 'Nueva orden asignada');
+                $this->crew->store($workOrder, [$workOrder->assigned_user_id], 'assigned');
             }
         }
         if ($workOrder->wasChanged(['status', 'scheduled_start', 'scheduled_end', 'scheduled_start_utc', 'scheduled_end_utc', 'title', 'instructions'])) {
             $this->crew->notify($workOrder, $reassigned ? $workOrder->companions() : $workOrder->people(), 'Orden actualizada');
+        }
+        // Status changes come from the person doing the work: only new dates and instructions reach the inbox.
+        if ($workOrder->wasChanged(['scheduled_start', 'scheduled_end', 'scheduled_start_utc', 'scheduled_end_utc', 'instructions'])) {
+            $this->crew->store($workOrder, $reassigned ? $workOrder->companions() : $workOrder->people(), 'updated');
         }
     }
 }

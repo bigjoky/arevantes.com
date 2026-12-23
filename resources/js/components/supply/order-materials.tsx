@@ -221,9 +221,11 @@ export function ConsumeOrderMaterial({
 export function RemoveOrderMaterial({
     orderId,
     row,
+    canReturn = true,
 }: {
     orderId: number;
     row: ReservedMaterial;
+    canReturn?: boolean;
 }) {
     const used = Number(row.consumed_quantity ?? 0);
     const release = useForm({ reason: '' });
@@ -277,7 +279,7 @@ export function RemoveOrderMaterial({
                     </form>
                 </details>
             )}
-            {used > 0 && (
+            {canReturn && used > 0 && (
                 <details>
                     <summary className="cursor-pointer">
                         Devolver al almacén

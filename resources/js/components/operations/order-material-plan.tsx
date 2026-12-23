@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Card, Pagination } from '@/components/operations/workspace';
 import {
     ConsumeOrderMaterial,
+    RemoveOrderMaterial,
     ReserveOrderMaterial,
 } from '@/components/supply/order-materials';
 import type {
@@ -85,7 +86,6 @@ export function OrderMaterials({
     open: boolean;
 }) {
     const [reserving, setReserving] = useState(false);
-    const [releasing, setReleasing] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
     const plan = data.materialPlan;
     const vehicle =
@@ -242,36 +242,12 @@ export function OrderMaterials({
                                 </span>
                             </div>
                         )}
-                        {row.status === 'active' && data.canRelease && (
-                            <Button
-                                size="sm"
-                                className="justify-self-start"
-                                variant={
-                                    releasing === row.id
-                                        ? 'destructive'
-                                        : 'ghost'
-                                }
-                                disabled={busy}
-                                onClick={() =>
-                                    releasing === row.id
-                                        ? router.delete(
-                                              `/work-orders/${orderId}/materials/${row.id}`,
-                                              {
-                                                  preserveScroll: true,
-                                                  onStart: () => setBusy(true),
-                                                  onFinish: () => {
-                                                      setBusy(false);
-                                                      setReleasing(null);
-                                                  },
-                                              },
-                                          )
-                                        : setReleasing(row.id)
-                                }
-                            >
-                                {releasing === row.id
-                                    ? 'Confirmar: liberar reserva'
-                                    : 'Liberar reserva'}
-                            </Button>
+                        {open && (data.canConsume || data.canRelease) && (
+                            <RemoveOrderMaterial
+                                orderId={orderId}
+                                row={row}
+                                canReturn={data.canConsume}
+                            />
                         )}
                     </div>
                 ))}

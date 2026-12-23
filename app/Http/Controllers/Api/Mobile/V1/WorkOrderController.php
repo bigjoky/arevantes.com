@@ -215,7 +215,7 @@ class WorkOrderController extends Controller
 
     public function releaseMaterial(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialRemover $remover): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
 
         return response()->json(['data' => $this->material($remover->release($workOrder, $reservation, $data['reason'] ?? null), $workOrder)]);
@@ -223,7 +223,7 @@ class WorkOrderController extends Controller
 
     public function returnMaterial(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialRemover $remover): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         $data = $request->validate([
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
             'serials' => ['nullable', 'string', 'max:10000'],
@@ -237,7 +237,7 @@ class WorkOrderController extends Controller
     /** Material no reservado: reserva y consume en una sola operación, con las mismas comprobaciones que la web. */
     public function consumeUnplannedMaterial(Request $request, WorkOrder $workOrder, StockAvailability $availability, WorkOrderMaterialConsumer $consumer, FinancialClearanceGuard $financialClearance): JsonResponse
     {
-        $this->ensureAccess($request, $workOrder);
+        $this->ensureLeads($request, $workOrder);
         if ($installation = $workOrder->loadMissing('installation')->installation) {
             $financialClearance->assertAllows($installation, 'reserve');
         }

@@ -11,6 +11,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderCrewMember;
+use App\Notifications\WorkOrderAssignmentNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -176,6 +177,7 @@ class WorkOrderCrew
             // Devices only download what changed since their last visit.
             $locked->touch();
             $this->notify($locked, self::userIds($added), 'Nueva orden asignada');
+            $this->store($locked, self::userIds($added), 'assigned');
         });
         $order->refresh();
     }
@@ -218,6 +220,18 @@ class WorkOrderCrew
         foreach ($userIds as $userId) {
             SendWorkOrderPush::dispatch($userId, $order->id, $title, "{$order->number} · {$order->title}")->afterCommit();
         }
+    }
+
+    /**
+     * Inbox of the app and the web; it does not depend on push being approved nor tells people
+     * about what they did themselves.
+     *
+     * @param  array<int, int>  $userIds
+     */
+    public function store(WorkOrder $order, array $userIds, string $event): void
+    {
+        User::whereKey(array_diff($userIds, [auth()->id()]))->get()
+            ->each(fn (User $user) => $user->notify(new WorkOrderAssignmentNotification($order, $event)));
     }
 
     /**

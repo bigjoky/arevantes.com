@@ -42,7 +42,7 @@ class MobileInstallationAccess
         return $query->where(fn (Builder $visible) => $visible
             ->where('technician_user_id', $user->id)
             ->orWhere('commercial_user_id', $user->id)
-            ->orWhereIn('id', self::withConfirmedSchedule(WorkOrder::query())->where('assigned_user_id', $user->id)->whereNotNull('installation_id')->select('installation_id'))
+            ->orWhereIn('id', self::withConfirmedSchedule(WorkOrder::query())->involving($user->id)->whereNotNull('installation_id')->select('installation_id'))
             ->orWhereIn('id', CrmActivity::query()->where('assigned_user_id', $user->id)->whereNotNull('installation_id')->select('installation_id')));
     }
 
@@ -56,7 +56,7 @@ class MobileInstallationAccess
 
         return self::withConfirmedSchedule(WorkOrder::query())
             ->where('installation_id', $installation->id)
-            ->where('assigned_user_id', $user->id)
+            ->involving($user->id)
             ->exists()
             || CrmActivity::query()
                 ->where('installation_id', $installation->id)

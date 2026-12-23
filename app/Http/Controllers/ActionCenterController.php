@@ -278,7 +278,7 @@ class ActionCenterController extends Controller
             ->where(fn ($query) => $query->whereNull('scheduled_start')->orWhere('scheduled_start', '<=', now()->addDays(14)));
 
         if ($request->user()->hasRole('technician')) {
-            $workOrderQuery->where('assigned_user_id', $request->user()->id);
+            $workOrderQuery->involving($request->user()->id);
         }
 
         $activities = (clone $activityQuery)
