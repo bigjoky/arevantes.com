@@ -65,7 +65,7 @@ export function CrewFields({
                 )}
                 <div className="ops-crew-roles">
                     {roles.map((role) => (
-                        <label key={role.value}>
+                        <label key={role.value} className="ops-crew-role">
                             <input
                                 type="checkbox"
                                 checked={chosen.includes(role.value)}

@@ -4441,6 +4441,7 @@
     font-weight: 600;
 }
 .ops-crew-person > legend small {
+    display: inline;
     margin-left: 8px;
     font-weight: 400;
     color: var(--muted-foreground);
@@ -4455,7 +4456,7 @@
     flex-wrap: wrap;
     gap: 6px;
 }
-.ops-workspace .ops-crew-roles label {
+.ops-workspace .ops-crew-roles .ops-crew-role {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -4466,7 +4467,7 @@
     font-size: 12px;
     cursor: pointer;
 }
-.ops-workspace .ops-crew-roles label:has(:checked) {
+.ops-workspace .ops-crew-roles .ops-crew-role:has(:checked) {
     border-color: #00875d;
     background: color-mix(in srgb, #00875d 10%, transparent);
 }
