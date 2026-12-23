@@ -259,6 +259,16 @@ implantadas en rama después, a petición del usuario (20 y 21/12/2026); nada pu
 | PERF-DB-01 | Un solo viaje por consulta a la base de datos | Implementado en rama (21/12/2026) | En producción cada consulta tardaba 63 ms porque el conector preparaba, ejecutaba y liberaba por separado (3 viajes de 21 ms entre eu-central-1 y eu-west-1). `config/database.php` activa `Pgsql::ATTR_DISABLE_PREPARES`: 21 ms por consulta, sin emular parámetros. Se desactiva con `DB_SINGLE_ROUND_TRIP=false`. Centro de acciones medido en producción: 4,7–5,6 s → 1,7 s, mismo contenido; además no se actualiza en pestañas ocultas. Batería completa en PostgreSQL 18 con ambos modos: mismos resultados. `DatabaseRoundTripTest`. Pendiente: aplicación (Fráncfort) y base de datos (Irlanda) siguen en regiones distintas; 51 pruebas no pasan en PostgreSQL en ninguno de los dos modos y hay que revisarlas. |
 | FIN-BANK-02 | Aplicar reglas bancarias con algún asiento fallido se guarda en PostgreSQL con su estado y recuentos | Implementado en rama (21/12/2026) | Migración `2026_12_21_200000_widen_bank_reconciliation_run_status`: `bank_reconciliation_runs.status` pasa de 20 a 40 caracteres, porque `completed_with_errors` (21) daba error 500 al cerrar la ejecución. `BankingTest` aplica reglas con un movimiento en periodo cerrado y otro abierto: 1 contabilizado, 1 con error, 1 omitido; comprobado en SQLite y PostgreSQL 18 desechable. Pendiente: revisar en producción si hay ejecuciones antiguas en «En curso» con recuentos a cero; sus asientos y su detalle sí se guardaron. |
 
+## PERF-STORE — Catálogo de la tienda, 23/12/2026
+
+La aplicación está en Fráncfort (`eu-central-1`) y la base en Irlanda (`eu-west-1`): cada consulta
+cuesta unos 21 ms aunque no haga nada. Medido en producción el 23/12/2026. Lo de las regiones
+sigue pendiente en `PERF-DB-01`.
+
+| Código | Carencia | Depende de | Estado | Criterio de aceptación |
+| --- | --- | --- | --- | --- |
+| PERF-STORE-01 | El catálogo de la tienda repetía consultas por cada artículo y formato (68 con 7 artículos) | — | Corregido con prueba, 23/12/2026 | El número de consultas no crece con los artículos publicados |
+
 ## FISCAL-SIMPLE — Simplificación de Fiscal, 22/12/2026
 
 Diagnóstico y fases en [fiscal-simplification-review.md](fiscal-simplification-review.md).

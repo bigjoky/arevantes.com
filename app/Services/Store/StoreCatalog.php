@@ -23,6 +23,17 @@ class StoreCatalog
 {
     public const PER_PAGE = 24;
 
+    /**
+     * Lo que Lunar consulta al calcular cada precio y elegir la foto. Se carga de una vez
+     * para todos los artículos: si no, son varias consultas por cada formato.
+     */
+    private const PRESENTED = [
+        'lunarProduct.thumbnail',
+        'variant.taxClass.taxRateAmounts', 'variant.prices.currency', 'variant.prices.priceable',
+        'packLinks.pack',
+        'packLinks.variant.taxClass.taxRateAmounts', 'packLinks.variant.prices.currency', 'packLinks.variant.prices.priceable',
+    ];
+
     /** Consulta base de lo que se ve en el escaparate. */
     public function visible(): Builder
     {
@@ -37,7 +48,7 @@ class StoreCatalog
      */
     public function search(array $filters, string $customerType): LengthAwarePaginator
     {
-        $query = $this->visible()->with(['lunarProduct.media', 'variant.taxClass.taxRateAmounts', 'product.brand']);
+        $query = $this->visible()->with([...self::PRESENTED, 'product.brand']);
 
         if ($search = trim((string) ($filters['q'] ?? ''))) {
             $query->whereHas('product', fn ($inner) => $inner->whereSearch('name', $search)->orWhereSearch('sku', $search)
@@ -79,7 +90,7 @@ class StoreCatalog
     public function find(int $lunarProductId): ?StoreProductLink
     {
         return $this->visible()->where('lunar_product_id', $lunarProductId)
-            ->with(['lunarProduct.media', 'variant.taxClass.taxRateAmounts', 'product.unit', 'product.brand'])->first();
+            ->with([...self::PRESENTED, 'product.unit', 'product.brand'])->first();
     }
 
     public function findByVariant(int $variantId): ?StoreProductLink
@@ -178,9 +189,7 @@ class StoreCatalog
         if ($link->product->store_sold_individually ?? true) {
             $formats[] = $row($link->variant, 'Unidad', 1);
         }
-        $packs = StorePackLink::query()->where('store_product_link_id', $link->id)
-            ->whereHas('pack', fn ($query) => $query->where('is_active', true))
-            ->with(['pack', 'variant.taxClass.taxRateAmounts'])->get()
+        $packs = $link->packLinks->filter(fn (StorePackLink $packLink) => $packLink->pack?->is_active)
             ->sortBy(fn (StorePackLink $packLink) => [$packLink->pack->position, $packLink->pack->units]);
         foreach ($packs as $packLink) {
             if ($packLink->variant) {
