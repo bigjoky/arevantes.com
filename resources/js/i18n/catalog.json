@@ -36310,5 +36310,9 @@
     "Se eliminan los movimientos por revisar que creó este archivo. La importación y el motivo quedan registrados.": {
         "en": "The movements to review created by this file are removed. The import and the reason are kept on record.",
         "es": "Se eliminan los movimientos por revisar que creó este archivo. La importación y el motivo quedan registrados."
+    },
+    "Tarjetas y pólizas": {
+        "en": "Cards and credit facilities",
+        "es": "Tarjetas y pólizas"
     }
 }

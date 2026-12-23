@@ -1429,12 +1429,10 @@ export function FinancialProducts({
     canManage: boolean;
 }) {
     return (
-        <section className="grid gap-4 rounded-lg border p-4">
+        <section className="grid grid-cols-1 gap-4 rounded-lg border p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 className="font-semibold">
-                        Tarjetas y pólizas de crédito
-                    </h2>
+                    <h2 className="font-semibold">Tarjetas y pólizas</h2>
                     <p className="text-sm text-muted-foreground">
                         Las de débito pagan desde su cuenta bancaria; las de
                         crédito y las pólizas tienen límite y recibo propios.
@@ -1484,7 +1482,7 @@ export function FinancialProducts({
                     ])}
                 </div>
             )}
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {products.map((product) => (
                     <article
                         key={product.id}
@@ -1925,7 +1923,7 @@ function ProductDialog({
                                         value={type}
                                         onValueChange={setType}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger className="w-full min-w-0">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -1968,7 +1966,7 @@ function ProductDialog({
                                                 accounts[0]?.id,
                                         )}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger className="w-full min-w-0">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -1991,7 +1989,7 @@ function ProductDialog({
                                                 defaultLiability,
                                             )}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger className="w-full min-w-0">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -2019,7 +2017,7 @@ function ProductDialog({
                                             value={sharedFacility}
                                             onValueChange={setSharedFacility}
                                         >
-                                            <SelectTrigger>
+                                            <SelectTrigger className="w-full min-w-0">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -2231,7 +2229,7 @@ function ProductField({
     children: React.ReactNode;
 }) {
     return (
-        <div className="grid gap-1">
+        <div className="grid min-w-0 gap-1">
             <Label>{label}</Label>
             {children}
         </div>
