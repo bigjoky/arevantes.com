@@ -34627,10 +34627,6 @@
         "en": "Working hours and templates",
         "es": "Horarios y plantillas"
     },
-    "órdenes": {
-        "en": "orders",
-        "es": "órdenes"
-    },
     ". Cada orden conserva su hora, su duración y su técnico.": {
         "en": ". Each order keeps its time, duration and technician.",
         "es": ". Cada orden conserva su hora, su duración y su técnico."
@@ -34858,5 +34854,9 @@
     "Solo el técnico asignado o un administrador puede reservar material para esta orden.": {
         "en": "Only the assigned technician or an administrator can reserve material for this order.",
         "es": "Solo el técnico asignado o un administrador puede reservar material para esta orden."
+    },
+    "Órdenes que se reprograman:": {
+        "en": "Orders to reschedule:",
+        "es": "Órdenes que se reprograman:"
     }
 }

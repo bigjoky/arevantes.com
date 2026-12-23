@@ -163,7 +163,7 @@ export function OrderMaterials({
                                         <td>{number(row.inbound_quantity)}</td>
                                         <td>
                                             {row.shortage_quantity > 0 ? (
-                                                <strong className="text-destructive">
+                                                <strong className="ops-badge ops-blocked">
                                                     {number(
                                                         row.shortage_quantity,
                                                     )}
@@ -291,6 +291,7 @@ export function OrderMaterials({
                 )}
                 {data.canRelease && (
                     <Link
+                        className="ops-back my-3 block"
                         href={`/inventory?view=needs&installation=${installationId}`}
                     >
                         Consultar necesidades de la instalación
