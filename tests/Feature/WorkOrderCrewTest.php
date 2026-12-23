@@ -18,6 +18,7 @@ use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderCrew;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -371,5 +372,39 @@ class WorkOrderCrewTest extends TestCase
         $this->crew($order, [])->assertSessionHasNoErrors();
         User::factory()->create(['role' => 'technician', 'person_id' => $eva->id]);
         $this->assertSame(4, $order->timeEntries()->count());
+    }
+
+    public function test_the_whole_team_gets_the_notice_in_the_inbox_but_not_who_makes_the_change(): void
+    {
+        $order = $this->order();
+        $this->crew($order, [['key' => 'user:'.$this->lead->id, 'roles' => []], ['key' => 'user:'.$this->mate->id, 'roles' => []]])->assertSessionHasNoErrors();
+        $kinds = fn (User $user) => $user->notifications()->pluck('data')->pluck('kind')->sort()->values()->all();
+        $this->assertSame(['work_order_assigned'], $kinds($this->mate));
+
+        $order->refresh()->update(['scheduled_start' => '2027-01-13 08:00', 'scheduled_end' => '2027-01-13 14:00']);
+        $this->assertSame(['work_order_assigned', 'work_order_updated'], $kinds($this->mate));
+        $this->assertContains('work_order_updated', $kinds($this->lead));
+
+        $order->refresh()->update(['status' => 'in_progress']);
+        $this->assertCount(2, $kinds($this->mate));
+        $this->assertSame([], $kinds($this->admin));
+
+        $this->actingAs($this->mate);
+        $order->refresh()->update(['instructions' => 'Llevar escalera']);
+        $this->assertCount(2, $kinds($this->mate));
+    }
+
+    public function test_a_team_member_uses_the_order_in_the_app_but_does_not_move_its_material(): void
+    {
+        $order = $this->order();
+        $token = fn (User $user) => Sanctum::actingAs($user, ['mobile']);
+        $token($this->mate);
+        $this->getJson("/api/mobile/v1/installations/{$order->installation_id}")->assertForbidden();
+
+        $this->crew($order, [['key' => 'user:'.$this->lead->id, 'roles' => []], ['key' => 'user:'.$this->mate->id, 'roles' => []]])->assertSessionHasNoErrors();
+        $token($this->mate);
+        $this->getJson("/api/mobile/v1/installations/{$order->installation_id}")->assertOk();
+        $this->getJson("/api/mobile/v1/work-orders/{$order->id}")->assertOk()->assertJsonPath('data.can_lead', false);
+        $this->postJson("/api/mobile/v1/work-orders/{$order->id}/materials/unplanned", [], ['Idempotency-Key' => (string) Str::uuid()])->assertForbidden();
     }
 }
