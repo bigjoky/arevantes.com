@@ -267,7 +267,7 @@ sigue pendiente en `PERF-DB-01`.
 
 | Código | Carencia | Depende de | Estado | Criterio de aceptación |
 | --- | --- | --- | --- | --- |
-| PERF-STORE-01 | El catálogo de la tienda repetía consultas por cada artículo y formato (68 con 7 artículos) | — | Corregido con prueba en la copia local, 23/12/2026; sin publicar | El número de consultas no crece con los artículos publicados |
+| PERF-STORE-01 | El catálogo de la tienda repetía consultas por cada artículo y formato (68 con 7 artículos) | — | Corregido con prueba y publicado el 23/12/2026 (PR 236): de unos 2 s a unos 1,3 s | El número de consultas no crece con los artículos publicados |
 
 ## SEARCH-01 — Búsquedas y errores propios de PostgreSQL, 21/12/2026
 
