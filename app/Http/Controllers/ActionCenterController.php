@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BankTransaction;
 use App\Models\CrmActivity;
 use App\Models\Expense;
+use App\Models\MaterialRequest;
 use App\Models\MonitoringAlert;
 use App\Models\PaymentBatch;
 use App\Models\PaymentBatchItem;
@@ -12,6 +13,7 @@ use App\Models\PurchaseDocument;
 use App\Models\PurchaseInboxDocument;
 use App\Models\SalesDocument;
 use App\Models\ServiceCorrectiveProposal;
+use App\Models\UnexpectedReceipt;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\AfterSales\RecurringServiceCorrectivePlanWorkflow;
@@ -55,6 +57,14 @@ class ActionCenterController extends Controller
 
         if (Gate::allows('manage-purchases')) {
             $groups->push($this->supply(), $this->purchaseInbox());
+        }
+
+        if (Gate::allows('review-material-requests')) {
+            $groups->push($this->materialRequests());
+        }
+
+        if (Gate::allows('manage-purchases')) {
+            $groups->push($this->unexpectedReceipts());
         }
 
         $improvementTypes = $this->correctiveWorkflow->decisionTypesFor($request->user());
@@ -455,6 +465,40 @@ class ActionCenterController extends Controller
             ]);
 
         return $this->group(__('Document inbox'), (clone $query)->count(), $items);
+    }
+
+    /** @return array<string, mixed> */
+    private function materialRequests(): array
+    {
+        $query = MaterialRequest::query()->where('status', 'pending');
+        $items = (clone $query)->with('user:id,name')->withCount('lines')->orderByRaw("case when urgency = 'urgent' then 0 else 1 end")->oldest()->limit(8)->get()
+            ->map(fn (MaterialRequest $request) => [
+                'id' => 'material-request-'.$request->id,
+                'title' => __('Material request #:id', ['id' => $request->id]),
+                'subtitle' => $request->user->name.' · '.trans_choice(':count line|:count lines', $request->lines_count),
+                'href' => '/inventory/requests',
+                'severity' => $request->urgency === 'urgent' ? 'critical' : 'warning',
+                'due_at' => ($request->needed_by ?? $request->created_at)?->toIso8601String(),
+            ]);
+
+        return $this->group(__('Material requests'), (clone $query)->count(), $items);
+    }
+
+    /** @return array<string, mixed> */
+    private function unexpectedReceipts(): array
+    {
+        $query = UnexpectedReceipt::query()->where('status', 'pending');
+        $items = (clone $query)->with('user:id,name')->oldest()->limit(8)->get()
+            ->map(fn (UnexpectedReceipt $receipt) => [
+                'id' => 'unexpected-receipt-'.$receipt->id,
+                'title' => $receipt->supplier_name ?: __('Unknown supplier'),
+                'subtitle' => $receipt->user->name,
+                'href' => '/purchase-receipts?view=unexpected',
+                'severity' => 'warning',
+                'due_at' => $receipt->created_at?->toIso8601String(),
+            ]);
+
+        return $this->group(__('Material without an order'), (clone $query)->count(), $items);
     }
 
     /** @return array<string, mixed> */

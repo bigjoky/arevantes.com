@@ -107,9 +107,9 @@ class WorkspaceNavigation
             ], '/operations'],
             ['supply', 'Almacén y compras', 'boxes', [
                 ['products', 'Productos', ['/catalog' => 'Productos', '/catalog/brands' => 'Marcas', '/catalog/settings' => null], null, []],
-                ['inventory', 'Inventario', ['/inventory' => 'Inventario', '/inventory/reservations' => null, '/inventory/movements' => null, '/inventory/warehouses' => null, '/inventory/serials' => null, '/inventory/counts' => null], null, []],
+                ['inventory', 'Inventario', ['/inventory' => 'Inventario', '/inventory/reservations' => null, '/inventory/movements' => null, '/inventory/warehouses' => null, '/inventory/serials' => null, '/inventory/counts' => null, '/inventory/requests' => null], null, []],
                 ['suppliers', 'Proveedores', ['/suppliers' => 'Proveedores', '/supplier-intelligence' => null, '/supplier-quality' => null], null, []],
-                ['purchases', 'Compras', ['/purchases' => 'Compras', '/purchase-inbox' => null, '/supply-control' => null, '/supply-analytics' => null, '/replenishment' => null], null, []],
+                ['purchases', 'Compras', ['/purchases' => 'Compras', '/purchase-receipts' => null, '/purchase-inbox' => null, '/supply-control' => null, '/supply-analytics' => null, '/replenishment' => null], null, []],
                 ['company-items', 'Herramientas y equipos', ['/company-items' => 'Herramientas y equipos'], null, []],
                 ['store', 'Tienda online', ['/store/web-orders' => 'Pedidos web', '/store/web-orders/summary' => 'Resumen del mes', '/store/customers' => 'Clientes', '/store/discounts' => 'Descuentos', '/store/products' => 'Artículos de la tienda', '/store/pricing' => 'Precios y márgenes', '/store/collections' => 'Colecciones', '/store/admin/settings' => 'Configuración de la tienda'], null, []],
             ], '/supply'],
@@ -198,6 +198,7 @@ class WorkspaceNavigation
             ]),
             $this->whenAny($user, ['manage-catalog', 'view-purchases'], fn () => $this->item('Almacén y compras', route('supply.index', absolute: false))),
             $this->section('PUR', 'Purchases', 'shopping-cart', [
+                $this->when($user, 'receive-purchases', fn () => $this->item('Goods arrivals', route('purchase-receipts.index', absolute: false))),
                 $this->when($user, 'manage-purchases', fn () => $this->item('Document inbox', route('purchase-inbox.index', absolute: false))),
                 $this->when($user, 'view-purchases', fn () => $this->item('Purchases', route('purchases.index', absolute: false))),
                 $this->when($user, 'view-purchases', fn () => $this->item('Order control', route('supply-control.index', absolute: false))),
@@ -224,6 +225,7 @@ class WorkspaceNavigation
                 $this->when($user, 'view-purchases', fn () => $this->item('Serial traceability', route('inventory.serials.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Stock counts', route('stock-counts.index', absolute: false))),
                 $this->when($user, 'manage-catalog', fn () => $this->item('Write-offs', route('stock-write-offs.index', absolute: false))),
+                $this->when($user, 'review-material-requests', fn () => $this->item('Material requests', route('material-requests.index', absolute: false))),
             ]),
             $this->section('AST', 'Assets', 'boxes', [
                 $this->when($user, 'manage-catalog', fn () => $this->item('Herramientas y equipos', route('company-items.index', absolute: false))),
