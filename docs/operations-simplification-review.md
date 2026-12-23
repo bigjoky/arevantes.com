@@ -204,3 +204,102 @@ Cambios de comportamiento:
 - Los contadores del listado siguen los demás filtros.
 
 Pendiente: aceptación del usuario; OPS-SIMPLE-05 y 06 del roadmap.
+
+## 9. Fase 3 — resultado
+
+23/12/2026. Implantada en la copia local, sin migraciones y sin publicar.
+
+Menú de Operaciones: **Hoy**, **Calendario** (con la pestaña Tareas), **Órdenes** y **Equipo y
+ajustes**.
+
+| Pantalla | Contiene |
+| --- | --- |
+| Hoy | Trabajos y visitas del día, lo que requiere atención, lo pendiente de planificar, incidencias, mantenimiento y material |
+| Calendario | Órdenes, visitas y reuniones con hora; día, semana, mes y lista; una fila por persona; «Por planificar» al lado |
+| Tareas | Lo que no ocupa un hueco: tareas, llamadas, recordatorios y visitas sin fecha |
+
+- Una actividad está en Calendario o en Tareas, nunca en las dos. Si pertenece a una orden, solo
+  se ve la orden.
+- Arrastrar una orden a otro día o persona abre el formulario con la hora y la duración
+  conservadas; no se guarda nada hasta confirmarlo. También hay botón, sin arrastrar.
+- Al elegir a una persona se ven su turno, festivos, ausencias y horas libres. Solo los ven ella
+  y un administrador.
+- En móvil el calendario es siempre una lista por días.
+- La carga de seis semanas se calcula solo al abrirla.
+- La disponibilidad se comprueba para todas las órdenes a la vez: calendario, panel y tareas
+  hacen las mismas consultas con 10 que con 50 órdenes (`OperationsCalendarTest`).
+
+Retiradas: `index`, `planning`, `agenda` e `individual-calendar`, y sus versiones móviles. Sus
+direcciones llevan a la pantalla nueva y conservan los filtros. Escenarios y Solicitudes salen de
+las pestañas diarias; su dirección y sus datos se mantienen. Un administrador los abre desde «Carga de
+trabajo de las próximas seis semanas», en el calendario.
+
+Corregido de paso: en escritorio, «Más filtros» del listado de órdenes no se podía abrir.
+
+Pendiente: aceptación del usuario; OPS-SIMPLE-05 y 06 del roadmap.
+
+## 10. Fase 4 — resultado
+
+23/12/2026. Implantada en la copia local, sin publicar.
+
+- **Equipo y ajustes** tiene tres pestañas: Técnicos y horarios, Plantillas de trabajo y Vehículos.
+- **Técnicos y horarios:** una línea por persona. El horario habitual se aplica de una vez a los
+  días marcados. Un horario vacío se guarda como «sin configurar».
+- **Plantillas:** se crean, editan y desactivan. Las órdenes ya creadas no cambian. Una plantilla
+  con contratos de mantenimiento activos no se puede desactivar ni cambiar de línea o tipo.
+- **Nueva orden:** tres pasos. Busca la instalación sin recargar, propone plantilla, título y hora
+  de fin, y comprueba la disponibilidad sola. Se puede crear sin fecha.
+- **Reprogramar** comprueba la disponibilidad sin pulsar ningún botón.
+
+### Equipo de personas en cada orden (OPS-SIMPLE-10)
+
+Petición del usuario: a una instalación va más de una persona y hay que registrar quiénes van y
+qué hace cada una.
+
+- Cada orden conserva una persona responsable y suma a las demás. Cada persona puede tener varias
+  funciones: electricista, montaje de estructura, montaje de placas, inversor y baterías, puesta en
+  marcha, seguridad y trabajos en altura, y ayudante. Las mismas valen para todos los tipos de
+  trabajo.
+- Solo administración decide el equipo, al crear la orden o en su ficha («Quién va»). El historial
+  guarda cada cambio.
+- Cada persona queda ocupada: cuenta en su disponibilidad, calendario, horas libres, carga de
+  trabajo, avisos y ausencias. Al mover la orden se comprueba a todo el equipo.
+- Todo el equipo ve la orden, marca tareas, sube pruebas y registra sus horas, también en la API
+  móvil (`crew`, `can_lead`). Cambiar el estado, cerrar, consumir material y recoger la firma
+  corresponde a la persona responsable o a administración.
+- Las habilidades de la plantilla se exigen solo a la persona responsable.
+- Al cambiar de responsable, la nueva persona recibe las funciones de la anterior, que deja el
+  equipo. En una ausencia, el sustituto ocupa el puesto de quien falta.
+
+### Personas sin usuario en el equipo (OPS-SIMPLE-12)
+
+Petición del usuario del 23/12/2026. Además de usuarios, en un equipo pueden ir:
+
+- **Personal propio sin usuario:** sale de sus fichas de personal. Se comprueban contrato,
+  ausencias, festivos y otras órdenes. Si se le crea un usuario técnico o administrador, conserva
+  su puesto y pasa a ver la orden; si se le retira, sigue en el equipo.
+- **Personal externo:** nombre y empresa. Se añade desde la propia orden y queda en una lista que
+  administración corrige o desactiva en «Técnicos y horarios». Solo se comprueban otras órdenes.
+
+No se guarda su horario: el programa dice «Sin choques conocidos», nunca «Disponible». No pueden
+ser responsables, no acceden al programa y no tienen fila propia en el calendario; su nombre sale
+en la orden.
+
+### Horas y coste de personas sin usuario (OPS-SIMPLE-13)
+
+Petición del usuario del 23/12/2026. En la pestaña Horas de la orden, «Añadir horas a mano» ofrece
+también a quienes van en el equipo sin usuario. Las apunta quien gestiona instalaciones, porque
+estas personas no pueden usar el temporizador.
+
+- Su coste suma en la orden, en el margen del proyecto y en los informes, como el de los demás.
+- Se propone el último coste por hora usado con esa persona. En su defecto, el habitual para
+  personal propio; para externos queda vacío y hay que escribirlo.
+- **«Su coste llega en una factura»** (solo externos): guarda horas y kilómetros con coste cero para
+  no contarlo dos veces. Para que cuente en el margen, la factura debe asignarse al proyecto; el
+  programa no comprueba que se haya hecho.
+- Quien no ve costes puede apuntar horas: se usa el último coste de esa persona sin mostrárselo.
+  Si no lo hay, se usa el coste por hora general, también con externos.
+- Salir del equipo o recibir un usuario no borra las horas ya registradas.
+
+Pendiente: aceptación del usuario; mostrar el equipo en la aplicación móvil (OPS-SIMPLE-11);
+OPS-SIMPLE-05 y 06.
