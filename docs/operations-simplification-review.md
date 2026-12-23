@@ -303,7 +303,7 @@ estas personas no pueden usar el temporizador.
 
 ## 11. Fase 5 — resultado (OPS-SIMPLE-05)
 
-23/12/2026. Implantada en la copia local, sin publicar.
+23/12/2026. Publicada (PR 240), junto con los festivos en medio de una obra.
 
 Un aviso (fuera de horario, por encima de la capacidad diaria o datos incompletos) ya no impide
 planificar. El formulario lo enseña, pide «Motivo para planificar igualmente» y guarda en la
