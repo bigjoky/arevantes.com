@@ -7964,3 +7964,10 @@ Pendiente:
 - Primera importación real en la AEAT.
 - Publicación en producción (decisión del usuario).
 - Registro manual de declarados del 347 sin fichero: no tiene pantalla (solo desde el fichero).
+
+## SEC-ASSIGN-07 — Captación comercial y clientes ajenos, 23/12/2026
+
+| ID | Elemento | Depende de | Estado | Criterio de aceptación |
+| --- | --- | --- | --- | --- |
+| SEC-ASSIGN-07A | Captar un contacto o convertir una visita modificaba el cliente de otro comercial si coincidía el móvil o el correo | `CommercialAccess` | Implantado con pruebas en `fix/captacion-cliente-ajeno`, sin publicar | La API responde 403 con `message` y sin datos del cliente; la web muestra el mismo aviso en el campo; el cliente no cambia; el que nadie lleva se puede captar |
+| SEC-ASSIGN-07B | Pasar esta regla a `AssignedRecordAccess`, que también mira el propietario de la ficha (`people.owner_user_id`) | Publicar los permisos por comercial (PR 230) | Pendiente | Un cliente registrado por otro comercial, aunque no tenga oportunidad, instalación ni presupuesto, también se rechaza |
