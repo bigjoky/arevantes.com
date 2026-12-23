@@ -61,6 +61,7 @@ type Document = {
     paid_amount: string;
     outstanding_balance?: string;
     can_record_payment?: boolean;
+    can_edit_installation?: boolean;
     notes: string | null;
     customer_snapshot: Record<string, string | null>;
     site_snapshot: {
@@ -648,15 +649,17 @@ export default function SalesShow({
                                         'The linked installation has no cadastral reference. Once issued, the invoice will be printed without it.',
                                         locale,
                                     )}{' '}
-                                    <Link
-                                        className="font-medium underline"
-                                        href={`/installations/${document.installation.id}/edit`}
-                                    >
-                                        {translate(
-                                            'Add cadastral reference',
-                                            locale,
-                                        )}
-                                    </Link>
+                                    {document.can_edit_installation && (
+                                        <Link
+                                            className="font-medium underline"
+                                            href={`/installations/${document.installation.id}/edit`}
+                                        >
+                                            {translate(
+                                                'Add cadastral reference',
+                                                locale,
+                                            )}
+                                        </Link>
+                                    )}
                                 </p>
                             )}
                         <Form

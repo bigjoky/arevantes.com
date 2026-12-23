@@ -11,6 +11,7 @@ export type Permissions = {
     planning: boolean;
     finance: boolean;
     assets?: boolean;
+    read_only?: boolean;
     sync?: boolean;
     ai?: boolean;
 };

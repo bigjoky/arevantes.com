@@ -69,7 +69,7 @@ class InstallationPeopleTest extends TestCase
         $user = User::factory()->create(['role' => 'commercial']);
         $primary = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
         $coOwner = Person::create(['category' => 'customer', 'first_name' => 'Luis']);
-        $installation = Installation::create(['person_id' => $primary->id, 'service_type' => 'solar', 'status' => 'active', 'site_address_line_1' => 'Calle Sol']);
+        $installation = Installation::create(['person_id' => $primary->id, 'commercial_user_id' => $user->id, 'service_type' => 'solar', 'status' => 'active', 'site_address_line_1' => 'Calle Sol']);
         $installation->people()->attach($coOwner->id, ['role' => 'co_owner']);
 
         $this->actingAs($user)->delete(route('installations.people.destroy', [$installation, $primary]))->assertStatus(422);

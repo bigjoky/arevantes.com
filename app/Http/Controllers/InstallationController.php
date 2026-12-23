@@ -83,8 +83,9 @@ class InstallationController extends Controller
         $completed = (bool) ($intake['already_completed'] ?? false);
         $data = [...$data, 'survey_date' => null, 'scheduled_date' => null, 'status' => $completed ? 'completed' : 'lead', 'completed_date' => $completed ? $intake['completed_date'] : null];
         $plan = $survey->plan($intake['scheduled_at'] ?? null, $data['service_type'], $data['technician_user_id'] ?? null);
-        $installation = DB::transaction(function () use ($request, $data, $remoteStation, $survey, $plan): Installation {
+        $installation = DB::transaction(function () use ($request, $data, $remoteStation, $survey, $plan, $access): Installation {
             $installation = Installation::create($plan ? [...$data, 'status' => 'survey_booked', 'survey_date' => $plan['start']->toDateString()] : $data);
+            $access->keepWithCreator($installation, $request->user());
             $installation->ensureProjectReference();
             $this->bindRemoteStation($installation, $remoteStation);
             if ($plan) {

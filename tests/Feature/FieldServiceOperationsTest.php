@@ -236,6 +236,7 @@ class FieldServiceOperationsTest extends TestCase
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $installation = $this->installation();
+        $installation->update(['commercial_user_id' => $commercial->id]);
         $asset = InstallationAsset::create([
             'installation_id' => $installation->id,
             'asset_tag' => 'AST-OLD',
@@ -265,6 +266,7 @@ class FieldServiceOperationsTest extends TestCase
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $installation = $this->installation();
+        $installation->update(['commercial_user_id' => $commercial->id]);
         $asset = InstallationAsset::create([
             'installation_id' => $installation->id,
             'asset_tag' => 'AST-RMA-001',
@@ -297,6 +299,7 @@ class FieldServiceOperationsTest extends TestCase
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $installation = $this->installation();
+        $installation->update(['commercial_user_id' => $commercial->id]);
         $asset = InstallationAsset::create([
             'installation_id' => $installation->id,
             'asset_tag' => 'AST-RMA-002',

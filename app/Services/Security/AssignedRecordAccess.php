@@ -146,6 +146,14 @@ class AssignedRecordAccess
             || ($installation->person_id !== null && $this->ownsCustomer($user, $installation->person_id)));
     }
 
+    /** A commercial who registers a project nobody else leads becomes its commercial, so it stays theirs to complete. */
+    public function keepWithCreator(Installation $installation, User $user): void
+    {
+        if ($user->hasRole('commercial') && $installation->commercial_user_id === null && ! $this->ownsInstallation($user, $installation)) {
+            $installation->update(['commercial_user_id' => $user->getKey()]);
+        }
+    }
+
     /** A customer nobody works on yet: no owner and no commercial, technical or authored record linked to it. */
     public function isUnassignedCustomer(Person $person): bool
     {

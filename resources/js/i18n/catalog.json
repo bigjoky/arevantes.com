@@ -34118,5 +34118,9 @@
     "Este cliente lo lleva otra persona. Elige uno de los tuyos.": {
         "en": "Someone else manages this customer. Choose one of yours.",
         "es": "Este cliente lo lleva otra persona. Elige uno de los tuyos."
+    },
+    "Este proyecto lo lleva otra persona. Puedes consultarlo, pero no modificarlo.": {
+        "en": "Someone else manages this project. You can view it, but not change it.",
+        "es": "Este proyecto lo lleva otra persona. Puedes consultarlo, pero no modificarlo."
     }
 }

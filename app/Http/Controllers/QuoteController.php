@@ -363,6 +363,7 @@ class QuoteController extends Controller
                 'financially_cleared_at' => $lockedQuote->financially_cleared_at,
                 'site_notes' => __('Created from accepted quote :number.', ['number' => $lockedQuote->number]).(! ($data['technical_validation_required'] ?? true) ? "\nDispensa técnica: ".$data['technical_validation_reason'] : ''),
             ]);
+            app(AssignedRecordAccess::class)->keepWithCreator($installation, $request->user());
             $installation->ensureProjectReference();
 
             if ($plan) {

@@ -9,6 +9,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\MeasureRequestPerformance;
 use App\Http\Middleware\RecordPlatformUsage;
 use App\Http\Middleware\RequireAdministratorForUnscopedOperations;
+use App\Http\Middleware\RequireAssignedProject;
 use App\Http\Middleware\RequireVerifiableCustomerAssignment;
 use App\Http\Middleware\RequireVerifiableQuoteAssignment;
 use App\Http\Middleware\SelectedFiscalYear;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         foreach ([
+            RequireAssignedProject::class,
             RequireVerifiableCustomerAssignment::class,
             RequireVerifiableQuoteAssignment::class,
             EnsureOwnedOpportunity::class,

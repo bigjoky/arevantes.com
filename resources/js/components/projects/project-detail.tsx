@@ -284,6 +284,12 @@ export default function ProjectDetail({
                         </>
                     }
                 />
+                {permissions.read_only && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                        Este proyecto lo lleva otra persona. Puedes consultarlo,
+                        pero no modificarlo.
+                    </p>
+                )}
                 <nav
                     className="projects-detail-tabs"
                     aria-label="Secciones del proyecto"

@@ -17,6 +17,7 @@ use App\Services\Billing\BillingWorkspace;
 use App\Services\Documents\DocumentPdf;
 use App\Services\Finance\CollectionFollowUp;
 use App\Services\Finance\ReceivableRiskAnalysis;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -249,6 +250,7 @@ class BillingWorkspaceController extends Controller
         $salesDocument->setAttribute('can_issue_invoice', Gate::allows('issue-invoices') && (! $isRecurring || Gate::allows('manage-treasury')));
         $canCorrect = $request->user()->hasRole('admin') && Gate::allows('manage-admin') && IssuedInvoiceCorrection::eligible($salesDocument);
         $salesDocument->setAttribute('can_correct_issued', $canCorrect);
+        $salesDocument->setAttribute('can_edit_installation', Gate::allows('manage-installations') && app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $salesDocument->installation_id));
         $salesDocument->setAttribute('can_prepare_credit_note', Gate::allows('prepare-credit-notes') && (! $isRecurring || Gate::allows('manage-treasury')));
 
         $collection = null;
