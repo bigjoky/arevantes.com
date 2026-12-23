@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ExternalWorker;
 use App\Models\FieldServiceProfile;
 use App\Models\User;
 use App\Models\WorkOrderTemplate;
@@ -17,11 +18,12 @@ use Inertia\Response;
 
 class FieldServiceSettingsController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('operations/field-service', [
             'users' => User::with('fieldServiceProfile')->where(fn ($q) => $q->whereIn('role', ['technician', 'admin'])->orWhereHas('staffProfile', fn ($q) => $q->where('category', 'staff')))->orderBy('name')->get(['id', 'name', 'role']),
             'skillOptions' => TechnicianSkills::options(),
+            'externalWorkers' => $request->user()->hasRole('admin') ? ExternalWorker::orderByDesc('is_active')->orderBy('name')->get(['id', 'name', 'company', 'is_active']) : null,
         ]);
     }
 

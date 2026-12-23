@@ -39,6 +39,7 @@ use App\Http\Controllers\ExpenseClaimController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseFiscalReviewController;
 use App\Http\Controllers\ExpenseIssuerLookupController;
+use App\Http\Controllers\ExternalWorkerController;
 use App\Http\Controllers\FieldServiceSettingsController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FiscalDeclarationController;
@@ -810,6 +811,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('operations/activities/{activity}', [OperationsController::class, 'destroy'])->middleware('can:manage-operations')->name('activities.destroy');
     Route::post('operations/activities/{activity}/work-order', [OperationsController::class, 'convertToWorkOrder'])->middleware('can:manage-installations')->name('activities.work-order.store');
     Route::get('operations/field-service', [FieldServiceSettingsController::class, 'index'])->middleware('can:manage-installations')->name('field-service.index');
+    Route::post('operations/external-workers', [ExternalWorkerController::class, 'store'])->middleware('can:manage-installations')->name('external-workers.store');
+    Route::put('operations/external-workers/{externalWorker}', [ExternalWorkerController::class, 'update'])->middleware('can:manage-installations')->name('external-workers.update');
     Route::put('operations/field-service/users/{user}', [FieldServiceSettingsController::class, 'updateProfile'])->middleware('can:manage-installations')->name('field-service.profiles.update');
     Route::get('operations/work-order-templates', [FieldServiceSettingsController::class, 'templates'])->middleware('can:manage-installations')->name('work-order-templates.index');
     Route::post('operations/work-order-templates', [FieldServiceSettingsController::class, 'storeTemplate'])->middleware('can:manage-installations')->name('work-order-templates.store');

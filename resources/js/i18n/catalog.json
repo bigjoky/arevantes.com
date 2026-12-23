@@ -36074,5 +36074,57 @@
     "Registrar o resolver ausencias": {
         "en": "Record or resolve absences",
         "es": "Registrar o resolver ausencias"
+    },
+    "Con usuario": {
+        "en": "With an account",
+        "es": "Con usuario"
+    },
+    "Personal sin usuario": {
+        "en": "Staff without an account",
+        "es": "Personal sin usuario"
+    },
+    "Personal externo": {
+        "en": "External workers",
+        "es": "Personal externo"
+    },
+    "Sin usuario": {
+        "en": "No account",
+        "es": "Sin usuario"
+    },
+    "Sin choques conocidos": {
+        "en": "No known clashes",
+        "es": "Sin choques conocidos"
+    },
+    "Confirma con la persona que puede ir: su horario no está en el programa.": {
+        "en": "Check with them that they can go: their working hours are not kept here.",
+        "es": "Confirma con la persona que puede ir: su horario no está en el programa."
+    },
+    "Añadir a alguien de fuera": {
+        "en": "Add someone from outside",
+        "es": "Añadir a alguien de fuera"
+    },
+    "Alguien de fuera": {
+        "en": "Someone from outside",
+        "es": "Alguien de fuera"
+    },
+    "Empresa (opcional)": {
+        "en": "Company (optional)",
+        "es": "Empresa (opcional)"
+    },
+    "Se puede elegir": {
+        "en": "Can be chosen",
+        "es": "Se puede elegir"
+    },
+    "Al guardar quedará en la lista de personal externo para otras órdenes.": {
+        "en": "Once saved, they stay in the list of external workers for other work orders.",
+        "es": "Al guardar quedará en la lista de personal externo para otras órdenes."
+    },
+    "Gente de fuera, como ayudantes o subcontratas, que puede ir en el equipo de una orden. No tiene acceso al programa.": {
+        "en": "People from outside, such as helpers or subcontractors, who can go in the team of a work order. They have no access to the program.",
+        "es": "Gente de fuera, como ayudantes o subcontratas, que puede ir en el equipo de una orden. No tiene acceso al programa."
+    },
+    "Externo": {
+        "en": "From outside",
+        "es": "Externo"
     }
 }

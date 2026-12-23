@@ -51,7 +51,7 @@ class WorkOrderController extends Controller
             ? CarbonImmutable::parse($validated['updated_after'])->setTimezone(config('app.timezone'))
             : null;
         $query = $this->accessible($request)
-            ->with(['crew.user:id,name', 'installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference', 'assignedUser:id,name', 'vehicle:id,name,registration', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
+            ->with([...WorkOrderCrewMember::NAMES, 'installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,service_type,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference', 'assignedUser:id,name', 'vehicle:id,name,registration', 'checklistItems', 'attachments:id,work_order_id,evidence_key', 'activities:id,work_order_id,blocked_reason,priority', 'serviceTicket.serviceCycleCommitment:id,service_ticket_id,maintenance_plan_version,period_starts_on,period_ends_on,status,schedule_status,schedule_confirmed_at,completion_snapshot,completed_at', 'serviceTicket.maintenancePlan.coveredAssets:id,installation_id,asset_tag,name,category'])
             ->when($updatedAfter, fn (Builder $query, CarbonImmutable $date) => $query->where('updated_at', '>', $date))
             ->when($validated['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status));
         $perPage = $validated['per_page'] ?? 30;
@@ -476,13 +476,13 @@ class WorkOrderController extends Controller
     {
         $evidence = app(WorkOrderEvidenceRequirements::class);
         $leads = $this->leads(request(), $order);
-        $order->loadMissing('crew.user:id,name');
+        $order->loadMissing(WorkOrderCrewMember::NAMES);
 
         return ['id' => $order->id, 'number' => $order->number, 'title' => $order->title, 'status' => $order->status,
             // The rest of the team works on the order; its state is changed by the person in charge.
             'allowed_transitions' => $leads ? ($order->allowed_transitions_snapshot ?: WorkOrderWorkflow::DEFAULT_TRANSITIONS)[$order->status] ?? [] : [],
             'can_lead' => $leads,
-            'crew' => $order->crew->map(fn (WorkOrderCrewMember $member) => ['id' => $member->user_id, 'name' => $member->user?->name, 'roles' => $member->roles ?? []])->values(),
+            'crew' => $order->crew->map(fn (WorkOrderCrewMember $member) => ['key' => $member->key, 'id' => $member->user_id, 'name' => $member->name, 'roles' => $member->roles ?? []])->values(),
             'scheduled_start' => $order->scheduled_start?->toISOString(), 'scheduled_end' => $order->scheduled_end?->toISOString(),
             'updated_at' => $order->updated_at->toISOString(), 'assigned_user' => $order->assignedUser?->only(['id', 'name']),
             'vehicle' => $order->vehicle?->only(['id', 'name', 'registration']),

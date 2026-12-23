@@ -6,19 +6,27 @@ import type { Order } from '@/components/operations/workspace';
 import { Button } from '@/components/ui/button';
 import { useLiveQuery } from '@/hooks/use-live-query';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
-import { companionProblems, savedCrew } from '@/lib/operations/crew';
-import type { CrewMember, CrewRole } from '@/lib/operations/crew';
-
-type Person = { id: number; name: string };
+import {
+    companionProblems,
+    memberName,
+    savedCrew,
+    userKey,
+} from '@/lib/operations/crew';
+import type {
+    CrewDecision,
+    CrewMember,
+    CrewPerson,
+    CrewRole,
+} from '@/lib/operations/crew';
 
 export function OrderCrew({
     order,
-    users,
+    candidates,
     roles,
     canEdit,
 }: {
     order: Order;
-    users: Person[];
+    candidates: CrewPerson[];
     roles: CrewRole[];
     canEdit: boolean;
 }) {
@@ -26,16 +34,16 @@ export function OrderCrew({
     const crew = order.crew ?? [];
     const label = (role: string) =>
         roles.find((item) => item.value === role)?.label ?? role;
+    const inCharge = userKey(order.assigned_user_id);
     const people = [
         ...(order.assigned_user
-            ? [{ ...order.assigned_user, inCharge: true }]
+            ? [{ key: inCharge!, name: order.assigned_user.name }]
             : []),
         ...crew
-            .filter((member) => member.user_id !== order.assigned_user_id)
+            .filter((member) => member.key !== inCharge)
             .map((member) => ({
-                id: member.user_id,
-                name: member.user?.name ?? `#${member.user_id}`,
-                inCharge: false,
+                key: member.key,
+                name: memberName(member, []),
             })),
     ];
 
@@ -45,7 +53,7 @@ export function OrderCrew({
                 {editing ? (
                     <CrewForm
                         order={order}
-                        users={users}
+                        candidates={candidates}
                         roles={roles}
                         onClose={() => setEditing(false)}
                     />
@@ -58,16 +66,21 @@ export function OrderCrew({
                         )}
                         {people.map((person) => {
                             const own =
-                                crew.find(
-                                    (member) => member.user_id === person.id,
-                                )?.roles ?? [];
+                                crew.find((member) => member.key === person.key)
+                                    ?.roles ?? [];
 
                             return (
-                                <div className="ops-backlog" key={person.id}>
+                                <div className="ops-backlog" key={person.key}>
                                     <span>
                                         <b translate="no">{person.name}</b>
-                                        {person.inCharge && (
+                                        {person.key === inCharge && (
                                             <small>Responsable</small>
+                                        )}
+                                        {person.key.startsWith('person:') && (
+                                            <small>Sin usuario</small>
+                                        )}
+                                        {person.key.startsWith('external:') && (
+                                            <small>Externo</small>
                                         )}
                                     </span>
                                     <span className="ops-crew-tags">
@@ -103,17 +116,18 @@ export function OrderCrew({
 
 function CrewForm({
     order,
-    users,
+    candidates,
     roles,
     onClose,
 }: {
     order: Order;
-    users: Person[];
+    candidates: CrewPerson[];
     roles: CrewRole[];
     onClose: () => void;
 }) {
     const initial: CrewMember[] = (order.crew ?? []).map((member) => ({
-        user_id: member.user_id,
+        key: member.key,
+        name: member.name,
         roles: member.roles ?? [],
     }));
     const form = useForm({
@@ -123,7 +137,7 @@ function CrewForm({
     });
     const dated = !!order.scheduled_start && !!order.scheduled_end;
     const check = useLiveQuery<{
-        companions: (Person & { status: string; issues: string[] })[];
+        companions: CrewDecision[];
     }>(
         dated
             ? `/operations/planning/${order.id}/availability?${new URLSearchParams(
@@ -136,11 +150,11 @@ function CrewForm({
         0,
     );
     const added = form.data.crew.filter(
-        (member) => !initial.some((item) => item.user_id === member.user_id),
+        (member) => !initial.some((item) => item.key === member.key),
     );
     const { blocked, warnings } = companionProblems(
         added,
-        order.assigned_user_id,
+        userKey(order.assigned_user_id),
         check.data?.companions,
     );
     const errors = form.errors as Record<string, string>;
@@ -161,7 +175,10 @@ function CrewForm({
 
                     form.transform((values) => ({
                         ...values,
-                        crew: savedCrew(values.crew, order.assigned_user_id),
+                        crew: savedCrew(
+                            values.crew,
+                            userKey(order.assigned_user_id),
+                        ),
                         schedule_warning_reason: needsReason
                             ? values.schedule_warning_reason
                             : '',
@@ -179,7 +196,7 @@ function CrewForm({
                 </p>
                 <CrewFields
                     responsible={order.assigned_user}
-                    users={users}
+                    people={candidates}
                     roles={roles}
                     value={form.data.crew}
                     onChange={(crew) => form.setData('crew', crew)}

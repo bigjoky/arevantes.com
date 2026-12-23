@@ -20,8 +20,8 @@ import { useOperationsFormProtection } from '@/hooks/use-operations-form-protect
 import { scheduleInput } from '@/lib/business-time';
 import { proposedDates } from '@/lib/operations/calendar';
 import type { Proposal } from '@/lib/operations/calendar';
-import { companionProblems, teamNames } from '@/lib/operations/crew';
-import type { CrewMember } from '@/lib/operations/crew';
+import { companionProblems, teamNames, userKey } from '@/lib/operations/crew';
+import type { CrewDecision, CrewMember } from '@/lib/operations/crew';
 import { operationsOrderUrl } from '@/lib/operations/navigation';
 
 export type Order = {
@@ -46,7 +46,7 @@ export type Order = {
         status: string;
     } | null;
     assigned_user: { id: number; name: string } | null;
-    crew?: (CrewMember & { user?: { id: number; name: string } | null })[];
+    crew?: CrewMember[];
     installation: {
         id: number;
         project_reference: string | null;
@@ -273,12 +273,7 @@ export function RescheduleOrder({
     );
 }
 type Availability = {
-    companions: {
-        id: number;
-        name: string;
-        status: string;
-        issues: string[];
-    }[];
+    companions: CrewDecision[];
     vehicles: {
         id: number;
         name: string;
@@ -353,11 +348,11 @@ function ScheduleForm({
     const proposal = `${query}·${form.data.assigned_user_id}`;
     // Whoever leaves the charge no longer goes; the rest of the team moves with the order.
     const others = (order.crew ?? []).filter(
-        (member) => member.user_id !== order.assigned_user_id,
+        (member) => member.key !== userKey(order.assigned_user_id),
     );
     const team = companionProblems(
         others,
-        Number(form.data.assigned_user_id) || null,
+        userKey(form.data.assigned_user_id),
         availability?.companions,
     );
     const candidateWarns =
@@ -552,14 +547,12 @@ function ScheduleForm({
                     <p className="ops-hint">
                         <span>También van:</span>{' '}
                         <span translate="no">
-                            {others
-                                .map((member) => member.user?.name)
-                                .join(', ')}
+                            {others.map((member) => member.name).join(', ')}
                         </span>
                     </p>
                 )}
                 {team.blocked.map((person) => (
-                    <p role="alert" key={person.id}>
+                    <p role="alert" key={person.key}>
                         <strong translate="no">{person.name}</strong>{' '}
                         <span>{person.issues.join(' ')}</span>
                     </p>
@@ -570,7 +563,7 @@ function ScheduleForm({
                             ...(candidateWarns ? [candidate] : []),
                             ...team.warnings,
                         ].map((person) => (
-                            <div key={person.id}>
+                            <div key={person.name}>
                                 <strong translate="no">{person.name}</strong>
                                 {person.issues.map((issue) => (
                                     <span className="block" key={issue}>

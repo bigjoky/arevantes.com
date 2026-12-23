@@ -53,13 +53,25 @@ class WorkOrder extends Model
         return $this->hasMany(WorkOrderCrewMember::class)->orderBy('id');
     }
 
-    /** @return array<int, int> Those who go with the person in charge. */
+    /** @return array<int, int> The users who go with the person in charge. */
     public function companions(): array
     {
-        return $this->crew->pluck('user_id')->reject(fn ($id) => $id === $this->assigned_user_id)->values()->all();
+        return $this->crew->pluck('user_id')->filter()->reject(fn ($id) => $id === $this->assigned_user_id)->values()->all();
     }
 
-    /** @return array<int, int> Everyone who goes, the person in charge first. */
+    /** @return array<int, string> The keys of those who go without having an account. */
+    public function outsiders(): array
+    {
+        return $this->crew->whereNull('user_id')->pluck('key')->values()->all();
+    }
+
+    /** @return array<int, string> The keys of everyone who goes, with or without an account. */
+    public function team(): array
+    {
+        return [...array_map(fn (int $id): string => "user:$id", $this->people()), ...$this->outsiders()];
+    }
+
+    /** @return array<int, int> The users who go, the person in charge first. */
     public function people(): array
     {
         return [...($this->assigned_user_id ? [$this->assigned_user_id] : []), ...$this->companions()];

@@ -28,6 +28,7 @@ class WorkOrderRescheduler
             unset($changes['expected_updated_at']);
             $newOwner = array_key_exists('assigned_user_id', $changes) ? $changes['assigned_user_id'] : $lockedOrder->assigned_user_id;
             $this->schedule->lockTechnicians([$lockedOrder->assigned_user_id, $newOwner, ...$lockedOrder->companions()]);
+            $this->schedule->lockOutsiders($lockedOrder->outsiders());
             $this->vehicles->lockVehicles([$lockedOrder->vehicle_id, $changes['vehicle_id'] ?? null]);
             $this->rescheduleLocked($lockedOrder, $changes, $reason, $userId, $batchUuid, $confirmWarnings);
         });
@@ -50,6 +51,7 @@ class WorkOrderRescheduler
             }
             $owners = collect($items)->pluck('assigned_user_id')->merge($orders->flatMap(fn (WorkOrder $order) => $order->people()))->all();
             $this->schedule->lockTechnicians($owners);
+            $this->schedule->lockOutsiders($orders->flatMap(fn (WorkOrder $order) => $order->outsiders())->all());
             $this->vehicles->lockVehicles(collect($items)->pluck('vehicle_id')->merge($orders->pluck('vehicle_id'))->all());
 
             foreach ($items as $item) {
@@ -97,6 +99,7 @@ class WorkOrderRescheduler
             $order->required_skills ?? [],
             $order->service_zone,
             acceptWarnings: $confirmWarnings,
+            outsiders: $order->outsiders(),
         );
 
         if (($newVehicle || $newRequired) && $newStart && $newEnd) {

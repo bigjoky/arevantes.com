@@ -2437,5 +2437,12 @@
     ":name has a running timer in this work order. Stop it before removing them.": ":name tiene el cronómetro en marcha en esta orden. Hay que pararlo antes de quitar a esta persona.",
     "The substitute already goes to :number. Change that team first.": "La persona sustituta ya va a :number. Cambia antes ese equipo.",
     "Only the person in charge of this work order can do this.": "Solo puede hacerlo la persona responsable de esta orden.",
-    "Work order team updated.": "Equipo de la orden actualizado."
+    "Work order team updated.": "Equipo de la orden actualizado.",
+    "This person has no active employment on this date.": "Esta persona no tiene una relación laboral activa en esa fecha.",
+    "This person has an approved or pending absence on this date.": "Esta persona tiene una ausencia aprobada o pendiente en esa fecha.",
+    "Already goes to :number from :start to :end.": "Ya va a :number del :start al :end.",
+    "This person cannot be added to the team.": "Esta persona no se puede añadir al equipo.",
+    "Write the name of the person from outside.": "Escribe el nombre de la persona de fuera.",
+    "External worker saved.": "Persona externa guardada.",
+    "This person is already in the list.": "Esta persona ya está en la lista."
 }

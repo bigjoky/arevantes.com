@@ -45,9 +45,11 @@ class WorkOrderController extends Controller
             $query = Installation::whereKey($data['installation_id']);
             $installation = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->firstOrFail();
             abort_unless(app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation), 403);
-            $people = array_map(fn (array $member): int => (int) $member['user_id'], $data['crew'] ?? []);
+            $team = array_keys(app(WorkOrderCrew::class)->resolve($data['crew'] ?? [], actorId: $request->user()->id));
+            $people = WorkOrderCrew::userIds($team);
             $schedule->lockTechnicians([$ownerId, ...$people]);
-            $schedule->assertTeamAvailable($ownerId, $people, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? [], $data['service_zone'] ?? null, acceptWarnings: filled($warningReason));
+            $schedule->lockOutsiders(WorkOrderCrew::outsiders($team));
+            $schedule->assertTeamAvailable($ownerId, $people, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? [], $data['service_zone'] ?? null, acceptWarnings: filled($warningReason), outsiders: WorkOrderCrew::outsiders($team));
 
             return $factory->create([...$data, 'schedule_warning_reason' => $warningReason], $request->user()->id);
         }));
