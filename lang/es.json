@@ -2513,5 +2513,9 @@
     "El movimiento ya está por revisar.": "El movimiento ya está por revisar.",
     "Solo las tarjetas de crédito tienen extracto propio. Las compras con tarjeta de débito llegan con el extracto de la cuenta.": "Solo las tarjetas de crédito tienen extracto propio. Las compras con tarjeta de débito llegan con el extracto de la cuenta.",
     "Este movimiento ya está resuelto. Actualiza la página.": "Este movimiento ya está resuelto. Actualiza la página.",
-    "Un pago con tarjeta de crédito se vincula con el extracto de la tarjeta, no con la cuenta bancaria.": "Un pago con tarjeta de crédito se vincula con el extracto de la tarjeta, no con la cuenta bancaria."
+    "Un pago con tarjeta de crédito se vincula con el extracto de la tarjeta, no con la cuenta bancaria.": "Un pago con tarjeta de crédito se vincula con el extracto de la tarjeta, no con la cuenta bancaria.",
+    "This day is already a holiday.": "Este día ya es festivo.",
+    "Holiday added.": "Festivo añadido.",
+    "National holidays added.": "Festivos nacionales añadidos.",
+    "Holiday removed.": "Festivo quitado."
 }

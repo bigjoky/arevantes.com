@@ -36834,5 +36834,29 @@
     "Tarjetas y pólizas": {
         "en": "Cards and credit facilities",
         "es": "Tarjetas y pólizas"
+    },
+    "Festivos": {
+        "en": "Holidays",
+        "es": "Festivos"
+    },
+    "Días en los que no se trabaja. Cuentan al planificar trabajos, en los días de vacaciones y en los plazos de los trámites municipales.": {
+        "en": "Days off. They count when planning jobs, in leave days and in municipal deadlines.",
+        "es": "Días en los que no se trabaja. Cuentan al planificar trabajos, en los días de vacaciones y en los plazos de los trámites municipales."
+    },
+    "Añadir un festivo": {
+        "en": "Add a holiday",
+        "es": "Añadir un festivo"
+    },
+    "Añade aquí los autonómicos y los locales, y el día al que se traslade un nacional que caiga en domingo.": {
+        "en": "Add regional and local holidays here, and the day a national one moves to when it falls on a Sunday.",
+        "es": "Añade aquí los autonómicos y los locales, y el día al que se traslade un nacional que caiga en domingo."
+    },
+    "Festivos por año": {
+        "en": "Holidays by year",
+        "es": "Festivos por año"
+    },
+    "Sin festivos": {
+        "en": "No holidays",
+        "es": "Sin festivos"
     }
 }
