@@ -813,7 +813,7 @@ class FinanceController extends Controller
             if ($type === 'cash') {
                 fputcsv($out, ['date', 'direction', 'document', 'method', 'reference', 'amount']);
                 SalesDocumentPayment::with('document:id,number')->whereYear('paid_at', $year)->orderBy('paid_at')->each(fn ($p) => fputcsv($out, [$p->paid_at->format('Y-m-d'), 'in', $p->document?->number, $p->method, $p->reference, $p->amount]));
-                SupplierPayment::with(['expense:id,number', 'purchaseDocument:id,number'])->whereYear('paid_at', $year)->orderBy('paid_at')->each(fn ($p) => fputcsv($out, [$p->paid_at->format('Y-m-d'), 'out', $p->expense?->number ?? $p->purchaseDocument?->number, $p->method, $p->reference, $p->amount]));
+                SupplierPayment::with(['expense:id,number,document_number', 'purchaseDocument:id,number,supplier_number'])->whereYear('paid_at', $year)->orderBy('paid_at')->each(fn ($p) => fputcsv($out, [$p->paid_at->format('Y-m-d'), 'out', $p->expense?->number ?? $p->purchaseDocument?->number, $p->method, $p->reference, $p->amount]));
             } elseif ($type === 'vat') {
                 fputcsv($out, ['date', 'direction', 'document', 'tax_base', 'vat', 'total']);
                 SalesDocument::whereIn('type', ['invoice', 'credit_note'])->whereNotNull('locked_at')->whereYear('issue_date', $year)->orderBy('issue_date')->each(fn ($d) => fputcsv($out, [$d->issue_date->format('Y-m-d'), 'output', $d->number, $d->subtotal - $d->discount_amount, $d->tax_amount, $d->amount]));

@@ -33,7 +33,7 @@ class ExpenseTest extends TestCase
         ])->assertRedirect();
 
         $expense = Expense::with('attachments')->firstOrFail();
-        $this->assertSame('EXP-2026-00001', $expense->number);
+        $this->assertNull($expense->registrationNumber());
         $this->assertSame('121.00', $expense->amount);
         $this->assertSame('AST-2026-000001', $expense->accountingEntry()->firstOrFail()->number);
         $attachment = $expense->attachments->first();
@@ -55,7 +55,7 @@ class ExpenseTest extends TestCase
         $this->assertSame('50.00', $expense->paid_amount);
         $this->assertSame('AST-2026-000002', $expense->payments()->firstOrFail()->accountingEntry()->firstOrFail()->number);
         $this->assertSame('50.00', $expense->payments()->firstOrFail()->accountingEntry->lines->firstWhere('ledger_account_id', $cardLedger->id)->credit);
-        $this->assertSame(2, DocumentSeries::where('document_type', 'expense')->firstOrFail()->next_number);
+        $this->assertSame(1, DocumentSeries::where('document_type', 'expense')->firstOrFail()->next_number);
         $this->assertSame(3, DocumentSeries::where('document_type', 'journal_entry')->firstOrFail()->next_number);
         $this->actingAs($user)->delete(route('expenses.destroy', $expense))->assertUnprocessable();
     }

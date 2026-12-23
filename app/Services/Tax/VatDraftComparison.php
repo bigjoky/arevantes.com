@@ -2,6 +2,8 @@
 
 namespace App\Services\Tax;
 
+use App\Models\Expense;
+
 class VatDraftComparison
 {
     public function make(array $before, array $after): array
@@ -23,6 +25,7 @@ class VatDraftComparison
         foreach ($keys as $key) {
             $old = $oldDocuments[$key] ?? null;
             $new = $newDocuments[$key] ?? null;
+            $old = $this->numberedSince($old, $new);
             if ($old === $new) {
                 continue;
             }
@@ -36,6 +39,13 @@ class VatDraftComparison
         return ['totals' => $totals, 'counts' => $counts, 'documents' => $changes,
             'truncated' => array_sum($counts) > count($changes),
             'accounting_changed' => ($before['accountingCheck'] ?? []) !== ($after['accountingCheck'] ?? [])];
+    }
+
+    /** Taking the internal number when the quarter is filed is not a change of the books. */
+    private function numberedSince(?array $old, ?array $new): ?array
+    {
+        return $old === null || $new === null ? $old : array_map(fn (array $row) => str_starts_with((string) ($row['number'] ?? ''), Expense::PENDING_NUMBER)
+            ? [...$row, 'number' => $new[0]['number']] : $row, $old);
     }
 
     private function documents(array $data): array

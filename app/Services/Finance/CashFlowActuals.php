@@ -47,7 +47,7 @@ class CashFlowActuals
             ->map(fn (SalesDocumentPayment $payment) => $this->row('customer-payment-'.$payment->id, $payment->paid_at, 'customer_collections', (float) $payment->amount,
                 $payment->document?->number ?: (string) $payment->id, __('Customer collection'), $payment->sales_document_id ? '/sales/'.$payment->sales_document_id : null));
 
-        $payments = SupplierPayment::with(['expense:id,number', 'purchaseDocument:id,number', 'ledgerAccount:id,code'])
+        $payments = SupplierPayment::with(['expense:id,number,document_number', 'purchaseDocument:id,number,supplier_number', 'ledgerAccount:id,code'])
             ->whereDate('paid_at', '>=', $range[0])->whereDate('paid_at', '<=', $range[1])->get()
             ->filter(fn (SupplierPayment $payment) => ! $payment->ledgerAccount || str_starts_with($payment->ledgerAccount->code, '57'))
             ->map(fn (SupplierPayment $payment) => $this->row('supplier-payment-'.$payment->id, $payment->paid_at, 'supplier_payments', -(float) $payment->amount,

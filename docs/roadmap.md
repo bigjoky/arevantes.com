@@ -238,6 +238,15 @@ subgrupos y cuentas de 2 a 5 dígitos).
 | ACC-PGC-01.4 | Solo las cuentas de 8 dígitos admiten apuntes; las de otra longitud agrupan o son de la numeración anterior. Cada cuenta del cuadro sin subcuentas tiene ya la suya (629 → 62900000, 700 → 70000000, 472 → 47200000) y lo que no tiene tercero, banco o detalle propio va a la general (430 → 43000000 «Clientes varios», 400 → 40000000, 410 → 41000000, 572 → 57200000). Las antiguas conservan su número (5720001 → 57200001). Un código corto escrito a mano se completa con ceros si no hay varias subcuentas. En una cuenta que no admite apuntes solo se puede anular lo ya apuntado o vaciar su saldo. El plan contable suma las subcuentas en su cuenta. `php artisan accounting:grouping-accounts` (vista previa) y `--apply` traspasan los saldos con un asiento e informan de los códigos en conflicto sin moverlos. Base normativa: el art. 2 del RD 1514/2007 no hace vinculantes la numeración ni los movimientos; los 8 dígitos son un criterio de la empresa (21/12/2026) | Implantado en local (sin publicar) | GroupingAccountsTest. Producción: ejecutar después de `accounting:third-party-accounts`, primero sin `--apply` |
 | ACC-PGC-01.5 | Empleados (460/465), proveedores de inmovilizado (523) y bancos (572) con 8 dígitos: 465000000718 → 46500718; las altas nuevas proponen ya 8 dígitos | Implantado en local (sin publicar) | GroupingAccountsTest; ExpenseTest; ExpenseCapitalizationTest; BankingTest |
 
+## FIN-NUM-01 — Numeración de facturas recibidas al cierre, 23/12/2026
+
+| ID | Alcance | Estado | Verificación y aceptación |
+| --- | --- | --- | --- |
+| FIN-NUM-01.1 | Las facturas de proveedor, sus rectificativas y los gastos se registran sin número interno, en cualquier orden. Mientras tanto se muestran como «S/ fra.» y el número del proveedor (o «Pendiente de numerar» si no lo tienen); la contabilidad no cambia | Implantado en local (sin publicar) | ReceivedInvoiceNumberingTest; PurchaseTest; ExpenseTest |
+| FIN-NUM-01.2 | Al registrar la presentación del 303 original de un trimestre se numeran sus documentos por fecha de factura (series EXP, FR y AR). El trimestre es el del libro de IVA: fecha de registro o, si falta, de expedición. Un trimestre posterior espera a los anteriores sin presentar que aún tengan documentos sin número. Las facturas con diferencias sin aprobar esperan | Implantado en local (sin publicar) | ReceivedInvoiceNumberingTest, en SQLite y PostgreSQL 18 |
+| FIN-NUM-01.3 | El cierre del ejercicio numera por fecha todo lo que quede. El número asignado es definitivo: reabrir el ejercicio no lo cambia. Asignaciones y retiradas quedan en auditoría | Implantado en local (sin publicar) | ReceivedInvoiceNumberingTest |
+| FIN-NUM-01.4 | Documentos numerados antes de este cambio: `php artisan invoices:release-numbers` (vista previa) y `--apply` retiran el número solo en ejercicios abiertos y trimestres sin liquidar, para darlo por fecha al cierre | Comando disponible; aplicarlo requiere decisión, en local y en producción | ReceivedInvoiceNumberingTest |
+
 ## SEARCH-01 — Búsquedas y errores propios de PostgreSQL, 21/12/2026
 
 | ID | Elemento | Estado | Criterio de aceptación |
