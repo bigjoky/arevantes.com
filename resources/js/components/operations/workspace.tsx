@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useCustomerNavigation } from '@/components/customers/use-customer-navigation';
+import { OrderDatesForm } from '@/components/operations/order-dates';
 import { PageShell, PageHeader } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { useOperationsFormProtection } from '@/hooks/use-operations-form-protection';
@@ -86,6 +87,7 @@ export type Workspace = {
         status: string;
     }[];
     canManage: boolean;
+    canAssign: boolean;
     filters: Record<string, string>;
     statuses: string[];
     kinds: string[];
@@ -301,7 +303,28 @@ export function availabilityLabel(status: string) {
         }[status] ?? 'No disponible'
     );
 }
-export function ScheduleForm({
+/** Administrators plan technician, vehicle and dates; everyone else only moves the dates. */
+export function RescheduleOrder({
+    order,
+    data,
+    onClose,
+}: {
+    order: Order;
+    data: Pick<Workspace, 'users' | 'vehicles' | 'canAssign'>;
+    onClose: () => void;
+}) {
+    return data.canAssign ? (
+        <ScheduleForm
+            order={order}
+            users={data.users}
+            vehicles={data.vehicles}
+            onClose={onClose}
+        />
+    ) : (
+        <OrderDatesForm order={order} onClose={onClose} />
+    );
+}
+function ScheduleForm({
     order,
     users,
     vehicles,
@@ -639,10 +662,9 @@ export function Planning({
     return (
         <>
             {selected && (
-                <ScheduleForm
+                <RescheduleOrder
                     order={selected}
-                    users={data.users}
-                    vehicles={data.vehicles}
+                    data={data}
                     onClose={() => setSelected(null)}
                 />
             )}
@@ -850,7 +872,9 @@ export function Planning({
                                         disabled={!!selected}
                                         onClick={() => setSelected(o)}
                                     >
-                                        Asignar
+                                        {data.canAssign
+                                            ? 'Asignar'
+                                            : 'Programar'}
                                     </Button>
                                 )}
                             </div>

@@ -24,7 +24,7 @@ import {
     kinds,
     Pagination,
     Progress,
-    ScheduleForm,
+    RescheduleOrder,
 } from '@/components/operations/workspace';
 import type { Order, Workspace } from '@/components/operations/workspace';
 import { Button } from '@/components/ui/button';
@@ -37,6 +37,7 @@ type WorkData = {
     tab: 'work';
     planningIssues: string[];
     canPublish: boolean;
+    canSign: boolean;
     tasks: {
         id: number;
         label: string;
@@ -164,10 +165,9 @@ export default function Detail(data: Props) {
                 </p>
             )}
             {panel === 'schedule' && (
-                <ScheduleForm
+                <RescheduleOrder
                     order={o}
-                    users={data.users}
-                    vehicles={data.vehicles}
+                    data={data}
                     onClose={() => setPanel(null)}
                 />
             )}
@@ -399,6 +399,7 @@ function Work({
                 orderId={o.id}
                 completion={completion}
                 open={open}
+                canSign={data.canSign}
             />
         </>
     );

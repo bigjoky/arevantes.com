@@ -2431,5 +2431,6 @@
     "Another operation is using this account. Please retry.": "Another operation is using this account. Please retry.",
     "This mobile belongs to a customer managed by another commercial. Ask an administrator to reassign it.": "Este móvil pertenece a un cliente que gestiona otro comercial. Pide a administración que te lo reasigne.",
     "This work order is closed and can no longer be changed.": "Esta orden está cerrada y ya no se puede modificar.",
-    "Explain why the work order is blocked.": "Indica por qué se bloquea la orden."
+    "Explain why the work order is blocked.": "Indica por qué se bloquea la orden.",
+    "Only an administrator can change the technician, the vehicle or the installation.": "Solo administración puede cambiar el técnico, el vehículo o la instalación."
 }

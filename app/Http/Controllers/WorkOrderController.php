@@ -55,11 +55,11 @@ class WorkOrderController extends Controller
 
     public function updateSchedule(Request $request, WorkOrder $workOrder, WorkOrderRescheduler $rescheduler, InstallationWorkOrderSynchronizer $installations, FinancialClearanceGuard $financialClearance): RedirectResponse
     {
-        app(AssignedRecordAccess::class)->authorize($request->user(), $workOrder, 'assigned_user_id');
+        $this->ensureAccess($request, $workOrder);
         $data = $this->validatedSchedule($request);
         $reason = $request->validate(['reschedule_reason' => ['required', 'string', 'max:1000']])['reschedule_reason'];
         $confirmed = $request->validate(['confirm_warnings' => ['sometimes', 'boolean']])['confirm_warnings'] ?? false;
-        $this->explainingWarnings(fn () => $rescheduler->reschedule($workOrder, $data, $reason, $request->user()->id, authorizeLocked: fn (WorkOrder $locked) => app(AssignedRecordAccess::class)->authorize($request->user(), $locked, 'assigned_user_id'), confirmWarnings: (bool) $confirmed));
+        $this->explainingWarnings(fn () => $rescheduler->reschedule($workOrder, $data, $reason, $request->user()->id, authorizeLocked: fn (WorkOrder $locked) => app(AssignedRecordAccess::class)->authorizeReschedule($request->user(), $locked, $data), confirmWarnings: (bool) $confirmed));
         $installations->sync($workOrder);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work order schedule updated.')]);
@@ -78,7 +78,8 @@ class WorkOrderController extends Controller
             'items.*.scheduled_end' => ['required', 'date', 'after:items.*.scheduled_start'],
             'confirm_warnings' => ['sometimes', 'boolean'],
         ]);
-        $batch = $this->explainingWarnings(fn (): string => $rescheduler->bulk($data['items'], $data['reason'], $request->user()->id, fn (WorkOrder $order) => app(AssignedRecordAccess::class)->authorize($request->user(), $order, 'assigned_user_id'), (bool) ($data['confirm_warnings'] ?? false)));
+        $changes = collect($data['items'])->keyBy('work_order_id');
+        $batch = $this->explainingWarnings(fn (): string => $rescheduler->bulk($data['items'], $data['reason'], $request->user()->id, fn (WorkOrder $order) => app(AssignedRecordAccess::class)->authorizeReschedule($request->user(), $order, $changes[$order->id]), (bool) ($data['confirm_warnings'] ?? false)));
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Work orders rescheduled. Batch: :batch', ['batch' => $batch])]);
     }

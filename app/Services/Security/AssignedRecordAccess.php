@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Record ownership for non-administrators: each commercial works on their own
@@ -206,7 +207,26 @@ class AssignedRecordAccess
             : $this->workOrders(WorkOrder::query(), $user)->whereKey($order->getKey())->exists(), 403);
     }
 
-    /** Work orders assigned to the user or belonging to an installation they sell or execute. */
+    /**
+     * Whoever can act on an order may move it in time. Changing its technician or vehicle
+     * stays with administrators and with the person already assigned to it.
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    public function authorizeReschedule(User $user, WorkOrder $order, array $changes): void
+    {
+        $this->authorizeWorkOrder($user, $order);
+        if ($user->hasRole('admin') || (string) $order->assigned_user_id === (string) $user->getKey()) {
+            return;
+        }
+        foreach (['assigned_user_id', 'vehicle_id', 'vehicle_required', 'installation_id'] as $field) {
+            if (array_key_exists($field, $changes) && (int) $changes[$field] !== (int) $order->getAttribute($field)) {
+                throw ValidationException::withMessages([$field => __('Only an administrator can change the technician, the vehicle or the installation.')]);
+            }
+        }
+    }
+
+    /** Work orders assigned to the user, created by them or belonging to an installation they sell or execute. */
     public function workOrders(Builder $query, User $user): Builder
     {
         if ($user->hasRole('admin')) {
@@ -215,7 +235,7 @@ class AssignedRecordAccess
         $id = $user->getKey();
         $table = $query->getModel()->getTable();
 
-        return $query->where(fn (Builder $q) => $q->where("$table.assigned_user_id", $id)
+        return $query->where(fn (Builder $q) => $q->where("$table.assigned_user_id", $id)->orWhere("$table.created_by", $id)
             ->orWhereExists(fn (QueryBuilder $s) => $s->selectRaw('1')->from('installations')->whereColumn('installations.id', "$table.installation_id")
                 ->where(fn (QueryBuilder $mine) => $mine->where('installations.commercial_user_id', $id)->orWhere('installations.technician_user_id', $id))));
     }
