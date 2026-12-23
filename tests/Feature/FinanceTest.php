@@ -986,6 +986,8 @@ class FinanceTest extends TestCase
 
     public function test_cancelling_a_payment_batch_releases_its_documents(): void
     {
+        // Both batches must fall in the same open fiscal year, whatever the day the test runs.
+        $this->travelTo('2026-06-15 10:00:00');
         $commercial = User::factory()->withFinance()->create();
         $supplier = EconomicFixture::supplier(['legal_name' => 'Supplier SL', 'country' => 'ES', 'payment_terms_days' => 30]);
         $purchase = EconomicFixture::purchase(['type' => 'supplier_invoice', 'supplier_id' => $supplier->id, 'number' => 'FR-CANCEL-1', 'status' => 'registered', 'issue_date' => now(), 'due_date' => now()->addWeek(), 'subtotal' => 100, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0]);
