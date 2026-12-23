@@ -34,6 +34,11 @@ export type InboxMovement = {
         detail: string | null;
         pattern: string;
     };
+    card?: {
+        id: number;
+        name: string;
+        identifier_last_four: string | null;
+    } | null;
     rule_suggestion?: {
         rule_name: string;
         conflict: boolean;
@@ -1034,6 +1039,11 @@ export function MovementsInbox({
                                                 ]
                                                     .filter(Boolean)
                                                     .join(' · ')}
+                                            </small>
+                                        )}
+                                        {row.card && (
+                                            <small>
+                                                {`Tarjeta: ${row.card.name} · •••• ${row.card.identifier_last_four}`}
                                             </small>
                                         )}
                                         {row.rule_suggestion &&

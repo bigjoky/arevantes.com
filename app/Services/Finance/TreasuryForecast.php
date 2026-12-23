@@ -117,7 +117,7 @@ class TreasuryForecast
                 $paymentOn = $this->cardSettlements->next($product, $start)['paymentOn'];
                 if ($paymentOn->lessThanOrEqualTo($end)) {
                     $sourceType = $product->type === 'credit_card' ? 'credit_card' : 'credit_facility';
-                    $this->addEvent($events, $paymentOn, 'out', $product->used_amount, $product->used_amount, $sourceType, $product->id, $product->name, '/banking?account='.$product->bank_account_id);
+                    $this->addEvent($events, $paymentOn, 'out', $product->used_amount, $product->used_amount, $sourceType, $product->id, $product->name, '/banking?account='.$product->bank_account_id.'&tab=cards&card='.$product->id);
                 }
             });
 

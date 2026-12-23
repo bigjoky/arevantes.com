@@ -35,6 +35,31 @@ class StatementImporter
 
     private function importCsv(BankAccount $account, UploadedFile $file, bool $persist): array
     {
+        $created = $duplicates = 0;
+        $createdIds = [];
+        $occurrences = [];
+        $sample = [];
+
+        foreach ($this->csvRows($file) as ['date' => $date, 'value_date' => $valueDate, 'amount' => $amount, 'reference' => $reference, 'description' => $description, 'raw' => $row]) {
+            $occurrence = $this->nextOccurrence($occurrences, $date, $valueDate, $amount, $reference, $description);
+            $stored = $this->store($account, $date, $valueDate, $amount, $reference, $description, $row, $occurrence, $persist);
+            if ($stored['created']) {
+                $created++;
+                if ($stored['id']) {
+                    $createdIds[] = $stored['id'];
+                }
+            } else {
+                $duplicates++;
+            }
+            $this->addSample($sample, $date, $valueDate, $amount, $reference, $description, $stored['created']);
+        }
+
+        return compact('created', 'duplicates', 'sample') + ['created_ids' => $createdIds, 'format' => 'csv', 'metadata' => []];
+    }
+
+    /** @return list<array{date: string, value_date: ?string, amount: float, reference: ?string, description: string, raw: array<string, string>}> */
+    public function csvRows(UploadedFile $file): array
+    {
         $handle = fopen($file->getRealPath(), 'r');
 
         if (! $handle) {
@@ -50,23 +75,17 @@ class StatementImporter
             throw ValidationException::withMessages(['statement' => __('The statement has no header row.')]);
         }
 
-        $headers = array_map(fn ($value) => Str::of(Str::ascii(trim((string) $value)))->lower()->replace([' ', '-'], '_')->toString(), $headers);
+        $headers = array_map(fn ($value) => Str::of(Str::ascii(trim($this->aebUtf8((string) $value))))->lower()->replace([' ', '-'], '_')->toString(), $headers);
         $columns = $this->columns($headers);
-        $created = $duplicates = 0;
-        $createdIds = [];
-        $occurrences = [];
-        $sample = [];
+        $rows = [];
 
         while (($values = fgetcsv($handle, 0, $delimiter)) !== false) {
             if (count(array_filter($values, fn ($value) => trim((string) $value) !== '')) === 0) {
                 continue;
             }
 
+            $values = array_map(fn ($value) => $this->aebUtf8((string) $value), $values);
             $row = array_combine($headers, array_slice(array_pad($values, count($headers), ''), 0, count($headers)));
-
-            if (! $row) {
-                continue;
-            }
 
             try {
                 $date = $this->date($row[$columns['date']]);
@@ -75,25 +94,19 @@ class StatementImporter
                 throw ValidationException::withMessages(['statement' => __('A statement row contains an invalid date or amount.')]);
             }
 
-            $description = trim((string) $row[$columns['description']]);
-            $reference = $columns['reference'] ? trim((string) $row[$columns['reference']]) : null;
-            $valueDate = $columns['value_date'] && filled($row[$columns['value_date']]) ? $this->date($row[$columns['value_date']]) : null;
-            $occurrence = $this->nextOccurrence($occurrences, $date, $valueDate, $amount, $reference, $description);
-            $stored = $this->store($account, $date, $valueDate, $amount, $reference, $description, $row, $occurrence, $persist);
-            if ($stored['created']) {
-                $created++;
-                if ($stored['id']) {
-                    $createdIds[] = $stored['id'];
-                }
-            } else {
-                $duplicates++;
-            }
-            $this->addSample($sample, $date, $valueDate, $amount, $reference, $description, $stored['created']);
+            $rows[] = [
+                'date' => $date,
+                'value_date' => $columns['value_date'] && filled($row[$columns['value_date']]) ? $this->date($row[$columns['value_date']]) : null,
+                'amount' => $amount,
+                'reference' => $columns['reference'] ? trim((string) $row[$columns['reference']]) : null,
+                'description' => trim((string) $row[$columns['description']]),
+                'raw' => $row,
+            ];
         }
 
         fclose($handle);
 
-        return compact('created', 'duplicates', 'sample') + ['created_ids' => $createdIds, 'format' => 'csv', 'metadata' => []];
+        return $rows;
     }
 
     private function importNorma43(BankAccount $account, string $contents, bool $persist): array
@@ -347,7 +360,7 @@ class StatementImporter
     private function columns(array $headers): array
     {
         $find = fn (array $names) => collect($names)->first(fn ($name) => in_array($name, $headers, true));
-        $columns = ['date' => $find(['date', 'fecha', 'booked_on', 'fecha_operacion']), 'value_date' => $find(['value_date', 'fecha_valor', 'valor']), 'amount' => $find(['amount', 'importe', 'cantidad']), 'description' => $find(['description', 'descripcion', 'concepto', 'detalle']), 'reference' => $find(['reference', 'referencia', 'ref'])];
+        $columns = ['date' => $find(['date', 'fecha', 'booked_on', 'fecha_operacion', 'fecha_de_operacion', 'fecha_movimiento', 'f._operacion']), 'value_date' => $find(['value_date', 'fecha_valor', 'valor']), 'amount' => $find(['amount', 'importe', 'cantidad', 'importe_eur', 'importe_(eur)', 'importe_euros']), 'description' => $find(['description', 'descripcion', 'concepto', 'detalle', 'comercio', 'establecimiento', 'movimiento']), 'reference' => $find(['reference', 'referencia', 'ref'])];
 
         if (! $columns['date'] || ! $columns['amount'] || ! $columns['description']) {
             throw ValidationException::withMessages(['statement' => __('Required columns: date/fecha, amount/importe and description/concepto.')]);

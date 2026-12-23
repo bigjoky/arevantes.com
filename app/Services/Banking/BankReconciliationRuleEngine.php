@@ -60,8 +60,8 @@ class BankReconciliationRuleEngine
     public function preview(BankAccount $account, ?Collection $rules = null): array
     {
         $rules ??= $this->rules($account);
-        $pendingCount = $account->transactions()->where('status', 'pending')->count();
         $scanned = $account->transactions()->where('status', 'pending')->oldest('booked_on')->limit(1000)->get();
+        $pendingCount = $scanned->count() < 1000 ? $scanned->count() : $account->transactions()->where('status', 'pending')->count();
         $suggestions = $scanned->map(fn (BankTransaction $transaction) => ['transaction' => $transaction, 'suggestion' => $this->suggest($transaction, $rules)])
             ->filter(fn (array $item) => $item['suggestion']);
         $safe = $suggestions->reject(fn (array $item) => $item['suggestion']['conflict']);

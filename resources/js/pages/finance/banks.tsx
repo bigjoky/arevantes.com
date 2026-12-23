@@ -9,6 +9,8 @@ import {
     ReconciliationRules,
 } from '@/components/banking/bank-tools';
 import type { BankingPageProps } from '@/components/banking/bank-tools';
+import { CardStatement } from '@/components/banking/card-statement';
+import type { CardStatementData } from '@/components/banking/card-statement';
 import { MovementsInbox } from '@/components/banking/movements-inbox';
 import type { InboxMovement } from '@/components/banking/movements-inbox';
 import { UnmatchedOperationsPanel } from '@/components/banking/reconciliation-workspace';
@@ -101,6 +103,7 @@ type Props = BankingPageProps &
             correctReconciliation?: boolean;
         };
         bankTab: string;
+        cardStatement: CardStatementData | null;
     };
 export default function BanksWorkspace(p: Props) {
     const tab = p.bankTab;
@@ -134,6 +137,7 @@ export default function BanksWorkspace(p: Props) {
                 {[
                     ['accounts', 'Cuentas'],
                     ['movements', 'Movimientos'],
+                    ['cards', 'Tarjetas'],
                     ['import', 'Importación'],
                     ['rules', 'Reglas'],
                 ].map(([key, label]) => (
@@ -155,12 +159,6 @@ export default function BanksWorkspace(p: Props) {
                                 <OpeningBalanceNotice key={a.id} account={a} />
                             ))}
                     <FinanceAccounts accounts={p.financeAccounts ?? []} />
-                    <FinancialProducts
-                        products={p.products}
-                        summaries={p.productSummary}
-                        accounts={p.accounts}
-                        liabilityAccounts={p.liabilityAccounts}
-                    />
                     {p.selectedAccount && p.capabilities.manage && (
                         <Dialog>
                             <DialogTrigger asChild>
@@ -293,6 +291,24 @@ export default function BanksWorkspace(p: Props) {
                             <Empty />
                         )}
                     </Panel>
+                </>
+            )}
+            {tab === 'cards' && (
+                <>
+                    <FinancialProducts
+                        products={p.products}
+                        summaries={p.productSummary}
+                        accounts={p.accounts}
+                        liabilityAccounts={p.liabilityAccounts}
+                        canManage={p.capabilities.manage}
+                    />
+                    <CardStatement
+                        data={p.cardStatement}
+                        cards={p.products}
+                        accountId={p.selectedAccount?.id ?? null}
+                        ledgerAccounts={p.ledgerAccounts}
+                        capabilities={p.capabilities}
+                    />
                 </>
             )}
             {tab === 'import' &&

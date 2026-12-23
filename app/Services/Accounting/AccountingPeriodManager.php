@@ -30,6 +30,13 @@ class AccountingPeriodManager
         }
     }
 
+    /** @return array<int, string> Closed months between two dates, as YYYY-MM. */
+    public function closedMonths(string $from, string $to): array
+    {
+        return AccountingPeriod::where('status', 'closed')->whereBetween('year', [CarbonImmutable::parse($from)->year, CarbonImmutable::parse($to)->year])
+            ->get(['year', 'month'])->map(fn (AccountingPeriod $period) => sprintf('%04d-%02d', $period->year, $period->month))->all();
+    }
+
     /** @return array<string, int> */
     public function summary(int $year, int $month): array
     {

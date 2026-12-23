@@ -2,7 +2,9 @@
 
 namespace App\Services\Banking;
 
+use App\Models\BankAccount;
 use App\Models\BankFinancialProduct;
+use App\Models\SupplierPayment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -65,6 +67,23 @@ class BankFinancialProductManager
     private function save(BankFinancialProduct $product, array $data): BankFinancialProduct
     {
         $previousFacilityId = $product->shared_credit_facility_id;
+        $this->assertPaymentsKeepTheirAccount($product, $data);
+        if ($data['type'] === 'debit_card') {
+            if ($product->exists && $product->linkedCards()->exists()) {
+                throw ValidationException::withMessages(['type' => __('A facility linked to cards cannot be changed into another product type.')]);
+            }
+            $account = BankAccount::findOrFail($data['bank_account_id']);
+            if (! $account->ledger_account_id) {
+                throw ValidationException::withMessages(['bank_account_id' => __('La cuenta bancaria no tiene cuenta contable. Asígnala antes de añadir la tarjeta.')]);
+            }
+            // Everything a debit card spends belongs to its bank account.
+            $product->fill([...$data, 'currency' => $account->currency, 'shared_credit_facility_id' => null, 'ledger_account_id' => null, 'credit_limit' => 0, 'used_amount' => 0, 'annual_interest_rate' => null, 'billing_day' => null, 'payment_day' => null])->save();
+            if ($previousFacilityId) {
+                $this->syncFacility((int) $previousFacilityId);
+            }
+
+            return $product->refresh();
+        }
         $facilityId = $data['type'] === 'credit_card' ? ($data['shared_credit_facility_id'] ?? null) : null;
 
         if ($product->exists && $product->linkedCards()->exists() && $data['type'] !== 'credit_facility') {
@@ -119,6 +138,19 @@ class BankFinancialProductManager
         }
 
         return $product->refresh();
+    }
+
+    /** Registered payments were posted on the account of the card, so it cannot change under them. */
+    private function assertPaymentsKeepTheirAccount(BankFinancialProduct $product, array $data): void
+    {
+        if (! $product->exists) {
+            return;
+        }
+        $typeChanges = $product->type !== $data['type'];
+        $debitAccountChanges = $product->isDebit() && (int) $product->bank_account_id !== (int) $data['bank_account_id'];
+        if (($typeChanges || $debitAccountChanges) && ($product->cardMovements()->exists() || SupplierPayment::where('funding_source_type', 'card')->where('funding_source_id', $product->id)->exists())) {
+            throw ValidationException::withMessages([$typeChanges ? 'type' : 'bank_account_id' => __('Esta tarjeta ya tiene pagos o movimientos. Desactívala y crea otra con los datos nuevos.')]);
+        }
     }
 
     private function syncFacility(int $facilityId): void
