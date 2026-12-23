@@ -817,8 +817,8 @@ function RequirementSummary({
                     El calendario laboral no tiene festivos de{' '}
                     {calendar.years_without_holidays.join(', ')}: si hay
                     festivos nacionales, autonómicos o locales dentro del plazo,
-                    el vencimiento real es posterior. Revísalo en Recursos
-                    humanos.
+                    el vencimiento real es posterior. Añádelos en Operaciones,
+                    Equipo y ajustes, Festivos.
                 </p>
             )}
             {requirement.answer && (

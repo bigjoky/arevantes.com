@@ -2445,5 +2445,9 @@
     "This person cannot be added to the team.": "Esta persona no se puede añadir al equipo.",
     "Write the name of the person from outside.": "Escribe el nombre de la persona de fuera.",
     "External worker saved.": "Persona externa guardada.",
-    "This person is already in the list.": "Esta persona ya está en la lista."
+    "This person is already in the list.": "Esta persona ya está en la lista.",
+    "This day is already a holiday.": "Este día ya es festivo.",
+    "Holiday added.": "Festivo añadido.",
+    "National holidays added.": "Festivos nacionales añadidos.",
+    "Holiday removed.": "Festivo quitado."
 }
