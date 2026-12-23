@@ -19,6 +19,7 @@ use App\Services\Accounting\JournalConcepts;
 use App\Services\Accounting\JournalCorrection;
 use App\Services\Accounting\ThirdPartyAccounts;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -45,8 +46,18 @@ class AccountingControlController extends Controller
         return Inertia::render('accounting/control', ['configuration' => ['revision' => $config?->revision ?? 0, 'defaults' => array_replace(array_map(GroupingAccounts::generalCode(...), AccountingAccountPolicy::DEFAULTS), $config?->defaults ?? []), 'rules' => $config?->rules ?? [], 'templates' => array_replace_recursive(JournalConcepts::DEFAULTS, $config?->templates ?? [])],
             'categories' => FinancialCategory::where('is_active', true)->orderBy('name')->get(['id', 'name']), 'expenseCategories' => ExpenseCategory::where('is_active', true)->orderBy('name')->get(['id', 'name']), 'roles' => AccountingAccountPolicy::ROLES, 'entities' => array_keys(AccountingAccountPolicy::ENTITIES), 'entityTypes' => AccountingAccountPolicy::ENTITIES, 'accounts' => LedgerAccount::where('is_active', true)->where('is_postable', true)->orderBy('code')->get(['id', 'code', 'name', 'type']),
             'tab' => $r->input('tab') === 'mappings' ? 'mappings' : 'rules', 'canMap' => $r->user()->can('manage-accounting'),
-            'mappings' => $r->input('tab') === 'mappings' ? ['expenseCategories' => ExpenseCategory::orderBy('name')->get(['id', 'code', 'name', 'expense_account_code', 'is_active']), 'taxRates' => TaxRate::orderByDesc('rate')->get(['id', 'name', 'rate', 'kind', 'output_account_code', 'input_account_code', 'is_active'])] : null,
+            'mappings' => $r->input('tab') === 'mappings' ? ['expenseCategories' => ExpenseCategory::orderBy('name')->get(['id', 'code', 'name', 'expense_account_code', 'is_active']), 'expenseParents' => $r->user()->can('manage-ledger-accounts') ? $this->expenseParents() : [], 'taxRates' => TaxRate::orderByDesc('rate')->get(['id', 'name', 'rate', 'kind', 'output_account_code', 'input_account_code', 'is_active'])] : null,
             'canAssign' => $r->user()->can('assign-accounting-accounts'), 'canManageAccounts' => $r->user()->can('manage-ledger-accounts'), 'canConfigure' => $r->user()->can('configure-accounting'), 'selectedEntity' => $r->only(['entity', 'entity_id'])]);
+    }
+
+    /** Chart expense accounts where a category can open its own subaccount. */
+    private function expenseParents(): Collection
+    {
+        $codes = LedgerAccount::pluck('code');
+
+        return LedgerAccount::where('is_active', true)->where('type', 'expense')->where('code', 'like', '6%')->whereRaw('length(code) = 3')->orderBy('code')->get(['code', 'name'])
+            ->map(fn (LedgerAccount $account) => ['code' => $account->code, 'name' => $account->name, 'next' => GroupingAccounts::nextSubaccount($account->code, $codes)])
+            ->whereNotNull('next')->values();
     }
 
     public function save(Request $r, AccountingAccountPolicy $policy)

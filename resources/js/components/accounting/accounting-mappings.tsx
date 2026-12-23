@@ -1,4 +1,10 @@
 import { Form } from '@inertiajs/react';
+import { Pencil, Plus } from 'lucide-react';
+import { ExpenseCategoryDialog } from '@/components/accounting/expense-category-dialog';
+import type {
+    ExpenseCategory,
+    ExpenseParent,
+} from '@/components/accounting/expense-category-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,13 +16,7 @@ import {
 } from '@/components/ui/select';
 
 type Account = { id: number; code: string; name: string; type: string };
-export type ExpenseCategory = {
-    id: number;
-    code: string;
-    name: string;
-    expense_account_code: string | null;
-    is_active: boolean;
-};
+export type { ExpenseCategory, ExpenseParent };
 export type TaxRate = {
     id: number;
     name: string;
@@ -30,11 +30,13 @@ export type TaxRate = {
 export function AccountingMappings({
     accounts,
     categories,
+    parents,
     taxRates,
     canEdit,
 }: {
     accounts: Account[];
     categories: ExpenseCategory[];
+    parents: ExpenseParent[];
     taxRates: TaxRate[];
     canEdit: boolean;
 }) {
@@ -45,47 +47,69 @@ export function AccountingMappings({
     return (
         <div className="grid gap-8 xl:grid-cols-2">
             <section>
-                <h2 className="mb-1 text-base font-semibold">
-                    Categorías de gasto
-                </h2>
-                <p className="mb-3 text-sm text-muted-foreground">
-                    Cuenta de gasto por defecto de tickets y facturas de
-                    proveedor.
-                </p>
-                <div className="divide-y border-y">
-                    {categories.map((category) => (
-                        <Form
-                            key={category.id}
-                            action={`/accounting/mappings/expense-categories/${category.id}`}
-                            method="patch"
-                            className="grid gap-2 py-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(16rem,1.5fr)_auto]"
-                        >
-                            <div>
-                                <div className="font-medium">
-                                    {category.name}
-                                </div>
-                            </div>
-                            <AccountSelect
-                                name="expense_account_code"
-                                value={
-                                    category.expense_account_code || '62900000'
-                                }
-                                accounts={expenseAccounts.concat(
-                                    accounts.filter(
-                                        (account) =>
-                                            account.type !== 'expense' &&
-                                            account.code ===
-                                                category.expense_account_code,
-                                    ),
-                                )}
-                            />
-                            {canEdit && (
-                                <Button size="sm" variant="outline">
-                                    Guardar
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h2 className="mb-1 text-base font-semibold">
+                            Categorías de gasto
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            Cuenta que propone cada categoría al registrar un
+                            gasto o una factura de proveedor.
+                        </p>
+                    </div>
+                    {canEdit && (
+                        <ExpenseCategoryDialog
+                            accounts={expenseAccounts}
+                            parents={parents}
+                            trigger={
+                                <Button size="sm">
+                                    <Plus /> Nueva categoría
                                 </Button>
-                            )}
-                        </Form>
-                    ))}
+                            }
+                        />
+                    )}
+                </div>
+                <div className="divide-y border-y">
+                    {categories.map((category) => {
+                        const account = accounts.find(
+                            (a) => a.code === category.expense_account_code,
+                        );
+
+                        return (
+                            <div
+                                key={category.id}
+                                className="flex items-center justify-between gap-3 py-3"
+                            >
+                                <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2 font-medium">
+                                        {category.name}
+                                        {!category.is_active && (
+                                            <Badge variant="outline">
+                                                Inactiva
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    <div className="text-sm text-muted-foreground">
+                                        {category.expense_account_code
+                                            ? `${category.expense_account_code}${account ? ` · ${account.name}` : ''}`
+                                            : 'Sin cuenta asignada'}
+                                    </div>
+                                </div>
+                                {canEdit && (
+                                    <ExpenseCategoryDialog
+                                        category={category}
+                                        accounts={expenseAccounts}
+                                        parents={parents}
+                                        trigger={
+                                            <Button size="sm" variant="outline">
+                                                <Pencil /> Editar
+                                            </Button>
+                                        }
+                                    />
+                                )}
+                            </div>
+                        );
+                    })}
                 </div>
             </section>
             <section>

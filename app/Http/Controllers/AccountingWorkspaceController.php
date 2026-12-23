@@ -25,12 +25,14 @@ use App\Services\Accounting\AccountingPeriodManager;
 use App\Services\Accounting\AccountingReview;
 use App\Services\Accounting\AccountingWorkspace;
 use App\Services\Accounting\AccountUsage;
+use App\Services\Accounting\GroupingAccounts;
 use App\Services\Accounting\JournalCorrection;
 use App\Services\Accounting\ThirdPartyBalances;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -152,9 +154,18 @@ class AccountingWorkspaceController extends Controller
             'review' => $area === 'overview' && Gate::allows('view-finance') ? $this->reviewCounts() : null,
             'financialCategory' => ($f['financial_category'] ?? null) ? FinancialCategory::find($f['financial_category'])?->only(['id', 'code', 'name']) : null,
             'selectedAccount' => $area === 'accounts' && ($f['selected'] ?? null) ? $this->selectedAccount($f, $workspace, $allAccounts) : null,
-            'parents' => $area === 'accounts' && Gate::allows('manage-ledger-accounts') ? LedgerAccount::where('is_active', true)->orderBy('code')->get(['code', 'name', 'type']) : [],
+            'parents' => $area === 'accounts' && Gate::allows('manage-ledger-accounts') ? $this->parentAccounts() : [],
             'kinds' => JournalEntry::whereDate('entry_date', '>=', $f['from'])->whereDate('entry_date', '<=', $f['to'])->distinct()->orderBy('entry_kind')->pluck('entry_kind'),
         ]);
+    }
+
+    /** Accounts that can hold others, with the next subaccount each one would take. */
+    private function parentAccounts(): Collection
+    {
+        $codes = LedgerAccount::pluck('code');
+
+        return LedgerAccount::where('is_active', true)->orderBy('code')->get(['code', 'name', 'type'])
+            ->map(fn (LedgerAccount $account) => [...$account->only(['code', 'name', 'type']), 'next' => GroupingAccounts::nextSubaccount($account->code, $codes)]);
     }
 
     /** Pending review warnings by criterion, for the summary; only criteria with something to look at. */

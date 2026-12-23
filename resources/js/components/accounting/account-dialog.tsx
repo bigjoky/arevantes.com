@@ -20,7 +20,14 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-export type ParentAccount = { code: string; name: string; type: string };
+export type ParentAccount = {
+    code: string;
+    name: string;
+    type: string;
+    parent_code?: string | null;
+    /** Next free subaccount, numbered from the last digit; null when it has no proposal. */
+    next?: string | null;
+};
 export type EditableAccount = {
     id: number;
     code: string;
@@ -52,12 +59,24 @@ export function AccountDialog({
     trigger: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
-    const [code, setCode] = useState(account?.code ?? parent?.code ?? '');
+    // An 8-digit account cannot hold others: its new sibling hangs from the same parent.
+    const parentCode =
+        (parent?.code.length === 8 ? parent.parent_code : parent?.code) ?? '';
+    const proposal = (value: string) =>
+        parents.find((p) => p.code === value)?.next ?? value;
+    const [typed, setTyped] = useState<string | null>(null);
+    const [chosenParent, setChosenParent] = useState(
+        account?.parent_code || parentCode || 'none',
+    );
+    const code =
+        account?.code ??
+        typed ??
+        (chosenParent === 'none' ? '' : proposal(chosenParent));
     const canPost = code.length === 8;
     const title = account
         ? `Editar ${account.code}`
         : parent
-          ? `Nueva subcuenta de ${parent.code}`
+          ? `Nueva subcuenta de ${parentCode || parent.code}`
           : 'Nueva cuenta';
 
     return (
@@ -75,7 +94,10 @@ export function AccountDialog({
                     }
                     method={account ? 'patch' : 'post'}
                     className="grid gap-4"
-                    onSuccess={() => setOpen(false)}
+                    onSuccess={() => {
+                        setTyped(null);
+                        setOpen(false);
+                    }}
                 >
                     {({ errors }) => (
                         <>
@@ -88,13 +110,14 @@ export function AccountDialog({
                                         maxLength={8}
                                         value={code}
                                         onChange={(event) =>
-                                            setCode(event.target.value)
+                                            setTyped(event.target.value)
                                         }
                                         required
                                     />
                                     <p className="text-xs text-muted-foreground">
                                         Con 8 dígitos admite apuntes; con menos,
-                                        solo agrupa.
+                                        solo agrupa. Las subcuentas se numeran
+                                        desde el final: 62800001, 62800002…
                                     </p>
                                 </Field>
                             )}
@@ -138,11 +161,8 @@ export function AccountDialog({
                                 >
                                     <Select
                                         name="parent_code"
-                                        defaultValue={
-                                            account?.parent_code ??
-                                            parent?.code ??
-                                            'none'
-                                        }
+                                        value={chosenParent}
+                                        onValueChange={setChosenParent}
                                     >
                                         <SelectTrigger aria-label="Cuenta padre">
                                             <SelectValue />

@@ -2489,5 +2489,9 @@
     "Cancelled by its holder.": "Cancelada por su titular.",
     "Your user is not linked to an employee record.": "Tu usuario no está vinculado a una ficha de personal.",
     "Only pending leave requests can be cancelled.": "Solo se pueden cancelar las solicitudes pendientes.",
-    "This task was already completed by someone else.": "Otra persona ya completó esta tarea."
+    "This task was already completed by someone else.": "Otra persona ya completó esta tarea.",
+    "Expense category created.": "Categoría de gasto creada.",
+    "Expense category updated.": "Categoría de gasto actualizada.",
+    "Another expense category already has this name.": "Ya hay otra categoría de gasto con ese nombre.",
+    "This account cannot hold a new subaccount. Choose another one.": "Esta cuenta no admite una subcuenta nueva. Elige otra."
 }

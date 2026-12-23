@@ -94,8 +94,8 @@ class AccountingTest extends TestCase
     public function test_admin_can_manage_custom_accounts_without_deleting_history(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin)->post(route('accounting.accounts.store'), ['code' => '62900001', 'name' => 'Custom services', 'type' => 'expense', 'parent_code' => '629', 'is_postable' => true, 'is_active' => true])->assertSessionHasNoErrors();
-        $account = LedgerAccount::where('code', '62900001')->firstOrFail();
+        $this->actingAs($admin)->post(route('accounting.accounts.store'), ['code' => '62900050', 'name' => 'Custom services', 'type' => 'expense', 'parent_code' => '629', 'is_postable' => true, 'is_active' => true])->assertSessionHasNoErrors();
+        $account = LedgerAccount::where('code', '62900050')->firstOrFail();
         $this->patch(route('accounting.accounts.update', $account), ['name' => 'Custom external services', 'type' => 'expense', 'parent_code' => '629', 'is_postable' => true, 'is_active' => true])->assertSessionHasNoErrors();
         $this->assertSame('Custom external services', $account->fresh()->name);
         $this->get('/accounting/accounts?selected='.$account->id)->assertOk()->assertInertia(fn (Assert $page) => $page
