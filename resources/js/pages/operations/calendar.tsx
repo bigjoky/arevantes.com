@@ -214,7 +214,7 @@ export default function CalendarPage(data: Props) {
 
     const chip = (event: CalendarEvent, day: string, small = false) => {
         // On its later days, work of several days shows that it continues, not its starting time.
-        const when = event.startDay < day ? '↪' : time(event.at);
+        const when = event.startDay < day ? '→' : time(event.at);
         const { order, visit: item } = event;
 
         if (item) {
