@@ -580,6 +580,16 @@ Verificación: `StoreMarginsTest`. Pendiente: el precio de compra se mantiene a 
 en la ficha; las recepciones de compra no lo actualizan (depende de decidir si vale
 el último precio o el medio; aceptado cuando una recepción recalcule la tienda).
 
+Devolución total en la copia local (23/12/2026, sin publicar; en `main` ya
+funcionaba): faltaba la columna `release_reason` de las reservas y el motivo de
+la liberación se perdía. Se trae de `main` la migración
+`2026_12_14_230000_link_stock_movements_to_reservations`, idéntica. También se
+iguala con `main` la prueba de gestión de cuentas, que leía la pantalla retirada
+`accounting/accounts.tsx`. Verificación: suite Laravel de 1.955 pruebas, 1.840
+superadas, 115 omitidas y ningún fallo; interfaz 129 de 129. Pendiente: traer de
+`main` el resto de «quitar material de órdenes» (`a3a1c695`), que usa la otra
+columna de esa migración → aceptado cuando pase `MobileRemoveMaterialTest`.
+
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
 sin expedir se libera (vuelve a la venta en la web); el pedido de venta de
