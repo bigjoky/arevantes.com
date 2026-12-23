@@ -12,10 +12,13 @@ use App\Models\Warehouse;
 use App\Notifications\Store\BusinessAccessGranted;
 use App\Services\Inventory\StockLedger;
 use App\Services\Store\StoreCatalogPublisher;
+use App\Services\Store\StoreFormats;
 use App\Services\Store\StoreShipping;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Lunar\Models\Cart;
 use Lunar\Models\Currency;
@@ -112,6 +115,46 @@ class StorefrontTest extends TestCase
             ->where('cart.lines.0.unit_price', 10)
             ->where('cart.sub_total', 20)
             ->where('cart.total', 24.2));
+    }
+
+    /** Cada consulta cuesta un viaje a la base de datos: no pueden crecer con los artículos publicados. */
+    public function test_home_uses_the_same_number_of_queries_with_more_products(): void
+    {
+        $formats = [['type' => 'box', 'units' => 2, 'web_price' => 20], ['type' => 'pallet', 'units' => 5, 'web_price' => 45, 'is_active' => false]];
+        $publish = function (int $number) use ($formats): void {
+            $link = $this->published('ART-'.$number, 'Artículo '.$number, 10 + $number);
+            app(StoreFormats::class)->save($link->product, true, $formats);
+            $link->lunarProduct->media()->create([
+                'uuid' => (string) Str::uuid(), 'collection_name' => 'images', 'name' => 'foto', 'file_name' => 'foto.jpg', 'mime_type' => 'image/jpeg',
+                'disk' => 'public', 'conversions_disk' => 'public', 'size' => 1, 'manipulations' => [], 'custom_properties' => ['primary' => true],
+                'generated_conversions' => ['small' => true], 'responsive_images' => [], 'order_column' => 1,
+            ]);
+        };
+        $queries = function (int $products): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get('/tienda')->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->has('products.data', $products)
+                // La unidad y el pack activo; el inactivo no se ofrece.
+                ->has('products.data.0.formats', 2)
+                ->where('products.data.0.formats.0.price', 13.31)
+                ->where('products.data.0.formats.1.price', 24.2)
+                ->where('products.data.0.formats.1.stock', 3)
+                ->where('products.data.0.image', fn (?string $image) => str_contains((string) $image, 'foto')));
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $publish(1);
+        $publish(2);
+        $queries(2);
+        $few = $queries(2);
+        foreach (range(3, 6) as $number) {
+            $publish($number);
+        }
+
+        $this->assertSame($few, $queries(6));
     }
 
     private function buyer(bool $approved, string $email = 'ana@example.test'): StoreBuyer

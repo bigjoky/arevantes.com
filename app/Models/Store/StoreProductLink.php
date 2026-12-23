@@ -5,6 +5,7 @@ namespace App\Models\Store;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Lunar\Models\Product as LunarProduct;
 use Lunar\Models\ProductVariant;
 
@@ -31,6 +32,12 @@ class StoreProductLink extends Model
     public function variant(): BelongsTo
     {
         return $this->belongsTo(ProductVariant::class, 'lunar_variant_id');
+    }
+
+    /** Packs del artículo publicados como variantes, activos o no. */
+    public function packLinks(): HasMany
+    {
+        return $this->hasMany(StorePackLink::class);
     }
 
     public function isPublished(): bool
