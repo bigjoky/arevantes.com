@@ -822,6 +822,7 @@
     "A filing is already recorded for this file.": "A filing is already recorded for this file.",
     "The file does not belong to this declaration, period and type of filing.": "The file does not belong to this declaration, period and type of filing.",
     "Confirm that the boxes match the receipt of the AEAT.": "Confirm that the boxes match the receipt of the AEAT.",
+    ":count received invoices and expenses have been numbered by date.": ":count received invoices and expenses have been numbered by date.",
     "Filing recorded with its receipt.": "Filing recorded with its receipt.",
     "This movement is not possible in the current state of the item.": "This movement is not possible in the current state of the item.",
     "The movement cannot be earlier than the purchase.": "The movement cannot be earlier than the purchase.",

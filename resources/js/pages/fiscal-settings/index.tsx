@@ -479,7 +479,7 @@ function FiscalYearConfirmation({
                     </DialogTitle>
                     <DialogDescription>
                         {closing
-                            ? 'El cierre bloqueará la numeración y los nuevos asientos de este ejercicio. Revise antes los borradores y saldos pendientes.'
+                            ? 'El cierre numerará por fecha las facturas recibidas y los gastos que sigan sin número, y bloqueará la numeración y los nuevos asientos de este ejercicio. Revise antes los borradores y saldos pendientes.'
                             : 'La reapertura conservará el histórico y generará contraasientos auditados para el cierre y la apertura vinculados.'}
                     </DialogDescription>
                 </DialogHeader>

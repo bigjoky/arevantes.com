@@ -4,6 +4,8 @@ namespace App\Services\Finance;
 
 use App\Models\BankAccount;
 use App\Models\BankStatementImport;
+use App\Models\Expense;
+use App\Models\PurchaseDocument;
 use App\Services\Billing\BillingWorkspace;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -87,9 +89,10 @@ class FinanceWorkspace
         $customers = DB::table('sales_document_payments as p')->whereNull('p.voided_at')->join('sales_documents as d', 'd.id', '=', 'p.sales_document_id')->leftJoinSub($allocation('sales_document_payment_id'), 'matched', 'matched.payment_id', '=', 'p.id')
             ->whereRaw('p.amount > coalesce(matched.allocated,0)')
             ->selectRaw("p.id, 'customer' as source, p.paid_at as date, cast(null as date) as value_on, d.number as description, p.reference, (p.amount-coalesce(matched.allocated,0)) as amount, 'EUR' as currency, 'Sin cuenta bancaria asignada' as account, cast(null as bigint) as account_id, 'unmatched' as status, 'Cobros de clientes' as category, cast(null as bigint) as bank_account_id, p.method");
+        [$purchaseNumber, $expenseNumber] = [PurchaseDocument::numberSql('d'), Expense::numberSql('e')];
         $suppliers = DB::table('supplier_payments as p')->leftJoin('purchase_documents as d', 'd.id', '=', 'p.purchase_document_id')->leftJoin('expenses as e', 'e.id', '=', 'p.expense_id')->leftJoinSub($allocation('supplier_payment_id'), 'matched', 'matched.payment_id', '=', 'p.id')->leftJoin('bank_accounts as funding_bank', fn ($join) => $join->on('funding_bank.id', '=', 'p.funding_source_id')->where('p.funding_source_type', 'bank_account'))
             ->whereNull('p.voided_at')->where(fn ($q) => $q->whereNull('e.id')->orWhere('e.currency_code', 'EUR'))->whereRaw('p.amount > coalesce(matched.allocated,0)')
-            ->selectRaw("p.id, 'supplier' as source, p.paid_at as date, cast(null as date) as value_on, coalesce(d.number,e.number) as description, p.reference, -(p.amount-coalesce(matched.allocated,0)) as amount, 'EUR' as currency, coalesce(funding_bank.name,'Sin cuenta bancaria asignada') as account, cast(null as bigint) as account_id, 'unmatched' as status, 'Pagos a proveedores' as category, case when p.funding_source_type='bank_account' then p.funding_source_id else null end as bank_account_id, p.method");
+            ->selectRaw("p.id, 'supplier' as source, p.paid_at as date, cast(null as date) as value_on, case when d.id is not null then $purchaseNumber else $expenseNumber end as description, p.reference, -(p.amount-coalesce(matched.allocated,0)) as amount, 'EUR' as currency, coalesce(funding_bank.name,'Sin cuenta bancaria asignada') as account, cast(null as bigint) as account_id, 'unmatched' as status, 'Pagos a proveedores' as category, case when p.funding_source_type='bank_account' then p.funding_source_id else null end as bank_account_id, p.method");
 
         return DB::query()->fromSub($customers->unionAll($suppliers), 'unmatched_payments')->select('*');
     }

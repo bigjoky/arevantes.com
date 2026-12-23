@@ -727,7 +727,7 @@ class BankingController extends Controller
 
         return [
             'customerPayments' => $workspace->unallocated('customer') ?? SalesDocumentPayment::with('document:id,number')->whereDoesntHave('reconciliation')->whereBetween('paid_at', [$from, $to])->get(),
-            'supplierPayments' => $workspace->unallocated('supplier') ?? SupplierPayment::with(['expense:id,number', 'purchaseDocument:id,number'])->whereDoesntHave('reconciliation')->whereBetween('paid_at', [$from, $to])->get(),
+            'supplierPayments' => $workspace->unallocated('supplier') ?? SupplierPayment::with(['expense:id,number,document_number', 'purchaseDocument:id,number,supplier_number'])->whereDoesntHave('reconciliation')->whereBetween('paid_at', [$from, $to])->get(),
             'taxPayments' => TaxReturnPayment::with('taxReturn:id,year,quarter,result')->whereDoesntHave('reconciliation')->whereBetween('paid_on', [$from, $to])->get(),
             'transfers' => BankTransaction::where('status', 'pending')->whereBetween('booked_on', [$from, $to])->get()->each(fn (BankTransaction $other) => $other->setRelation('account', $accounts->find($other->bank_account_id))),
         ];

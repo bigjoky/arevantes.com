@@ -2347,6 +2347,7 @@
     "A filing is already recorded for this file.": "Ya hay una presentación registrada para este fichero.",
     "The file does not belong to this declaration, period and type of filing.": "El fichero no corresponde a esta declaración, periodo y tipo de presentación.",
     "Confirm that the boxes match the receipt of the AEAT.": "Confirma que las casillas coinciden con el justificante de la AEAT.",
+    ":count received invoices and expenses have been numbered by date.": "Se han numerado por fecha :count facturas recibidas y gastos.",
     "Filing recorded with its receipt.": "Presentación registrada con su justificante.",
     "Margins saved and prices recalculated.": "Márgenes guardados y precios recalculados.",
     ":count prices calculated with their margin.": "Artículos con el precio calculado con su margen: :count.",

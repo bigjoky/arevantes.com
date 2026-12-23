@@ -16,6 +16,7 @@ use App\Services\Accounting\SupplierMasterRecovery;
 use App\Services\Accounting\ThirdPartyAccountNormalizer;
 use App\Services\AfterSales\ServiceWorkGenerator;
 use App\Services\AfterSales\SlaManager;
+use App\Services\Finance\ReceivedInvoiceNumbering;
 use App\Services\Inventory\StockCounts;
 use App\Services\Store\StoreBusinessAccess;
 use App\Services\Website\WebsiteContactOutbox;
@@ -40,6 +41,10 @@ Artisan::command('accounting:third-party-accounts {--apply} {--date=}', function
 Artisan::command('accounting:grouping-accounts {--apply} {--date=}', function (GroupingAccounts $grouping) {
     $this->line(json_encode($grouping->sweep((bool) $this->option('apply'), $this->option('date') ?: today()->toDateString()), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 })->purpose('Preview or move the balance left on accounts without 8 digits to their 8-digit equivalents with one audited entry');
+
+Artisan::command('invoices:release-numbers {--apply}', function (ReceivedInvoiceNumbering $numbering) {
+    $this->line(json_encode($numbering->release((bool) $this->option('apply')), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+})->purpose('Preview or take back the numbers of received invoices and expenses in open quarters, to be given by date at closing');
 
 Artisan::command('accounting:supplier-masters {--apply}', function (SupplierMasterRecovery $recovery) {
     $this->line(json_encode($recovery->run((bool) $this->option('apply')), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

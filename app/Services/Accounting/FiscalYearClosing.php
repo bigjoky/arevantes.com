@@ -6,12 +6,13 @@ use App\Models\AccountingPeriod;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
 use App\Models\LedgerAccount;
+use App\Services\Finance\ReceivedInvoiceNumbering;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class FiscalYearClosing
 {
-    public function __construct(private JournalPoster $poster, private AccountingSynchronizer $synchronizer) {}
+    public function __construct(private JournalPoster $poster, private AccountingSynchronizer $synchronizer, private ReceivedInvoiceNumbering $numbering) {}
 
     public function close(FiscalYear $year, int $userId): void
     {
@@ -51,6 +52,7 @@ class FiscalYearClosing
             if (JournalEntry::where('fiscal_year_id', $year->id)->where('status', 'draft')->exists()) {
                 throw ValidationException::withMessages(['year' => __('Resolve draft entries before closing the fiscal year.')]);
             }
+            $this->numbering->numberYear($year);
             $nominal = $this->balances($year, ['income', 'expense']);
             $lines = [];
             $resultDebit = $resultCredit = 0.0;

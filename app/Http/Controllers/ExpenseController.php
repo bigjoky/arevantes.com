@@ -18,7 +18,6 @@ use App\Services\Accounting\ExpenseCorrection;
 use App\Services\Accounting\ExpensePaymentCancellation;
 use App\Services\Accounting\SupplierPaymentSourceResolver;
 use App\Services\Billing\BillingWorkspace;
-use App\Services\Documents\DocumentNumber;
 use App\Services\Finance\ForeignCurrency;
 use App\Services\Finance\OutstandingBalanceCalculator;
 use App\Services\Finance\ReceivedInvoiceIdentity;
@@ -110,9 +109,9 @@ class ExpenseController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Documentary calculation evidence attached without changing financial amounts.')]);
     }
 
-    public function store(Request $request, AccountingSynchronizer $accounting, DocumentNumber $numbers): RedirectResponse
+    public function store(Request $request, AccountingSynchronizer $accounting): RedirectResponse
     {
-        return $this->saveExpense($request, $accounting, $numbers);
+        return $this->saveExpense($request, $accounting);
     }
 
     public function edit(Request $request, Expense $expense): Response
@@ -131,12 +130,12 @@ class ExpenseController extends Controller
         ]);
     }
 
-    public function update(Request $request, Expense $expense, AccountingSynchronizer $accounting, DocumentNumber $numbers): RedirectResponse
+    public function update(Request $request, Expense $expense, AccountingSynchronizer $accounting): RedirectResponse
     {
         abort_unless($request->user()->hasRole('admin'), 403);
         $request->validate(['revision' => ['required', 'string', 'size:64'], 'correction_reason' => ['required', 'string', 'min:5', 'max:2000'], 'attachments' => ['prohibited']]);
 
-        return $this->saveExpense($request, $accounting, $numbers, $expense);
+        return $this->saveExpense($request, $accounting, $expense);
     }
 
     public function previewCalculation(Request $request, ExpenseDocumentaryCalculation $calculator): JsonResponse
@@ -161,7 +160,7 @@ class ExpenseController extends Controller
         return response()->json(['result' => $calculation['tax_calculation_snapshot']['result'], 'preview_token' => $token]);
     }
 
-    private function saveExpense(Request $request, AccountingSynchronizer $accounting, DocumentNumber $numbers, ?Expense $editing = null): RedirectResponse
+    private function saveExpense(Request $request, AccountingSynchronizer $accounting, ?Expense $editing = null): RedirectResponse
     {
         $request->merge([
             'currency_code' => $request->input('currency_code', 'EUR'),
