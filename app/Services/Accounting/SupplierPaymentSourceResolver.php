@@ -20,10 +20,11 @@ class SupplierPaymentSourceResolver
                 'id' => $account->id,
                 'label' => $account->name.' · '.($account->iban ? '•••• '.substr(preg_replace('/\s+/', '', $account->iban), -4) : $account->ledgerAccount?->code),
             ])->values(),
-            'cards' => BankFinancialProduct::with('ledgerAccount:id,code')->where('type', 'credit_card')->where('is_active', true)->whereNotNull('ledger_account_id')->orderBy('name')->get()->map(fn (BankFinancialProduct $card) => [
-                'id' => $card->id,
-                'label' => $card->name.($card->identifier_last_four ? ' · •••• '.$card->identifier_last_four : '').' · '.$card->ledgerAccount?->code,
-            ])->values(),
+            'cards' => BankFinancialProduct::with(['ledgerAccount:id,code', 'bankAccount:id,name,ledger_account_id', 'bankAccount.ledgerAccount:id,code'])->whereIn('type', ['credit_card', 'debit_card'])->where('is_active', true)->orderBy('name')->get()
+                ->filter(fn (BankFinancialProduct $card) => $card->fundingLedgerAccount() !== null)->map(fn (BankFinancialProduct $card) => [
+                    'id' => $card->id,
+                    'label' => $card->name.($card->identifier_last_four ? ' · •••• '.$card->identifier_last_four : '').' · '.($card->isDebit() ? 'Débito'.' · '.$card->bankAccount->name : 'Crédito'.' · '.$card->ledgerAccount?->code),
+                ])->values(),
             'employees' => Person::where('category', 'staff')->orderBy('first_name')->orderBy('last_name')->get()->map(fn (Person $employee) => [
                 'id' => $employee->id,
                 'label' => ($employee->company_name ?: trim($employee->first_name.' '.($employee->last_name ?? ''))).' · '.($employee->employee_payable_account_code ?: __('account pending')),
@@ -49,7 +50,7 @@ class SupplierPaymentSourceResolver
 
         $ledger = match ($type) {
             'bank_account' => BankAccount::where('is_active', true)->find($id)?->ledgerAccount,
-            'card' => BankFinancialProduct::where('type', 'credit_card')->where('is_active', true)->find($id)?->ledgerAccount,
+            'card' => BankFinancialProduct::whereIn('type', ['credit_card', 'debit_card'])->where('is_active', true)->find($id)?->fundingLedgerAccount(),
             'employee' => $this->employeeAccount($id),
             'ledger_account' => $this->ledgerAccount($id, $method),
         };

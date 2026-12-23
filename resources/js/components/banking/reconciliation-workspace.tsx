@@ -92,6 +92,9 @@ const terms: Record<string, string> = {
     concept_reference: 'Referencia en el concepto',
     near_date: 'Fechas próximas',
     same_account: 'Misma cuenta registrada',
+    same_card: 'Misma tarjeta',
+    credit_card_statement:
+        'Pagado con tarjeta de crédito: se vincula en «Tarjetas»',
     no_erp_operation: 'Sin operación ERP identificada',
     no_bank_movement: 'Operación ERP sin banco',
     amount_difference: 'Diferencia de importe',
