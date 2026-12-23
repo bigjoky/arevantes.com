@@ -8022,3 +8022,14 @@ Pendiente:
 | --- | --- | --- | --- | --- |
 | SEC-ASSIGN-07A | Captar un contacto o convertir una visita modificaba el cliente de otro comercial si coincidía el móvil o el correo | `CommercialAccess` | Publicado el 23/12/2026 (PR 231) | La API responde 403 con `message` y sin datos del cliente; la web muestra el mismo aviso en el campo; el cliente no cambia; el que nadie lleva se puede captar |
 | SEC-ASSIGN-07B | Pasar esta regla a `AssignedRecordAccess`, que también mira el propietario de la ficha (`people.owner_user_id`) | Publicar los permisos por comercial (PR 230) | Implantado con pruebas en `release/proyectos-postventa-permisos`; se publica con la PR 230. La app usa la misma regla que la web para clientes y presupuestos | Un cliente registrado por otro comercial, aunque no tenga oportunidad, instalación ni presupuesto, también se rechaza |
+
+## Contabilidad — rectificativas de facturas con varias cuentas de ingreso, 23/12/2026
+
+- **Problema:** si el ingreso de una factura está repartido entre dos cuentas (700 y 705) y no hay registro válido de la cuenta de cada línea, contabilizar su rectificativa se rechazaba siempre.
+- **Corrección (`AccountingSynchronizer`):**
+  - se usa la cuenta actual de cada línea (producto o servicio vinculado) solo si el conjunto de la factura reproduce al céntimo el ingreso contabilizado;
+  - si no coincide, se mantiene el rechazo y no se crea ningún asiento;
+  - afecta solo a los ingresos de ventas; las compras conservan su comportamiento.
+- **Verificación:** `CreditNoteRevenueAccountsTest`, 4 pruebas, incluida una factura final que descuenta un anticipo.
+- **Dependencia:** las líneas deben estar vinculadas a su servicio del catálogo.
+- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario).
