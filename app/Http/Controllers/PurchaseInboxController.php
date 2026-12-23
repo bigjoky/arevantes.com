@@ -9,7 +9,6 @@ use App\Models\PurchaseMailbox;
 use App\Models\Supplier;
 use App\Rules\SafeUpload;
 use App\Services\Accounting\AccountingSynchronizer;
-use App\Services\Documents\DocumentNumber;
 use App\Services\Documents\PurchaseInboxAutomation;
 use App\Services\Documents\PurchaseInvoiceMatcher;
 use App\Services\Finance\ReceivedInvoiceIntake;
@@ -29,7 +28,7 @@ class PurchaseInboxController extends Controller
     public function index(Request $request): Response
     {
         $status = $request->string('status')->toString();
-        $documents = PurchaseInboxDocument::with(['supplier:id,legal_name,trade_name', 'purchaseOrder:id,number', 'purchaseDocument:id,number'])
+        $documents = PurchaseInboxDocument::with(['supplier:id,legal_name,trade_name', 'purchaseOrder:id,number', 'purchaseDocument:id,number,supplier_number'])
             ->when($status && $status !== 'all', fn ($query) => $query->where('status', $status))
             ->latest()
             ->get();
@@ -46,7 +45,7 @@ class PurchaseInboxController extends Controller
     public function show(PurchaseInboxDocument $inboxDocument): Response
     {
         return Inertia::render('purchases/inbox/show', [
-            'inboxDocument' => $inboxDocument->load(['supplier:id,legal_name,trade_name', 'purchaseOrder:id,number,supplier_id', 'purchaseDocument:id,number', 'uploader:id,name', 'processor:id,name', 'mailboxMessage:id,purchase_mailbox_id,subject,from_name,from_email,received_at']),
+            'inboxDocument' => $inboxDocument->load(['supplier:id,legal_name,trade_name', 'purchaseOrder:id,number,supplier_id', 'purchaseDocument:id,number,supplier_number', 'uploader:id,name', 'processor:id,name', 'mailboxMessage:id,purchase_mailbox_id,subject,from_name,from_email,received_at']),
             'suppliers' => Supplier::where('is_active', true)->orderBy('legal_name')->get(['id', 'legal_name', 'trade_name', 'tax_id']),
             'purchaseOrders' => PurchaseDocument::with('supplier:id,legal_name,trade_name')->where('type', 'purchase_order')->whereIn('status', ['ordered', 'partially_received', 'received'])->latest('issue_date')->get(['id', 'number', 'supplier_id', 'issue_date', 'amount', 'invoicing_status']),
         ]);
@@ -180,14 +179,11 @@ class PurchaseInboxController extends Controller
             $supplier = Supplier::findOrFail($data['supplier_id']);
             $intake->assertIdentityAvailable($supplier->country ?: 'ES', $supplier->tax_id, $credit ? 'credit_note' : 'invoice', $data['supplier_number']);
             $intake->assertWritable(substr((string) $data['issue_date'], 0, 10), $dates['accounting_date'], $dates['registered_on'], (bool) ($data['confirm_other_year'] ?? false));
-            $issued = app(DocumentNumber::class)->next($data['classification'], $dates['accounting_date']);
             $document = PurchaseDocument::create([
                 'type' => $data['classification'],
                 'source_document_id' => $order?->id,
                 'supplier_id' => $data['supplier_id'],
-                'document_series_id' => $issued['series']->id,
                 'created_by' => $request->user()->id,
-                'number' => $issued['number'],
                 'supplier_number' => $data['supplier_number'],
                 'status' => 'registered',
                 'matching_status' => $order ? 'matched' : null,

@@ -42,7 +42,7 @@ class ExpenseIssuerLookupController extends Controller
             ->map(fn (Expense $expense): array => [
                 'legal_name' => $expense->issuer_legal_name,
                 'trade_name' => $expense->merchant_name,
-                'source' => 'expense', 'reference' => $expense->number,
+                'source' => 'expense', 'reference' => $expense->registrationNumber(),
             ]);
         $suppliers = Supplier::query()->where('is_active', true)
             ->where('country', $country)

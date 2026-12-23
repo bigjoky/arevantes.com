@@ -240,9 +240,8 @@ class PurchaseController extends Controller
             $dates = $intake->dates($data, ($data['intake'] ?? null) === 'unified');
             $intake->assertIdentityAvailable($issuer['country'] ?? 'ES', $issuer['tax_id'] ?? null, 'invoice', $data['supplier_number'], $purchaseDocument->receiver_company_id);
             $intake->assertWritable(substr((string) $data['issue_date'], 0, 10), $dates['accounting_date'], $dates['registered_on'], (bool) ($data['confirm_other_year'] ?? false));
-            $issued = app(DocumentNumber::class)->next('supplier_invoice', $dates['accounting_date']);
             $reviewRequired = $match['matching_status'] === 'review_required';
-            $invoice = PurchaseDocument::create(['accounting_overrides' => $data['accounting_overrides'] ?? $purchaseDocument->accounting_overrides, 'accounting_category_id' => $data['accounting_category_id'] ?? $purchaseDocument->accounting_category_id, 'type' => 'supplier_invoice', 'source_document_id' => $purchaseDocument->id, 'installation_id' => $purchaseDocument->installation_id, 'work_order_id' => $purchaseDocument->work_order_id, 'sales_document_id' => $purchaseDocument->sales_document_id, 'supplier_id' => $purchaseDocument->supplier_id, 'document_series_id' => $issued['series']->id, 'created_by' => $request->user()->id, 'number' => $issued['number'], 'supplier_number' => $data['supplier_number'], 'status' => $reviewRequired ? 'review_required' : 'registered', 'matching_status' => $match['matching_status'], 'match_variance_amount' => $match['variance_amount'], 'issue_date' => $data['issue_date'], 'due_date' => $data['due_date'] ?? null, 'operation_date' => $dates['operation_date'],
+            $invoice = PurchaseDocument::create(['accounting_overrides' => $data['accounting_overrides'] ?? $purchaseDocument->accounting_overrides, 'accounting_category_id' => $data['accounting_category_id'] ?? $purchaseDocument->accounting_category_id, 'type' => 'supplier_invoice', 'source_document_id' => $purchaseDocument->id, 'installation_id' => $purchaseDocument->installation_id, 'work_order_id' => $purchaseDocument->work_order_id, 'sales_document_id' => $purchaseDocument->sales_document_id, 'supplier_id' => $purchaseDocument->supplier_id, 'created_by' => $request->user()->id, 'supplier_number' => $data['supplier_number'], 'status' => $reviewRequired ? 'review_required' : 'registered', 'matching_status' => $match['matching_status'], 'match_variance_amount' => $match['variance_amount'], 'issue_date' => $data['issue_date'], 'due_date' => $data['due_date'] ?? null, 'operation_date' => $dates['operation_date'],
                 'accounting_date' => ($data['intake'] ?? null) === 'unified' ? $dates['accounting_date'] : null, 'registered_on' => $dates['registered_on'],
                 'document_reference' => filled($data['document_reference'] ?? null) ? trim($data['document_reference']) : null, ...$match['totals'], 'notes' => $purchaseDocument->notes, 'locked_at' => now()]);
             $invoice->lines()->createMany($match['lines']);
@@ -307,11 +306,10 @@ class PurchaseController extends Controller
 
             $issuer = $purchaseDocument->supplierIdentity();
             app(ReceivedInvoiceIdentity::class)->lockInput($issuer['country'] ?? 'ES', $issuer['tax_id'] ?? null, 'credit_note', $data['supplier_number'], $purchaseDocument->receiver_company_id);
-            $issued = app(DocumentNumber::class)->next('supplier_credit_note', $data['issue_date']);
             $credit = PurchaseDocument::create([
                 'type' => 'supplier_credit_note', 'source_document_id' => $invoice->id, 'installation_id' => $invoice->installation_id, 'work_order_id' => $invoice->work_order_id,
-                'sales_document_id' => $invoice->sales_document_id, 'supplier_id' => $invoice->supplier_id, 'document_series_id' => $issued['series']->id, 'created_by' => $request->user()->id,
-                'number' => $issued['number'], 'supplier_number' => $data['supplier_number'], 'status' => 'registered', 'matching_status' => 'matched', 'issue_date' => $data['issue_date'],
+                'sales_document_id' => $invoice->sales_document_id, 'supplier_id' => $invoice->supplier_id, 'created_by' => $request->user()->id,
+                'supplier_number' => $data['supplier_number'], 'status' => 'registered', 'matching_status' => 'matched', 'issue_date' => $data['issue_date'],
                 'subtotal' => round($subtotal, 2), 'tax_amount' => round($tax, 2), 'shipping_cost' => -$shippingCost, 'amount' => round($amount, 2), 'notes' => __('Credit of supplier invoice :number', ['number' => $invoice->number]), 'locked_at' => now(),
             ]);
             $credit->lines()->createMany($lines->all());

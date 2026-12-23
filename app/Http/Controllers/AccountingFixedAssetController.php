@@ -14,7 +14,7 @@ class AccountingFixedAssetController extends Controller
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
         $search = trim($filters['search'] ?? '');
         $assets = AccountingFixedAsset::query()
-            ->with(['expense:id,number,creditor_account_code', 'supplier:id,legal_name', 'account:id,code,name', 'entry:id,number,entry_date', 'creator:id,name'])
+            ->with(['expense:id,number,document_number,creditor_account_code', 'supplier:id,legal_name', 'account:id,code,name', 'entry:id,number,entry_date', 'creator:id,name'])
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
                 ->whereSearch('name', $search)
                 ->orWhereHas('expense', fn ($query) => $query->whereSearch('number', $search))

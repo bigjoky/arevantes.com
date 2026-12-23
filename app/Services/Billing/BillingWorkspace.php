@@ -2,6 +2,8 @@
 
 namespace App\Services\Billing;
 
+use App\Models\Expense;
+use App\Models\PurchaseDocument;
 use App\Models\User;
 use App\Services\Security\AssignedRecordAccess;
 use Brick\Math\BigDecimal;
@@ -56,10 +58,11 @@ class BillingWorkspace
         $paidExpense = $asOf ? 'coalesce((select sum(p.amount) from supplier_payments p where p.expense_id = e.id and p.paid_at <= ? and (p.voided_at is null or p.voided_at >= ?)), 0)' : 'e.paid_amount';
         $reviewPurchase = $asOf ? "case when d.status = 'cancelled' or abs(coalesce(d.paid_amount,0) - coalesce((select sum(p.amount) from supplier_payments p where p.purchase_document_id=d.id and p.voided_at is null),0)) > 0.009 or exists (select 1 from purchase_documents c where c.source_document_id=d.id and c.type='supplier_credit_note' and c.status='cancelled') then 1 else 0 end" : '0';
         $reviewExpense = $asOf ? "case when e.status = 'cancelled' or abs(coalesce(e.paid_amount,0) - coalesce((select sum(p.amount) from supplier_payments p where p.expense_id=e.id and p.voided_at is null),0)) > 0.009 then 1 else 0 end" : '0';
+        [$purchaseNumber, $expenseNumber] = [PurchaseDocument::numberSql('d'), Expense::numberSql('e')];
         $purchases = DB::table('purchase_documents as d')->leftJoin('suppliers as p', 'p.id', '=', 'd.supplier_id')->leftJoin('installations as i', 'i.id', '=', 'd.installation_id')
-            ->whereIn('d.type', ['supplier_invoice', 'supplier_credit_note'])->selectRaw("d.id, 'purchase' as kind, d.number, d.type, coalesce($name, p.legal_name, '') as party, coalesce($taxId, p.tax_id) as tax_id, d.supplier_id as party_id, i.project_reference as project, d.installation_id, d.issue_date, d.due_date, d.subtotal as base, d.tax_amount as tax, cast(null as numeric) as withholding, d.amount, $paidPurchase as paid, $credits as credits, $reviewPurchase as balance_review_required, d.status, d.locked_at, d.source_document_id", $asOf ? [$asOf, $nextDay, $asOf] : []);
+            ->whereIn('d.type', ['supplier_invoice', 'supplier_credit_note'])->selectRaw("d.id, 'purchase' as kind, $purchaseNumber as number, d.type, coalesce($name, p.legal_name, '') as party, coalesce($taxId, p.tax_id) as tax_id, d.supplier_id as party_id, i.project_reference as project, d.installation_id, d.issue_date, d.due_date, d.subtotal as base, d.tax_amount as tax, cast(null as numeric) as withholding, d.amount, $paidPurchase as paid, $credits as credits, $reviewPurchase as balance_review_required, d.status, d.locked_at, d.source_document_id", $asOf ? [$asOf, $nextDay, $asOf] : []);
         $expenses = DB::table('expenses as e')->leftJoin('suppliers as p', 'p.id', '=', 'e.supplier_id')->leftJoin('installations as i', 'i.id', '=', 'e.installation_id')
-            ->when(! $allExpenses, fn ($q) => $q->whereIn('e.type', ['invoice', 'simplified_invoice']))->where('e.currency_code', 'EUR')->selectRaw("e.id, 'expense' as kind, e.number, e.type, coalesce(e.issuer_legal_name, p.legal_name, e.merchant_name, '') as party, e.issuer_tax_id as tax_id, e.supplier_id as party_id, i.project_reference as project, e.installation_id, e.expense_date as issue_date, e.due_date, e.subtotal as base, e.tax_amount as tax, e.withholding_amount as withholding, e.amount, $paidExpense as paid, 0 as credits, $reviewExpense as balance_review_required, e.status, null as locked_at, null as source_document_id", $asOf ? [$asOf, $nextDay] : []);
+            ->when(! $allExpenses, fn ($q) => $q->whereIn('e.type', ['invoice', 'simplified_invoice']))->where('e.currency_code', 'EUR')->selectRaw("e.id, 'expense' as kind, $expenseNumber as number, e.type, coalesce(e.issuer_legal_name, p.legal_name, e.merchant_name, '') as party, e.issuer_tax_id as tax_id, e.supplier_id as party_id, i.project_reference as project, e.installation_id, e.expense_date as issue_date, e.due_date, e.subtotal as base, e.tax_amount as tax, e.withholding_amount as withholding, e.amount, $paidExpense as paid, 0 as credits, $reviewExpense as balance_review_required, e.status, null as locked_at, null as source_document_id", $asOf ? [$asOf, $nextDay] : []);
 
         return DB::query()->fromSub($purchases->unionAll($expenses), 'supplier_records')->select('*');
     }
@@ -92,8 +95,9 @@ class BillingWorkspace
     {
         $receipts = $this->visible(DB::table('sales_document_payments as m')->join('sales_documents as d', 'd.id', '=', 'm.sales_document_id'), 'd')->leftJoin('people as p', 'p.id', '=', 'd.person_id')
             ->whereNull('m.voided_at')->where('d.type', 'invoice')->when(! $customers, fn ($q) => $q->whereRaw('1 = 0'))->selectRaw("m.id, 'receipt' as kind, m.paid_at, m.amount, m.method, m.reference, d.number, coalesce(p.company_name, p.first_name, '') as party, d.id as document_id, 'customer' as document_kind");
+        [$purchaseNumber, $expenseNumber] = [PurchaseDocument::numberSql('d'), Expense::numberSql('e')];
         $payments = DB::table('supplier_payments as m')->leftJoin('purchase_documents as d', 'd.id', '=', 'm.purchase_document_id')->leftJoin('expenses as e', 'e.id', '=', 'm.expense_id')->leftJoin('suppliers as p', 'p.id', '=', 'd.supplier_id')->leftJoin('suppliers as ep', 'ep.id', '=', 'e.supplier_id')
-            ->whereNull('m.voided_at')->when(! $suppliers, fn ($q) => $q->whereRaw('1 = 0'))->selectRaw("m.id, 'payment' as kind, m.paid_at, m.amount, m.method, m.reference, coalesce(d.number, e.number) as number, coalesce(p.legal_name, e.issuer_legal_name, ep.legal_name, e.merchant_name, '') as party, coalesce(d.id, e.id) as document_id, case when d.id is not null then 'purchase' else 'expense' end as document_kind");
+            ->whereNull('m.voided_at')->when(! $suppliers, fn ($q) => $q->whereRaw('1 = 0'))->selectRaw("m.id, 'payment' as kind, m.paid_at, m.amount, m.method, m.reference, case when d.id is not null then $purchaseNumber else $expenseNumber end as number, coalesce(p.legal_name, e.issuer_legal_name, ep.legal_name, e.merchant_name, '') as party, coalesce(d.id, e.id) as document_id, case when d.id is not null then 'purchase' else 'expense' end as document_kind");
 
         return DB::query()->fromSub($receipts->unionAll($payments), 'movements')->select('*');
     }

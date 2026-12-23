@@ -159,7 +159,9 @@ class AnalyticsService
             ),
             'purchase_spend' => $this->qualityCounts(
                 $this->purchaseQuery($filter, $filter->from, $filter->to),
-                fn (Builder $query) => $query->whereNull('purchase_documents.issue_date')->orWhereNull('purchase_documents.number')->orWhere('purchase_documents.number', ''),
+                // Supplier invoices have no internal number until their period is closed.
+                fn (Builder $query) => $query->whereNull('purchase_documents.issue_date')->orWhere('purchase_documents.number', '')
+                    ->orWhere(fn (Builder $query) => $query->whereNull('purchase_documents.number')->whereNotIn('purchase_documents.type', ['supplier_invoice', 'supplier_credit_note'])),
             ),
             'gross_margin' => $this->grossMarginQuality($filter),
         };

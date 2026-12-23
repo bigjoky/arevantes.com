@@ -12,6 +12,7 @@ use App\Models\Supplier;
 use App\Models\TaxReturn;
 use App\Models\User;
 use App\Services\Accounting\ExpenseCorrection;
+use App\Services\Finance\ReceivedInvoiceNumbering;
 use App\Services\Tax\VatReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\EconomicFixture;
@@ -103,7 +104,9 @@ class ReceivedInvoiceIntakeTest extends TestCase
         $expense = Expense::firstOrFail();
         $this->assertSame('2025-12-20', $expense->expense_date->toDateString());
         $this->assertSame('2026-01-10', $expense->accountingEntry->entry_date->toDateString());
-        $this->assertStringContainsString('-2026-', $expense->number);
+        $this->assertNull($expense->registrationNumber());
+        app(ReceivedInvoiceNumbering::class)->numberYear(FiscalYear::where('year', 2026)->sole());
+        $this->assertStringContainsString('-2026-', $expense->fresh()->number);
         // A closed fiscal year never receives the posting.
         $this->store(['expense_date' => '2025-11-02', 'accounting_date' => '2025-12-01', 'document_number' => 'SINT-2025-10'])->assertSessionHasErrors('accounting_date');
     }

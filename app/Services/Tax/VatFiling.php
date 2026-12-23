@@ -6,6 +6,7 @@ use App\Models\FiledTaxDeclaration;
 use App\Models\FiscalYear;
 use App\Models\TaxReturn;
 use App\Models\User;
+use App\Services\Finance\ReceivedInvoiceNumbering;
 use App\Services\Tax\Calendar\FiscalObligationSync;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -23,9 +24,10 @@ use Illuminate\Validation\ValidationException;
 final class VatFiling
 {
     public function __construct(private readonly FiledDeclarationRegistry $registry, private readonly VatSettlement $settlement,
-        private readonly VatReport $report, private readonly FiscalObligationSync $obligations) {}
+        private readonly VatReport $report, private readonly FiscalObligationSync $obligations,
+        private readonly ReceivedInvoiceNumbering $numbering) {}
 
-    /** @return array{filing: FiledTaxDeclaration, return: ?TaxReturn, issues: list<string>} */
+    /** @return array{filing: FiledTaxDeclaration, return: ?TaxReturn, issues: list<string>, numbered: int} */
     public function record(array $data, UploadedFile $receipt, User $user): array
     {
         abort_unless($user->hasRole('admin') && $user->can('manage-tax'), 403);
@@ -40,12 +42,14 @@ final class VatFiling
                 $files && FiscalYear::where('year', (int) $data['fiscal_year'])->lockForUpdate()->first();
                 $filing = $this->registry->record($data, $receipt, $user);
                 if (! $files) {
-                    return ['filing' => $filing, 'return' => null, 'issues' => []];
+                    return ['filing' => $filing, 'return' => null, 'issues' => [], 'numbered' => 0];
                 }
                 [$return, $issues] = $this->file($filing, $data['negative_result_option'] ?? null, $user);
                 $this->obligations->link($return->refresh(), $user);
 
-                return ['filing' => $filing, 'return' => $return, 'issues' => $issues];
+                return ['filing' => $filing, 'return' => $return, 'issues' => $issues,
+                    // The filed quarter admits no more documents: its received invoices take their numbers now.
+                    'numbered' => $this->numbering->numberFiledQuarters((int) $data['fiscal_year'])];
             });
         } catch (\Throwable $exception) {
             // The registry removes the receipt when it fails itself; this covers what follows it.

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\NumberedAtClosing;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,13 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class Expense extends Model
 {
+    use NumberedAtClosing;
+
+    public static function supplierReferenceColumn(): string
+    {
+        return 'document_number';
+    }
+
     protected $fillable = ['accounting_overrides',
         'expense_category_id', 'supplier_id', 'creditor_account_code', 'installation_id', 'created_by', 'number',
         'type', 'document_number', 'invoice_series', 'merchant_name', 'issuer_legal_name',
