@@ -331,7 +331,7 @@ class OperationsWorkspace
         $shortage = $rows->contains(fn (array $row) => $row['shortage_quantity'] > 0);
 
         return [
-            'content' => $order->stockReservations()->with(['product:id,name,sku,unit_id,track_serials', 'product.unit:id,symbol', 'warehouse:id,name'])->latest('id')->paginate(15)->withQueryString(),
+            'content' => $order->stockReservations()->listed()->with(['product:id,name,sku,unit_id,track_serials', 'product.unit:id,symbol', 'warehouse:id,name'])->latest('id')->paginate(15)->withQueryString(),
             'materialPlan' => [...collect($readiness)->only(['material_required', 'material_ready', 'material_ready_on', 'personnel_ready', 'vehicle_ready', 'vehicle_status', 'vehicle_issues'])->all(), 'qualified_count' => count($readiness['qualified_technicians']), 'rows' => $rows->values()->all(), 'totals' => $totals],
             'purchases' => $order->purchaseDocuments()->latest('id')->get(['id', 'work_order_id', 'number', 'type', 'status'])->map->only(['id', 'number', 'type', 'status']),
             'canConsume' => $own,

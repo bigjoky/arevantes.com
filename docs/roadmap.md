@@ -588,9 +588,57 @@ la liberación se perdía. Se trae de `main` la migración
 `2026_12_14_230000_link_stock_movements_to_reservations`, idéntica. También se
 iguala con `main` la prueba de gestión de cuentas, que leía la pantalla retirada
 `accounting/accounts.tsx`. Verificación: suite Laravel de 1.955 pruebas, 1.840
-superadas, 115 omitidas y ningún fallo; interfaz 129 de 129. Pendiente: traer de
-`main` el resto de «quitar material de órdenes» (`a3a1c695`), que usa la otra
-columna de esa migración → aceptado cuando pase `MobileRemoveMaterialTest`.
+superadas, 115 omitidas y ningún fallo; interfaz 129 de 129. 
+Quitar material de órdenes (23/12/2026, traído de `main`, `a3a1c695`; en la copia
+local, sin publicar): en una orden abierta, su responsable libera lo reservado y no
+usado, o devuelve al almacén lo que apuntó como usado, en la ficha de la orden y en
+la API móvil (contrato 1.5.0). La devolución conserva el coste original y descuenta
+el consumo y los costes de la orden. Solo vuelven las series que salieron con ese
+material y que no son equipo de la instalación. Adaptado a la copia local: el resto
+del equipo lo ve pero no lo cambia, y la oficina sigue pudiendo liberar lo que quedó
+reservado en una orden cerrada. Verificación: suite Laravel de 1.964 pruebas sin fallos; `MobileRemoveMaterialTest`, también en
+PostgreSQL. Quitar una línea de una solicitud de material y el recuento con series
+devueltas llegaron con las fases de Almacén (párrafo siguiente). Pendiente:
+mostrarlo en la aplicación móvil.
+
+Almacén, fases 1 a 3 (23/12/2026, traído de `main`: `acd7a856`, `bc2a422f`,
+`b27b73e3`, `802b8cac`, `f02e51b3`; en la copia local, sin publicar). Fase 1:
+solicitudes de material (pedir, aprobar, rechazar, cancelar entera o por líneas) en
+Inventario → Solicitudes y recepción de pedidos en Compras → Recepciones, con aviso
+de material inesperado. Fase 2: furgonetas con responsable y vehículo, códigos de
+barras por producto y traslados que llevan las reservas de la orden. Fase 3:
+recuentos periódicos y ciegos, con repaso y confirmación de la oficina, y «lo que
+espera hoy» en Suministro. API móvil: contrato 1.9.0. Adaptado a la copia local: el
+equipo de la orden también puede pedir material para ella, cada comercial solo usa
+lo suyo, las búsquedas ignoran tildes y las mermas son las de cuarentena (un
+recuento anterior no descuenta otra vez lo ya enviado a cuarentena). Tres
+migraciones aditivas. Verificación: suite Laravel de 1.989 pruebas sin fallos (115 omitidas)
+e interfaz 129/129; las cuatro de Almacén, también en PostgreSQL.
+Pendiente:
+- Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman
+  el contrato 1.10.0.
+- Preparación diaria de recuentos: desactivada hasta aprobar
+  `OPS_STOCK_COUNTS_APPROVED`; a mano funciona desde Inventario → Recuentos.
+  Aceptado cuando se apruebe y la lista del día aparezca sola.
+
+Bandeja de avisos y «Hoy» de la API móvil (23/12/2026, traído de `main`: `728d4794`,
+`60f1af20`, `177ebc93` y lo de recuentos de `802b8cac`; en la copia local, sin
+publicar). «Hoy» reúne incidencias de monitorización, solapes, órdenes vencidas,
+material sin preparar, actividades y oportunidades atrasadas y recuentos por hacer.
+La bandeja lista los avisos, los marca como leídos y solo enlaza lo que el usuario
+puede abrir. Las órdenes nuevas o reprogramadas se guardan también en la bandeja,
+en la web y en el móvil; los avisos antiguos en inglés se muestran en español.
+Órdenes y actividades incluyen el nombre y el teléfono del cliente (sin teléfono si
+pidió no ser contactado). Contrato 1.10.0. Adaptado a la copia local: avisos y «Hoy»
+cuentan a todo el equipo de la orden, no solo a su responsable. Sin migraciones.
+Verificación: suite Laravel de 1.999 pruebas sin fallos (115 omitidas) e interfaz
+129/129; las de «Hoy», avisos y recuentos, también en PostgreSQL.
+Pendiente:
+- Destinos de gastos, mermas comunicadas, vehículos, RR. HH., clientes y presupuestos
+  → dependen de traer de `main` esos bloques de la API móvil; mientras, ningún aviso
+  local los lleva. Aceptado cuando cada aviso abra su ficha y pasen sus pruebas.
+- Ficha móvil de instalación y de oportunidad → el aviso las identifica, pero esta
+  API aún no tiene su consulta. Aceptado cuando existan y el aviso las abra.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado

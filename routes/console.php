@@ -21,6 +21,7 @@ use App\Services\Accounting\SupplierMasterRecovery;
 use App\Services\Accounting\ThirdPartyAccountNormalizer;
 use App\Services\AfterSales\ServiceWorkGenerator;
 use App\Services\AfterSales\SlaManager;
+use App\Services\Inventory\StockCounts;
 use App\Services\Store\StoreBusinessAccess;
 use App\Services\Website\WebsiteContactOutbox;
 use Illuminate\Foundation\Inspiring;
@@ -144,6 +145,14 @@ if (config('automation.approved.store_customer_mail')) {
 
 if (config('automation.approved.store_stock')) {
     Schedule::command('store:sync')->dailyAt('05:45')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
+}
+
+Artisan::command('stock:prepare-counts', function (StockCounts $counts) {
+    $this->info($counts->prepare()->count().' recuentos preparados.');
+})->purpose('Preparar los recuentos de existencias que tocan según la periodicidad de cada almacén');
+
+if (config('automation.approved.stock_counts')) {
+    Schedule::command('stock:prepare-counts')->dailyAt('06:15')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
 }
 
 // Full legacy automation requires a separate, explicit review.

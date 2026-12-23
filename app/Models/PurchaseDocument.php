@@ -159,6 +159,11 @@ class PurchaseDocument extends Model
         return $this->hasMany(GoodsReceipt::class);
     }
 
+    public function receiptPhotos(): HasMany
+    {
+        return $this->hasMany(GoodsReceiptPhoto::class);
+    }
+
     public function returns(): HasMany
     {
         return $this->hasMany(GoodsReturn::class);

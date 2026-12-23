@@ -86,6 +86,7 @@ const conditionLabels: Record<string, string> = {
 export const movementLabels: Record<string, string> = {
     receipt: 'Entrada',
     issue: 'Salida / consumo',
+    work_return: 'Devolución de una orden',
     transfer: 'Transferencia',
     adjustment: 'Ajuste',
     purchase_return: 'Devolución a proveedor',

@@ -1,6 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import type { ComponentProps } from 'react';
 import { PageHeader, PageShell } from '@/components/page-shell';
+import ProductBarcodes from '@/components/supply/product-barcodes';
+import type { Barcode } from '@/components/supply/product-barcodes';
 import ProductPhysicalPanel from '@/components/supply/product-physical';
 import type { ProductPhysical } from '@/components/supply/product-physical';
 import ProductStorePanel from '@/components/supply/product-store';
@@ -32,6 +34,7 @@ const tabs = [
 export default function ProductShow({
     product,
     positions,
+    barcodes,
     suppliers,
     movements,
     capabilities,
@@ -46,6 +49,7 @@ export default function ProductShow({
         lead_days: number | null;
     };
     positions: Position[];
+    barcodes: Barcode[];
     suppliers: {
         id: number;
         name: string;
@@ -138,6 +142,11 @@ export default function ProductShow({
                                 </div>
                             </dl>
                         </Panel>
+                        <ProductBarcodes
+                            productId={product.id}
+                            barcodes={barcodes}
+                            editable={capabilities.catalog}
+                        />
                         <ProductPhysicalPanel
                             productId={product.id}
                             physical={physical}

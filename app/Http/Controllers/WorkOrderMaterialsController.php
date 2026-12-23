@@ -11,6 +11,7 @@ use App\Models\WorkOrder;
 use App\Services\Inventory\ProjectProcurement;
 use App\Services\Inventory\WorkOrderKitAllocator;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
+use App\Services\Inventory\WorkOrderMaterialRemover;
 use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\RedirectResponse;
@@ -121,13 +122,32 @@ class WorkOrderMaterialsController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Material consumption recorded.')]);
     }
 
-    public function release(Request $request, WorkOrder $workOrder, StockReservation $reservation): RedirectResponse
+    public function release(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialRemover $remover): RedirectResponse
     {
-        app(AssignedRecordAccess::class)->authorizeWorkOrder($request->user(), $workOrder);
-        abort_unless($reservation->work_order_id === $workOrder->id && $reservation->status === 'active', 422);
-        $reservation->update(['status' => 'released']);
+        $office = $request->user()->can('manage-catalog');
+        abort_unless($office || $request->user()->can('manage-operations'), 403);
+        $authorize = fn (WorkOrder $order) => $office
+            ? app(AssignedRecordAccess::class)->authorizeWorkOrder($request->user(), $order)
+            : $this->ensureAccess($request, $order);
+        $authorize($workOrder);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+        $remover->release($workOrder, $reservation, $data['reason'] ?? null, $authorize, $office);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Material reservation released.')]);
+    }
+
+    public function giveBack(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialRemover $remover): RedirectResponse
+    {
+        $this->ensureAccess($request, $workOrder);
+        $data = $request->validate([
+            'operation_key' => ['required', 'uuid'],
+            'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
+            'serials' => ['nullable', 'string', 'max:10000'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+        $remover->giveBack($workOrder, $reservation, (float) $data['quantity'], $data['serials'] ?? null, $data['reason'] ?? null, $request->user()->id, fn (WorkOrder $order) => $this->ensureAccess($request, $order), $data['operation_key']);
+
+        return back()->with('toast', ['type' => 'success', 'message' => __('Material returned to the warehouse.')]);
     }
 
     private function ensureAccess(Request $request, WorkOrder $workOrder): void
