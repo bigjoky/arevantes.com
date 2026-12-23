@@ -16,6 +16,7 @@ use App\Models\TimeEntry;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Models\WorkOrderTemplate;
 use App\Services\AfterSales\MaintenancePlanLifecycle;
 use App\Services\Analytics\RecurringServiceEconomics;
 use App\Services\Planning\RecurringServiceCapacityForecast;
@@ -119,6 +120,34 @@ class RecurringServiceCommitmentTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('replenishmentTargets.0.product_id', $product->id)
                 ->where('replenishmentTargets.0.target_quantity', '5.000'));
+    }
+
+    public function test_a_commercial_approves_their_visits_against_the_capacity_of_the_whole_team(): void
+    {
+        $this->travelTo('2026-08-26 10:00:00');
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $technician = User::factory()->create(['role' => 'technician']);
+        $plan = function (string $name, ?int $commercialId, int $minutes) use ($technician): MaintenancePlan {
+            $installation = Installation::create(['commercial_user_id' => $commercialId, 'service_type' => 'solar', 'status' => 'completed', 'project_reference' => $name, 'site_address_line_1' => 'Calle Equipo 1']);
+            $template = WorkOrderTemplate::create(['name' => $name, 'service_type' => 'solar', 'kind' => 'maintenance', 'title' => $name, 'estimated_duration_minutes' => $minutes, 'checklist' => [], 'is_active' => true]);
+
+            return app(MaintenancePlanLifecycle::class)->create(['installation_id' => $installation->id, 'work_order_template_id' => $template->id, 'assigned_user_id' => $technician->id, 'name' => $name, 'service_level' => 'standard', 'interval_months' => 3, 'starts_on' => today(), 'next_due_on' => today()->addWeek(), 'is_active' => true], [], User::factory()->create(['role' => 'admin']));
+        };
+        $own = $plan('PROPIO', $commercial->id, 60);
+        $foreign = $plan('AJENO', null, 2400);
+        $approve = fn () => $this->actingAs($commercial)->post(route('after-sales.plans.commitments.store', $own), ['plan_version' => 1, 'planned_travel_km' => 0, 'approval_note' => 'Visita revisada con el equipo.']);
+
+        // The foreign visit fills the week: it counts as workload, but it is not listed.
+        $week = collect(app(RecurringServiceCapacityForecast::class)->forecast(today(), 6, $commercial)['weeks'])->firstWhere('due_plans', '>', 0);
+        $this->assertSame([2400, 2460, 60, 1], [$week['remaining_minutes'], $week['uncommitted_service_minutes'], $week['projected_overload_minutes'], $week['due_plans']]);
+        $this->assertSame([$own->id], array_column($week['plans'], 'id'));
+        $approve()->assertSessionHasErrors('commitment');
+        $this->assertSame(0, ServiceCycleCommitment::count());
+
+        $foreign->update(['is_active' => false]);
+        $approve()->assertSessionHasNoErrors();
+        $this->assertSame($own->id, ServiceCycleCommitment::sole()->maintenance_plan_id);
+        $this->assertStringNotContainsString('AJENO', json_encode(ServiceCycleCommitment::sole()->capacity_snapshot));
     }
 
     public function test_unassigned_or_stale_service_cycle_cannot_be_approved(): void

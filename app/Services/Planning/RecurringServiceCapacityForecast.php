@@ -12,11 +12,16 @@ class RecurringServiceCapacityForecast
 {
     public function __construct(private WorkforceCapacityForecast $capacity, private AfterSalesAccess $access) {}
 
-    /** @return array<string, mixed> */
+    /**
+     * Technicians see their own week. Everyone else needs the workload of the whole team to know
+     * whether a visit fits, although a commercial is only shown the plans of their projects.
+     *
+     * @return array<string, mixed>
+     */
     public function forecast(CarbonInterface $from, int $weeks = 6, ?User $viewer = null): array
     {
         $start = CarbonImmutable::parse($from)->startOfWeek();
-        $base = $this->capacity->forecast($start, $weeks, $viewer);
+        $base = $this->capacity->forecast($start, $weeks, $viewer?->hasRole('technician') ? $viewer : null);
         $end = CarbonImmutable::parse($base['period']['to'])->endOfDay();
         $plans = MaintenancePlan::query()
             ->with([
@@ -28,16 +33,20 @@ class RecurringServiceCapacityForecast
             ->where('is_active', true)
             ->whereBetween('next_due_on', [$start, $end])
             ->when($viewer?->hasRole('technician'), fn ($query) => $query->where('assigned_user_id', $viewer->id))
-            ->when($viewer, fn ($query) => $this->access->scope($query, $viewer))
             ->get()
             ->filter(fn (MaintenancePlan $plan) => $plan->tickets->isEmpty() && ! $plan->cycleCommitments->contains(fn ($commitment) => $commitment->maintenance_plan_version === $plan->version && $commitment->period_starts_on->isSameDay($plan->next_due_on)));
 
-        $weeksRows = collect($base['weeks'])->map(function (array $week) use ($plans): array {
+        $visible = $viewer && $this->access->isLimited($viewer)
+            ? $this->access->scope(MaintenancePlan::query()->whereKey($plans->modelKeys()), $viewer)->pluck('id')->flip()
+            : null;
+
+        $weeksRows = collect($base['weeks'])->map(function (array $week) use ($plans, $visible): array {
             $weekStart = CarbonImmutable::parse($week['week_start']);
             $weekEnd = CarbonImmutable::parse($week['week_end'])->endOfDay();
             $due = $plans->filter(fn (MaintenancePlan $plan) => $plan->next_due_on->betweenIncluded($weekStart, $weekEnd));
             $uncommitted = (int) $due->sum(fn (MaintenancePlan $plan) => (int) ($plan->template?->estimated_duration_minutes ?? 90));
             $remaining = (int) $week['remaining_minutes'];
+            $due = $visible ? $due->filter(fn (MaintenancePlan $plan) => $visible->has($plan->id)) : $due;
 
             return [
                 'week_start' => $week['week_start'],
