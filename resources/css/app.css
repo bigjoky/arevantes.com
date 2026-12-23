@@ -4309,6 +4309,30 @@
     flex-basis: 100%;
     color: var(--muted-foreground);
 }
+.ops-holidays li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+}
+.ops-holidays li > span {
+    flex: 0 0 200px;
+    color: var(--muted-foreground);
+}
+.ops-holidays li > strong {
+    flex: 1 1 160px;
+    font-weight: 500;
+}
+.ops-holidays-missing {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: 10px 0;
+    font-size: 13px;
+}
 .ops-workspace .ops-invoice-cost {
     display: flex;
     flex-wrap: wrap;
@@ -4562,6 +4586,21 @@
     border-left: 3px solid #d08700;
     background: color-mix(in srgb, #d08700 10%, var(--card));
     font-size: 12px;
+}
+.ops-warning-reason {
+    grid-column: 1 / -1;
+}
+.ops-warning-reason > label {
+    display: grid;
+    gap: 4px;
+}
+.ops-warning-reason input {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--input);
+    border-radius: 6px;
+    background: var(--background);
 }
 .ops-missing {
     display: grid;

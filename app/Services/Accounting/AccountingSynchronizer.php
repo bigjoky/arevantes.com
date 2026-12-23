@@ -392,7 +392,7 @@ class AccountingSynchronizer
         if ($operation && in_array($operation->type ?? null, ['credit_note', 'supplier_credit_note'], true) && $operation->source_document_id && empty($operation->accounting_overrides[$role])) {
             $parent = $operation->newQuery()->find($operation->source_document_id);
             if ($parent) {
-                $historical = app(ThirdPartyAccounts::class)->settlement(app(PostedAccountSnapshot::class)->historicalChoice($parent, $role, $specific, $operation->issue_date->toDateString()), $specific);
+                $historical = app(ThirdPartyAccounts::class)->settlement($this->historicalAccount($parent, $role, $specific, $operation->issue_date->toDateString()), $specific);
                 if ($historical) {
                     $this->decisions[] = ['role' => $role, 'code' => $historical, 'origin' => 'posted_document', 'source_type' => $parent->getMorphClass(), 'source_id' => $parent->id];
 
@@ -418,6 +418,49 @@ class AccountingSynchronizer
         $this->decisions[] = [...$decision, 'specific_type' => $specific?->getMorphClass(), 'specific_id' => $specific?->id, 'category_type' => $category?->getMorphClass(), 'category_id' => $category?->id];
 
         return $decision['code'];
+    }
+
+    private function historicalAccount(Model $parent, string $role, ?Model $specific, string $asOf): ?string
+    {
+        try {
+            return app(PostedAccountSnapshot::class)->historicalChoice($parent, $role, $specific, $asOf);
+        } catch (ValidationException $ambiguous) {
+            $code = $role === 'revenue' && $parent instanceof SalesDocument ? $this->provenRevenueAccount($parent, $specific, $asOf) : null;
+
+            return $code ?? throw $ambiguous;
+        }
+    }
+
+    /**
+     * Revenue account of an invoice line when nothing recorded it at posting time. The current accounts
+     * of the lines are only trusted if together they give, to the cent, the revenue that is posted.
+     */
+    private function provenRevenueAccount(SalesDocument $invoice, ?Model $specific, string $asOf): ?string
+    {
+        // Reading the invoice must not leave its decisions or VAT accounts in the document being posted.
+        [$decisions, $taxAccounts] = [$this->decisions, $this->taxAccounts];
+        $revenue = function (array $lines): array {
+            $cents = [];
+            foreach ($lines as [$code, $debit, $credit]) {
+                if (str_starts_with((string) $code, '7')) {
+                    $cents[$code] = ($cents[$code] ?? 0) + (int) round(((float) $debit - (float) $credit) * 100);
+                }
+            }
+            $cents = array_filter(app(GroupingAccounts::class)->comparable($cents));
+            ksort($cents);
+
+            return $cents;
+        };
+        try {
+            $posted = $revenue(app(PostedAccountSnapshot::class)->lines($invoice, asOf: $asOf));
+            if ($revenue($this->salesDocumentLines($invoice)) !== $posted) {
+                return null;
+            }
+
+            return $this->account('revenue', $invoice, $specific, $specific?->getAttribute('sale_account_code'), '700');
+        } finally {
+            [$this->decisions, $this->taxAccounts] = [$decisions, $taxAccounts];
+        }
     }
 
     private function frozen(Model $source, array $prefixes, string $role, ?string $event = null, ?string $asOf = null): ?string

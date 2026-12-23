@@ -46,7 +46,7 @@ class AccountingTest extends TestCase
 
         $commercialContext = $builder->build($commercial);
         $this->assertStringContainsString('Company:', $commercialContext);
-        $this->assertStringContainsString('Installations:', $commercialContext);
+        $this->assertStringContainsString("Installations (only this user's own):", $commercialContext);
         $this->assertStringContainsString('Bank accounts:', $commercialContext);
         $this->assertStringNotContainsString('Bank accounts:', $builder->build($technician));
         $this->assertStringNotContainsString('Customers:', $builder->build($technician));

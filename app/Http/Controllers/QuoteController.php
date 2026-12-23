@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ConfirmsScheduleWarnings;
 use App\Jobs\GeocodeInstallation;
 use App\Models\CrmActivity;
 use App\Models\CustomerDocumentAcceptance;
@@ -43,6 +44,8 @@ use Inertia\Response;
 
 class QuoteController extends Controller
 {
+    use ConfirmsScheduleWarnings;
+
     public function index(Request $request): Response
     {
         return Inertia::render('quotes/index', app(QuoteWorkspace::class)->listing($request));
@@ -305,7 +308,8 @@ class QuoteController extends Controller
             abort_unless(Gate::allows('manage-admin'), 403, 'Solo administración puede dispensar la validación técnica con motivo.');
         }
         abort_if($quote->service_type && $quote->service_type !== $data['service_type'], 422, __('The project business line must match the accepted quote.'));
-        $plan = $survey->plan($data['scheduled_at'] ?? null, $data['service_type'], $data['technician_user_id'] ?? null);
+        $warningReason = $this->scheduleWarningReason($request);
+        $plan = $this->explainingWarnings(fn () => $survey->plan($data['scheduled_at'] ?? null, $data['service_type'], $data['technician_user_id'] ?? null, $warningReason));
 
         $installation = DB::transaction(function () use ($request, $quote, $data, $plan, $materials, $operations, $survey): Installation {
             $lockedQuote = Quote::lockForUpdate()->findOrFail($quote->id);

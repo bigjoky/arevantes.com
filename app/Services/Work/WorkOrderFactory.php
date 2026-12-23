@@ -60,18 +60,19 @@ class WorkOrderFactory
             unset($data['schedule_warning_reason'], $data['crew']);
             $warnings = [];
             $kind = $data['kind'] ?? $template?->kind ?? 'installation';
+            $vehicleId = $data['vehicle_id'] ?? null;
             if (isset($data['assigned_user_id'])) {
                 $schedule = app(TechnicianSchedule::class);
-                $owner = isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null;
+                $owner = (int) $data['assigned_user_id'];
                 $schedule->lockTechnicians([$owner]);
-                $warnings = $schedule->assertAvailable($owner, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? $template?->required_skills ?? [], $data['service_zone'] ?? $installation->site_postal_code, exceptActivityId: isset($data['activity_id']) ? (int) $data['activity_id'] : null, acceptWarnings: filled($warningReason));
+                $needsStaffRecord = ($vehicleId || ($data['vehicle_required'] ?? false)) && ($data['scheduled_start'] ?? null) && ($data['scheduled_end'] ?? null);
+                $warnings = $schedule->assertAll(
+                    fn () => $schedule->assertAvailable($owner, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, null, $data['required_skills'] ?? $template?->required_skills ?? [], $data['service_zone'] ?? $installation->site_postal_code, exceptActivityId: isset($data['activity_id']) ? (int) $data['activity_id'] : null, acceptWarnings: filled($warningReason)),
+                    fn () => $needsStaffRecord ? $schedule->assertStaffRecord($owner, filled($warningReason)) : [],
+                );
             }
-            $vehicleId = $data['vehicle_id'] ?? null;
             $vehicles = app(VehicleAvailability::class);
             $vehicles->lockVehicles([$vehicleId]);
-            if (($vehicleId || ($data['vehicle_required'] ?? false)) && ($data['scheduled_start'] ?? null) && ($data['scheduled_end'] ?? null)) {
-                $warnings = [...$warnings, ...app(TechnicianSchedule::class)->assertStaffRecord(isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null, filled($warningReason))];
-            }
             if ($vehicleId || ($data['scheduled_start'] ?? null) || ($data['scheduled_end'] ?? null)) {
                 $vehicles->assertAvailable($vehicleId ? (int) $vehicleId : null, $data['scheduled_start'] ?? null, $data['scheduled_end'] ?? null, required: (bool) ($data['vehicle_required'] ?? false), exceptActivityId: isset($data['activity_id']) ? (int) $data['activity_id'] : null);
             }

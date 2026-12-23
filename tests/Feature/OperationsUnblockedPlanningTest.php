@@ -9,7 +9,9 @@ use App\Models\HrCalendarHoliday;
 use App\Models\Installation;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Operations\IndividualCalendar;
 use App\Services\Work\TechnicianSchedule;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -109,6 +111,26 @@ class OperationsUnblockedPlanningTest extends TestCase
         $this->get('/work-orders/'.$order->id.'?tab=activity')->assertInertia(fn (Assert $page) => $page
             ->where('content.data', fn ($rows) => collect($rows)->where('event', 'updated')->every(fn ($row) => $row['confirmation'] === null)
                 && collect($rows)->firstWhere('event', 'schedule_warning_confirmed')['confirmation']['reason'] === 'Acordado por teléfono'));
+    }
+
+    public function test_a_holiday_in_the_middle_of_a_job_is_a_day_off(): void
+    {
+        $user = $this->technician();
+        HrCalendarHoliday::create(['holiday_date' => '2026-11-04', 'name' => 'Festivo']);
+        $schedule = app(TechnicianSchedule::class);
+        $this->assertSame('available', $this->decide($user, '2026-11-03 08:00', '2026-11-05 17:00'));
+        $this->assertSame([480, 0, 480], array_column($schedule->availability($user->id, '2026-11-03 08:00', '2026-11-05 17:00')['daily_load'], 'proposed_minutes'));
+        $this->assertSame('warning', $this->decide($user, '2026-11-02 08:00', '2026-11-04 00:00'));
+        foreach ([['2026-11-04 08:00', '2026-11-05 17:00'], ['2026-11-03 08:00', '2026-11-04 17:00'], ['2026-11-04 08:00', '2026-11-04 17:00']] as [$start, $end]) {
+            $this->assertSame('unavailable', $this->decide($user, $start, $end));
+        }
+
+        $admin = $this->admin();
+        $order = $this->order();
+        $data = ['assigned_user_id' => $user->id, 'scheduled_start' => '2026-11-03 08:00', 'scheduled_end' => '2026-11-05 17:00', 'reschedule_reason' => 'Obra de tres días'];
+        $this->patch('/work-orders/'.$order->id.'/schedule', $data)->assertSessionHasNoErrors();
+        $day = collect(app(IndividualCalendar::class)->days($admin, $user, CarbonImmutable::parse('2026-11-02'), CarbonImmutable::parse('2026-11-08')))->firstWhere('date', '2026-11-04');
+        $this->assertSame(['Festivo', 0, 0, false], [$day['holiday'], $day['occupied_minutes'], $day['available_minutes'], $day['conflict']]);
     }
 
     public function test_confirming_never_skips_overlaps_holidays_or_missing_skills(): void

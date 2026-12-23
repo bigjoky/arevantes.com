@@ -79,20 +79,25 @@ export default function ProjectForm({
                     onFinish?.(visit);
                 }}
             >
-                {(state) => (
-                    <>
-                        {Object.values(state.errors).length > 0 && (
-                            <div role="alert">
-                                {Object.entries(state.errors).map(
-                                    ([field, error]) => (
+                {(state) => {
+                    // Warnings are shown next to the reason that confirms them.
+                    const errors = Object.entries(state.errors).filter(
+                        ([field]) => field !== 'schedule_warnings',
+                    );
+
+                    return (
+                        <>
+                            {errors.length > 0 && (
+                                <div role="alert">
+                                    {errors.map(([field, error]) => (
                                         <p key={field}>{String(error)}</p>
-                                    ),
-                                )}
-                            </div>
-                        )}
-                        {renderChildren(state)}
-                    </>
-                )}
+                                    ))}
+                                </div>
+                            )}
+                            {renderChildren(state)}
+                        </>
+                    );
+                }}
             </Form>
         </>
     );
