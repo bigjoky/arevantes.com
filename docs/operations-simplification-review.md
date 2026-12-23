@@ -231,6 +231,9 @@ ajustes**.
 
 Retiradas: `index`, `planning`, `agenda` e `individual-calendar`, y sus versiones móviles. Sus
 direcciones llevan a la pantalla nueva y conservan los filtros. Escenarios y Solicitudes salen de
-las pestañas diarias; su dirección y sus datos se mantienen.
+las pestañas diarias; su dirección y sus datos se mantienen. Un administrador los abre desde «Carga de
+trabajo de las próximas seis semanas», en el calendario.
+
+Corregido de paso: en escritorio, «Más filtros» del listado de órdenes no se podía abrir.
 
 Pendiente: aceptación del usuario; fase 4; OPS-SIMPLE-05 y 06 del roadmap.
