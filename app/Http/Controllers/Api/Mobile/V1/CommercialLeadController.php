@@ -15,6 +15,7 @@ use App\Services\Crm\OpportunitySalesCycle;
 use App\Services\Customers\OpportunityCustomerResolver;
 use App\Services\Documents\OpportunityNumber;
 use App\Services\Geocoding\NominatimGeocoder;
+use App\Services\Mobile\CommercialAccess;
 use App\Services\Mobile\QuotePresenter;
 use App\Support\BusinessLineCatalog;
 use App\Support\Crm\CommercialRoutePayload;
@@ -27,6 +28,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CommercialLeadController extends Controller
 {
@@ -219,7 +221,8 @@ class CommercialLeadController extends Controller
         }
 
         $visit = DB::transaction(function () use ($request, $data, $customerResolver, $salesCycle, $responseSla, $existingVisit): CommercialVisit {
-            $customer = $this->resolveCustomer($data, $customerResolver);
+            $customer = $this->resolveCustomer($request, $data, $customerResolver);
+            app(CommercialAccess::class)->claim($request->user(), $customer);
             $customerAttributes = array_filter([
                 'first_name' => $data['first_name'] ?? null,
                 'last_name' => $data['last_name'] ?? null,
@@ -311,8 +314,25 @@ class CommercialLeadController extends Controller
         return response()->json(['data' => $existingVisit ? $visit->only(['id', 'person_id', 'opportunity_id']) : $visit], 201);
     }
 
-    private function resolveCustomer(array $data, OpportunityCustomerResolver $resolver): Person
+    private function resolveCustomer(Request $request, array $data, OpportunityCustomerResolver $resolver): Person
     {
+        $access = app(CommercialAccess::class);
+        $email = filled($data['email'] ?? null) ? mb_strtolower(trim($data['email'])) : null;
+        $sameEmail = $email
+            ? Person::query()->where('category', 'customer')->whereRaw('lower(email) = ?', [$email])->oldest('id')->get()
+            : collect();
+        $ownSameEmail = $sameEmail->first(fn (Person $person) => $access->canCapture($request->user(), $person));
+
+        if (filled($data['phone'] ?? null)) {
+            $samePhone = $resolver->findByPhone($data['phone']);
+            if ($samePhone && ! $access->canCapture($request->user(), $samePhone)) {
+                $this->rejectForeignCustomer($request, 'phone');
+            }
+        }
+        if ($sameEmail->isNotEmpty() && ! $ownSameEmail) {
+            $this->rejectForeignCustomer($request, 'email');
+        }
+
         if (filled($data['phone'] ?? null)) {
             return $resolver->resolve($data['phone'], [
                 ...Arr::only($data, ['first_name', 'last_name', 'company_name', 'email', 'preferred_contact_channel']),
@@ -320,23 +340,31 @@ class CommercialLeadController extends Controller
             ]);
         }
 
-        return Person::query()
-            ->where('category', 'customer')
-            ->whereRaw('lower(email) = ?', [mb_strtolower(trim($data['email']))])
-            ->first() ?? Person::create([
-                'category' => 'customer',
-                'customer_type' => filled($data['company_name'] ?? null) ? 'business' : 'residential',
-                'lifecycle_status' => 'lead',
-                'first_name' => trim($data['first_name'] ?? $data['company_name']),
-                'last_name' => $data['last_name'] ?? null,
-                'company_name' => $data['company_name'] ?? null,
-                'email' => mb_strtolower(trim($data['email'])),
-                'country' => 'Spain',
-                'preferred_language' => 'es',
-                'preferred_contact_channel' => $data['preferred_contact_channel'],
-                'lead_source' => $data['source'],
-                'data_source' => 'mobile_commercial_visit',
-            ]);
+        return $ownSameEmail ?? Person::create([
+            'category' => 'customer',
+            'customer_type' => filled($data['company_name'] ?? null) ? 'business' : 'residential',
+            'lifecycle_status' => 'lead',
+            'first_name' => trim($data['first_name'] ?? $data['company_name']),
+            'last_name' => $data['last_name'] ?? null,
+            'company_name' => $data['company_name'] ?? null,
+            'email' => $email,
+            'country' => 'Spain',
+            'preferred_language' => 'es',
+            'preferred_contact_channel' => $data['preferred_contact_channel'],
+            'lead_source' => $data['source'],
+            'data_source' => 'mobile_commercial_visit',
+        ]);
+    }
+
+    /** No dice de quién es el cliente ni devuelve sus datos. */
+    private function rejectForeignCustomer(Request $request, string $field): never
+    {
+        $message = 'Ese cliente lo lleva otro comercial. Pide a la oficina que te lo asigne.';
+        if ($request->is('api/*')) {
+            abort(403, $message);
+        }
+
+        throw ValidationException::withMessages([$field => $message]);
     }
 
     /** @return array<string, mixed> */
