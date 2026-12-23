@@ -301,5 +301,36 @@ estas personas no pueden usar el temporizador.
   Si no lo hay, se usa el coste por hora general, también con externos.
 - Salir del equipo o recibir un usuario no borra las horas ya registradas.
 
-Pendiente: aceptación del usuario; mostrar el equipo en la aplicación móvil (OPS-SIMPLE-11);
-OPS-SIMPLE-05 y 06.
+## 11. Fase 5 — resultado (OPS-SIMPLE-05)
+
+23/12/2026. Publicada (PR 240), junto con los festivos en medio de una obra.
+
+Un aviso (fuera de horario, por encima de la capacidad diaria o datos incompletos) ya no impide
+planificar. El formulario lo enseña, pide «Motivo para planificar igualmente» y guarda en la
+auditoría quién lo confirmó, los avisos y el motivo. Funciona igual en:
+
+- visitas y actividades, desde el calendario, Tareas y la ficha del cliente;
+- convertir una visita en orden;
+- la primera visita al crear un proyecto, con o sin presupuesto;
+- la visita de un ciclo de mantenimiento;
+- la orden creada desde un expediente de ingeniería, que antes daba por bloqueado cualquier aviso.
+
+Reglas:
+
+- Solapes, ausencias, festivos, técnico no disponible, zona y cualificación siguen bloqueando.
+- Se enseñan todos los avisos a la vez, también el de persona sin ficha de personal con vehículo.
+- Si después cambian la fecha, la persona o el vehículo, se vuelve a preguntar.
+- Editar las notas o el estado de una visita ya confirmada no vuelve a pedir el motivo.
+- Los errores de la visita al crear un proyecto se ven ahora junto a su campo.
+
+La confirmación de una orden se ve en su pestaña Actividad. La de una visita queda en la auditoría;
+su ficha todavía no la muestra.
+
+### Festivo en medio de una obra (OPS-SIMPLE-06)
+
+Decisión del usuario del 23/12/2026. Una obra de varios días puede incluir un festivo: cuenta como
+día sin trabajo, igual que un fin de semana, y no suma horas ni aparece como choque en el calendario
+de la persona. Sigue bloqueando si el trabajo empieza o termina en festivo. Vale para órdenes,
+visitas y personas del equipo sin usuario.
+
+Pendiente: aceptación del usuario; mostrar el equipo en la aplicación móvil (OPS-SIMPLE-11).

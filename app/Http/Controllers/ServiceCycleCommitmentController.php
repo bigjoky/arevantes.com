@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ConfirmsScheduleWarnings;
 use App\Models\CustomerPortalEvent;
 use App\Models\MaintenancePlan;
 use App\Models\ServiceCycleCommitment;
@@ -17,6 +18,8 @@ use Illuminate\Validation\Rule;
 
 class ServiceCycleCommitmentController extends Controller
 {
+    use ConfirmsScheduleWarnings;
+
     public function store(Request $request, MaintenancePlan $plan, ServiceCycleCommitmentWorkflow $workflow): RedirectResponse
     {
         $data = $request->validate([
@@ -50,7 +53,8 @@ class ServiceCycleCommitmentController extends Controller
             'scheduled_start' => ['required', 'date', 'after_or_equal:today'],
             'planning_note' => ['required', 'string', 'min:5', 'max:2000'],
         ]);
-        $result = $workflow->materialize($commitment, $data['scheduled_start'], $data['planning_note'], $request->user());
+        $warningReason = $this->scheduleWarningReason($request);
+        $result = $this->explainingWarnings(fn () => $workflow->materialize($commitment, $data['scheduled_start'], $data['planning_note'], $request->user(), $warningReason));
 
         return back()->with('toast', [
             'type' => $result['created'] ? 'success' : 'info',

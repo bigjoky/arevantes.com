@@ -28211,9 +28211,9 @@
         "en": "An intervention cannot exceed 31 days.",
         "es": "Una intervención no puede superar 31 días."
     },
-    "The selected period includes a non-working holiday.": {
-        "en": "The selected period includes a non-working holiday.",
-        "es": "La franja seleccionada incluye un festivo no laborable."
+    "The work cannot start or end on a holiday.": {
+        "en": "The work cannot start or end on a holiday.",
+        "es": "El trabajo no puede empezar ni terminar en un día festivo."
     },
     "The selected period is outside configured working hours.": {
         "en": "The selected period is outside configured working hours.",

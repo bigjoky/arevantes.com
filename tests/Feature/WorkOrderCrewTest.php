@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\ExternalWorker;
 use App\Models\FieldServiceProfile;
+use App\Models\HrCalendarHoliday;
 use App\Models\HrLeaveRequest;
 use App\Models\Installation;
 use App\Models\Person;
@@ -14,6 +15,7 @@ use App\Models\WorkOrder;
 use App\Services\HumanResources\LeaveCoverageService;
 use App\Services\Operations\IndividualCalendar;
 use App\Services\Operations\ProjectMarginPortfolio;
+use App\Services\Work\OutsiderSchedule;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderCrew;
 use Carbon\CarbonImmutable;
@@ -274,6 +276,15 @@ class WorkOrderCrewTest extends TestCase
         $this->assertSame('free', $status('2027-01-12')["person:$eva->id"]);
         $this->patch("/work-orders/{$first->id}/schedule", ['assigned_user_id' => $this->lead->id, 'scheduled_start' => '2027-01-20 08:00', 'scheduled_end' => '2027-01-20 14:00', 'reschedule_reason' => 'Lluvia'])->assertSessionHasErrors('scheduled_start');
         $this->patch("/work-orders/{$first->id}/schedule", ['assigned_user_id' => $this->lead->id, 'scheduled_start' => '2027-01-21 08:00', 'scheduled_end' => '2027-01-21 14:00', 'reschedule_reason' => 'Lluvia'])->assertSessionHasNoErrors();
+    }
+
+    public function test_people_without_an_account_can_pass_through_a_holiday_but_not_start_on_it(): void
+    {
+        $eva = $this->staff('Eva');
+        HrCalendarHoliday::create(['holiday_date' => '2027-01-06', 'name' => 'Reyes']);
+        $blocks = fn (string $start, string $end) => app(OutsiderSchedule::class)->blocks(["person:$eva->id"], $start, $end)["person:$eva->id"];
+        $this->assertSame([], $blocks('2027-01-05 08:00', '2027-01-07 14:00'));
+        $this->assertSame([__('The work cannot start or end on a holiday.')], $blocks('2027-01-06 08:00', '2027-01-07 14:00'));
     }
 
     public function test_a_new_order_can_include_someone_from_outside(): void

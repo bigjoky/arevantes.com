@@ -16,6 +16,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import { statusLabels } from '@/components/installations/installation-form';
+import { ScheduleWarningReason } from '@/components/operations/schedule-warning-reason';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -1649,7 +1650,7 @@ function ActivityDialog({
                     onSuccess={() => setOpen(false)}
                     className="grid gap-4"
                 >
-                    {({ errors, processing }) => (
+                    {({ errors, processing, clearErrors }) => (
                         <>
                             <input
                                 type="hidden"
@@ -1758,6 +1759,12 @@ function ActivityDialog({
                                     />
                                 </div>
                             </div>
+                            <ScheduleWarningReason
+                                warnings={errors.schedule_warnings}
+                                onPlanChange={() =>
+                                    clearErrors('schedule_warnings')
+                                }
+                            />
                             <Button disabled={processing}>
                                 <PhoneCall /> Save activity
                             </Button>

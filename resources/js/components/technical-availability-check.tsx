@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import { FormErrorSummary } from '@/components/forms/form-layout';
+import { ScheduleWarningReason } from '@/components/operations/schedule-warning-reason';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -79,7 +80,7 @@ export function TechnicalAvailabilityCheck({
             : result?.status === 'warning'
               ? 'Review availability warnings'
               : 'No availability conflicts found';
-    const canCreate = result?.status === 'clear';
+    const canCreate = ['clear', 'warning'].includes(result?.status ?? '');
 
     return (
         <section className="space-y-3 rounded-md border p-3">
@@ -141,7 +142,13 @@ export function TechnicalAvailabilityCheck({
                     method="post"
                     options={{ preserveScroll: true }}
                 >
-                    {({ errors: creationErrors, processing }) => (
+                    {({
+                        errors: {
+                            schedule_warnings: serverWarnings,
+                            ...creationErrors
+                        },
+                        processing,
+                    }) => (
                         <div className="space-y-3 border-t pt-3">
                             <h4 className="font-medium">
                                 Create planned work order
@@ -186,6 +193,12 @@ export function TechnicalAvailabilityCheck({
                                 required
                                 minLength={10}
                                 maxLength={1000}
+                            />
+                            <ScheduleWarningReason
+                                warnings={
+                                    serverWarnings ??
+                                    (result?.warnings.join(' ') || undefined)
+                                }
                             />
                             <Button disabled={processing || busy}>
                                 Create planned work order
