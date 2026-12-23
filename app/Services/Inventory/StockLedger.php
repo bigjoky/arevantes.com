@@ -36,13 +36,15 @@ class StockLedger
                     return $existing;
                 }
             }
+            // Material de una orden que vuelve al almacén: una salida en positivo.
+            $returned = $data['type'] === 'issue' && ($data['returned'] ?? false);
             if (in_array($data['type'], self::TRANSFER_TYPES, true)) {
                 abort_if($data['source_warehouse_id'] === $data['destination_warehouse_id'], 422);
             }
             $balances = $this->lockBalances($data);
             $date = now()->format('Ymd');
             $number = $this->numbers->next("stock_movement:{$date}", "MOV-{$date}-", 'stock_movements');
-            $movement = StockMovement::create(['operation_key' => $data['operation_key'] ?? null, 'operation_hash' => ! empty($data['operation_key']) ? SupplyOperationFingerprint::for($data) : null, 'material_condition' => $data['material_condition'] ?? null, 'source_movement_id' => $data['source_movement_id'] ?? null, 'recipient_id' => $data['recipient_id'] ?? null, 'created_by' => $userId, 'sales_document_id' => $data['sales_document_id'] ?? null, 'purchase_document_id' => $data['purchase_document_id'] ?? null, 'installation_id' => $data['installation_id'] ?? null, 'work_order_id' => $data['work_order_id'] ?? null, 'number' => $number, 'type' => $data['type'], 'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null, 'posted_at' => now()]);
+            $movement = StockMovement::create(['operation_key' => $data['operation_key'] ?? null, 'operation_hash' => ! empty($data['operation_key']) ? SupplyOperationFingerprint::for($data) : null, 'material_condition' => $data['material_condition'] ?? null, 'source_movement_id' => $data['source_movement_id'] ?? null, 'stock_reservation_id' => $data['stock_reservation_id'] ?? null, 'recipient_id' => $data['recipient_id'] ?? null, 'created_by' => $userId, 'sales_document_id' => $data['sales_document_id'] ?? null, 'purchase_document_id' => $data['purchase_document_id'] ?? null, 'installation_id' => $data['installation_id'] ?? null, 'work_order_id' => $data['work_order_id'] ?? null, 'number' => $number, 'type' => $data['type'], 'reference' => $data['reference'] ?? null, 'notes' => $data['notes'] ?? null, 'posted_at' => now()]);
             foreach ($data['lines'] as $input) {
                 $product = Product::findOrFail($input['product_id']);
                 if (! $product->track_stock) {
@@ -66,7 +68,8 @@ class StockLedger
                 } else {
                     $signed = match ($data['type']) {
                         'receipt' => $quantity,
-                        'issue', 'write_off' => -$quantity,
+                        'issue' => $returned ? $quantity : -$quantity,
+                        'write_off' => -$quantity,
                         default => (float) $input['quantity'],
                     };
                     $line = $this->line($movement, $data['warehouse_id'], $product->id, $signed, $input['unit_cost'] ?? null);
@@ -87,7 +90,9 @@ class StockLedger
                             $this->issueSerials($movement, $product->id, $data['warehouse_id'], $serials, $line, $data['installation_id'] ?? null);
                         }
                     }
-                    if ($signed > 0 && $product->track_serials) {
+                    if ($signed > 0 && $product->track_serials && $returned) {
+                        $this->restoreSerials($movement, $product->id, $data['warehouse_id'], $serials);
+                    } elseif ($signed > 0 && $product->track_serials) {
                         $this->receiveSerials($movement, $product->id, $data['warehouse_id'], $serials, $line);
                     }
                 }
@@ -108,7 +113,7 @@ class StockLedger
         $warehouseIds = in_array($data['type'], self::TRANSFER_TYPES, true) ? [$data['source_warehouse_id'], $data['destination_warehouse_id']] : [$data['warehouse_id']];
         $warehouses = Warehouse::whereIn('id', $warehouseIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
         $source = $data['source_warehouse_id'] ?? $data['warehouse_id'] ?? null;
-        if (in_array($data['type'], ['issue', 'transfer', 'delivery'], true) && ! $warehouses[$source]->is_usable) {
+        if (in_array($data['type'], ['issue', 'transfer', 'delivery'], true) && ! ($data['returned'] ?? false) && ! $warehouses[$source]->is_usable) {
             throw ValidationException::withMessages(['lines' => __('Quarantined material cannot be delivered or consumed.')]);
         }
         if ($data['type'] === 'quarantine' && ($warehouses[$data['destination_warehouse_id']]->is_usable || ! $warehouses[$source]->is_usable)) {
@@ -227,6 +232,19 @@ class StockLedger
                 throw ValidationException::withMessages(['lines' => __('Serial number :serial is not available in the selected warehouse.', ['serial' => $serial])]);
             } $item->update(['warehouse_id' => null, 'installation_id' => $installationId, 'issued_line_id' => $line->id, 'status' => $installationId ? 'installed' : 'issued', 'issued_at' => now()]);
             $this->recordSerialEvent($item, $movement, $installationId ? 'installed' : 'issued', $warehouseId, null, $installationId);
+        }
+    }
+
+    private function restoreSerials(StockMovement $movement, int $productId, int $warehouseId, array $serials): void
+    {
+        foreach ($serials as $serial) {
+            $item = SerialNumber::where('product_id', $productId)->where('serial_number', $serial)->whereIn('status', ['installed', 'issued'])->first();
+            if (! $item) {
+                throw ValidationException::withMessages(['lines' => __('Serial number :serial was not used with this material.', ['serial' => $serial])]);
+            }
+            $installationId = $item->installation_id;
+            $item->update(['warehouse_id' => $warehouseId, 'installation_id' => null, 'issued_line_id' => null, 'status' => 'available', 'issued_at' => null]);
+            $this->recordSerialEvent($item, $movement, 'restocked', null, $warehouseId, $installationId);
         }
     }
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.4.0
+  version: 1.5.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -396,6 +396,65 @@ paths:
                 serials: { type: [string, 'null'], maxLength: 10000 }
       responses:
         '200': { description: Material consumption stored or a previous response replayed }
+  /work-orders/{workOrder}/materials/{reservation}/release:
+    post:
+      operationId: releaseWorkOrderMaterial
+      description: "Quita lo que no se ha usado. No mueve existencias. Sin nada usado queda released y desaparece del detalle de la orden; con algo usado, quantity baja a consumed_quantity y queda consumed. Solo el responsable de la orden o un administrador. Requiere Idempotency-Key."
+      parameters:
+        - { $ref: '#/components/parameters/WorkOrderId' }
+        - { name: reservation, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: Updated material
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/WorkOrderMaterial' }
+        '403': { description: Work order not accessible or not led by the user }
+        '404': { description: The material does not belong to the work order }
+        '422': { description: "errors.status: ya no está reservado o la orden está cerrada" }
+  /work-orders/{workOrder}/materials/{reservation}/return:
+    post:
+      operationId: returnWorkOrderMaterial
+      description: "Devuelve al mismo almacén lo que se apuntó como usado. Baja consumed_quantity y quantity; a cero queda released. Solo el responsable de la orden o un administrador. Requiere Idempotency-Key."
+      parameters:
+        - { $ref: '#/components/parameters/WorkOrderId' }
+        - { name: reservation, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: number, exclusiveMinimum: 0, description: Hasta tres decimales }
+                serials: { type: [string, 'null'], maxLength: 10000, description: "Obligatorio si el producto lleva series: tantas como quantity, de consumed_serials" }
+                reason: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: Updated material
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/WorkOrderMaterial' }
+        '403': { description: Work order not accessible or not led by the user }
+        '404': { description: The material does not belong to the work order }
+        '422': { description: "errors.quantity: más de lo usado. errors.serials: series que no salieron con este material, que faltan o que ya son equipo de la instalación. errors.status: orden cerrada" }
   /work-orders/{workOrder}/checklist/{item}:
     patch:
       operationId: updateChecklist
@@ -635,6 +694,30 @@ components:
             cadastral_reference: { type: [string, 'null'], description: "Referencia catastral de 20 caracteres, sin espacios; null si no consta" }
             latitude: { type: [number, 'null'] }
             longitude: { type: [number, 'null'] }
+    WorkOrderMaterial:
+      type: object
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [active, consumed, released] }
+        quantity: { type: number }
+        consumed_quantity: { type: number }
+        remaining_quantity: { type: number, description: "Lo que queda por usar; 0 si no está active" }
+        consumed_serials: { type: array, items: { type: string }, description: Series que salieron con este material y no se han devuelto }
+        can_release: { type: boolean }
+        can_return: { type: boolean }
+        product:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            sku: { type: [string, 'null'] }
+            name: { type: string }
+            track_serials: { type: boolean }
+        warehouse:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            code: { type: string }
+            name: { type: string }
     WorkOrder:
       type: object
       required: [id, number, title, status, updated_at]
@@ -650,6 +733,10 @@ components:
         scheduled_start: { type: [string, 'null'], format: date-time }
         scheduled_end: { type: [string, 'null'], format: date-time }
         updated_at: { type: string, format: date-time }
+        materials:
+          type: array
+          description: "Solo en el detalle. Sin las reservas liberadas de las que no se usó nada"
+          items: { $ref: '#/components/schemas/WorkOrderMaterial' }
         instructions: { type: [string, 'null'] }
         completion_notes: { type: [string, 'null'] }
         signed_by_name: { type: [string, 'null'] }

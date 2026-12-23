@@ -62,9 +62,9 @@ class WorkOrderKitAllocator
             $created = 0;
 
             foreach ($requirements as $requirement) {
-                $consumed = abs((float) StockMovementLine::query()->join('stock_movements', 'stock_movements.id', '=', 'stock_movement_lines.stock_movement_id')
+                $consumed = max(0, -(float) StockMovementLine::query()->join('stock_movements', 'stock_movements.id', '=', 'stock_movement_lines.stock_movement_id')
                     ->where('stock_movements.installation_id', $order->installation_id)->where('stock_movements.type', 'issue')
-                    ->where('stock_movement_lines.product_id', $requirement->product_id)->where('stock_movement_lines.quantity', '<', 0)
+                    ->where('stock_movement_lines.product_id', $requirement->product_id)
                     ->sum('stock_movement_lines.quantity'));
                 $projectReserved = (float) StockReservation::query()->where('installation_id', $order->installation_id)
                     ->where('product_id', $requirement->product_id)->where('status', 'active')->sum(DB::raw('quantity - consumed_quantity'));

@@ -586,9 +586,19 @@ la liberación se perdía. Se trae de `main` la migración
 `2026_12_14_230000_link_stock_movements_to_reservations`, idéntica. También se
 iguala con `main` la prueba de gestión de cuentas, que leía la pantalla retirada
 `accounting/accounts.tsx`. Verificación: suite Laravel de 1.955 pruebas, 1.840
-superadas, 115 omitidas y ningún fallo; interfaz 129 de 129. Pendiente: traer de
-`main` el resto de «quitar material de órdenes» (`a3a1c695`), que usa la otra
-columna de esa migración → aceptado cuando pase `MobileRemoveMaterialTest`.
+superadas, 115 omitidas y ningún fallo; interfaz 129 de 129. 
+Quitar material de órdenes (23/12/2026, traído de `main`, `a3a1c695`; en la copia
+local, sin publicar): en una orden abierta, su responsable libera lo reservado y no
+usado, o devuelve al almacén lo que apuntó como usado, en la ficha de la orden y en
+la API móvil (contrato 1.5.0). La devolución conserva el coste original y descuenta
+el consumo y los costes de la orden. Solo vuelven las series que salieron con ese
+material y que no son equipo de la instalación. Adaptado a la copia local: el resto
+del equipo lo ve pero no lo cambia, y la oficina sigue pudiendo liberar lo que quedó
+reservado en una orden cerrada. Verificación: suite Laravel de 1.964 pruebas sin fallos; `MobileRemoveMaterialTest`, también en
+PostgreSQL. Pendiente: quitar una línea de una solicitud de material y el recuento
+con series devueltas → dependen de traer de `main` las fases 1 a 3 de Almacén
+(solicitudes, furgonetas y recuentos); aceptado cuando pasen las dos pruebas de
+`main` omitidas aquí. También pendiente: mostrarlo en la aplicación móvil.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado

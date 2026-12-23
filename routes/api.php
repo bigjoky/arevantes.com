@@ -68,6 +68,8 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::patch('work-orders/{workOrder}/status', [MobileWorkOrderController::class, 'changeStatus'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.status.update');
         Route::patch('work-orders/{workOrder}/complete', [MobileWorkOrderController::class, 'complete'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.complete');
         Route::post('work-orders/{workOrder}/materials/{reservation}/consume', [MobileWorkOrderController::class, 'consumeMaterial'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.materials.consume');
+        Route::post('work-orders/{workOrder}/materials/{reservation}/release', [MobileWorkOrderController::class, 'releaseMaterial'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.materials.release');
+        Route::post('work-orders/{workOrder}/materials/{reservation}/return', [MobileWorkOrderController::class, 'returnMaterial'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.materials.return');
         Route::post('work-orders/{workOrder}/timer', [MobileWorkOrderController::class, 'startTimer'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.timer.start');
         Route::patch('time-entries/{timeEntry}/stop', [MobileWorkOrderController::class, 'stopTimer'])->whereNumber('timeEntry')->middleware(EnsureMobileIdempotency::class)->name('time-entries.stop');
         Route::patch('time-entries/client/{clientUuid}/stop', [MobileWorkOrderController::class, 'stopTimerByClient'])->whereUuid('clientUuid')->middleware(EnsureMobileIdempotency::class)->name('time-entries.stop-by-client');
