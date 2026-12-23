@@ -107,8 +107,9 @@ class ProjectIntakeAndStateTest extends TestCase
         $customer = Person::forceCreate(['category' => 'customer', 'first_name' => 'Ana', 'owner_user_id' => User::factory()->create(['role' => 'commercial'])->id]);
         $project = $this->project(['person_id' => $customer->id]);
         $other = User::factory()->create(['role' => 'commercial']);
-        $changes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), '{installation}')
-            && in_array('can:manage-installations', $route->gatherMiddleware(), true));
+        // The mobile API has its own rule (MobileInstallationAccess).
+        $changes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), '{installation}') && ! str_starts_with($route->uri(), 'api/')
+            && array_intersect(['can:manage-installations', 'can:manage-installation-assets'], $route->gatherMiddleware()) !== []);
         $this->assertGreaterThan(20, $changes->count());
 
         $this->withExceptionHandling()->actingAs($other);

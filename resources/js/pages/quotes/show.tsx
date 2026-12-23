@@ -1,5 +1,5 @@
 import '../../../css/commercial-mobile.css';
-import { Form, Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CircleDollarSign,

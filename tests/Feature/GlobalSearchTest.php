@@ -39,7 +39,7 @@ class GlobalSearchTest extends TestCase
     public function test_accents_are_ignored_in_both_directions(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        Person::create(['category' => 'customer', 'company_name' => 'Instalaciones Núñez Córdoba SL', 'first_name' => 'Ángel', 'owner_user_id' => $user->id]);
+        Person::forceCreate(['category' => 'customer', 'company_name' => 'Instalaciones Núñez Córdoba SL', 'first_name' => 'Ángel', 'owner_user_id' => $user->id]);
 
         foreach (['cordoba', 'CÓRDOBA', 'nunez', 'NÚÑEZ', 'angel', 'Ángel'] as $term) {
             $this->actingAs($user)->getJson(route('global-search', ['q' => $term]))->assertOk()->assertJsonCount(1, 'results');

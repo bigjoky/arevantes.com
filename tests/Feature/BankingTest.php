@@ -1142,7 +1142,7 @@ class BankingTest extends TestCase
 
     public function test_rule_run_with_a_failed_posting_is_saved_with_its_status_and_counts(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $ledger = LedgerAccount::firstOrCreate(['code' => '57200099'], ['name' => 'Synthetic explicit bank', 'type' => 'asset', 'is_active' => true, 'is_postable' => true, 'source' => 'custom']);
         $account = BankAccount::create(['name' => 'Partial run account', 'currency' => 'EUR', 'opening_balance' => 0, 'is_active' => true, 'ledger_account_id' => $ledger->id]);
         AccountingPeriod::create([

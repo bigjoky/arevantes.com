@@ -115,13 +115,13 @@ class RelevantBusinessContext
         }
 
         if (Gate::forUser($user)->allows('manage-customers')) {
-            $customers = ($mobile ? $this->commercial->customers($user) : Person::where('category', 'customer'))
+            $customers = ($mobile ? $this->commercial->customers($user) : app(AssignedRecordAccess::class)->customers(Person::where('category', 'customer'), $user))
                 ->when($contextType === 'customer', fn ($builder) => $builder->whereKey($contextId), fn ($builder) => $this->whereTokens($builder, $tokens, ['first_name', 'last_name', 'company_name', 'email', 'phone', 'tax_id']))->limit(5)->get();
             if ($customers->isNotEmpty()) {
                 $sections->push("Relevant customers:\n".$customers->map(fn ($person) => sprintf('- #%d %s · %s · %s · %s · %d installations', $person->id, $this->shield->label($person, 'unnamed'), CustomerPrivacyShield::active() ? 'email not shared' : ($person->email ?: 'no email'), CustomerPrivacyShield::active() ? 'phone not shared' : ($person->phone ?: 'no phone'), collect([$person->city, $person->province_state])->filter()->implode(', ') ?: 'no location', $person->installations()->count()))->implode("\n"));
             }
 
-            $opportunities = Opportunity::with(['customer:id,first_name,last_name,company_name', 'owner:id,name'])->when($scoped, fn ($builder) => $builder->where('owner_user_id', $user->id))
+            $opportunities = Opportunity::with(['customer:id,first_name,last_name,company_name', 'owner:id,name'])->when(! $user->hasRole('admin'), fn ($builder) => $builder->where('owner_user_id', $user->id))
                 ->when($contextType === 'opportunity', fn ($builder) => $builder->whereKey($contextId), fn ($builder) => $this->whereTokens($builder, $tokens, ['code', 'title', 'stage', 'source', 'notes']))->latest()->limit(5)->get();
             if ($opportunities->isNotEmpty()) {
                 $sections->push("Relevant sales opportunities:\n".$opportunities->map(fn ($item) => sprintf('- %s %s · %s · %.2f EUR · %d%% · close %s · customer %s · owner %s', $item->code, $item->title, $item->stage, (float) $item->estimated_value, $item->probability, $item->expected_close_on?->format('Y-m-d') ?: 'not set', $this->shield->label($item->customer), $item->owner?->name ?: 'unassigned'))->implode("\n"));

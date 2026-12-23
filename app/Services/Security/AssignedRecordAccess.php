@@ -148,6 +148,19 @@ class AssignedRecordAccess
         return is_numeric($id) && Opportunity::withTrashed()->whereKey((int) $id)->where('owner_user_id', $user->getKey())->exists();
     }
 
+    /** The same rule as ownsInstallation(), for lists and selectors. */
+    public function installations(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+        $id = $user->getKey();
+
+        return $query->where(fn (Builder $q) => $q->where('installations.commercial_user_id', $id)
+            ->orWhere('installations.technician_user_id', $id)
+            ->orWhereIn('installations.person_id', $this->customers(Person::withTrashed(), $user)->select('people.id')));
+    }
+
     /** Installations the user sells or executes, or that belong to one of their customers. */
     public function ownsInstallation(User $user, Installation|int|string|null $installation): bool
     {
