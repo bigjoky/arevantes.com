@@ -347,7 +347,7 @@ class OperationsWorkspace
     private function hours(WorkOrder $order, User $user): array
     {
         $finance = $user->can('view-finance');
-        $totals = $order->timeEntries()->toBase()->selectRaw('coalesce(sum(duration_minutes), 0) minutes, coalesce(sum(travel_km), 0) travel_km')->first();
+        $totals = $order->timeEntries()->reorder()->toBase()->selectRaw('coalesce(sum(duration_minutes), 0) minutes, coalesce(sum(travel_km), 0) travel_km')->first();
 
         return [
             'content' => $order->timeEntries()->with(['user:id,name', 'person:id,first_name,last_name,company_name', 'externalWorker:id,name,company'])->latest('started_at')->paginate(15)->withQueryString()->through(fn (TimeEntry $entry) => [
