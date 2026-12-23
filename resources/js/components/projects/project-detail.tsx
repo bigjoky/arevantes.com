@@ -437,7 +437,7 @@ export default function ProjectDetail({
                                     Ver material necesario
                                 </Link>
                             )}
-                            {permissions.planning && (
+                            {permissions.after_sales && (
                                 <Link
                                     href={
                                         '/maintenance?view=installations&project=' +

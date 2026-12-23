@@ -4,12 +4,13 @@ namespace App\Services\Planning;
 
 use App\Models\MaintenancePlan;
 use App\Models\User;
+use App\Services\Security\AfterSalesAccess;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 class RecurringServiceCapacityForecast
 {
-    public function __construct(private WorkforceCapacityForecast $capacity) {}
+    public function __construct(private WorkforceCapacityForecast $capacity, private AfterSalesAccess $access) {}
 
     /** @return array<string, mixed> */
     public function forecast(CarbonInterface $from, int $weeks = 6, ?User $viewer = null): array
@@ -27,6 +28,7 @@ class RecurringServiceCapacityForecast
             ->where('is_active', true)
             ->whereBetween('next_due_on', [$start, $end])
             ->when($viewer?->hasRole('technician'), fn ($query) => $query->where('assigned_user_id', $viewer->id))
+            ->when($viewer, fn ($query) => $this->access->scope($query, $viewer))
             ->get()
             ->filter(fn (MaintenancePlan $plan) => $plan->tickets->isEmpty() && ! $plan->cycleCommitments->contains(fn ($commitment) => $commitment->maintenance_plan_version === $plan->version && $commitment->period_starts_on->isSameDay($plan->next_due_on)));
 

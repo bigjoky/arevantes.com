@@ -1,5 +1,5 @@
 import '../../../css/projects-mobile.css';
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Search, X } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -28,6 +28,8 @@ export function AfterSalesPage({
     views?: { label: string; href: string; active: boolean; count?: number }[];
     children: ReactNode;
 }) {
+    const { ownProjectsOnly } = usePage<{ ownProjectsOnly?: boolean }>().props;
+
     return (
         <PageShell className="projects-workspace">
             <PageHeader
@@ -53,6 +55,11 @@ export function AfterSalesPage({
                         </Link>
                     ))}
                 </nav>
+            )}
+            {ownProjectsOnly && (
+                <p className="text-sm text-muted-foreground">
+                    Solo ves la postventa de tus proyectos y de tus clientes.
+                </p>
             )}
             {children}
         </PageShell>

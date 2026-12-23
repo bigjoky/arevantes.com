@@ -8,6 +8,7 @@ use App\Models\MaintenancePlan;
 use App\Models\SerialNumber;
 use App\Models\ServiceTicket;
 use App\Models\User;
+use App\Services\Security\AfterSalesAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ class AfterSalesLists
         'contracts' => ['renewal', 'active', 'expired', 'paused'],
         'assets' => ['expiring', 'expired', 'undated'],
     ];
+
+    public function __construct(private readonly AfterSalesAccess $access) {}
 
     /** @return array<string, mixed> */
     public function filters(Request $request, string $section): array
@@ -137,15 +140,15 @@ class AfterSalesLists
     }
 
     /** @return array{0: LengthAwarePaginator, 1: array<string, int>, 2: array<string, mixed>} */
-    public function equipment(array $filters): array
+    public function equipment(User $user, array $filters): array
     {
-        return $this->covered(InstallationAsset::query()->with('installation:id,project_reference,site_name'), $filters, ['name', 'asset_tag', 'serial_number', 'manufacturer', 'model']);
+        return $this->covered($this->access->scope(InstallationAsset::query(), $user)->with('installation:id,project_reference,site_name'), $filters, ['name', 'asset_tag', 'serial_number', 'manufacturer', 'model']);
     }
 
     /** @return array{0: LengthAwarePaginator, 1: array<string, int>, 2: array<string, mixed>} */
-    public function warranties(array $filters): array
+    public function warranties(User $user, array $filters): array
     {
-        return $this->covered(SerialNumber::query()->whereNotNull('installation_id')->with(['product:id,name,sku', 'installation:id,project_reference,site_name']), $filters, ['serial_number'], 'product');
+        return $this->covered($this->access->scope(SerialNumber::query(), $user)->whereNotNull('installation_id')->with(['product:id,name,sku', 'installation:id,project_reference,site_name']), $filters, ['serial_number'], 'product');
     }
 
     private function covered(Builder $scope, array $filters, array $columns, ?string $named = null): array
@@ -173,10 +176,10 @@ class AfterSalesLists
         return [$page, $counts, ['total' => (clone $scope)->count(), 'warranties_expiring' => $states['expiring'](clone $scope)->count()]];
     }
 
-    /** Technicians work on their own or unassigned records, as in the ticket actions. */
+    /** Technicians work on their own or unassigned records; commercials, on those of their projects. */
     private function ownWork(Builder $query, User $user): Builder
     {
-        return $query->when($user->hasRole('technician'), fn (Builder $query) => $query
+        return $this->access->scope($query, $user)->when($user->hasRole('technician'), fn (Builder $query) => $query
             ->where(fn (Builder $query) => $query->where('assigned_user_id', $user->id)->orWhereNull('assigned_user_id')));
     }
 

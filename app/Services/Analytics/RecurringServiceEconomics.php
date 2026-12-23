@@ -5,16 +5,21 @@ namespace App\Services\Analytics;
 use App\Models\FinancialForecastItem;
 use App\Models\ServiceCycleCommitment;
 use App\Models\ServiceTicket;
+use App\Models\User;
+use App\Services\Security\AfterSalesAccess;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class RecurringServiceEconomics
 {
+    public function __construct(private readonly AfterSalesAccess $access) {}
+
     /** @return array<string, mixed> */
-    public function build(bool $includeFinancials): array
+    public function build(bool $includeFinancials, ?User $viewer = null): array
     {
         $commitments = ServiceCycleCommitment::query()
             ->with(['maintenancePlan.installation:id,project_reference,site_name,service_type', 'approver:id,name', 'billing.invoice.payments', 'deviations:id,service_cycle_commitment_id,status,severity,category'])
+            ->when($viewer, fn ($query) => $this->access->scope($query, $viewer, 'maintenancePlan'))
             ->latest('period_starts_on')->limit(100)->get();
         if (! $includeFinancials) {
             return ['summary' => null, 'cycles' => [], 'definition' => __('Economic cycle data requires financial permission.')];

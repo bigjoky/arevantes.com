@@ -57,6 +57,7 @@ class RelevantBusinessContext
                     ->with('installation:id,project_reference,site_name,service_type')
                     ->where('is_active', true)
                     ->when($user->hasRole('technician'), fn ($builder) => $builder->where('assigned_user_id', $user->id))
+                    ->when($user->hasRole('commercial'), fn ($builder) => $builder->whereHas('installation', fn ($own) => app(AssignedRecordAccess::class)->installations($own, $user)))
                     ->orderBy('next_due_on')
                     ->limit(8)
                     ->get();
@@ -81,6 +82,7 @@ class RelevantBusinessContext
                     ->with('maintenancePlan:id,name,assigned_user_id')
                     ->where('status', 'approved')
                     ->when($user->hasRole('technician'), fn ($builder) => $builder->whereHas('maintenancePlan', fn ($planQuery) => $planQuery->where('assigned_user_id', $user->id)))
+                    ->when($user->hasRole('commercial'), fn ($builder) => $builder->whereHas('maintenancePlan.installation', fn ($own) => app(AssignedRecordAccess::class)->installations($own, $user)))
                     ->orderBy('period_starts_on')->limit(8)->get();
                 if ($commitments->isNotEmpty()) {
                     $sections->push("[OPS-SVC-2] Human-approved recurring service capacity snapshots:\n".$commitments->map(fn (ServiceCycleCommitment $commitment) => sprintf(

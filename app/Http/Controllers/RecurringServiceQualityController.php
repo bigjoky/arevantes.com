@@ -12,6 +12,8 @@ use App\Services\AfterSales\RecurringServiceEffectivenessEvaluator;
 use App\Services\AfterSales\RecurringServiceProposalConflictDetector;
 use App\Services\AfterSales\RecurringServiceQualityDetector;
 use App\Services\AfterSales\RecurringServiceQualityWorkflow;
+use App\Services\Security\AfterSalesAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,8 @@ class RecurringServiceQualityController extends Controller
     private const DEVIATION_STATUSES = ['open', 'confirmed', 'dismissed', 'resolved'];
 
     private const PLAN_STATUSES = ['draft', 'in_progress', 'verification', 'effective', 'ineffective', 'closed'];
+
+    public function __construct(private readonly AfterSalesAccess $access) {}
 
     public function index(
         Request $request,
@@ -44,7 +48,8 @@ class RecurringServiceQualityController extends Controller
         $filters = collect($filters)->reject(fn ($value) => blank($value))->all();
         $perPage = (int) ($filters['per_page'] ?? 15);
         $canViewFinancials = $request->user()->can('view-finance');
-        $query = ServiceCycleDeviation::query()
+        $user = $request->user();
+        $query = $this->deviations($user)
             ->with([
                 'assignee:id,name', 'events.actor:id,name', 'assets:id,asset_tag,name',
                 'correctivePlans:id,code,status',
@@ -106,13 +111,13 @@ class RecurringServiceQualityController extends Controller
             ];
         })->values();
 
-        $base = ServiceCycleDeviation::query();
+        $base = $this->deviations($user);
         $confirmed = (clone $base)->whereIn('status', ['confirmed', 'resolved'])->get(['severity']);
-        $completedCycles = ServiceCycleCommitment::where('status', 'completed')->count();
+        $completedCycles = $this->access->scope(ServiceCycleCommitment::query(), $user, 'maintenancePlan')->where('status', 'completed')->count();
         $penalty = $confirmed->sum(fn ($item) => match ($item->severity) {
             'critical' => 12, 'high' => 7, default => 3,
         });
-        $planPage = $showsPlans ? ServiceCorrectivePlan::query()
+        $planPage = $showsPlans ? $this->correctivePlans($user)
             ->with([
                 'owner:id,name', 'maintenancePlan:id,installation_id,name',
                 'maintenancePlan.installation:id,project_reference,site_name,service_type',
@@ -178,14 +183,14 @@ class RecurringServiceQualityController extends Controller
                 ];
             })->values();
 
-        $preparedProposals = ServiceCorrectiveProposal::query()->where('status', 'prepared')
+        $preparedProposals = $this->access->scope(ServiceCorrectiveProposal::query(), $user, 'plan.maintenancePlan')->where('status', 'prepared')
             ->with(['plan.maintenancePlan.template', 'plan.maintenancePlan.preventiveMaterials', 'plan.maintenancePlan.renewalOpportunity'])->get();
 
         return Inertia::render('after-sales/quality', [
             'view' => $showsPlans ? 'plans' : 'deviations',
             'pagination' => collect(($planPage ?? $deviationPage)->toArray())->except('data')->all(),
             // Every reviewed deviation can back a corrective plan, not only those on the current page.
-            'deviationOptions' => Inertia::optional(fn () => ServiceCycleDeviation::query()->whereIn('status', ['confirmed', 'resolved'])
+            'deviationOptions' => Inertia::optional(fn () => $this->deviations($user)->whereIn('status', ['confirmed', 'resolved'])
                 ->with('commitment:id,maintenance_plan_id')->latest('id')->get()
                 ->map(fn (ServiceCycleDeviation $deviation): array => [
                     'id' => $deviation->id, 'reference' => 'DEV-'.str_pad((string) $deviation->id, 6, '0', STR_PAD_LEFT),
@@ -201,28 +206,30 @@ class RecurringServiceQualityController extends Controller
                 'overdue' => (clone $base)->whereIn('status', ['open', 'confirmed'])->whereDate('review_due_on', '<', today())->count(),
                 'affected_assets' => DB::table('service_cycle_deviation_assets')
                     ->join('service_cycle_deviations', 'service_cycle_deviations.id', '=', 'service_cycle_deviation_assets.service_cycle_deviation_id')
+                    ->whereIn('service_cycle_deviations.id', $this->deviations($user)->select('service_cycle_deviations.id'))
                     ->whereIn('service_cycle_deviations.status', ['confirmed', 'resolved'])
                     ->distinct()->count('service_cycle_deviation_assets.installation_asset_id'),
                 'quality_score' => $completedCycles > 0 ? max(0, round(100 - ($penalty / $completedCycles), 1)) : null,
                 'completed_cycles' => $completedCycles,
-                'active_corrective_plans' => ServiceCorrectivePlan::whereIn('status', ['draft', 'in_progress', 'verification'])->count(),
-                'overdue_corrective_actions' => DB::table('service_corrective_actions')->join('service_corrective_plans', 'service_corrective_plans.id', '=', 'service_corrective_actions.service_corrective_plan_id')->whereIn('service_corrective_plans.status', ['draft', 'in_progress'])->whereIn('service_corrective_actions.status', ['open', 'in_progress'])->whereDate('service_corrective_actions.due_on', '<', today())->count(),
+                'active_corrective_plans' => $this->correctivePlans($user)->whereIn('status', ['draft', 'in_progress', 'verification'])->count(),
+                'overdue_corrective_actions' => DB::table('service_corrective_actions')->join('service_corrective_plans', 'service_corrective_plans.id', '=', 'service_corrective_actions.service_corrective_plan_id')->whereIn('service_corrective_plans.id', $this->correctivePlans($user)->select('service_corrective_plans.id'))->whereIn('service_corrective_plans.status', ['draft', 'in_progress'])->whereIn('service_corrective_actions.status', ['open', 'in_progress'])->whereDate('service_corrective_actions.due_on', '<', today())->count(),
                 'pending_improvement_decisions' => $preparedProposals->count(),
                 'conflicting_improvement_proposals' => $preparedProposals->filter(fn (ServiceCorrectiveProposal $proposal) => $proposalConflicts->evaluate($proposal)['has_conflict'])->count(),
                 'deviations' => (clone $base)->count(),
                 'plannable' => $confirmed->count(),
-                'corrective_plans' => ServiceCorrectivePlan::count(),
+                'corrective_plans' => $this->correctivePlans($user)->count(),
             ],
-            'businessLines' => ServiceCycleDeviation::query()->distinct()->orderBy('business_line')->pluck('business_line'),
+            'businessLines' => $this->deviations($user)->distinct()->orderBy('business_line')->pluck('business_line'),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             'canViewFinancials' => $canViewFinancials,
+            'ownProjectsOnly' => $this->access->isLimited($user),
         ]);
     }
 
     public function analyse(Request $request, RecurringServiceQualityDetector $detector): RedirectResponse
     {
         $detected = 0;
-        ServiceCycleCommitment::query()->where('status', 'completed')->orderBy('id')->eachById(
+        $this->access->scope(ServiceCycleCommitment::query(), $request->user(), 'maintenancePlan')->where('status', 'completed')->orderBy('id')->eachById(
             function (ServiceCycleCommitment $commitment) use ($detector, &$detected): void {
                 $detected += $detector->detect($commitment)->whereIn('status', ['open', 'confirmed'])->count();
             },
@@ -252,5 +259,15 @@ class RecurringServiceQualityController extends Controller
         );
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Quality review updated with a traceable event.')]);
+    }
+
+    private function deviations(User $user): Builder
+    {
+        return $this->access->scope(ServiceCycleDeviation::query(), $user, 'commitment.maintenancePlan');
+    }
+
+    private function correctivePlans(User $user): Builder
+    {
+        return $this->access->scope(ServiceCorrectivePlan::query(), $user, 'maintenancePlan');
     }
 }

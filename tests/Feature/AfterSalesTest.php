@@ -96,7 +96,7 @@ class AfterSalesTest extends TestCase
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
-        $installation = Installation::create(['service_type' => 'ev_charger', 'status' => 'completed', 'site_address_line_1' => 'Calle Carga 1']);
+        $installation = Installation::create(['commercial_user_id' => $commercial->id, 'service_type' => 'ev_charger', 'status' => 'completed', 'site_address_line_1' => 'Calle Carga 1']);
         $this->actingAs($commercial)->post(route('after-sales.tickets.store'), ['installation_id' => $installation->id, 'assigned_user_id' => $technician->id, 'kind' => 'incident', 'priority' => 'high', 'title' => 'Charger does not start', 'description' => 'Check protections and commissioning'])->assertRedirect();
         $ticket = ServiceTicket::firstOrFail();
         $this->assertSame('SAT-2026-00001', $ticket->number);
@@ -114,7 +114,7 @@ class AfterSalesTest extends TestCase
     public function test_resolving_maintenance_advances_the_plan_and_warranty_dates_are_tracked(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $installation = Installation::create(['service_type' => 'solar', 'status' => 'completed', 'site_address_line_1' => 'Calle Solar 2']);
+        $installation = Installation::create(['commercial_user_id' => $commercial->id, 'service_type' => 'solar', 'status' => 'completed', 'site_address_line_1' => 'Calle Solar 2']);
         $plan = MaintenancePlan::create(['installation_id' => $installation->id, 'name' => 'Annual PV inspection', 'interval_months' => 12, 'starts_on' => '2026-01-01', 'next_due_on' => '2026-07-01', 'is_active' => true]);
         $ticket = ServiceTicket::create(['installation_id' => $installation->id, 'maintenance_plan_id' => $plan->id, 'created_by' => $commercial->id, 'number' => 'SAT-2026-00002', 'kind' => 'maintenance', 'priority' => 'normal', 'status' => 'open', 'title' => 'Annual PV inspection']);
         $this->actingAs($commercial)->patch(route('after-sales.tickets.update', $ticket), ['status' => 'resolved', 'resolution' => 'Inspection passed'])->assertRedirect();
@@ -135,7 +135,7 @@ class AfterSalesTest extends TestCase
     {
         $commercial = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
-        $installation = Installation::create(['service_type' => 'solar', 'status' => 'completed', 'site_address_line_1' => 'Calle Plan 1']);
+        $installation = Installation::create(['commercial_user_id' => $commercial->id, 'service_type' => 'solar', 'status' => 'completed', 'site_address_line_1' => 'Calle Plan 1']);
         $plan = MaintenancePlan::create([
             'installation_id' => $installation->id,
             'name' => 'Basic maintenance',
@@ -255,7 +255,7 @@ class AfterSalesTest extends TestCase
     {
         $this->travelTo('2026-08-26 09:00:00');
         $commercial = User::factory()->create(['role' => 'commercial']);
-        $installation = Installation::create(['service_type' => 'electrical', 'status' => 'completed', 'project_reference' => 'ELEC-SVC-1', 'site_address_line_1' => 'Calle Cuadro 1']);
+        $installation = Installation::create(['commercial_user_id' => $commercial->id, 'service_type' => 'electrical', 'status' => 'completed', 'project_reference' => 'ELEC-SVC-1', 'site_address_line_1' => 'Calle Cuadro 1']);
         $plan = app(MaintenancePlanLifecycle::class)->create([
             'installation_id' => $installation->id,
             'name' => 'Quarterly electrical care',
