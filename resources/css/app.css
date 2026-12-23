@@ -4326,6 +4326,27 @@
     flex: 1 1 160px;
     font-weight: 500;
 }
+.ops-holidays li > label {
+    display: flex;
+    flex: 1 1 260px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+.ops-holidays li > label > span {
+    flex: 0 0 180px;
+    color: var(--muted-foreground);
+}
+.ops-holidays li > label > strong {
+    flex: 1 1 140px;
+    font-weight: 500;
+}
+.ops-holidays li > small {
+    color: var(--muted-foreground);
+}
+.ops-holidays-missing > .ops-holidays {
+    width: 100%;
+}
 .ops-holidays-missing {
     display: grid;
     justify-items: start;

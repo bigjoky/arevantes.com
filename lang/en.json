@@ -840,6 +840,11 @@
     "Herramientas y equipos": "Tools and equipment",
     "This day is already a holiday.": "This day is already a holiday.",
     "Holiday added.": "Holiday added.",
-    "National holidays added.": "National holidays added.",
-    "Holiday removed.": "Holiday removed."
+    "Holiday removed.": "Holiday removed.",
+    "Holidays added.": "Holidays added.",
+    "Published holidays checked.": "Published holidays checked.",
+    "Could not read :sources. Try again later or add the holidays by hand.": "Could not read :sources. Try again later or add the holidays by hand.",
+    "The BOE has published the holidays of :year, but they could not be read. Add them by hand.": "The BOE has published the holidays of :year, but they could not be read. Add them by hand.",
+    "The BOE has published the holidays of :year. Review and accept them.": "The BOE has published the holidays of :year. Review and accept them.",
+    "The local holidays of :year are available. Review and accept them.": "The local holidays of :year are available. Review and accept them."
 }

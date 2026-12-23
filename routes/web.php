@@ -814,7 +814,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('operations/field-service', [FieldServiceSettingsController::class, 'index'])->middleware('can:manage-installations')->name('field-service.index');
     Route::get('operations/holidays', [HolidayController::class, 'index'])->middleware('can:manage-installations')->name('holidays.index');
     Route::post('operations/holidays', [HolidayController::class, 'store'])->middleware('can:manage-installations')->name('holidays.store');
-    Route::post('operations/holidays/national', [HolidayController::class, 'storeNational'])->middleware('can:manage-installations')->name('holidays.national');
+    Route::post('operations/holidays/proposed', [HolidayController::class, 'storeProposed'])->middleware('can:manage-installations')->name('holidays.proposed');
+    Route::put('operations/holidays/municipality', [HolidayController::class, 'updateMunicipality'])->middleware(['can:manage-installations', 'throttle:10,1'])->name('holidays.municipality');
+    Route::post('operations/holidays/refresh', [HolidayController::class, 'refresh'])->middleware(['can:manage-installations', 'throttle:10,1'])->name('holidays.refresh');
     Route::delete('operations/holidays/{holiday}', [HolidayController::class, 'destroy'])->middleware('can:manage-installations')->name('holidays.destroy');
     Route::post('operations/external-workers', [ExternalWorkerController::class, 'store'])->middleware('can:manage-installations')->name('external-workers.store');
     Route::put('operations/external-workers/{externalWorker}', [ExternalWorkerController::class, 'update'])->middleware('can:manage-installations')->name('external-workers.update');

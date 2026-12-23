@@ -2448,6 +2448,11 @@
     "This person is already in the list.": "Esta persona ya está en la lista.",
     "This day is already a holiday.": "Este día ya es festivo.",
     "Holiday added.": "Festivo añadido.",
-    "National holidays added.": "Festivos nacionales añadidos.",
-    "Holiday removed.": "Festivo quitado."
+    "Holiday removed.": "Festivo quitado.",
+    "Holidays added.": "Festivos añadidos.",
+    "Published holidays checked.": "Festivos publicados consultados.",
+    "Could not read :sources. Try again later or add the holidays by hand.": "No se ha podido leer :sources. Inténtalo más tarde o añade los festivos a mano.",
+    "The BOE has published the holidays of :year, but they could not be read. Add them by hand.": "El BOE ha publicado los festivos de :year, pero el programa no ha podido leerlos. Añádelos a mano.",
+    "The BOE has published the holidays of :year. Review and accept them.": "El BOE ha publicado los festivos de :year. Revísalos y acéptalos.",
+    "The local holidays of :year are available. Review and accept them.": "Ya están los festivos locales de :year. Revísalos y acéptalos."
 }
