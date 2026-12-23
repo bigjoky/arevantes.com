@@ -22,6 +22,7 @@ import HistoricalDocumentDate from '@/components/historical-document-date';
 import { PaymentSourceFields } from '@/components/payment-source-fields';
 import type { PaymentSources } from '@/components/payment-source-fields';
 import ReceiptWarehouseCorrection from '@/components/receipt-warehouse-correction';
+import { ChargeTypeField } from '@/components/received-invoices/charge-type-field';
 import { IntakeDates } from '@/components/received-invoices/intake-dates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -92,6 +93,7 @@ type Document = {
     subtotal: string;
     tax_amount: string;
     shipping_cost: string;
+    shipping_concept: 'transport' | 'picking';
     amount: string;
     paid_amount: string;
     notes: string | null;
@@ -828,7 +830,11 @@ export default function PurchaseShow({
                     />
                     {Number(document.shipping_cost) > 0 && (
                         <Total
-                            label="Transport (before tax)"
+                            label={
+                                document.shipping_concept === 'picking'
+                                    ? 'Picking (before tax)'
+                                    : 'Transport (before tax)'
+                            }
                             value={document.shipping_cost}
                         />
                     )}
@@ -1189,7 +1195,7 @@ export default function PurchaseShow({
                                 <IntakeDates today={today()} />
                                 <div className="grid max-w-sm gap-2">
                                     <Field
-                                        label="Transport (before tax)"
+                                        label="Transport or picking (before tax)"
                                         name="shipping_cost"
                                         type="number"
                                         value={String(
@@ -1206,6 +1212,7 @@ export default function PurchaseShow({
                                             ),
                                         )}
                                     </p>
+                                    <ChargeTypeField />
                                 </div>
                                 <div className="overflow-x-auto border-y">
                                     <table className="w-full min-w-[42rem] text-sm">
