@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\EngineeringDossier;
 use App\Models\FieldServiceProfile;
 use App\Models\HrLeaveRequest;
@@ -89,6 +90,19 @@ class EngineeringDossierTest extends TestCase
         return [$admin, $technician, $installation, $dossier, $data];
     }
 
+    public function test_a_warning_can_be_confirmed_with_a_recorded_reason(): void
+    {
+        [$admin, $technician, , $dossier, $data] = $this->executionFixture();
+        FieldServiceProfile::where('user_id', $technician->id)->firstOrFail()->update(['weekly_schedule' => array_fill(1, 7, [['start' => '10:00', 'end' => '18:00']])]);
+        $this->actingAs($admin)->getJson(route('engineering.availability', ['engineeringDossier' => $dossier, ...$data]))
+            ->assertJsonPath('status', 'warning')->assertJsonCount(0, 'issues')->assertJsonCount(1, 'warnings');
+        $this->post(route('engineering.work-order', $dossier), $data)->assertSessionHasErrors('schedule_warnings');
+        $this->assertSame(0, WorkOrder::count());
+        $this->post(route('engineering.work-order', $dossier), [...$data, 'schedule_warning_reason' => 'Acordado con el cliente'])->assertSessionHasNoErrors();
+        $log = AuditLog::where('event', 'schedule_warning_confirmed')->sole();
+        $this->assertSame([$admin->id, WorkOrder::sole()->id, 'Acordado con el cliente'], [$log->user_id, $log->auditable_id, $log->new_values['reason']]);
+    }
+
     public function test_new_orders_and_absences_are_rechecked_at_execution(): void
     {
         [$admin, $technician, $installation, $dossier, $data] = $this->executionFixture();
@@ -145,7 +159,7 @@ class EngineeringDossierTest extends TestCase
         $this->assertSame('approved', $latest->fresh()->status);
         $this->assertSame($admin->id, $latest->fresh()->reviewed_by);
         $availability = ['expected_version' => 1, 'fingerprint' => $fingerprint, 'expected_proposal_id' => $latest->id, 'proposal_fingerprint' => $latest->fingerprint, 'start_time' => '09:00'];
-        $this->getJson(route('engineering.availability', ['engineeringDossier' => $dossier, ...$availability]))->assertOk()->assertJsonPath('status', 'blocked');
+        $this->getJson(route('engineering.availability', ['engineeringDossier' => $dossier, ...$availability]))->assertOk()->assertJsonPath('status', 'warning');
         $this->getJson(route('engineering.availability', ['engineeringDossier' => $dossier, ...$availability, 'proposal_fingerprint' => str_repeat('0', 64)]))->assertUnprocessable();
         $this->patch(route('engineering.schedule', $dossier), [...$data, 'expected_proposal_id' => $latest->id])->assertSessionHasErrors('schedule');
         $this->assertSame(2, $dossier->scheduleProposals()->count());

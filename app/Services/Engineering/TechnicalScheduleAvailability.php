@@ -13,7 +13,7 @@ class TechnicalScheduleAvailability
         $start = BusinessTime::parse($proposal->proposed_on->toDateString().' '.$startTime, 'start_time');
         $end = $start->copy()->addMinutes((int) round((float) $proposal->estimated_hours * 60));
         $decision = app(TechnicianSchedule::class)->availability($proposal->assignee_id, $start, $end);
-        $issues = $decision['issues'];
+        [$issues, $warnings] = $decision['status'] === 'unavailable' ? [$decision['issues'], []] : [[], $decision['issues']];
         if ($start->lt(BusinessTime::now())) {
             $issues[] = __('The proposed time has already passed.');
         }
@@ -22,11 +22,15 @@ class TechnicalScheduleAvailability
         }
 
         return [
-            'status' => $issues === [] ? 'clear' : 'blocked',
+            'status' => match (true) {
+                $issues !== [] => 'blocked',
+                $warnings !== [] => 'warning',
+                default => 'clear',
+            },
             'availability' => $decision['status'],
             'checked_at' => BusinessTime::now()->toIso8601String(), 'timezone' => BusinessTime::zone(),
             'start' => $start->toIso8601String(), 'end' => $end->toIso8601String(),
-            'issues' => array_values(array_unique($issues)), 'warnings' => [],
+            'issues' => array_values(array_unique($issues)), 'warnings' => array_values(array_unique($warnings)),
         ];
     }
 }

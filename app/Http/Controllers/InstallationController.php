@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ConfirmsScheduleWarnings;
 use App\Jobs\GeocodeInstallation;
 use App\Models\Installation;
 use App\Models\Person;
@@ -25,6 +26,8 @@ use Inertia\Response;
 
 class InstallationController extends Controller
 {
+    use ConfirmsScheduleWarnings;
+
     /**
      * An installation is the same record as a project: there is a single list.
      */
@@ -82,7 +85,8 @@ class InstallationController extends Controller
         $this->requireOwnCustomer($request->user(), $data['person_id'] ?? null, $access);
         $completed = (bool) ($intake['already_completed'] ?? false);
         $data = [...$data, 'survey_date' => null, 'scheduled_date' => null, 'status' => $completed ? 'completed' : 'lead', 'completed_date' => $completed ? $intake['completed_date'] : null];
-        $plan = $survey->plan($intake['scheduled_at'] ?? null, $data['service_type'], $data['technician_user_id'] ?? null);
+        $warningReason = $this->scheduleWarningReason($request);
+        $plan = $this->explainingWarnings(fn () => $survey->plan($intake['scheduled_at'] ?? null, $data['service_type'], $data['technician_user_id'] ?? null, $warningReason));
         $installation = DB::transaction(function () use ($request, $data, $remoteStation, $survey, $plan, $access): Installation {
             $installation = Installation::create($plan ? [...$data, 'status' => 'survey_booked', 'survey_date' => $plan['start']->toDateString()] : $data);
             $access->keepWithCreator($installation, $request->user());

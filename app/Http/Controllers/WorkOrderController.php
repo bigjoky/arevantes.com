@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ConfirmsScheduleWarnings;
 use App\Models\Installation;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -12,7 +13,6 @@ use App\Rules\SafeUpload;
 use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\InstallationWorkOrderSynchronizer;
-use App\Services\Work\ScheduleWarningException;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderCrew;
 use App\Services\Work\WorkOrderEvidenceRequirements;
@@ -33,13 +33,15 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class WorkOrderController extends Controller
 {
+    use ConfirmsScheduleWarnings;
+
     public function store(Request $request, WorkOrderFactory $factory, TechnicianSchedule $schedule, InstallationWorkOrderSynchronizer $installations): RedirectResponse
     {
         $data = $this->validatedSchedule($request, true);
         $data = [...$data, ...$this->validatedCrew($request)];
         $data['kind'] ??= 'installation';
         $data = $factory->prepare($data);
-        $warningReason = $request->validate(['schedule_warning_reason' => ['nullable', 'string', 'max:1000']])['schedule_warning_reason'] ?? null;
+        $warningReason = $this->scheduleWarningReason($request);
         $ownerId = isset($data['assigned_user_id']) ? (int) $data['assigned_user_id'] : null;
         $order = $this->explainingWarnings(fn (): WorkOrder => DB::transaction(function () use ($schedule, $factory, $data, $request, $ownerId, $warningReason): WorkOrder {
             $query = Installation::whereKey($data['installation_id']);
@@ -360,16 +362,6 @@ class WorkOrderController extends Controller
         abort_unless($workOrder->signature_path && Storage::disk(config('filesystems.private'))->exists($workOrder->signature_path), 404);
 
         return Storage::disk(config('filesystems.private'))->download($workOrder->signature_path, "{$workOrder->number}-signature.png", ['Content-Type' => 'image/png', 'Content-Disposition' => 'inline']);
-    }
-
-    /** Tells the form which rejections a person may confirm with a reason. */
-    private function explainingWarnings(\Closure $action): mixed
-    {
-        try {
-            return $action();
-        } catch (ScheduleWarningException $e) {
-            throw ValidationException::withMessages(['schedule_warnings' => collect($e->errors())->flatten()->join(' ')]);
-        }
     }
 
     private function ensureAccess(Request $request, WorkOrder $workOrder): void

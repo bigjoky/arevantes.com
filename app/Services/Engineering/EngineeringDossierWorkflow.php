@@ -252,9 +252,10 @@ class EngineeringDossierWorkflow
             FieldServiceProfile::where('user_id', $proposal->assignee_id)->lockForUpdate()->get(['id']);
             app(TechnicalExecutionGuard::class)->assertCanPrepare($installation);
             $availability = $this->availability($locked, $data, $actor);
-            if ($availability['status'] !== 'clear') {
+            if ($availability['status'] === 'blocked') {
                 throw ValidationException::withMessages(['execution' => [...$availability['issues'], ...$availability['warnings']]]);
             }
+            $warningReason = $data['schedule_warning_reason'] ?? null;
             $factory = app(WorkOrderFactory::class);
             $orderData = $factory->prepare([
                 'installation_id' => $installation->id, 'assigned_user_id' => $proposal->assignee_id,
@@ -264,8 +265,8 @@ class EngineeringDossierWorkflow
                 'instructions' => $locked->scope."\n\n".$locked->proposed_solution."\n\n".$locked->risks."\n\n".$locked->standards,
                 'service_zone' => $installation->site_postal_code,
             ]);
-            $schedule->assertAvailable($proposal->assignee_id, $orderData['scheduled_start'], $orderData['scheduled_end'], null, $orderData['required_skills'] ?? [], $orderData['service_zone']);
-            $order = $factory->create([...$orderData, 'frozen_technical_contract' => true], $actor->id);
+            $schedule->assertAvailable($proposal->assignee_id, $orderData['scheduled_start'], $orderData['scheduled_end'], null, $orderData['required_skills'] ?? [], $orderData['service_zone'], acceptWarnings: filled($warningReason));
+            $order = $factory->create([...$orderData, 'frozen_technical_contract' => true, 'schedule_warning_reason' => $warningReason], $actor->id);
             app(InstallationWorkOrderSynchronizer::class)->sync($order);
             $proposal->update(['work_order_id' => $order->id, 'execution_start_time' => $data['start_time'], 'executed_by' => $actor->id, 'executed_at' => now()]);
             $this->recordEvent($locked, 'work_order_created', $locked->status, $locked->status, $order->number.' · '.$data['note'], $actor);

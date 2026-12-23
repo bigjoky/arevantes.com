@@ -7,6 +7,7 @@ import { FormActions, FormSection } from '@/components/forms/form-layout';
 import InputError from '@/components/input-error';
 import { Field, SiteFields } from '@/components/installations/form-fields';
 import type { SiteValue } from '@/components/installations/form-fields';
+import { ScheduleWarningReason } from '@/components/operations/schedule-warning-reason';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import Form from '@/components/projects/protected-form';
 import { Button } from '@/components/ui/button';
@@ -143,7 +144,7 @@ export default function CreateProject({
                     options={{ preserveScroll: true }}
                     className="space-y-6"
                 >
-                    {({ processing, errors }) => (
+                    {({ processing, errors, clearErrors }) => (
                         <>
                             <FormSection title="Origen y cliente">
                                 <div className="grid gap-4 md:grid-cols-2">
@@ -295,7 +296,10 @@ export default function CreateProject({
                                         name="technician_user_id"
                                         label="Técnico"
                                         defaultValue=""
-                                        error={errors.technician_user_id}
+                                        error={
+                                            errors.technician_user_id ??
+                                            errors.assigned_user_id
+                                        }
                                     >
                                         <option value="">Sin asignar</option>
                                         {technicians.map((user) => (
@@ -321,7 +325,11 @@ export default function CreateProject({
                                             id="scheduled_at"
                                             label="Visita técnica (opcional)"
                                             type="datetime-local"
-                                            error={errors.scheduled_at}
+                                            error={
+                                                errors.scheduled_at ??
+                                                errors.scheduled_start ??
+                                                errors.scheduled_end
+                                            }
                                         />
                                     )}
                                 </div>
@@ -375,6 +383,12 @@ export default function CreateProject({
                                         )}
                                     </>
                                 )}
+                                <ScheduleWarningReason
+                                    warnings={errors.schedule_warnings}
+                                    onPlanChange={() =>
+                                        clearErrors('schedule_warnings')
+                                    }
+                                />
                             </FormSection>
                             <FormActions
                                 processing={processing}
