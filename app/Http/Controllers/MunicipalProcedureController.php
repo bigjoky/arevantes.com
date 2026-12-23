@@ -20,6 +20,7 @@ use App\Services\MunicipalProcedures\MunicipalProcedureSavings;
 use App\Services\MunicipalProcedures\MunicipalProcedureWorkflow;
 use App\Services\MunicipalProcedures\MunicipalRequirementAnswer;
 use App\Services\MunicipalProcedures\MunicipalSignatureRequests;
+use App\Services\Security\AssignedRecordAccess;
 use App\Support\MunicipalProcedures\MunicipalityCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -193,7 +194,7 @@ class MunicipalProcedureController extends Controller
                     'actor' => $event->actor?->only(['id', 'name']),
                 ]),
             ]),
-            'canManage' => $request->user()->can('manage-installations'),
+            'canManage' => $request->user()->can('manage-installations') && app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation),
         ]);
     }
 

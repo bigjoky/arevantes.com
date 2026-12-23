@@ -122,6 +122,7 @@ class ProjectDataProtectionTest extends TestCase
         $project = $this->project(['estimated_budget' => 4321]);
         $data = ['service_type' => 'solar', 'status' => 'approved', 'site_name' => 'Nave nueva', 'site_address_line_1' => 'Calle Sol 1', 'project_reference' => 'PRJ-DATA'];
         $without = $this->userWithPermissions(['view-installations', 'manage-installations']);
+        $project->update(['technician_user_id' => $without->id]);
         $this->actingAs($without)->put(route('installations.update', $project), $data)->assertSessionHasNoErrors()
             ->assertRedirect(route('execution.projects.show', $project));
         $this->assertEquals(4321, $project->fresh()->estimated_budget);

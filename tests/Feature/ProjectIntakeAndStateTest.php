@@ -102,11 +102,57 @@ class ProjectIntakeAndStateTest extends TestCase
         $this->assertSame($own->id, Installation::sole()->person_id);
     }
 
+    public function test_only_who_leads_a_project_may_change_it_and_the_rest_consult_it(): void
+    {
+        $customer = Person::forceCreate(['category' => 'customer', 'first_name' => 'Ana', 'owner_user_id' => User::factory()->create(['role' => 'commercial'])->id]);
+        $project = $this->project(['person_id' => $customer->id]);
+        $other = User::factory()->create(['role' => 'commercial']);
+        $changes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), '{installation}')
+            && in_array('can:manage-installations', $route->gatherMiddleware(), true));
+        $this->assertGreaterThan(20, $changes->count());
+
+        $this->withExceptionHandling()->actingAs($other);
+        foreach ($changes as $route) {
+            $url = '/'.preg_replace('/\{[^}]+\}/', '999', str_replace('{installation}', (string) $project->id, $route->uri()));
+            $this->call($route->methods()[0], $url)->assertForbidden();
+        }
+        $this->assertSame('approved', $project->fresh()->status);
+        $this->get('/execution/projects/'.$project->id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('permissions.manage', false)->where('permissions.assets', false)->where('permissions.read_only', true)->where('stateDecision', null));
+        $this->get('/installations/'.$project->id.'/municipal-procedures')->assertOk()->assertInertia(fn (Assert $page) => $page->where('canManage', false));
+
+        $technician = $this->userWithPermissions(['view-installations', 'manage-installations']);
+        $leaders = [$this->admin(), User::find($customer->owner_user_id), $other, $technician];
+        $project->update(['commercial_user_id' => $other->id, 'technician_user_id' => $technician->id]);
+        foreach ($leaders as $leader) {
+            $this->actingAs($leader)->get(route('installations.edit', $project))->assertOk();
+            $this->get('/execution/projects/'.$project->id)->assertInertia(fn (Assert $page) => $page->where('permissions.manage', true)->where('permissions.read_only', false));
+            $this->state($project, 'cancel')->assertSessionHasNoErrors();
+            $this->state($project, 'reopen')->assertSessionHasNoErrors();
+        }
+    }
+
+    public function test_a_commercial_keeps_the_projects_they_register_and_only_completes_their_own(): void
+    {
+        $seller = User::factory()->create(['role' => 'commercial']);
+        $this->project(['project_reference' => null]);
+        $mine = $this->project(['project_reference' => null, 'commercial_user_id' => $seller->id]);
+        $this->actingAs($seller)->post(route('installations.store'), self::SITE)->assertSessionHasNoErrors();
+        $created = Installation::latest('id')->first();
+        $this->assertSame($seller->id, $created->commercial_user_id);
+        $this->get(route('installations.edit', $created))->assertOk();
+        $this->assertSame([$mine->id], array_column($this->get('/execution/projects?attention=no_reference')->inertiaProps('items'), 'id'));
+
+        $colleague = User::factory()->create(['role' => 'commercial']);
+        $this->post(route('installations.store'), [...self::SITE, 'commercial_user_id' => $colleague->id])->assertSessionHasNoErrors();
+        $this->assertSame($colleague->id, Installation::latest('id')->first()->commercial_user_id);
+    }
+
     public function test_editing_only_offers_own_customers_and_keeps_the_current_one(): void
     {
         $seller = User::factory()->create(['role' => 'commercial']);
         [$current, $own, $foreign] = array_map(fn (string $name) => Person::forceCreate(['category' => 'customer', 'first_name' => $name, 'owner_user_id' => $name === 'B' ? $seller->id : null]), ['A', 'B', 'C']);
-        $project = $this->project(['person_id' => $current->id]);
+        $project = $this->project(['person_id' => $current->id, 'commercial_user_id' => $seller->id]);
         $save = fn (?int $customer) => $this->patch(route('installations.update', $project), [...self::SITE, 'person_id' => $customer]);
 
         $this->withExceptionHandling()->actingAs($seller);

@@ -5,6 +5,7 @@ namespace App\Services\Projects;
 use App\Models\Installation;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Security\AssignedRecordAccess;
 use App\Support\Time\BusinessTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,7 @@ class ProjectAttention
                     ->orWhere(fn (Builder $none) => $none->whereNull('installations.technician_user_id')
                         ->whereDoesntHave('workOrders', fn ($orders) => $this->open($orders, $user)->whereNotNull('assigned_user_id')))),
             'uninvoiced' => $this->uninvoiced($query, $user),
-            'no_reference' => $query->where(fn (Builder $q) => $q->whereNull('installations.project_reference')->orWhere('installations.project_reference', '')),
+            'no_reference' => app(AssignedRecordAccess::class)->installations($query, $user)->where(fn (Builder $q) => $q->whereNull('installations.project_reference')->orWhere('installations.project_reference', '')),
         };
     }
 

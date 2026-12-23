@@ -261,7 +261,8 @@ class ProjectWorkspace
         };
         $codes = ['electrical_phase', 'security_monitoring_mode', 'security_grade'];
         $technical = collect($technicalFields)->map(fn ($label, $field) => ['label' => $label, 'value' => in_array($field, $codes, true) && $installation->$field ? str_replace('_', ' ', $installation->$field) : $installation->$field])->values()->all();
-        $permissions = [...$this->permissions(), 'quotes' => $canSeeQuotes];
+        $editable = Gate::allows('manage-installations') && app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation);
+        $permissions = [...$this->permissions(), 'quotes' => $canSeeQuotes, 'manage' => $editable, 'assets' => $editable, 'read_only' => ! $editable && Gate::allows('manage-installations')];
 
         return ['technical' => $technical, 'journey' => app(ProjectJourney::class)->for($request->user(), $installation), 'installation' => $record, 'quote' => $quote, 'opportunity' => $opportunity, 'tab' => $tab,
             'records' => $records, 'dossiers' => $dossiers, 'permissions' => $permissions,
