@@ -72,6 +72,7 @@ class RelevantBusinessContext
                     ->where('is_active', true)
                     ->when($user->hasRole('technician'), fn ($builder) => $builder->where('assigned_user_id', $user->id))
                     ->when($scoped && ! $user->hasRole('technician'), fn ($builder) => $builder->whereIn('installation_id', $this->installations->visible($user)->select('id')))
+                    ->when($user->hasRole('commercial'), fn ($builder) => $builder->whereHas('installation', fn ($own) => app(AssignedRecordAccess::class)->installations($own, $user)))
                     ->orderBy('next_due_on')
                     ->limit(8)
                     ->get();
@@ -97,6 +98,7 @@ class RelevantBusinessContext
                     ->where('status', 'approved')
                     ->when($user->hasRole('technician'), fn ($builder) => $builder->whereHas('maintenancePlan', fn ($planQuery) => $planQuery->where('assigned_user_id', $user->id)))
                     ->when($scoped && ! $user->hasRole('technician'), fn ($builder) => $builder->whereHas('maintenancePlan', fn ($planQuery) => $planQuery->whereIn('installation_id', $this->installations->visible($user)->select('id'))))
+                    ->when($user->hasRole('commercial'), fn ($builder) => $builder->whereHas('maintenancePlan.installation', fn ($own) => app(AssignedRecordAccess::class)->installations($own, $user)))
                     ->orderBy('period_starts_on')->limit(8)->get();
                 if ($commitments->isNotEmpty()) {
                     $sections->push("[OPS-SVC-2] Human-approved recurring service capacity snapshots:\n".$commitments->map(fn (ServiceCycleCommitment $commitment) => sprintf(

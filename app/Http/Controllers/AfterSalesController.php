@@ -18,6 +18,7 @@ use App\Services\AfterSales\ServiceWorkGenerator;
 use App\Services\Analytics\RecurringServiceEconomics;
 use App\Services\Planning\RecurringServiceCapacityForecast;
 use App\Services\Projects\ProjectWorkspace;
+use App\Services\Security\AfterSalesAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ use Inertia\Response;
 
 class AfterSalesController extends Controller
 {
-    public function __construct(private readonly AfterSalesLists $lists) {}
+    public function __construct(private readonly AfterSalesLists $lists, private readonly AfterSalesAccess $access) {}
 
     public function index(Request $request): Response|RedirectResponse
     {
@@ -64,7 +65,7 @@ class AfterSalesController extends Controller
     public function contracts(Request $request, RecurringServiceEconomics $economics): Response
     {
         return $this->plans($request, 'contracts-services/index', 'contracts', [
-            'serviceEconomics' => $request->user()->can('view-finance') ? $economics->build(true) : null,
+            'serviceEconomics' => $request->user()->can('view-finance') ? $economics->build(true, $request->user()) : null,
         ]);
     }
 
@@ -72,7 +73,7 @@ class AfterSalesController extends Controller
     {
         $filters = $this->lists->filters($request, 'assets');
         $warranties = ($filters['view'] ?? null) === 'warranties';
-        [$records, $counts, $metrics] = $warranties ? $this->lists->warranties($filters) : $this->lists->equipment($filters);
+        [$records, $counts, $metrics] = $warranties ? $this->lists->warranties($request->user(), $filters) : $this->lists->equipment($request->user(), $filters);
 
         return $this->page($request, 'assets/index', 'assets', $filters, $records, $counts, $metrics, [
             $warranties ? 'warranties' : 'equipment' => $records->items(),
@@ -109,6 +110,7 @@ class AfterSalesController extends Controller
     {
         return Inertia::render($component, [
             'initialSection' => $section,
+            'ownProjectsOnly' => $this->access->isLimited($request->user()),
             'tickets' => [],
             'plans' => [],
             'equipment' => [],
@@ -124,7 +126,7 @@ class AfterSalesController extends Controller
             'counts' => $counts,
             'metrics' => ['annual_recurring_value' => null, ...$metrics],
             // Only the forms need the project list, so it travels when one is opened.
-            'installations' => Inertia::optional(fn () => Installation::query()
+            'installations' => Inertia::optional(fn () => $this->access->installations(Installation::query(), $request->user())
                 ->when(in_array($section, ['maintenance', 'contracts'], true), fn ($query) => $query->with('assets:id,installation_id,asset_tag,name,category'))
                 ->orderBy('project_reference')
                 ->get(['id', 'project_reference', 'site_name', 'service_type', 'status'])),

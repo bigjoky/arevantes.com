@@ -12,6 +12,7 @@ export type Permissions = {
     finance: boolean;
     assets?: boolean;
     read_only?: boolean;
+    after_sales?: boolean;
     sync?: boolean;
     ai?: boolean;
 };

@@ -7,6 +7,7 @@ use App\Services\AfterSales\RecurringServiceCorrectivePlanWorkflow;
 use App\Services\AfterSales\RecurringServiceImprovementApplicator;
 use App\Services\AfterSales\RecurringServiceImprovementMonitor;
 use App\Services\AfterSales\RecurringServiceProposalConflictDetector;
+use App\Services\Security\AfterSalesAccess;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -20,6 +21,7 @@ class RecurringServiceImprovementController extends Controller
         RecurringServiceProposalConflictDetector $conflicts,
         RecurringServiceImprovementApplicator $applicator,
         RecurringServiceImprovementMonitor $monitor,
+        AfterSalesAccess $access,
     ): Response {
         $filters = $request->validate([
             'status' => ['nullable', Rule::in(['open', 'approved', 'applied', 'rejected', 'all'])],
@@ -29,7 +31,7 @@ class RecurringServiceImprovementController extends Controller
 
         abort_if($types === [], 403);
 
-        $accessible = ServiceCorrectiveProposal::query()->whereIn('type', $types);
+        $accessible = $access->scope(ServiceCorrectiveProposal::query(), $request->user(), 'plan.maintenancePlan')->whereIn('type', $types);
         $query = (clone $accessible)
             ->with([
                 'creator:id,name', 'decider:id,name', 'applier:id,name', 'successor:id,title', 'superseder:id,name',
@@ -67,6 +69,7 @@ class RecurringServiceImprovementController extends Controller
                 'rejected' => (clone $accessible)->where('status', 'rejected')->count(),
                 'conflicting' => $prepared->filter(fn (ServiceCorrectiveProposal $proposal) => $conflicts->evaluate($proposal)['has_conflict'])->count(),
             ],
+            'ownProjectsOnly' => $access->isLimited($request->user()),
             'canManageOperations' => $request->user()->can('manage-operations'),
             'successorCandidates' => (clone $accessible)
                 ->where('status', 'applied')

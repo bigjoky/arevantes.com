@@ -113,9 +113,9 @@ class ProjectsRedesignTest extends TestCase
     public function test_after_sales_requires_completed_installations_and_uses_actual_review_and_incident_dates(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
-        $completed = $this->project(['status' => 'completed', 'completed_date' => '2026-06-01']);
-        $active = $this->project(['status' => 'in_progress']);
-        $empty = $this->project(['status' => 'completed']);
+        $completed = $this->project(['commercial_user_id' => $user->id, 'status' => 'completed', 'completed_date' => '2026-06-01']);
+        $active = $this->project(['commercial_user_id' => $user->id, 'status' => 'in_progress']);
+        $empty = $this->project(['commercial_user_id' => $user->id, 'status' => 'completed']);
         MaintenancePlan::create(['installation_id' => $completed->id, 'name' => 'Semestral', 'interval_months' => 6, 'starts_on' => '2026-01-01', 'next_due_on' => today()->subDay(), 'last_completed_on' => '2026-06-01', 'is_active' => true]);
         $this->ticket($completed);
         $this->ticket($active);

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
 use App\Services\Operations\ProjectProfitability;
+use App\Services\Security\AfterSalesAccess;
 use App\Services\Security\AssignedRecordAccess;
 use App\Support\BusinessLineCatalog;
 use Illuminate\Database\Eloquent\Builder;
@@ -176,7 +177,7 @@ class ProjectWorkspace
         if (Gate::allows('manage-operations')) {
             $orders = $this->assigned(WorkOrder::query())->whereIn('installation_id', $ids)->whereNotIn('status', ['completed', 'cancelled'])->where('scheduled_start', '>=', now())->with('installation:id,project_reference')->orderBy('scheduled_start')->limit(6)->get();
             $dates = $dates->concat($orders->map(fn ($order) => ['title' => $order->title, 'reference' => $order->installation?->project_reference, 'date' => $order->scheduled_start->toISOString(), 'href' => '/work-orders?work_order='.$order->id]));
-            $plans = $this->assigned(MaintenancePlan::query())->whereIn('installation_id', $ids)->whereHas('installation', fn ($q) => $q->where('status', 'completed'))->where('is_active', true)->whereDate('next_due_on', '>=', today())->with('installation:id,project_reference')->orderBy('next_due_on')->limit(6)->get();
+            $plans = app(AfterSalesAccess::class)->scope($this->assigned(MaintenancePlan::query()), $request->user())->whereIn('installation_id', $ids)->whereHas('installation', fn ($q) => $q->where('status', 'completed'))->where('is_active', true)->whereDate('next_due_on', '>=', today())->with('installation:id,project_reference')->orderBy('next_due_on')->limit(6)->get();
             $dates = $dates->concat($plans->map(fn ($plan) => ['title' => $plan->name, 'reference' => $plan->installation?->project_reference, 'date' => $plan->next_due_on->toISOString(), 'href' => '/maintenance?installation='.$plan->installation_id]));
         }
 
@@ -262,7 +263,8 @@ class ProjectWorkspace
         $codes = ['electrical_phase', 'security_monitoring_mode', 'security_grade'];
         $technical = collect($technicalFields)->map(fn ($label, $field) => ['label' => $label, 'value' => in_array($field, $codes, true) && $installation->$field ? str_replace('_', ' ', $installation->$field) : $installation->$field])->values()->all();
         $editable = Gate::allows('manage-installations') && app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation);
-        $permissions = [...$this->permissions(), 'quotes' => $canSeeQuotes, 'manage' => $editable, 'assets' => $editable, 'read_only' => ! $editable && Gate::allows('manage-installations')];
+        $permissions = [...$this->permissions(), 'quotes' => $canSeeQuotes, 'manage' => $editable, 'assets' => $editable, 'read_only' => ! $editable && Gate::allows('manage-installations'),
+            'after_sales' => Gate::allows('manage-operations') && (! app(AfterSalesAccess::class)->isLimited($request->user()) || app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation))];
 
         return ['technical' => $technical, 'journey' => app(ProjectJourney::class)->for($request->user(), $installation), 'installation' => $record, 'quote' => $quote, 'opportunity' => $opportunity, 'tab' => $tab,
             'records' => $records, 'dossiers' => $dossiers, 'permissions' => $permissions,
@@ -344,7 +346,7 @@ class ProjectWorkspace
     public function afterSales(Request $request): array
     {
         $filters = $this->filters($request);
-        $query = $this->apply(Installation::query()->where('status', 'completed'), $filters);
+        $query = $this->apply(app(AfterSalesAccess::class)->installations(Installation::query(), $request->user())->where('status', 'completed'), $filters);
         $ticketIds = $this->assigned(ServiceTicket::query())->whereNotIn('status', ['resolved', 'closed'])->whereNotNull('installation_id')->select('installation_id');
         $plans = $this->assigned(MaintenancePlan::query())->where('is_active', true)->whereNotNull('installation_id');
         $reviewIds = (clone $plans)->whereDate('next_due_on', '<=', today())->select('installation_id');
@@ -366,6 +368,6 @@ class ProjectWorkspace
         $dates = (clone $plans)->whereIn('installation_id', $pageIds)->selectRaw('installation_id, MIN(next_due_on) as next_review, MAX(last_completed_on) as last_review')->groupBy('installation_id')->get()->keyBy('installation_id');
         $items = $records->getCollection()->map(fn ($i) => [...$this->row($i), 'open_tickets' => (int) ($open[$i->id] ?? 0), 'next_review' => $dates->get($i->id)?->next_review ? Carbon::parse($dates->get($i->id)->next_review)->toDateString() : null, 'last_review' => $dates->get($i->id)?->last_review ? Carbon::parse($dates->get($i->id)->last_review)->toDateString() : null, 'has_plan' => $dates->has($i->id), 'service_state' => ($open[$i->id] ?? 0) > 0 ? 'Incidencias' : ($dates->get($i->id)?->next_review && Carbon::parse($dates->get($i->id)->next_review)->lte(today()) ? 'Revisión pendiente' : ($dates->has($i->id) ? 'En seguimiento' : 'Sin plan registrado'))])->all();
 
-        return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => (object) $filters, 'counts' => $counts, 'permissions' => $this->permissions()];
+        return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => (object) $filters, 'counts' => $counts, 'permissions' => $this->permissions(), 'ownProjectsOnly' => app(AfterSalesAccess::class)->isLimited($request->user())];
     }
 }
