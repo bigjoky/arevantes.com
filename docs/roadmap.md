@@ -249,15 +249,15 @@ subgrupos y cuentas de 2 a 5 dígitos).
 | FIN-NUM-01.3 | El cierre del ejercicio numera por fecha todo lo que quede. El número asignado es definitivo: reabrir el ejercicio no lo cambia. Asignaciones y retiradas quedan en auditoría | Implantado en local (sin publicar) | ReceivedInvoiceNumberingTest |
 | FIN-NUM-01.4 | Documentos numerados antes de este cambio: `php artisan invoices:release-numbers` (vista previa) y `--apply` retiran el número solo en ejercicios abiertos y trimestres sin liquidar, para darlo por fecha al cierre | Comando disponible; aplicarlo requiere decisión, en local y en producción | ReceivedInvoiceNumberingTest |
 
-## PERF-DB — Lentitud por viajes a la base de datos, 23/12/2026
+## PERF-STORE — Catálogo de la tienda, 23/12/2026
 
 La aplicación está en Fráncfort (`eu-central-1`) y la base en Irlanda (`eu-west-1`): cada consulta
-cuesta unos 21 ms aunque no haga nada. Medido en producción el 23/12/2026.
+cuesta unos 21 ms aunque no haga nada. Medido en producción el 23/12/2026. Lo de las regiones
+sigue pendiente en `PERF-DB-01`.
 
 | Código | Carencia | Depende de | Estado | Criterio de aceptación |
 | --- | --- | --- | --- | --- |
 | PERF-STORE-01 | El catálogo de la tienda repetía consultas por cada artículo y formato (68 con 7 artículos) | — | Corregido con prueba en la copia local, 23/12/2026; sin publicar | El número de consultas no crece con los artículos publicados |
-| PERF-DB-01 | Aplicación y base de datos en regiones distintas; afecta a todas las páginas (centro de acciones: unos 2 s) | Decidir región, copia de datos y parada breve | Pendiente de decisión | Una consulta vacía desde la aplicación tarda menos de 3 ms |
 
 ## SEARCH-01 — Búsquedas y errores propios de PostgreSQL, 21/12/2026
 
