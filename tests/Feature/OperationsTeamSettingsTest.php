@@ -34,7 +34,7 @@ class OperationsTeamSettingsTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $hrefs = collect(app(WorkspaceNavigation::class)->availableLinks($admin))->pluck('href');
-        foreach (['/operations/field-service', '/operations/work-order-templates', '/operations/vehicles'] as $path) {
+        foreach (['/operations/field-service', '/operations/work-order-templates', '/operations/vehicles', '/operations/holidays'] as $path) {
             $this->assertTrue($hrefs->contains($path), $path);
             $this->actingAs($admin)->get($path)->assertOk();
         }
