@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\FiscalYear;
+use App\Models\CompanyProfile;
 use App\Models\HrCalendarHoliday;
-use App\Support\NationalHolidays;
-use Carbon\CarbonImmutable;
+use App\Models\Municipality;
+use App\Services\Holidays\HolidayProposals;
+use App\Services\Holidays\OfficialHolidayTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,17 +18,25 @@ use Inertia\Response;
 /** The company's holidays: planning, leave days and administrative deadlines read them. */
 class HolidayController extends Controller
 {
+    public function __construct(private HolidayProposals $proposals) {}
+
     public function index(Request $request): Response
     {
         $holidays = HrCalendarHoliday::orderBy('holiday_date')->get()->groupBy(fn (HrCalendarHoliday $holiday) => $holiday->holiday_date->year);
+        $open = $this->proposals->years();
+        $code = $this->proposals->municipality();
 
         return Inertia::render('operations/holidays', [
             'canManage' => $request->user()->hasRole('admin'),
             'currentYear' => today()->year,
-            'years' => collect($this->years())->merge($holidays->keys())->unique()->sortDesc()->values()->map(function (int $year) use ($holidays) {
+            'municipality' => $code ? $this->place(Municipality::where('code', $code)->first(), $code) : null,
+            'suggested' => $code ? null : $this->place($suggested = $this->proposals->suggested(), (string) $suggested?->code),
+            'years' => collect($open)->merge($holidays->keys())->unique()->sortDesc()->values()->map(function (int $year) use ($holidays, $open) {
                 $saved = $holidays->get($year, collect())->map(fn (HrCalendarHoliday $holiday) => ['id' => $holiday->id, 'date' => $holiday->holiday_date->toDateString(), 'name' => $holiday->name]);
 
-                return ['year' => $year, 'holidays' => $saved->values(), 'missing' => $this->missing($year, $saved->pluck('date')->all())];
+                return ['year' => $year, 'holidays' => $saved->values(), ...in_array($year, $open, true)
+                    ? $this->proposals->for($year, $saved->pluck('date')->all())
+                    : ['boe' => null, 'local' => false, 'proposed' => []]];
             }),
         ]);
     }
@@ -44,18 +53,40 @@ class HolidayController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Holiday added.')]);
     }
 
-    public function storeNational(Request $request): RedirectResponse
+    /** Only what the page showed and the person ticked. */
+    public function storeProposed(Request $request): RedirectResponse
     {
         $this->authorizeChange($request);
-        $year = (int) $request->validate(['year' => ['required', 'integer', Rule::in($this->years())]])['year'];
-        DB::transaction(function () use ($year) {
-            $saved = HrCalendarHoliday::whereYear('holiday_date', $year)->get()->map(fn (HrCalendarHoliday $holiday) => $holiday->holiday_date->toDateString())->all();
-            foreach ($this->missing($year, $saved) as $holiday) {
-                HrCalendarHoliday::create(['holiday_date' => $holiday['date'], 'name' => $holiday['name']]);
+        $year = (int) $request->validate(['year' => ['required', 'integer', Rule::in($this->proposals->years())]])['year'];
+        $proposed = collect($this->proposals->for($year, [])['proposed'])->keyBy('date');
+        $dates = $request->validate(['dates' => ['required', 'array', 'min:1'], 'dates.*' => ['string', 'distinct', Rule::in($proposed->keys())]])['dates'];
+        DB::transaction(function () use ($year, $dates, $proposed) {
+            foreach (array_diff($dates, HolidayProposals::saved($year)) as $date) {
+                HrCalendarHoliday::create(['holiday_date' => $date, 'name' => $proposed[$date]['name']]);
             }
         });
 
-        return back()->with('toast', ['type' => 'success', 'message' => __('National holidays added.')]);
+        return back()->with('toast', ['type' => 'success', 'message' => __('Holidays added.')]);
+    }
+
+    public function updateMunicipality(Request $request): RedirectResponse
+    {
+        $this->authorizeChange($request);
+        $code = $request->validate(['municipality' => ['required', 'digits:5', Rule::exists('municipalities', 'code')]])['municipality'];
+        abort_unless(HolidayProposals::region($code) !== null, 422);
+        CompanyProfile::firstOrFail()->update(['holiday_municipality' => $code]);
+
+        return $this->refresh($request);
+    }
+
+    public function refresh(Request $request): RedirectResponse
+    {
+        $this->authorizeChange($request);
+        $failed = $this->proposals->refresh()['failed'];
+
+        return back()->with('toast', $failed === []
+            ? ['type' => 'success', 'message' => __('Published holidays checked.')]
+            : ['type' => 'error', 'message' => __('Could not read :sources. Try again later or add the holidays by hand.', ['sources' => implode(', ', $failed)])]);
     }
 
     public function destroy(Request $request, HrCalendarHoliday $holiday): RedirectResponse
@@ -71,21 +102,11 @@ class HolidayController extends Controller
         abort_unless($request->user()->hasRole('admin'), 403);
     }
 
-    /** Open fiscal years, the current one and the next. @return list<int> */
-    private function years(): array
+    /** @return array{code:string,name:string,province_id:int|null,region:string}|null */
+    private function place(?Municipality $municipality, string $code): ?array
     {
-        $now = CarbonImmutable::today()->year;
+        $region = HolidayProposals::region($code);
 
-        return FiscalYear::where('status', 'open')->where('year', '<=', $now + 1)->pluck('year')
-            ->map(fn ($year) => (int) $year)->push($now, $now + 1)->unique()->values()->all();
-    }
-
-    /**
-     * @param  list<string>  $saved
-     * @return list<array{date:string,name:string}>
-     */
-    private function missing(int $year, array $saved): array
-    {
-        return collect(NationalHolidays::for($year))->except($saved)->map(fn (string $name, string $date) => ['date' => $date, 'name' => $name])->values()->all();
+        return $region ? ['code' => $code, 'name' => $municipality->name ?? $code, 'province_id' => $municipality?->province_id, 'region' => OfficialHolidayTable::REGIONS[$region]] : null;
     }
 }
