@@ -12,6 +12,7 @@ import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { QuickSupplier } from '@/components/quick-supplier';
 import type { QuickSupplierValue } from '@/components/quick-supplier';
+import { ChargeTypeField } from '@/components/received-invoices/charge-type-field';
 import { IntakeDates } from '@/components/received-invoices/intake-dates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -458,7 +459,7 @@ function ConversionForm(
                                 error={errors.subtotal}
                             />
                             <Field
-                                label="Transport (included in subtotal)"
+                                label="Transport or picking (included in subtotal)"
                                 name="shipping_cost"
                                 type="number"
                                 value={
@@ -467,6 +468,7 @@ function ConversionForm(
                                 }
                                 error={errors.shipping_cost}
                             />
+                            <ChargeTypeField error={errors.shipping_concept} />
                             <Field
                                 label="Tax"
                                 name="tax_amount"
