@@ -34870,5 +34870,9 @@
     "· Reprogramar": {
         "en": "· Reschedule",
         "es": "· Reprogramar"
+    },
+    "No hay instalaciones disponibles para ti.": {
+        "en": "There are no installations available to you.",
+        "es": "No hay instalaciones disponibles para ti."
     }
 }
