@@ -162,6 +162,9 @@ class RelevantBusinessContext
             if ($sales->isNotEmpty()) {
                 $sections->push("Relevant sales documents:\n".$sales->map(fn ($doc) => sprintf('- %s %s · %s · %.2f EUR · paid %.2f EUR · due %s · customer %s', $doc->type, $doc->number, $doc->status, (float) $doc->amount, (float) $doc->paid_amount, $doc->due_date?->format('Y-m-d') ?: 'not set', $this->shield->label($doc->customer)))->implode("\n"));
             }
+        }
+
+        if (Gate::forUser($user)->allows('view-finance')) {
             $purchases = PurchaseDocument::with(['supplier:id,legal_name,trade_name', 'attachment:id,purchase_document_id,extraction_status'])->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['number', 'supplier_number', 'status', 'notes']))->latest('issue_date')->limit(5)->get();
             if ($purchases->isNotEmpty()) {
                 $sections->push("Relevant purchase documents:\n".$purchases->map(fn ($doc) => sprintf('- %s %s · %s · %.2f EUR · paid %.2f EUR · supplier %s · original document %s', $doc->type, $doc->number, $doc->status, (float) $doc->amount, (float) $doc->paid_amount, $doc->supplier?->trade_name ?: $doc->supplier?->legal_name ?: 'unassigned', $doc->attachment?->extraction_status ?: 'not attached'))->implode("\n"));

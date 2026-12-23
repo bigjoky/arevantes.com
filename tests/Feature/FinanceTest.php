@@ -163,7 +163,7 @@ class FinanceTest extends TestCase
 
     public function test_banking_exposes_the_account_position_and_its_pending_movements(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $account = BankAccount::create(['name' => 'Operating EUR', 'bank_name' => 'Arevantes Bank', 'currency' => 'EUR', 'opening_balance' => 1000, 'is_active' => true]);
         $statementImport = BankStatementImport::create([
             'bank_account_id' => $account->id,
@@ -190,7 +190,7 @@ class FinanceTest extends TestCase
     public function test_budget_page_compares_budget_with_actuals_and_only_carries_what_it_shows(): void
     {
         $this->travelTo('2026-07-26');
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $supplier = EconomicFixture::supplier(['legal_name' => 'Supplier SL', 'country' => 'ES', 'payment_terms_days' => 30]);
         $sale = SalesDocument::create(['type' => 'invoice', 'number' => 'FAC-2026-00001', 'status' => 'partial', 'issue_date' => '2026-07-01', 'due_date' => '2026-07-31', 'issued_at' => now(), 'locked_at' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 60, 'customer_snapshot' => ['first_name' => 'Ana']]);
         $sale->payments()->create(['created_by' => $user->id, 'paid_at' => '2026-07-10', 'amount' => 60, 'method' => 'bank_transfer']);
@@ -246,7 +246,7 @@ class FinanceTest extends TestCase
 
     public function test_financial_dashboard_defaults_to_the_current_year(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
 
         $this->actingAs($user)->get(route('finance.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('finance/workspace')
@@ -255,7 +255,7 @@ class FinanceTest extends TestCase
 
     public function test_budget_forecast_and_ledger_use_the_common_financial_taxonomy(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $sales = FinancialCategory::where('code', 'sales_revenue')->firstOrFail();
         $otherRevenue = FinancialCategory::where('code', 'other_revenue')->firstOrFail();
         $payroll = FinancialCategory::where('code', 'payroll_payments')->firstOrFail();
@@ -305,7 +305,7 @@ class FinanceTest extends TestCase
 
     public function test_accounting_managers_can_extend_taxonomy_without_mutating_system_categories(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $technician = User::factory()->create(['role' => 'technician']);
 
         $this->actingAs($technician)->post(route('finance.categories.store'), [
@@ -351,7 +351,7 @@ class FinanceTest extends TestCase
     public function test_taxonomy_comparison_reconciles_planning_with_actuals_and_source_documents(): void
     {
         $this->travelTo('2026-08-11');
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $salesCategory = FinancialCategory::where('code', 'sales_revenue')->firstOrFail();
         $collectionsCategory = FinancialCategory::where('code', 'customer_collections')->firstOrFail();
         FinancialBudget::create([
@@ -421,7 +421,7 @@ class FinanceTest extends TestCase
 
     public function test_annual_budget_can_be_copied_adjusted_overwritten_and_deleted(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $sourceYear = now()->year - 1;
         $targetYear = now()->year;
         FinancialBudget::create(['year' => $sourceYear, 'month' => 1, 'category' => 'revenue', 'amount' => 1000, 'created_by' => $user->id]);
@@ -465,7 +465,7 @@ class FinanceTest extends TestCase
 
     public function test_budget_csv_can_be_exported_with_a_complete_template(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         FinancialBudget::create([
             'year' => 2026,
             'month' => 3,
@@ -488,7 +488,7 @@ class FinanceTest extends TestCase
 
     public function test_budget_csv_import_is_validated_before_transactional_upsert(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $existing = FinancialBudget::create([
             'year' => 2026,
             'month' => 1,
@@ -540,7 +540,7 @@ class FinanceTest extends TestCase
     public function test_financial_alert_thresholds_are_configurable_and_ignore_future_months(): void
     {
         $this->travelTo('2026-07-26');
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         FinancialBudget::create(['year' => 2026, 'month' => 6, 'category' => 'revenue', 'amount' => 100, 'created_by' => $user->id]);
         FinancialBudget::create(['year' => 2026, 'month' => 6, 'category' => 'cash_in', 'amount' => 200, 'created_by' => $user->id]);
         FinancialBudget::create(['year' => 2026, 'month' => 8, 'category' => 'revenue', 'amount' => 500, 'created_by' => $user->id]);
@@ -575,7 +575,7 @@ class FinanceTest extends TestCase
     public function test_receivable_risk_consolidates_customer_exposure_and_traces_every_source_document(): void
     {
         $this->travelTo('2026-08-23');
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $largeCustomer = Person::create(['category' => 'customer', 'company_name' => 'Concentrated Solar SL', 'first_name' => 'Ana']);
         $otherCustomer = Person::create(['category' => 'customer', 'company_name' => 'Diversified Energy SL', 'first_name' => 'Luis']);
         CompanyProfile::firstOrFail()->update(['customer_concentration_alert_percent' => 60]);
@@ -654,8 +654,8 @@ class FinanceTest extends TestCase
     public function test_financial_alerts_can_be_assigned_reviewed_and_resolved(): void
     {
         $this->travelTo('2026-07-26');
-        $user = User::factory()->create(['role' => 'commercial']);
-        $assignee = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
+        $assignee = User::factory()->withFinance()->create();
         FinancialBudget::create([
             'year' => 2026,
             'month' => 6,
@@ -710,7 +710,7 @@ class FinanceTest extends TestCase
     public function test_forecast_settlement_preserves_baseline_and_reports_accuracy(): void
     {
         $this->travelTo('2026-08-06');
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
 
         $this->actingAs($user)->post(route('finance.forecast-items.store'), [
             'direction' => 'out',
@@ -768,7 +768,7 @@ class FinanceTest extends TestCase
 
     public function test_annual_budget_approval_locks_every_mutation_until_reopened(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->withFinance()->create();
         $admin = User::factory()->create(['role' => 'admin']);
         FinancialBudget::create(['year' => 2025, 'month' => 1, 'category' => 'revenue', 'amount' => 100, 'created_by' => $commercial->id]);
 
@@ -881,7 +881,7 @@ class FinanceTest extends TestCase
         // Pinned date: the batch is planned 12 days ahead and must stay inside the seeded fiscal year.
         $this->travelTo('2026-08-10');
         Storage::fake('local');
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->withFinance()->create();
         $admin = User::factory()->create(['role' => 'admin']);
         $supplier = EconomicFixture::supplier(['legal_name' => 'SEPA Supplier SL', 'country' => 'ES', 'iban' => 'ES9121000418450200051332', 'bic' => 'CAIXESBBXXX', 'payment_terms_days' => 30]);
         $account = BankAccount::create(['name' => 'Main payments', 'iban' => 'ES7921000813610123456789', 'currency' => 'EUR', 'opening_balance' => 5000, 'is_active' => true]);
@@ -986,7 +986,7 @@ class FinanceTest extends TestCase
 
     public function test_cancelling_a_payment_batch_releases_its_documents(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->withFinance()->create();
         $supplier = EconomicFixture::supplier(['legal_name' => 'Supplier SL', 'country' => 'ES', 'payment_terms_days' => 30]);
         $purchase = EconomicFixture::purchase(['type' => 'supplier_invoice', 'supplier_id' => $supplier->id, 'number' => 'FR-CANCEL-1', 'status' => 'registered', 'issue_date' => now(), 'due_date' => now()->addWeek(), 'subtotal' => 100, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0]);
 

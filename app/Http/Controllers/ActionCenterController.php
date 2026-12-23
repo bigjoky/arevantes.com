@@ -21,7 +21,6 @@ use App\Services\AfterSales\RecurringServiceCorrectivePlanWorkflow;
 use App\Services\Finance\FinancialAlertService;
 use App\Services\Finance\OutstandingBalanceCalculator;
 use App\Services\MunicipalProcedures\MunicipalProcedureDeadlines;
-use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\TechnicianSchedule;
 use App\Support\MunicipalProcedures\MunicipalityCatalog;
 use Carbon\CarbonImmutable;
@@ -316,7 +315,7 @@ class ActionCenterController extends Controller
     /** @return array<string, mixed> */
     private function collections(Request $request): array
     {
-        $query = app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $request->user())
+        $query = SalesDocument::query()
             ->where('type', 'invoice')
             ->whereIn('status', ['issued', 'partial', 'overdue'])
             ->where(function ($query) {

@@ -137,7 +137,7 @@ class WorkOrderTest extends TestCase
 
     public function test_manual_time_uses_historical_cost_rates(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->withFinance()->create();
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'user_id' => $technician->id, 'skills' => ['solar', 'electrical']]);
         $installation = Installation::create(['service_type' => 'ev_charger', 'status' => 'in_progress', 'site_address_line_1' => 'Calle Carga 2']);

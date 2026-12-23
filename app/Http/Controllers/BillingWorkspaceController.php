@@ -261,7 +261,7 @@ class BillingWorkspaceController extends Controller
             $salesDocument->loadMissing(['collectionAction.assignee:id,name', 'collectionAction.events.creator:id,name']);
             $collection = [
                 'action' => app(CollectionFollowUp::class)->present($salesDocument->collectionAction),
-                'users' => Gate::allows('manage-treasury') ? User::whereIn('role', ['admin', 'commercial'])->orderBy('name')->get(['id', 'name']) : [],
+                'users' => Gate::allows('manage-treasury') ? User::withFinanceAccess($salesDocument->collectionAction?->assigned_to) : [],
                 'canManage' => Gate::allows('manage-treasury'),
             ];
         }

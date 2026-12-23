@@ -103,6 +103,9 @@ class DailyReminderDispatcher
         ];
 
         User::query()->whereIn('role', ['admin', 'commercial'])->each(function (User $user) use ($financial, &$sent) {
+            if (! $user->can('view-finance')) {
+                return;
+            }
             foreach ($financial as $category => [$count, $url]) {
                 if ($count > 0 && $this->notify($user, $category, $count, $url)) {
                     $sent++;
