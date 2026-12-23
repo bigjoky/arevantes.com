@@ -43,6 +43,7 @@ type Props = {
     view: 'expected' | 'unexpected';
     search: string;
     today: string;
+    dates: { from: string | null; to: string | null };
     orders: Page<Order> | null;
     unexpected: Page<Unexpected> | null;
     pendingUnexpected: number;
@@ -141,7 +142,7 @@ function Nothing({ children }: { children: React.ReactNode }) {
     );
 }
 
-function Expected({ orders, search, today }: Props) {
+function Expected({ orders, search, today, dates }: Props) {
     const groups = new Map<string, Order[]>();
     orders?.data.forEach((order) => {
         const key = order.is_late
@@ -156,6 +157,16 @@ function Expected({ orders, search, today }: Props) {
 
     return (
         <>
+            {(dates.from || dates.to) && (
+                <p className="text-sm">
+                    {dates.from
+                        ? `Llegadas previstas del ${day(dates.from)}${dates.to && dates.to !== dates.from ? ` al ${day(dates.to)}` : ''}.`
+                        : `Llegadas previstas hasta el ${day(dates.to as string)}.`}{' '}
+                    <Link href="/purchase-receipts" className="underline">
+                        Ver todas
+                    </Link>
+                </p>
+            )}
             <form
                 className="flex max-w-md gap-2"
                 onSubmit={(event) => {

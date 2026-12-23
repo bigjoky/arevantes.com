@@ -9,6 +9,8 @@ return [
         'store_stock' => (bool) env('STORE_STOCK_SYNC_APPROVED', false),
         // Correo al comprador cuando se le concede la cuenta de empresa.
         'store_customer_mail' => (bool) env('STORE_CUSTOMER_MAIL_APPROVED', false),
+        // Listas diarias de recuento de existencias.
+        'stock_counts' => (bool) env('OPS_STOCK_COUNTS_APPROVED', false),
         'geocode' => (bool) env('OPS_GEOCODE_APPROVED', false),
     ],
     'max_age_seconds' => ['push' => 600, 'arevia' => 900, 'geocode' => 3600],

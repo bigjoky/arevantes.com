@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceControlle
 use App\Http\Controllers\Api\Mobile\V1\MaterialRequestController as MobileMaterialRequestController;
 use App\Http\Controllers\Api\Mobile\V1\PurchaseReceiptController as MobilePurchaseReceiptController;
 use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
+use App\Http\Controllers\Api\Mobile\V1\StockCountController as MobileStockCountController;
 use App\Http\Controllers\Api\Mobile\V1\StoreWebOrderController as MobileStoreWebOrderController;
 use App\Http\Controllers\Api\Mobile\V1\WarehouseController as MobileWarehouseController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
@@ -89,6 +90,14 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
             Route::get('stock/scan', [MobileStockController::class, 'scan'])->name('stock.scan');
             Route::get('stock/transfers', [MobileWarehouseController::class, 'transfers'])->name('stock.transfers.index');
             Route::post('stock/transfers', [MobileWarehouseController::class, 'transfer'])->middleware(EnsureMobileIdempotency::class)->name('stock.transfers.store');
+        });
+        Route::prefix('stock/counts')->name('stock.counts.')->middleware('can:manage-operations')->group(function () {
+            Route::get('/', [MobileStockCountController::class, 'index'])->name('index');
+            Route::post('/', [MobileStockCountController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('store');
+            Route::get('{count}', [MobileStockCountController::class, 'show'])->whereNumber('count')->name('show');
+            Route::post('{count}/submit', [MobileStockCountController::class, 'submit'])->whereNumber('count')->middleware(EnsureMobileIdempotency::class)->name('submit');
+            Route::post('{count}/approve', [MobileStockCountController::class, 'approve'])->whereNumber('count')->middleware(['can:manage-catalog', EnsureMobileIdempotency::class])->name('approve');
+            Route::post('{count}/recount', [MobileStockCountController::class, 'recount'])->whereNumber('count')->middleware(['can:manage-catalog', EnsureMobileIdempotency::class])->name('recount');
         });
         Route::post('products/{product}/barcodes', [MobileStockController::class, 'linkBarcode'])->whereNumber('product')->middleware(['can:manage-catalog', EnsureMobileIdempotency::class])->name('products.barcodes.store');
         Route::get('work-orders', [MobileWorkOrderController::class, 'index'])->name('work-orders.index');
