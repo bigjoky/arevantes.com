@@ -125,47 +125,60 @@ export default function TasksPage(data: Props) {
                         defaultValue={filters.q ?? ''}
                     />
                 </label>
-                <Choice
-                    label="Estado"
-                    value={filters.status}
-                    onChange={(status) => filter({ status })}
-                    options={[
-                        ['active', 'Abiertas'],
-                        ...Object.entries(activityStatuses),
-                        ['all', 'Todos'],
-                    ]}
-                />
-                <Choice
-                    label="Tipo"
-                    value={filters.type}
-                    onChange={(type) => filter({ type })}
-                    options={[
-                        ['', 'Sin hueco en el calendario'],
-                        ...Object.entries(activityTypes),
-                        ['all', 'Todos'],
-                    ]}
-                />
-                <Choice
-                    label="Prioridad"
-                    value={filters.priority}
-                    onChange={(priority) => filter({ priority })}
-                    options={[['', 'Todas'], ...Object.entries(priorities)]}
-                />
-                {data.users.length > 1 && (
-                    <Choice
-                        label="Responsable"
-                        value={filters.owner}
-                        onChange={(owner) => filter({ owner })}
-                        options={[
-                            ['', 'Todos'],
-                            ['0', 'Sin responsable'],
-                            ...data.users.map((user) => [
-                                String(user.id),
-                                user.name,
-                            ]),
-                        ]}
-                    />
-                )}
+                <details
+                    className="ops-filter-more"
+                    open={Boolean(
+                        filters.type || filters.priority || filters.owner,
+                    )}
+                >
+                    <summary>Más filtros</summary>
+                    <div className="ops-filter-options">
+                        <Choice
+                            label="Estado"
+                            value={filters.status}
+                            onChange={(status) => filter({ status })}
+                            options={[
+                                ['active', 'Abiertas'],
+                                ...Object.entries(activityStatuses),
+                                ['all', 'Todos'],
+                            ]}
+                        />
+                        <Choice
+                            label="Tipo"
+                            value={filters.type}
+                            onChange={(type) => filter({ type })}
+                            options={[
+                                ['', 'Sin hueco en el calendario'],
+                                ...Object.entries(activityTypes),
+                                ['all', 'Todos'],
+                            ]}
+                        />
+                        <Choice
+                            label="Prioridad"
+                            value={filters.priority}
+                            onChange={(priority) => filter({ priority })}
+                            options={[
+                                ['', 'Todas'],
+                                ...Object.entries(priorities),
+                            ]}
+                        />
+                        {data.users.length > 1 && (
+                            <Choice
+                                label="Responsable"
+                                value={filters.owner}
+                                onChange={(owner) => filter({ owner })}
+                                options={[
+                                    ['', 'Todos'],
+                                    ['0', 'Sin responsable'],
+                                    ...data.users.map((user) => [
+                                        String(user.id),
+                                        user.name,
+                                    ]),
+                                ]}
+                            />
+                        )}
+                    </div>
+                </details>
                 <Button variant="outline">Buscar</Button>
                 <Link href={path}>Limpiar</Link>
             </form>
