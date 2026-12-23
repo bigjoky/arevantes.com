@@ -677,8 +677,8 @@ export default function ProjectDetail({
                             </Link>
                         )}
                         {tab === tabKeys.planning && (
-                            <Link href="/operations/planning">
-                                Abrir planificación de Operaciones
+                            <Link href="/operations/calendar">
+                                Abrir el calendario de Operaciones
                             </Link>
                         )}
                         {tab === tabKeys.planning && activities.length > 0 && (
@@ -709,10 +709,7 @@ export default function ProjectDetail({
                         )}
                         {tab === tabKeys.planning && (
                             <Link
-                                href={
-                                    '/operations/activities?installation=' +
-                                    i.id
-                                }
+                                href={'/operations/tasks?installation=' + i.id}
                             >
                                 Gestionar tareas y visitas
                             </Link>

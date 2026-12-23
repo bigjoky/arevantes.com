@@ -53,7 +53,7 @@ class OperationsRedesignTest extends TestCase
         $this->get('/work-orders/'.$other->id)->assertForbidden();
         $this->get('/work-orders/'.$mine->id)->assertInertia(fn (Assert $p) => $p->component('work-orders/show')->where('order.id', $mine->id)->missing('content'));
         $this->get('/operations')->assertInertia(fn (Assert $p) => $p->where('metrics.pending', 1));
-        $this->get('/operations/planning')->assertInertia(fn (Assert $p) => $p->where('backlog.total', 1));
+        $this->get('/operations/calendar')->assertInertia(fn (Assert $p) => $p->where('backlog.total', 1));
     }
 
     public function test_planning_bounds_the_week_and_agenda_deduplicates_linked_activities(): void
@@ -63,8 +63,7 @@ class OperationsRedesignTest extends TestCase
         $this->order(['scheduled_start' => '2026-11-07 09:00', 'scheduled_end' => '2026-11-07 11:00']);
         CrmActivity::create(['work_order_id' => $inside->id, 'title' => 'Linked', 'type' => 'task', 'status' => 'pending', 'starts_at' => '2026-10-07 09:00']);
         CrmActivity::create(['title' => 'Visita independiente', 'type' => 'visit', 'status' => 'pending', 'starts_at' => '2026-10-08 09:00']);
-        $this->get('/operations/planning?week=2026-10-07')->assertInertia(fn (Assert $p) => $p->has('orders', 1)->has('days', 7)->where('range.start', '2026-10-05'));
-        $this->get('/operations/agenda?week=2026-10-07')->assertInertia(fn (Assert $p) => $p->has('orders', 1)->has('activities', 1)->where('activities.0.title', 'Visita independiente'));
+        $this->get('/operations/calendar?week=2026-10-07')->assertInertia(fn (Assert $p) => $p->has('orders', 1)->has('days', 7)->where('range.start', '2026-10-05')->has('activities', 1)->where('activities.0.title', 'Visita independiente'));
     }
 
     public function test_detail_lazy_tabs_and_checklist_progress(): void
@@ -138,8 +137,8 @@ class OperationsRedesignTest extends TestCase
     public function test_agenda_day_month_and_timezone_navigation(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        $this->get('/operations/agenda?view=day&week=2026-10-25')->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-10-25')->where('range.end', '2026-10-25')->where('range.next', '2026-10-26')->where('timezone', config('app.timezone')));
-        $this->get('/operations/agenda?view=month&week=2026-10-25')->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-09-28')->where('range.end', '2026-11-01')->where('range.next', '2026-11-25'));
+        $this->get('/operations/calendar?view=day&week=2026-10-25')->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-10-25')->where('range.end', '2026-10-25')->where('range.next', '2026-10-26')->where('timezone', config('app.timezone')));
+        $this->get('/operations/calendar?view=month&week=2026-10-25')->assertInertia(fn (Assert $p) => $p->where('range.start', '2026-09-28')->where('range.end', '2026-11-01')->where('range.next', '2026-11-25'));
     }
 
     public function test_stale_workflow_and_completion_requirements_have_visible_web_errors(): void

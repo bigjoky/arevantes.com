@@ -10,8 +10,8 @@ import {
 
 for (const context of [
     '/work-orders?q=Panel&status=planned&date_from=2026-10-01&mine=1&page=2',
-    '/operations/agenda?view=week&week=2026-10-26',
-    '/operations/planning?owner=3&week=2026-10-26',
+    '/operations/calendar?view=week&week=2026-10-26',
+    '/operations/tasks?owner=3&status=blocked',
 ]) {
     test(`order and tab retain authorized context: ${context}`, () => {
         const link = operationsOrderUrl(42, context, 'reports');

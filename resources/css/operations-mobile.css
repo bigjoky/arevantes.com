@@ -97,12 +97,10 @@
     }
 }
 @media (max-width: 1023px) {
-    .ops-workspace .ops-table-desktop,
-    .ops-workspace .ops-matrix {
+    .ops-workspace .ops-table-desktop {
         display: none;
     }
-    .ops-workspace .ops-list-mobile,
-    .ops-workspace .ops-planning-mobile {
+    .ops-workspace .ops-list-mobile {
         display: block;
     }
     .ops-workspace .ops-order-card > div:last-of-type {

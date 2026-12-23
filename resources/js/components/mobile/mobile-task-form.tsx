@@ -85,7 +85,7 @@ export function MobileTaskForm({
                     )}
                     <p className="mobile-capability-note">
                         Asignada a ti. Puedes vincular instalaciones y clientes
-                        desde Operaciones.
+                        desde Tareas.
                     </p>
                     {offline && (
                         <p role="alert">
@@ -96,10 +96,10 @@ export function MobileTaskForm({
                         {processing ? 'Guardando…' : 'Crear tarea'}
                     </Button>
                     <Link
-                        href="/operations/activities"
+                        href="/operations/tasks"
                         className="text-center text-sm underline"
                     >
-                        Abrir Operaciones
+                        Abrir Tareas
                     </Link>
                 </>
             )}

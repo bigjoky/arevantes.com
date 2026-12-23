@@ -39,8 +39,8 @@ export function mobileDestinations(items: WorkspaceNavItem[]) {
     return [
         { title: 'Inicio', href: find('/dashboard')?.href, key: 'home' },
         {
-            title: 'Agenda',
-            href: find('/operations/agenda')?.href,
+            title: 'Calendario',
+            href: find('/operations/calendar')?.href,
             key: 'agenda',
         },
         {
@@ -66,7 +66,9 @@ export function mobileTabActive(url: string, href: string) {
     }
 
     if (target === '/operations') {
-        return path.startsWith('/operations') && path !== '/operations/agenda';
+        return (
+            path.startsWith('/operations') && path !== '/operations/calendar'
+        );
     }
 
     if (target === '/commercial') {

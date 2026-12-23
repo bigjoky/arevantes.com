@@ -9,17 +9,17 @@ use App\Models\HrLeaveRequest;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Support\Time\BusinessTime;
-use Illuminate\Http\Request;
+use Carbon\CarbonImmutable;
 
 class IndividualCalendar
 {
-    public function __construct(private OperationsWorkspace $workspace) {}
-
-    public function for(Request $request, User $user): array
+    /** Shifts, absences and free time of one person for each day; work outside the filters also counts. */
+    public function days(User $viewer, User $user, CarbonImmutable $start, CarbonImmutable $end): array
     {
-        $request->merge(['owner' => $user->id]);
-        [$filters, $start, $end] = $this->workspace->range($request);
-        $agenda = $this->workspace->agenda($request);
+        $orders = WorkOrder::where('assigned_user_id', $user->id)->where('status', '!=', 'cancelled')
+            ->whereInstant('scheduled_start', '<=', $end)->whereInstant('scheduled_end', '>', $start)->get(['id', 'status', 'scheduled_start', 'scheduled_end']);
+        $activities = CrmActivity::where('assigned_user_id', $user->id)->whereNull('work_order_id')->where('status', '!=', 'cancelled')
+            ->whereInstant('starts_at', '<=', $end)->whereInstant('due_at', '>', $start)->get(['id', 'status', 'starts_at', 'due_at']);
         $staffLinked = $user->staffProfile?->category === 'staff';
         $profile = FieldServiceProfile::where('user_id', $user->id)->first();
         $holidays = HrCalendarHoliday::whereDate('holiday_date', '>=', $start->toDateString())->whereDate('holiday_date', '<=', $end->toDateString())->get(['holiday_date', 'name'])->keyBy(fn ($h) => $h->holiday_date->toDateString());
@@ -27,9 +27,9 @@ class IndividualCalendar
         $incompleteOrders = WorkOrder::where('assigned_user_id', $user->id)->whereNotIn('status', ['completed', 'cancelled'])->where(fn ($q) => $q->whereNull('scheduled_start')->orWhereNull('scheduled_end'))->get(['scheduled_start', 'scheduled_end']);
         $incompleteActivities = CrmActivity::where('assigned_user_id', $user->id)->whereNull('work_order_id')->whereNotIn('status', ['completed', 'cancelled'])->where(fn ($q) => $q->whereNull('starts_at')->orWhereNull('due_at'))->get(['starts_at', 'due_at']);
         $now = BusinessTime::now();
-        $events = $agenda['orders']->filter(fn ($o) => $o->status !== 'cancelled' && ($o->status !== 'completed' || ($o->scheduled_end && $o->scheduled_end->lte($now))))
+        $events = $orders->filter(fn ($o) => $o->status !== 'completed' || $o->scheduled_end->lte($now))
             ->map(fn ($o) => [$o->scheduled_start, $o->scheduled_end])
-            ->concat($agenda['activities']->filter(fn ($a) => $a->status !== 'cancelled' && ($a->status !== 'completed' || ($a->due_at && $a->due_at->lte($now))))->map(fn ($a) => [$a->starts_at, $a->due_at]));
+            ->concat($activities->filter(fn ($a) => $a->status !== 'completed' || $a->due_at->lte($now))->map(fn ($a) => [$a->starts_at, $a->due_at]));
         $days = [];
         for ($day = $start->startOfDay(); $day <= $end; $day = $day->addDay()) {
             $date = $day->toDateString();
@@ -78,11 +78,11 @@ class IndividualCalendar
             $dailyCapacity = $profile?->daily_capacity_minutes;
             $blocked = (bool) $holiday || $leave?->status === 'approved';
             $days[] = ['date' => $date, 'slots' => $slots, 'holiday' => $holiday?->name,
-                'absence' => $leave?->status, 'vacation' => $leave && ($request->user()->is($user) || $request->user()->can('view-sensitive-hr')) ? $leave->type === 'vacation' : null, 'occupied_minutes' => $incomplete ? null : (int) round($totalOccupied),
+                'absence' => $leave?->status, 'vacation' => $leave && ($viewer->is($user) || $viewer->can('view-sensitive-hr')) ? $leave->type === 'vacation' : null, 'occupied_minutes' => $incomplete ? null : (int) round($totalOccupied),
                 'available_minutes' => $blocked ? 0 : (! $known || $incomplete || ! $staffLinked || ! $dailyCapacity || $leave?->status === 'pending' ? null : (int) round(min(max(0, $capacity - $occupied), max(0, $dailyCapacity - $totalOccupied)))),
                 'incomplete' => $incomplete, 'conflict' => ($blocked && $totalOccupied > 0) || ($known && $totalOccupied > $occupied)];
         }
 
-        return [...$agenda, 'calendarUser' => $user->only(['id', 'name']), 'calendarDays' => $days, 'filters' => $filters];
+        return $days;
     }
 }

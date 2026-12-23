@@ -7,8 +7,8 @@ use App\Models\OperationalVehicle;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderTemplate;
-use App\Services\Operations\IndividualCalendar;
 use App\Services\Operations\OperationsWorkspace;
+use App\Services\Planning\WorkforceCapacityForecast;
 use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
@@ -21,21 +21,25 @@ class OperationsWorkspaceController extends Controller
 {
     public function dashboard(Request $r, OperationsWorkspace $w)
     {
-        if ($r->has('view')) {
-            $target = in_array($r->input('view'), ['week', 'month'], true) ? 'operations.planning' : 'operations.activities';
-
-            return to_route($target, $r->query());
-        }
-        if ($r->hasAny(['focus', 'planning_request', 'type', 'priority', 'q', 'status'])) {
-            return to_route('operations.activities', $r->query());
+        // Links saved before the calendar and the task list had their own page.
+        if ($r->hasAny(['view', 'focus', 'planning_request', 'type', 'priority', 'q', 'status'])) {
+            return app(OperationsController::class)->legacy($r);
         }
 
         return Inertia::render('operations/dashboard', $w->dashboard($r));
     }
 
-    public function planning(Request $r, OperationsWorkspace $w)
+    public function calendar(Request $r, OperationsWorkspace $w, WorkforceCapacityForecast $capacity)
     {
-        return Inertia::render('operations/planning', $w->planning($r));
+        return Inertia::render('operations/calendar', [...$w->calendar($r),
+            // Only calculated when the panel is opened.
+            'capacityForecast' => Inertia::optional(fn () => $capacity->forecast($w->range($r)[1], 6, $r->user()))]);
+    }
+
+    /** The former planning and agenda pages; both are now the calendar. */
+    public function legacyCalendar(Request $r)
+    {
+        return to_route('operations.calendar', $r->query());
     }
 
     public function availability(Request $request, WorkOrder $workOrder, TechnicianSchedule $schedule)
@@ -52,11 +56,12 @@ class OperationsWorkspaceController extends Controller
         ])]);
     }
 
-    public function calendar(Request $request, User $user, IndividualCalendar $calendar)
+    /** The former page of each person; now the calendar filtered by them. */
+    public function personCalendar(Request $request, User $user)
     {
         abort_unless($request->user()->is($user) || $request->user()->hasRole('admin'), 403);
 
-        return Inertia::render('operations/individual-calendar', $calendar->for($request, $user));
+        return to_route('operations.calendar', [...$request->only(['view', 'week']), 'owner' => $user->id]);
     }
 
     public function orders(Request $r, OperationsWorkspace $w)
@@ -95,10 +100,5 @@ class OperationsWorkspaceController extends Controller
     public function show(Request $r, WorkOrder $workOrder, OperationsWorkspace $w)
     {
         return Inertia::render('work-orders/show', $w->detail($r, $workOrder));
-    }
-
-    public function agenda(Request $r, OperationsWorkspace $w)
-    {
-        return Inertia::render('operations/agenda', $w->agenda($r));
     }
 }

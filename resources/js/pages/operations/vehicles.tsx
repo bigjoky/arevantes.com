@@ -356,10 +356,10 @@ function VehicleHistory({ id }: { id: number }) {
                         );
 
                         if (!response.ok) {
-throw new Error(
+                            throw new Error(
                                 'No se pudo consultar el historial de vehículos.',
                             );
-}
+                        }
 
                         const result = await response.json();
                         setHistory({
@@ -417,7 +417,7 @@ export default function Vehicles({
             title="Vehículos operativos"
             description="Consulta las asignaciones y los bloqueos de los vehículos."
         >
-            <Link href="/operations/planning">Volver a planificación</Link>
+            <Link href="/operations/calendar">Volver al calendario</Link>
             {canManage && (
                 <Card title="Crear vehículo">
                     <VehicleForm />
@@ -452,7 +452,7 @@ export default function Vehicles({
                             <div key={visit.id}>
                                 <p>
                                     <Link
-                                        href={`/operations/activities?focus=${visit.id}`}
+                                        href={`/operations/tasks?focus=${visit.id}`}
                                     >
                                         {visit.title}
                                     </Link>{' '}
@@ -464,7 +464,7 @@ export default function Vehicles({
                             </div>
                         ))}
                     <VehicleHistory id={vehicle.id} />
-                    <Link href={`/operations/planning?vehicle=${vehicle.id}`}>
+                    <Link href={`/operations/calendar?vehicle=${vehicle.id}`}>
                         Ver asignaciones en planificación
                     </Link>
                     <p>Documentación del vehículo: no disponible.</p>

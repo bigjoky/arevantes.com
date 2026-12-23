@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\PreciseInstant;
 use App\Models\Concerns\HasPreciseInstants;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +22,24 @@ class CrmActivity extends Model
     protected function casts(): array
     {
         return ['vehicle_required' => 'boolean', 'required_for_closure' => 'boolean', 'starts_at' => PreciseInstant::class, 'due_at' => PreciseInstant::class.':latest', 'completed_at' => PreciseInstant::class];
+    }
+
+    /** Occupies someone's time: visits and meetings with a date, and anything with a start and an end. */
+    public function scopeOnCalendar(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query->whereNotNull('starts_at')->whereNotNull('due_at'))
+            ->orWhere(fn (Builder $query) => $query->whereIn('type', ['visit', 'meeting'])
+                ->where(fn (Builder $query) => $query->whereNotNull('starts_at')->orWhereNotNull('due_at'))));
+    }
+
+    /** The exact opposite, so an activity is either on the calendar or in the task list, never in both. */
+    public function scopeOffCalendar(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query->whereNull('starts_at')->whereNull('due_at'))
+            ->orWhere(fn (Builder $query) => $query->whereNotIn('type', ['visit', 'meeting'])
+                ->where(fn (Builder $query) => $query->whereNull('starts_at')->orWhereNull('due_at'))));
     }
 
     public function vehicle(): BelongsTo

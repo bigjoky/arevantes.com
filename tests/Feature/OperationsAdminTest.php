@@ -231,18 +231,17 @@ class OperationsAdminTest extends TestCase
         CrmActivity::create(['assigned_user_id' => $commercial->id, 'title' => 'Urgent inverter review', 'type' => 'task', 'priority' => 'high', 'status' => 'blocked', 'blocked_reason' => 'Waiting for access', 'due_at' => now()->subHour()]);
         CrmActivity::create(['assigned_user_id' => $commercial->id, 'title' => 'Routine call', 'type' => 'call', 'priority' => 'normal', 'status' => 'pending']);
 
-        $this->actingAs($commercial)->get(route('operations.activities', ['q' => 'inverter', 'status' => 'blocked', 'view' => 'board']))
+        $this->actingAs($commercial)->get(route('operations.tasks', ['q' => 'inverter', 'status' => 'blocked']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('operations/index')
-                ->where('filters.view', 'board')
+                ->component('operations/tasks')
                 ->where('metrics.blocked', 1)
                 ->where('metrics.overdue', 1)
                 ->has('activities.data', 1)
                 ->where('activities.data.0.blocked_reason', 'Waiting for access'));
     }
 
-    public function test_planning_reports_when_the_unscheduled_queue_is_truncated(): void
+    public function test_calendar_pages_the_unscheduled_queue_and_loads_the_forecast_on_demand(): void
     {
         // Unassigned work is only visible to administrators, who see the whole team.
         $commercial = User::factory()->create(['role' => 'admin']);
@@ -256,15 +255,15 @@ class OperationsAdminTest extends TestCase
         }
 
         $this->actingAs($commercial)
-            ->get(route('operations.activities', ['view' => 'week', 'week' => '2026-08-10']))
+            ->get(route('operations.calendar', ['view' => 'week', 'week' => '2026-08-10']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->has('planningOrders', 50)
-                ->where('planningMeta.unscheduled_total', 51)
-                ->where('planningMeta.unscheduled_loaded', 50)
-                ->where('planningMeta.truncated', true)
-                ->where('capacityForecast.period.weeks', 6)
-                ->has('capacityForecast.weeks', 6));
+                ->has('backlog.data', 10)
+                ->where('backlog.total', 51)
+                ->missing('capacityForecast')
+                ->reloadOnly('capacityForecast', fn (Assert $reload) => $reload
+                    ->where('capacityForecast.period.weeks', 6)
+                    ->has('capacityForecast.weeks', 6)));
     }
 
     public function test_commercial_user_can_convert_an_activity_to_a_work_order(): void
@@ -306,7 +305,7 @@ class OperationsAdminTest extends TestCase
         ServiceTicket::create(['installation_id' => $installation->id, 'created_by' => $commercial->id, 'number' => 'SAT-2026-00999', 'kind' => 'incident', 'priority' => 'high', 'status' => 'open', 'title' => 'Inverter offline']);
         MaintenancePlan::create(['installation_id' => $installation->id, 'name' => 'Annual inspection', 'interval_months' => 12, 'starts_on' => today(), 'next_due_on' => today()->addDays(10), 'is_active' => true]);
 
-        $this->actingAs($commercial)->get(route('operations.activities'))
+        $this->actingAs($commercial)->get(route('operations.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('exceptions', 2)

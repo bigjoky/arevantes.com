@@ -26,17 +26,17 @@ class OperationsActivityAssignmentBoundaryTest extends TestCase
         $orders = collect([$first->id, $second->id, null])->map(fn ($id, $n) => WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $id, 'number' => 'SYN-AVAIL-'.$n, 'title' => 'Synthetic', 'kind' => 'installation', 'status' => 'planned']));
         $dates = ['scheduled_start' => '2026-11-26 09:00', 'scheduled_end' => '2026-11-26 10:00'];
 
-        $this->actingAs($first)->get('/operations/calendar/'.$first->id)->assertOk();
+        $this->actingAs($first)->get('/operations/calendar/'.$first->id)->assertRedirect(route('operations.calendar', ['owner' => $first->id]));
         $this->get('/operations/calendar/'.$second->id)->assertForbidden();
         $this->get('/operations/calendar/99999999')->assertNotFound();
         foreach ([$orders[0]->id, $orders[1]->id, $orders[2]->id, 99999999] as $id) {
             $this->get('/operations/planning/'.$id.'/availability?'.http_build_query($dates))->assertForbidden();
         }
-        $this->actingAs($admin)->get(route('operations.calendar', $first))->assertOk();
+        $this->actingAs($admin)->get(route('operations.calendar.person', $first))->assertRedirect(route('operations.calendar', ['owner' => $first->id]));
         $this->get(route('operations.planning.availability', [$orders[0], ...$dates]))->assertOk();
         $admin->permissionOverrides()->attach(Permission::where('key', 'manage-operations')->firstOrFail(), ['allowed' => false]);
         $admin->permissionOverrides()->attach(Permission::where('key', 'manage-installations')->firstOrFail(), ['allowed' => false]);
-        $this->actingAs($admin->fresh())->get(route('operations.calendar', $first))->assertForbidden();
+        $this->actingAs($admin->fresh())->get(route('operations.calendar.person', $first))->assertForbidden();
         $this->get(route('operations.planning.availability', [$orders[0], ...$dates]))->assertForbidden();
     }
 
@@ -50,20 +50,20 @@ class OperationsActivityAssignmentBoundaryTest extends TestCase
         }
 
         foreach (['COMMERCIAL' => $commercial, 'TECHNICIAN' => $technician] as $own => $user) {
-            foreach (['today', 'board', 'week', 'month'] as $view) {
-                $response = $this->actingAs($user)->get(route('operations.activities', ['view' => $view]))->assertOk();
+            foreach (['operations.tasks', 'operations.calendar', 'operations.index'] as $route) {
+                $response = $this->actingAs($user)->get(route($route))->assertOk();
                 foreach (['COMMERCIAL', 'TECHNICIAN', 'NOBODY'] as $other) {
                     if ($other !== $own) {
                         $response->assertDontSee('SYN-ACTIVITY-'.$other);
                     }
                 }
             }
-            $this->get(route('operations.activities'))->assertSee('SYN-ACTIVITY-'.$own);
+            $this->get(route('operations.tasks'))->assertSee('SYN-ACTIVITY-'.$own);
         }
 
-        $this->actingAs($admin)->get(route('operations.activities'))->assertOk()->assertSee('SYN-ACTIVITY-NOBODY');
+        $this->actingAs($admin)->get(route('operations.tasks'))->assertOk()->assertSee('SYN-ACTIVITY-NOBODY');
         $admin->permissionOverrides()->attach(Permission::where('key', 'manage-operations')->firstOrFail(), ['allowed' => false]);
-        $this->actingAs($admin->fresh())->get(route('operations.activities'))->assertForbidden();
+        $this->actingAs($admin->fresh())->get(route('operations.tasks'))->assertForbidden();
     }
 
     public function test_operations_dashboard_planning_and_agenda_only_show_own_work_orders(): void
@@ -77,13 +77,13 @@ class OperationsActivityAssignmentBoundaryTest extends TestCase
             WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $assignee, 'number' => 'SYN-WO-'.$name, 'title' => 'Synthetic', 'kind' => 'installation', 'status' => 'planned', 'scheduled_start' => now(), 'scheduled_end' => now()->addHour()]);
         }
 
-        foreach (['operations.index', 'operations.planning', 'operations.agenda'] as $route) {
+        foreach (['operations.index', 'operations.calendar'] as $route) {
             $this->actingAs($commercial)->get(route($route))->assertOk()->assertDontSee('SYN-WO-TECHNICIAN')->assertDontSee('SYN-WO-NOBODY');
             $this->actingAs($technician)->get(route($route))->assertOk()->assertDontSee('SYN-WO-NOBODY');
             $this->actingAs($admin)->get(route($route))->assertOk();
         }
         $admin->permissionOverrides()->attach(Permission::where('key', 'manage-operations')->firstOrFail(), ['allowed' => false]);
-        foreach (['operations.index', 'operations.planning', 'operations.agenda'] as $route) {
+        foreach (['operations.index', 'operations.calendar'] as $route) {
             $this->actingAs($admin->fresh())->get(route($route))->assertForbidden();
         }
     }

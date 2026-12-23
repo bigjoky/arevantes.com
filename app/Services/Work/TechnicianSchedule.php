@@ -24,14 +24,14 @@ class TechnicianSchedule
      * warning: outside hours or over capacity; it can be confirmed with a recorded reason.
      * unknown: data is missing to decide; it can also be confirmed with a recorded reason.
      */
-    public function availability(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId = null, array $requiredSkills = [], ?string $serviceZone = null, ?int $exceptActivityId = null): array
+    public function availability(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId = null, array $requiredSkills = [], ?string $serviceZone = null, ?int $exceptActivityId = null, ?array $facts = null): array
     {
         try {
-            $result = $this->assess($userId, $start, $end, $exceptOrderId, $requiredSkills, $serviceZone, $exceptActivityId);
+            $result = $this->assess($userId, $start, $end, $exceptOrderId, $requiredSkills, $serviceZone, $exceptActivityId, $facts);
         } catch (ValidationException $exception) {
             $result = ['blocks' => array_map(fn ($message) => ['message' => $message], array_merge(...array_values($exception->errors()))), 'warnings' => [], 'daily_load' => []];
         }
-        $profile = $userId ? FieldServiceProfile::where('user_id', $userId)->first() : null;
+        $profile = $this->profile($userId, $facts);
         $blocks = array_column($result['blocks'], 'message');
         $warnings = $result['warnings'];
         if ($blocks === [] && $warnings === [] && (! $userId || ! $start || ! $end || $profile?->weekly_schedule === null)) {
@@ -47,6 +47,63 @@ class TechnicianSchedule
         return ['status' => $status, 'issues' => [...$blocks, ...array_column($warnings, 'message')], 'timezone' => BusinessTime::zone(),
             'daily_capacity_minutes' => $profile?->daily_capacity_minutes, 'daily_load' => $result['daily_load'],
             'required_skills' => array_map(TechnicianSkills::label(...), $requiredSkills)];
+    }
+
+    /**
+     * The same decision for every dated and assigned order of a calendar, reading the data once
+     * for all of them so the number of queries does not grow with the orders.
+     *
+     * @param  Collection<int, WorkOrder>  $orders
+     * @return array<int, array<string, mixed>>
+     */
+    public function availabilityForMany(Collection $orders): array
+    {
+        $dated = $orders->filter(fn (WorkOrder $order) => $order->assigned_user_id && $order->scheduled_start && $order->scheduled_end);
+        if ($dated->isEmpty()) {
+            return [];
+        }
+        $userIds = $dated->pluck('assigned_user_id')->unique()->values()->all();
+        $facts = [
+            ...$this->facts($userIds, $dated->min('scheduled_start')->copy()->startOfDay(), $dated->max('scheduled_end')->copy()->endOfDay()->addMicrosecond()),
+            'profiles' => FieldServiceProfile::whereIn('user_id', $userIds)->get()->keyBy('user_id'),
+        ];
+
+        return $dated->mapWithKeys(fn (WorkOrder $order) => [$order->id => $this->availability($order->assigned_user_id, $order->scheduled_start, $order->scheduled_end,
+            $order->id, $order->required_skills ?? [], $order->service_zone, facts: $facts)])->all();
+    }
+
+    private function profile(?int $userId, ?array $facts): ?FieldServiceProfile
+    {
+        return match (true) {
+            ! $userId => null,
+            $facts !== null => $facts['profiles']->get($userId),
+            default => FieldServiceProfile::where('user_id', $userId)->first(),
+        };
+    }
+
+    /** Everything the availability rules read about these people between two whole days. */
+    private function facts(array $userIds, $from, $to): array
+    {
+        $persons = User::whereKey($userIds)->pluck('person_id', 'id');
+        $personIds = $persons->filter()->values();
+        $lastDay = $to->copy()->subMicrosecond()->toDateString();
+        // Dated work that touches the period, plus half-dated work whose only date falls in it.
+        $inPeriod = fn ($query, string $start, string $end) => $query->where(fn ($q) => $q
+            ->where(fn ($q) => $q->whereInstant($start, '<', $to)->whereInstant($end, '>', $from))
+            ->orWhere(fn ($q) => $q->whereNull($end)->whereInstant($start, '>=', $from)->whereInstant($start, '<', $to))
+            ->orWhere(fn ($q) => $q->whereNull($start)->whereInstant($end, '>', $from)->whereInstant($end, '<=', $to)));
+
+        return [
+            'persons' => $persons,
+            'employments' => $personIds->isEmpty() ? collect() : HrEmploymentProfile::whereIn('person_id', $personIds)->orderByDesc('id')->get()->keyBy('person_id'),
+            'leaves' => $personIds->isEmpty() ? collect() : HrLeaveRequest::whereIn('person_id', $personIds)->whereIn('status', ['pending', 'approved'])
+                ->whereDate('start_date', '<=', $lastDay)->whereDate('end_date', '>=', $from->toDateString())->get(['id', 'person_id', 'start_date', 'end_date'])->groupBy('person_id'),
+            'holidays' => HrCalendarHoliday::whereDate('holiday_date', '>=', $from->toDateString())->whereDate('holiday_date', '<=', $lastDay)->get(['id', 'holiday_date']),
+            'orders' => $inPeriod(WorkOrder::whereIn('assigned_user_id', $userIds)->whereNotIn('status', ['completed', 'cancelled']), 'scheduled_start', 'scheduled_end')
+                ->orderBy('scheduled_start')->get(['id', 'number', 'assigned_user_id', 'scheduled_start', 'scheduled_end'])->groupBy('assigned_user_id'),
+            'activities' => $inPeriod(CrmActivity::whereIn('assigned_user_id', $userIds)->whereNull('work_order_id')->whereNotIn('status', ['completed', 'cancelled']), 'starts_at', 'due_at')
+                ->get(['id', 'type', 'assigned_user_id', 'starts_at', 'due_at'])->groupBy('assigned_user_id'),
+        ];
     }
 
     public function vehicleAwareAvailability(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId = null, array $requiredSkills = [], ?string $serviceZone = null, ?int $exceptActivityId = null): array
@@ -85,7 +142,7 @@ class TechnicianSchedule
      * @param  array<int, string>  $requiredSkills
      * @return array{blocks: array<int, array{field:string,message:string}>, warnings: array<int, array{type:string,field:string,message:string}>, daily_load: array<int, array<string, mixed>>}
      */
-    private function assess(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId, array $requiredSkills, ?string $serviceZone, ?int $exceptActivityId): array
+    private function assess(?int $userId, mixed $start, mixed $end, ?int $exceptOrderId, array $requiredSkills, ?string $serviceZone, ?int $exceptActivityId, ?array $facts = null): array
     {
         $blocks = [];
         $warnings = [];
@@ -103,7 +160,7 @@ class TechnicianSchedule
             return $result();
         }
 
-        $profile = FieldServiceProfile::where('user_id', $userId)->first();
+        $profile = $this->profile($userId, $facts);
         if ($profile && ! $profile->is_available) {
             $block('assigned_user_id', __('This technician is not available for field service.'));
         }
@@ -137,29 +194,30 @@ class TechnicianSchedule
             return $result();
         }
 
-        $personId = User::whereKey($userId)->value('person_id');
+        $dayStart = $start->copy()->startOfDay();
+        $dayEnd = $end->copy()->subMicrosecond()->endOfDay()->addMicrosecond();
+        $facts ??= $this->facts([$userId], $dayStart, $dayEnd);
+        $firstDay = $start->toDateString();
+        $personId = $facts['persons']->get($userId);
         if ($personId) {
-            $employment = HrEmploymentProfile::where('person_id', $personId)->first();
-            if ($employment && ($employment->status !== 'active' || ($employment->start_date && $employment->start_date->gt($start->copy()->startOfDay())) || ($employment->end_date && $employment->end_date->lt($start->copy()->startOfDay())))) {
+            $employment = $facts['employments']->get($personId);
+            if ($employment && ($employment->status !== 'active' || ($employment->start_date && $employment->start_date->gt($dayStart)) || ($employment->end_date && $employment->end_date->lt($dayStart)))) {
                 $block('assigned_user_id', 'El técnico no tiene una relación laboral activa para esta fecha.');
             }
-            if (HrLeaveRequest::where('person_id', $personId)->whereIn('status', ['pending', 'approved'])->whereDate('start_date', '<=', $end->copy()->subSecond()->toDateString())->whereDate('end_date', '>=', $start->toDateString())->exists()) {
+            $lastLeaveDay = $end->copy()->subSecond()->toDateString();
+            if ($facts['leaves']->get($personId, collect())->contains(fn ($leave) => $leave->start_date->toDateString() <= $lastLeaveDay && $leave->end_date->toDateString() >= $firstDay)) {
                 $block('assigned_user_id', 'El técnico tiene una ausencia aprobada o pendiente de resolver para esta fecha.');
             }
         }
-        if (HrCalendarHoliday::whereDate('holiday_date', '>=', $start->toDateString())->whereDate('holiday_date', '<=', $end->copy()->subMicrosecond()->toDateString())->exists()) {
+        $lastDay = $end->copy()->subMicrosecond()->toDateString();
+        if ($facts['holidays']->contains(fn ($holiday) => $holiday->holiday_date->toDateString() >= $firstDay && $holiday->holiday_date->toDateString() <= $lastDay)) {
             $block('scheduled_start', __('The selected period includes a non-working holiday.'));
         }
 
-        $dayStart = $start->copy()->startOfDay();
-        $dayEnd = $end->copy()->subMicrosecond()->endOfDay()->addMicrosecond();
-        $orders = WorkOrder::where('assigned_user_id', $userId)->whereNotIn('status', ['completed', 'cancelled'])
-            ->when($exceptOrderId, fn ($q) => $q->whereKeyNot($exceptOrderId));
-        $activities = CrmActivity::where('assigned_user_id', $userId)->whereNull('work_order_id')->whereNotIn('status', ['completed', 'cancelled'])
-            ->when($exceptActivityId, fn ($q) => $q->whereKeyNot($exceptActivityId));
-        $dated = (clone $orders)->whereInstant('scheduled_start', '<', $dayEnd)->whereInstant('scheduled_end', '>', $dayStart)
-            ->orderBy('scheduled_start')->get(['id', 'number', 'scheduled_start', 'scheduled_end']);
-        $visits = (clone $activities)->whereInstant('starts_at', '<', $dayEnd)->whereInstant('due_at', '>', $dayStart)->get(['id', 'starts_at', 'due_at']);
+        $orders = $facts['orders']->get($userId, collect())->where('id', '!=', $exceptOrderId);
+        $activities = $facts['activities']->get($userId, collect())->where('id', '!=', $exceptActivityId);
+        $dated = $orders->filter(fn ($order) => $order->scheduled_start && $order->scheduled_end && $order->scheduled_start->lt($dayEnd) && $order->scheduled_end->gt($dayStart));
+        $visits = $activities->filter(fn ($visit) => $visit->starts_at && $visit->due_at && $visit->starts_at->lt($dayEnd) && $visit->due_at->gt($dayStart));
 
         $conflict = $dated->first(fn ($order) => $order->scheduled_start->lt($end) && $order->scheduled_end->gt($start));
         if ($conflict) {
@@ -174,11 +232,9 @@ class TechnicianSchedule
         }
 
         // Work without any date says nothing about these days; only a half-dated assignment on them does.
-        $halfDated = fn ($query, string $from, string $to) => $query->where(fn ($q) => $q
-            ->where(fn ($q) => $q->whereNull($to)->whereInstant($from, '>=', $dayStart)->whereInstant($from, '<', $dayEnd))
-            ->orWhere(fn ($q) => $q->whereNull($from)->whereInstant($to, '>', $dayStart)->whereInstant($to, '<=', $dayEnd)));
-        $incomplete = $halfDated(clone $orders, 'scheduled_start', 'scheduled_end')->exists()
-            || $halfDated((clone $activities)->where(fn ($q) => $q->whereNotNull('starts_at')->orWhereIn('type', ['visit', 'meeting'])), 'starts_at', 'due_at')->exists();
+        $halfDated = fn ($from, $to): bool => $from ? ! $to && $from->gte($dayStart) && $from->lt($dayEnd) : $to && $to->gt($dayStart) && $to->lte($dayEnd);
+        $incomplete = $orders->contains(fn ($order) => $halfDated($order->scheduled_start, $order->scheduled_end))
+            || $activities->contains(fn ($visit) => ($visit->starts_at || in_array($visit->type, ['visit', 'meeting'], true)) && $halfDated($visit->starts_at, $visit->due_at));
         if ($incomplete) {
             $warn('unknown', 'scheduled_start', __('An existing assignment has an incomplete schedule. Availability cannot be confirmed.'));
         }
