@@ -22,6 +22,8 @@ class BusinessContextBuilder
     {
         $company = CompanyProfile::first();
         $year = FiscalYear::where('year', now()->year)->first();
+        $access = app(AssignedRecordAccess::class);
+        $own = " (only this user's own)";
         $lines = [
             'Live CRM snapshot generated at '.now()->toIso8601String().'.',
             'Company: '.($company?->legal_name ?: 'Arevantes').($company?->tax_id ? ' · tax ID '.$company->tax_id : '').($company?->city ? ' · '.$company->city.', '.$company->province : '').'.',
@@ -29,18 +31,22 @@ class BusinessContextBuilder
         ];
 
         if (Gate::forUser($user)->allows('manage-customers')) {
-            $lines[] = 'Customers: '.Person::where('category', 'customer')->count().'.';
-            $open = Opportunity::whereNotIn('stage', ['won', 'lost']);
+            $scope = $user->hasRole('admin') ? '' : $own;
+            $lines[] = "Customers$scope: ".$access->customers(Person::where('category', 'customer'), $user)->count().'.';
+            $opportunities = $access->scope(Opportunity::query(), $user, 'owner_user_id');
+            $open = (clone $opportunities)->whereNotIn('stage', ['won', 'lost']);
             $weighted = (clone $open)->get()->sum(fn (Opportunity $item) => (float) $item->estimated_value * $item->probability / 100);
-            $lines[] = 'Sales opportunities: '.$this->counts(Opportunity::query(), 'stage').' · open pipeline '.number_format((float) (clone $open)->sum('estimated_value'), 2, '.', '').' EUR · weighted forecast '.number_format($weighted, 2, '.', '').' EUR.';
+            $lines[] = "Sales opportunities$scope: ".$this->counts($opportunities, 'stage').' · open pipeline '.number_format((float) (clone $open)->sum('estimated_value'), 2, '.', '').' EUR · weighted forecast '.number_format($weighted, 2, '.', '').' EUR.';
         }
 
         if (Gate::forUser($user)->allows('view-installations')) {
-            $lines[] = 'Installations: '.$this->counts(Installation::query(), 'status').'.';
+            $limited = $user->hasRole('commercial');
+            $installations = $limited ? $access->installations(Installation::query(), $user) : Installation::query();
+            $lines[] = 'Installations'.($limited ? $own : '').': '.$this->counts($installations, 'status').'.';
         }
 
         if (Gate::forUser($user)->allows('manage-catalog')) {
-            $sales = app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $user)->where('type', 'invoice');
+            $sales = $access->salesDocuments(SalesDocument::query(), $user)->where('type', 'invoice');
             $salesOutstanding = (clone $sales)->selectRaw('coalesce(sum(amount - paid_amount), 0) total')->value('total');
             $lines[] = 'Sales invoices: '.$sales->count().' · total '.number_format((float) $sales->sum('amount'), 2, '.', '').' EUR · outstanding '.number_format((float) $salesOutstanding, 2, '.', '').' EUR.';
         }
@@ -63,6 +69,6 @@ class BusinessContextBuilder
 
     private function counts($query, string $column): string
     {
-        return $query->selectRaw("{$column}, count(*) total")->groupBy($column)->pluck('total', $column)->map(fn ($count, $status) => ($status ?: 'unspecified').' '.$count)->implode(' · ');
+        return $query->selectRaw("{$column}, count(*) total")->groupBy($column)->pluck('total', $column)->map(fn ($count, $status) => ($status ?: 'unspecified').' '.$count)->implode(' · ') ?: 'none';
     }
 }
