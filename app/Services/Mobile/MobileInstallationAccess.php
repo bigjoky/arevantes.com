@@ -66,4 +66,9 @@ class MobileInstallationAccess
     {
         return $this->visible($user)->whereKey($installation->id)->exists();
     }
+
+    public function authorize(User $user, Installation $installation): void
+    {
+        abort_unless($this->allows($user, $installation), 403);
+    }
 }

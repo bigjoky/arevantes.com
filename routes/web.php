@@ -940,12 +940,12 @@ Route::middleware(['auth'])->group(function () {
     Route::post('installations/{installation}/huawei/sync', [InstallationHuaweiController::class, 'sync'])
         ->middleware('can:sync-installations')
         ->name('installations.huawei.sync');
-    Route::post('installations/{installation}/assets', [InstallationAssetController::class, 'store'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.assets.store');
-    Route::patch('installations/{installation}/assets/{asset}', [InstallationAssetController::class, 'update'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.assets.update');
+    Route::post('installations/{installation}/assets', [InstallationAssetController::class, 'store'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.store');
+    Route::patch('installations/{installation}/assets/{asset}', [InstallationAssetController::class, 'update'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.update');
     Route::post('installations/{installation}/assets/{asset}/events', [InstallationAssetController::class, 'storeEvent'])->middleware('can:manage-operations')->name('installations.assets.events.store');
-    Route::post('installations/{installation}/assets/{asset}/rmas', [AssetRmaController::class, 'store'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.assets.rmas.store');
-    Route::patch('installations/{installation}/assets/{asset}/rmas/{rma}', [AssetRmaController::class, 'update'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.assets.rmas.update');
-    Route::post('installations/{installation}/assets/{asset}/replacement', [InstallationAssetController::class, 'replace'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.assets.replace');
+    Route::post('installations/{installation}/assets/{asset}/rmas', [AssetRmaController::class, 'store'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.rmas.store');
+    Route::patch('installations/{installation}/assets/{asset}/rmas/{rma}', [AssetRmaController::class, 'update'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.rmas.update');
+    Route::post('installations/{installation}/assets/{asset}/replacement', [InstallationAssetController::class, 'replace'])->middleware(['can:manage-installation-assets', RequireAssignedProject::class])->name('installations.assets.replace');
     Route::get('municipal-procedures', [MunicipalProcedureController::class, 'overview'])->middleware('can:view-installations')->name('municipal-procedures.index');
     Route::get('installations/{installation}/municipal-procedures', [MunicipalProcedureController::class, 'index'])->middleware('can:view-installations')->name('installations.municipal-procedures.index');
     Route::post('installations/{installation}/municipal-procedures', [MunicipalProcedureController::class, 'store'])->middleware(['can:manage-installations', RequireAssignedProject::class])->name('installations.municipal-procedures.store');

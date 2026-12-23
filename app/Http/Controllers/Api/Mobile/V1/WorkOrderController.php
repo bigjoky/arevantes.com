@@ -16,6 +16,7 @@ use App\Rules\SafeUpload;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
 use App\Services\Inventory\WorkOrderMaterialRemover;
 use App\Services\Mobile\CustomerContact;
+use App\Services\Mobile\MobileInstallationAccess;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderSignatureWriter;
@@ -390,10 +391,7 @@ class WorkOrderController extends Controller
 
     private function accessible(Request $request): Builder
     {
-        return WorkOrder::query()
-            ->where(fn (Builder $query) => $query
-                ->whereDoesntHave('serviceTicket.serviceCycleCommitment')
-                ->orWhereHas('serviceTicket.serviceCycleCommitment', fn (Builder $query) => $query->where('schedule_status', 'confirmed')))
+        return MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())
             ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->involving($request->user()->id));
     }
 

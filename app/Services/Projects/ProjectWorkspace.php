@@ -133,7 +133,7 @@ class ProjectWorkspace
         return ['catalog' => Gate::allows('manage-catalog'), 'manage' => Gate::allows('manage-installations'), 'quotes' => Gate::allows('manage-quotes'),
             'customer' => Gate::allows('manage-customers'), 'planning' => Gate::allows('manage-operations'),
             'finance' => request()->user()->hasRole('admin') && Gate::allows('manage-quotes') && Gate::allows('view-finance'),
-            'assets' => Gate::allows('manage-installations'), 'sync' => Gate::allows('sync-installations'), 'ai' => Gate::allows('use-ai')];
+            'assets' => Gate::allows('manage-installation-assets'), 'sync' => Gate::allows('sync-installations'), 'ai' => Gate::allows('use-ai')];
     }
 
     private function row(Installation $record): array
@@ -262,8 +262,9 @@ class ProjectWorkspace
         };
         $codes = ['electrical_phase', 'security_monitoring_mode', 'security_grade'];
         $technical = collect($technicalFields)->map(fn ($label, $field) => ['label' => $label, 'value' => in_array($field, $codes, true) && $installation->$field ? str_replace('_', ' ', $installation->$field) : $installation->$field])->values()->all();
-        $editable = Gate::allows('manage-installations') && app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation);
-        $permissions = [...$this->permissions(), 'quotes' => $canSeeQuotes, 'manage' => $editable, 'assets' => $editable, 'read_only' => ! $editable && Gate::allows('manage-installations'),
+        $leads = app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation);
+        $editable = Gate::allows('manage-installations') && $leads;
+        $permissions = [...$this->permissions(), 'quotes' => $canSeeQuotes, 'manage' => $editable, 'assets' => $leads && Gate::allows('manage-installation-assets'), 'read_only' => ! $editable && Gate::allows('manage-installations'),
             'after_sales' => Gate::allows('manage-operations') && (! app(AfterSalesAccess::class)->isLimited($request->user()) || app(AssignedRecordAccess::class)->ownsInstallation($request->user(), $installation))];
 
         return ['technical' => $technical, 'journey' => app(ProjectJourney::class)->for($request->user(), $installation), 'installation' => $record, 'quote' => $quote, 'opportunity' => $opportunity, 'tab' => $tab,

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class InstallationAsset extends Model
 {
-    protected $fillable = ['installation_id', 'product_id', 'serial_number_id', 'source_purchase_document_id', 'replaced_by_asset_id', 'asset_tag', 'name', 'category', 'manufacturer', 'model', 'serial_number', 'status', 'commissioned_at', 'removed_at', 'last_serviced_at', 'service_count', 'warranty_starts_on', 'warranty_ends_on', 'specifications'];
+    protected $fillable = ['client_uuid', 'installation_id', 'product_id', 'serial_number_id', 'source_purchase_document_id', 'replaced_by_asset_id', 'asset_tag', 'name', 'category', 'manufacturer', 'model', 'serial_number', 'status', 'commissioned_at', 'removed_at', 'last_serviced_at', 'service_count', 'warranty_starts_on', 'warranty_ends_on', 'specifications'];
 
     protected function casts(): array
     {

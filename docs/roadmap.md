@@ -625,7 +625,7 @@ migraciones aditivas. Verificación: suite Laravel de 1.989 pruebas sin fallos (
 e interfaz 129/129; las cuatro de Almacén, también en PostgreSQL.
 Pendiente:
 - Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman
-  el contrato 1.10.0.
+  el contrato 1.11.0.
 - Preparación diaria de recuentos: desactivada hasta aprobar
   `OPS_STOCK_COUNTS_APPROVED`; a mano funciona desde Inventario → Recuentos.
   Aceptado cuando se apruebe y la lista del día aparezca sola.
@@ -646,8 +646,29 @@ Pendiente:
 - Destinos de gastos, mermas comunicadas, vehículos, RR. HH., clientes y presupuestos
   → dependen de traer de `main` esos bloques de la API móvil; mientras, ningún aviso
   local los lleva. Aceptado cuando cada aviso abra su ficha y pasen sus pruebas.
-- Ficha móvil de instalación y de oportunidad → el aviso las identifica, pero esta
-  API aún no tiene su consulta. Aceptado cuando existan y el aviso las abra.
+- Consulta propia de una oportunidad → no existe tampoco en `main`: el aviso la
+  identifica y sus datos están en el panel comercial (`GET /commercial/dashboard`, hasta
+  200 abiertas del comercial). Aceptado cuando se decida si hace falta una ficha
+  propia y, si se crea, el aviso la abra y solo la vea quien la lleva.
+
+Ficha de instalación de la API móvil (23/12/2026, traída de `main`: `7b7f7476`,
+`94669b01`, `ecc07a62` y `c678c205`; en la copia local, sin publicar). Reúne sitio,
+cliente, datos técnicos, monitorización, alertas, equipos con garantía y devolución
+activa, incidencias abiertas e historial; permite pedir el resumen con IA, actualizar
+la monitorización, dar de alta o sustituir equipos y abrir devoluciones e incidencias
+sin duplicarlas al reintentar. Contrato 1.11.0. Permiso nuevo
+`manage-installation-assets`: los técnicos gestionan equipos y devoluciones, en la web
+solo en los proyectos que llevan y en el móvil en las instalaciones que pueden abrir.
+Adaptado a la copia local: la abre todo el equipo de la orden, oculta teléfono y correo
+de quien pidió no ser contactado y un identificador mal formado devuelve un error de
+validación (en `main` falla en PostgreSQL). Dos migraciones aditivas.
+Verificación: suite Laravel de 2.019 pruebas sin fallos (115 omitidas) e interfaz
+129/129; las de la ficha y las de acceso a proyectos, también en PostgreSQL.
+Pendiente:
+- Pantallas de la ficha en la aplicación móvil → sesión propia de la app; aceptado cuando
+  consuman el contrato 1.11.0.
+- Resumen con IA y actualización de Huawei y Deye con datos reales → probados solo con
+  servicios simulados; aceptado cuando se comprueben con una instalación conectada.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado

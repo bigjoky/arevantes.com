@@ -2443,5 +2443,18 @@
     "{1} :count supplier payment is due or overdue|[2,*] :count supplier payments are due or overdue": "{1} :count pago a proveedor vence o está vencido|[2,*] :count pagos a proveedores vencen o están vencidos",
     "{1} :count bank movement is pending reconciliation|[2,*] :count bank movements are pending reconciliation": "{1} :count movimiento bancario pendiente de conciliar|[2,*] :count movimientos bancarios pendientes de conciliar",
     "{1} :count financial alert requires attention|[2,*] :count financial alerts require attention": "{1} :count alerta financiera requiere atención|[2,*] :count alertas financieras requieren atención",
-    "{1} :count action requires attention|[2,*] :count actions require attention": "{1} :count acción requiere atención|[2,*] :count acciones requieren atención"
+    "{1} :count action requires attention|[2,*] :count actions require attention": "{1} :count acción requiere atención|[2,*] :count acciones requieren atención",
+    "This installation has no monitoring station.": "Esta instalación no tiene estación de monitorización.",
+    "The monitoring provider is limiting requests. Try again in a few minutes.": "El proveedor de monitorización está limitando las peticiones. Inténtalo de nuevo en unos minutos.",
+    "The monitoring provider could not be synchronized.": "No se ha podido sincronizar con el proveedor de monitorización.",
+    "Incident": "Incidencia",
+    "Warranty": "Garantía",
+    "Inspection": "Inspección",
+    "Low": "Baja",
+    "Normal": "Normal",
+    "High": "Alta",
+    "Urgent": "Urgente",
+    "This asset has already been removed or replaced.": "Este equipo ya se ha retirado o sustituido.",
+    "An active asset with this serial number is already registered at this installation.": "Ya hay un equipo activo con este número de serie en esta instalación.",
+    "This record was already registered from the app.": "Este registro ya se había enviado desde la app."
 }

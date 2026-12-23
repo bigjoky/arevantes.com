@@ -294,7 +294,7 @@ class AppServiceProvider extends ServiceProvider
         $permissions = [
             'view-commercial-people', 'manage-commercial-people', 'view-own-commercial-agreements', 'view-other-commercial-agreements', 'edit-commercial-agreements', 'approve-commercial-agreements', 'manage-commercial-assignments', 'simulate-commercial-commissions', 'view-commercial-sensitive-amounts',
             'manage-admin', 'manage-access', 'export-audit', 'view-system-health',
-            'record-commercial-field', 'supervise-commercial-field', 'manage-customers', 'manage-quotes', 'approve-quotes', 'view-installations', 'manage-installations', 'sync-installations', 'publish-customer-documents',
+            'record-commercial-field', 'supervise-commercial-field', 'manage-customers', 'manage-quotes', 'approve-quotes', 'view-installations', 'manage-installations', 'manage-installation-assets', 'sync-installations', 'publish-customer-documents',
             'use-ai', 'manage-operations', 'manage-catalog', 'view-finance', 'manage-treasury',
             'manage-accounting', 'approve-payments', 'approve-budgets', 'manage-tax', 'issue-invoices', 'prepare-credit-notes',
             'view-purchases', 'manage-purchases', 'receive-purchases', 'approve-purchase-invoices',
@@ -322,6 +322,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('arevia-messages', fn (Request $request) => Limit::perMinute(config('arevia.rate_limits.messages_per_minute', 8))->by($key($request)));
         RateLimiter::for('arevia-briefings', fn (Request $request) => Limit::perMinute(config('arevia.rate_limits.briefings_per_minute', 4))->by($key($request)));
         RateLimiter::for('arevia-actions', fn (Request $request) => Limit::perMinute(config('arevia.rate_limits.actions_per_minute', 12))->by($key($request)));
+        RateLimiter::for('mobile-monitoring-refresh', fn (Request $request) => Limit::perMinute(6)->by($key($request)));
     }
 
     /**

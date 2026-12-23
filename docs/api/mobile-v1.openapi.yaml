@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.10.0
+  version: 1.11.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -1307,12 +1307,258 @@ paths:
                   data: { $ref: '#/components/schemas/StockCountDetail' }
         '403': { description: Without manage-catalog }
         '422': { description: Not waiting for review or products outside the count }
+  /installations/{installation}:
+    get:
+      operationId: getInstallationSheet
+      description: >-
+        Ficha de instalación. Acceso: admin; técnico o comercial de la instalación; usuario con una
+        orden de trabajo asignada en ella (si viene de un ciclo de servicio, con agenda confirmada);
+        o usuario con una actividad asignada en ella.
+      parameters: [{ $ref: '#/components/parameters/InstallationId' }]
+      responses:
+        '200':
+          description: Installation sheet
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InstallationSheet' }
+        '403': { description: "Installation is not accessible to the current user" }
+        '404': { description: "Installation not found" }
+  /installations/{installation}/briefing:
+    post:
+      operationId: requestInstallationBriefing
+      description: Encola un resumen con IA. Requiere use-ai y acceso a la instalación. Limitado por arevia-briefings.
+      parameters: [{ $ref: '#/components/parameters/InstallationId' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [quick, operational], default: quick }
+      responses:
+        '202':
+          description: Briefing queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InstallationBriefing' }
+        '403': { description: "Missing use-ai or installation access" }
+        '422': { description: "AI provider not configured (message) or invalid mode" }
+        '429': { description: "Too many briefing requests" }
+  /installations/{installation}/briefing/{uuid}:
+    get:
+      operationId: getInstallationBriefing
+      parameters:
+        - { $ref: '#/components/parameters/InstallationId' }
+        - { name: uuid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Briefing status; result is present once completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/InstallationBriefing' }
+        '403': { description: "Missing use-ai or installation access" }
+        '404': { description: "Briefing does not belong to this installation" }
+  /installations/{installation}/monitoring/refresh:
+    post:
+      operationId: refreshInstallationMonitoring
+      description: >-
+        Sincroniza la estación Huawei FusionSolar o Deye Cloud de la instalación (Huawei si tiene
+        ambas). Requiere sync-installations y acceso a la instalación. 6 peticiones por minuto y usuario.
+      parameters: [{ $ref: '#/components/parameters/InstallationId' }]
+      responses:
+        '200':
+          description: Monitoring and open alerts after synchronization
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [monitoring, alerts]
+                    properties:
+                      monitoring: { $ref: '#/components/schemas/InstallationMonitoring' }
+                      alerts: { type: array, items: { $ref: '#/components/schemas/MonitoringAlert' } }
+        '403': { description: "Missing sync-installations or installation access" }
+        '422': { description: "Installation has no monitoring station" }
+        '429': { description: "Too many refreshes, or the provider is rate limiting (message, detail)" }
+        '502': { description: "Provider synchronization failed (message, detail)" }
+  /installations/{installation}/assets:
+    post:
+      operationId: registerInstallationAsset
+      description: >-
+        Alta de un equipo. Requiere manage-installation-assets (admin, comercial y técnico)
+        y acceso a la instalación. 422 en serial_number si ya hay un equipo activo con ese número de
+        serie en la instalación (se compara en mayúsculas, sin espacios ni guiones). Registra un evento
+        commissioned (aparece en history), con notes como detalle.
+      parameters:
+        - { $ref: '#/components/parameters/InstallationId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_uuid, category, serial_number]
+              properties:
+                client_uuid: { type: string, format: uuid }
+                category: { type: string, maxLength: 50 }
+                manufacturer: { type: [string, 'null'], maxLength: 100 }
+                model: { type: [string, 'null'], maxLength: 100 }
+                serial_number: { type: string, maxLength: 255 }
+                name: { type: [string, 'null'], maxLength: 255, description: "Por defecto «fabricante modelo» o la categoría" }
+                commissioned_at: { type: [string, 'null'], format: date-time, description: "Por defecto ahora; no puede ser futura" }
+                warranty_ends_on: { type: [string, 'null'], format: date }
+                work_order_id: { type: [integer, 'null'], description: "Orden de esta instalación" }
+                notes: { type: [string, 'null'], maxLength: 2000 }
+      responses:
+        '201':
+          description: Equipo creado
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/InstallationAsset' } } }
+        '403': { description: "Falta el permiso o el acceso a la instalación" }
+        '409': { description: "client_uuid ya registrado con otra Idempotency-Key (message, data con el registro existente), o la misma clave en curso" }
+        '422': { description: "Validación (message, errors), o Idempotency-Key ausente o no válida" }
+  /installations/{installation}/assets/{asset}/replace:
+    post:
+      operationId: replaceInstallationAsset
+      description: >-
+        Sustitución de un equipo. El retirado pasa a replaced con
+        removed_at = occurred_at; el nuevo hereda nombre y categoría. Registra un evento replacement
+        en el retirado (detalle = reason) y uno commissioned en el nuevo. Requiere manage-installation-assets. 422 si el equipo ya estaba
+        retirado o sustituido, o si el número de serie nuevo ya está activo en la instalación.
+      parameters:
+        - { $ref: '#/components/parameters/InstallationId' }
+        - { $ref: '#/components/parameters/AssetId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_uuid, occurred_at, reason, replacement]
+              properties:
+                client_uuid: { type: string, format: uuid, description: "Se asigna al equipo nuevo" }
+                occurred_at: { type: string, format: date-time }
+                reason: { type: string, maxLength: 2000 }
+                work_order_id: { type: [integer, 'null'] }
+                replacement:
+                  type: object
+                  required: [serial_number]
+                  properties:
+                    manufacturer: { type: [string, 'null'], maxLength: 100 }
+                    model: { type: [string, 'null'], maxLength: 100 }
+                    serial_number: { type: string, maxLength: 255 }
+                    warranty_ends_on: { type: [string, 'null'], format: date }
+      responses:
+        '201':
+          description: Equipo retirado y equipo nuevo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [removed, replacement]
+                    properties:
+                      removed: { $ref: '#/components/schemas/InstallationAsset' }
+                      replacement: { $ref: '#/components/schemas/InstallationAsset' }
+        '404': { description: "El equipo no pertenece a la instalación" }
+        '403': { description: "Falta el permiso o el acceso a la instalación" }
+        '409': { description: "client_uuid ya registrado con otra Idempotency-Key (message, data con el registro existente), o la misma clave en curso" }
+        '422': { description: "Validación (message, errors), o Idempotency-Key ausente o no válida" }
+  /installations/{installation}/assets/{asset}/rma:
+    post:
+      operationId: requestInstallationAssetRma
+      description: >-
+        Abre una RMA (estado requested, número RMA-AAAA-NNNNN) y pone el equipo en estado rma.
+        Requiere manage-installation-assets. reason y fault_description se guardan juntos como motivo.
+        422 (message) si el equipo ya tiene una RMA activa o está retirado o sustituido.
+      parameters:
+        - { $ref: '#/components/parameters/InstallationId' }
+        - { $ref: '#/components/parameters/AssetId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_uuid, reason, reported_at]
+              properties:
+                client_uuid: { type: string, format: uuid }
+                reason: { type: string, maxLength: 2000 }
+                fault_description: { type: [string, 'null'], maxLength: 5000 }
+                reported_at: { type: string, format: date-time, description: "Fecha de solicitud de la RMA" }
+                service_ticket_id: { type: [integer, 'null'], description: "Incidencia de esta instalación" }
+      responses:
+        '201':
+          description: Equipo con open_rma relleno
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/InstallationAsset' } } }
+        '404': { description: "El equipo no pertenece a la instalación" }
+        '403': { description: "Falta el permiso o el acceso a la instalación" }
+        '409': { description: "client_uuid ya registrado con otra Idempotency-Key (message, data con el registro existente), o la misma clave en curso" }
+        '422': { description: "Validación (message, errors), o Idempotency-Key ausente o no válida" }
+  /installations/{installation}/service-tickets:
+    post:
+      operationId: openInstallationServiceTicket
+      description: >-
+        Abre una incidencia de postventa como en la web: número SAT, SLA y orden de trabajo
+        (salvo que se indique work_order_id, que se vincula en su lugar). Si quien la abre es
+        técnico, se le asigna. Requiere manage-operations. Con asset_id registra un evento fault en
+        el equipo con occurred_at = reported_at. El SLA cuenta desde la recepción en el servidor.
+      parameters:
+        - { $ref: '#/components/parameters/InstallationId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_uuid, title, kind, priority, reported_at]
+              properties:
+                client_uuid: { type: string, format: uuid }
+                title: { type: string, maxLength: 255 }
+                description: { type: [string, 'null'], maxLength: 5000 }
+                kind: { type: string, enum: [incident, maintenance, warranty, inspection] }
+                priority: { type: string, enum: [low, normal, high, urgent] }
+                asset_id: { type: [integer, 'null'], description: "Equipo de esta instalación" }
+                reported_at: { type: string, format: date-time }
+                work_order_id: { type: [integer, 'null'] }
+      responses:
+        '201':
+          description: Incidencia creada
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/InstallationServiceTicket' } } }
+        '403': { description: "Falta el permiso o el acceso a la instalación" }
+        '409': { description: "client_uuid ya registrado con otra Idempotency-Key (message, data con el registro existente), o la misma clave en curso" }
+        '422': { description: "Validación (message, errors), o Idempotency-Key ausente o no válida" }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
   parameters:
     ActivityId: { name: activity, in: path, required: true, schema: { type: integer } }
     WorkOrderId: { name: workOrder, in: path, required: true, schema: { type: integer } }
+    InstallationId: { name: installation, in: path, required: true, schema: { type: integer } }
+    AssetId: { name: asset, in: path, required: true, schema: { type: integer } }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -1389,7 +1635,7 @@ components:
                         quantity: { type: number }
     Target:
       type: [object, 'null']
-      description: "installation y opportunity identifican el registro; esta versión no tiene todavía su ficha en la API móvil"
+      description: "installation abre GET /installations/{installation}. opportunity no tiene consulta propia: identifica una oportunidad abierta de GET /commercial/dashboard (data.leads)"
       properties:
         type: { type: string, enum: [installation, work_order, activity, opportunity, material_request, unexpected_receipt, stock_count] }
         id: { type: integer }
@@ -1826,3 +2072,175 @@ components:
         last_counted_on: { type: [string, 'null'], format: date }
         next_on: { type: [string, 'null'], format: date, description: "Hoy si ya toca algo; nulo si el almacén está vacío" }
         products_due: { type: integer, description: "Productos que tocan hoy, incluidos los de un recuento abierto" }
+    InstallationMonitoring:
+      type: [object, 'null']
+      description: null si la instalación no tiene estación Deye ni Huawei
+      required: [provider, can_refresh]
+      properties:
+        provider: { type: string, enum: [huawei, deye] }
+        station_name: { type: [string, 'null'] }
+        status: { type: [string, 'null'] }
+        status_message: { type: [string, 'null'] }
+        current_power_kw: { type: [number, 'null'] }
+        today_energy_kwh: { type: [number, 'null'] }
+        synced_at: { type: [string, 'null'], format: date-time }
+        connection_status: { type: [string, 'null'], description: "De la estación remota descubierta, si existe" }
+        last_seen_at: { type: [string, 'null'], format: date-time }
+        can_refresh: { type: boolean, description: "Permiso sync-installations" }
+    MonitoringAlert:
+      type: object
+      required: [id, provider, status, message]
+      properties:
+        id: { type: integer }
+        provider: { type: string }
+        status: { type: string }
+        message: { type: [string, 'null'] }
+        occurrences: { type: integer }
+        started_at: { type: [string, 'null'], format: date-time }
+        last_seen_at: { type: [string, 'null'], format: date-time }
+    InstallationBriefing:
+      type: object
+      required: [uuid, status, mode]
+      properties:
+        uuid: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, completed, failed] }
+        mode: { type: string, enum: [quick, operational] }
+        result: { type: [object, 'null'], description: "Respuesta estructurada del agente al completarse" }
+        message: { type: [string, 'null'], description: "Mensaje para el usuario si ha fallado" }
+        created_at: { type: [string, 'null'], format: date-time }
+        completed_at: { type: [string, 'null'], format: date-time }
+    InstallationSheet:
+      type: object
+      required: [id, service_type, address, system, alerts, assets, service_tickets, history, can_request_briefing]
+      properties:
+        id: { type: integer }
+        project_reference: { type: [string, 'null'] }
+        site_name: { type: [string, 'null'] }
+        service_type: { type: string }
+        status: { type: [string, 'null'] }
+        address:
+          type: object
+          properties:
+            line_1: { type: [string, 'null'] }
+            street_number: { type: [string, 'null'] }
+            line_2: { type: [string, 'null'] }
+            city: { type: [string, 'null'] }
+            locality: { type: [string, 'null'] }
+            province: { type: [string, 'null'] }
+            postal_code: { type: [string, 'null'] }
+            country: { type: [string, 'null'] }
+        latitude: { type: [number, 'null'] }
+        longitude: { type: [number, 'null'] }
+        cadastral_reference: { type: [string, 'null'] }
+        customer:
+          type: [object, 'null']
+          properties:
+            name: { type: [string, 'null'] }
+            phone: { type: [string, 'null'], description: Null si el cliente pidió no ser contactado }
+            email: { type: [string, 'null'], description: Null si el cliente pidió no ser contactado }
+        technician: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        commercial: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
+        system:
+          type: object
+          description: Solo los campos con valor; los vacíos se omiten
+          properties:
+            system_power_kw: { type: number }
+            panel_count: { type: integer }
+            inverter_brand: { type: string }
+            battery_capacity_kwh: { type: number }
+            charger_power_kw: { type: number }
+            charger_connector_type: { type: string }
+            contracted_power_kw: { type: number }
+            electrical_phase: { type: string }
+            electrical_voltage_v: { type: integer }
+            hvac_system_type: { type: string }
+            security_system_type: { type: string }
+        site_notes: { type: [string, 'null'] }
+        technical_notes: { type: [string, 'null'] }
+        monitoring: { $ref: '#/components/schemas/InstallationMonitoring' }
+        alerts:
+          type: array
+          description: Alertas sin resolver, más recientes primero
+          items: { $ref: '#/components/schemas/MonitoringAlert' }
+        assets:
+          type: array
+          description: Equipos activos primero, luego retirados
+          items: { $ref: '#/components/schemas/InstallationAsset' }
+        service_tickets:
+          type: array
+          description: Incidencias sin resolver
+          items: { $ref: '#/components/schemas/InstallationServiceTicket' }
+        history:
+          type: array
+          description: Hasta 20 entradas, más recientes primero; órdenes cerradas y eventos de equipos
+          items:
+            type: object
+            required: [type, title]
+            properties:
+              type: { type: string, enum: [work_order, asset_event] }
+              occurred_at: { type: [string, 'null'], format: date-time }
+              title: { type: string }
+              summary: { type: [string, 'null'] }
+              work_order_id: { type: [integer, 'null'] }
+        briefing:
+          oneOf:
+            - { $ref: '#/components/schemas/InstallationBriefing' }
+            - { type: 'null' }
+          description: Último resumen completado o en curso; null si no hay
+        can_request_briefing: { type: boolean, description: "Permiso use-ai" }
+        can_manage_assets: { type: boolean, description: "Permiso manage-installation-assets: alta y sustitución de equipos" }
+        can_open_tickets: { type: boolean, description: "Permiso manage-operations: abrir incidencias" }
+        can_request_rma: { type: boolean, description: "Permiso manage-installation-assets: abrir RMA" }
+        options:
+          type: object
+          required: [asset_categories, ticket_kinds, ticket_priorities]
+          properties:
+            asset_categories:
+              type: array
+              description: Categorías ya usadas en equipos (sugerencias; la categoría admite texto libre, máx. 50)
+              items: { $ref: '#/components/schemas/Option' }
+            ticket_kinds: { type: array, items: { $ref: '#/components/schemas/Option' } }
+            ticket_priorities: { type: array, items: { $ref: '#/components/schemas/Option' } }
+        updated_at: { type: [string, 'null'], format: date-time }
+    Option:
+      type: object
+      required: [value, label]
+      properties:
+        value: { type: string }
+        label: { type: string }
+    InstallationAsset:
+      type: object
+      required: [id, asset_tag, name, category, status]
+      properties:
+        id: { type: integer }
+        client_uuid: { type: [string, 'null'], format: uuid, description: "Solo en equipos dados de alta desde la app" }
+        asset_tag: { type: string }
+        name: { type: string }
+        category: { type: string }
+        manufacturer: { type: [string, 'null'] }
+        model: { type: [string, 'null'] }
+        serial_number: { type: [string, 'null'] }
+        status: { type: string, enum: [installed, active, faulty, removed, replaced, rma] }
+        commissioned_at: { type: [string, 'null'], format: date-time }
+        removed_at: { type: [string, 'null'], format: date-time }
+        warranty_starts_on: { type: [string, 'null'], format: date }
+        warranty_ends_on: { type: [string, 'null'], format: date }
+        last_serviced_at: { type: [string, 'null'], format: date-time }
+        service_count: { type: integer }
+        open_rma:
+          type: [object, 'null']
+          properties:
+            number: { type: string }
+            status: { type: string, enum: [requested, approved, shipped, received] }
+    InstallationServiceTicket:
+      type: object
+      required: [id, number, kind, priority, status, title]
+      properties:
+        id: { type: integer }
+        client_uuid: { type: [string, 'null'], format: uuid }
+        number: { type: string, description: "SAT-AAAA-NNNNN" }
+        kind: { type: string, enum: [incident, maintenance, warranty, inspection] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        status: { type: string, enum: [open, assigned, in_progress, resolved, closed] }
+        title: { type: string }
+        resolution_due_at: { type: [string, 'null'], format: date-time }

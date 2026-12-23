@@ -102,13 +102,32 @@ class ProjectIntakeAndStateTest extends TestCase
         $this->assertSame($own->id, Installation::sole()->person_id);
     }
 
+    public function test_the_technician_of_a_project_manages_its_assets_but_not_the_project(): void
+    {
+        $technician = User::factory()->create(['role' => 'technician']);
+        $project = $this->project(['technician_user_id' => $technician->id]);
+        $foreign = $this->project(['project_reference' => 'PRJ-AJENO']);
+        $asset = ['name' => 'Inversor', 'category' => 'inverter'];
+
+        $this->withExceptionHandling()->actingAs($technician);
+        $this->get('/execution/projects/'.$project->id)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('permissions.manage', false)->where('permissions.assets', true));
+        $this->post(route('installations.assets.store', $project), $asset)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(1, $project->assets()->count());
+
+        $this->get('/execution/projects/'.$foreign->id)->assertOk()->assertInertia(fn (Assert $page) => $page->where('permissions.assets', false));
+        $this->post(route('installations.assets.store', $foreign), $asset)->assertForbidden();
+        $this->assertSame(0, $foreign->assets()->count());
+    }
+
     public function test_only_who_leads_a_project_may_change_it_and_the_rest_consult_it(): void
     {
         $customer = Person::forceCreate(['category' => 'customer', 'first_name' => 'Ana', 'owner_user_id' => User::factory()->create(['role' => 'commercial'])->id]);
         $project = $this->project(['person_id' => $customer->id]);
         $other = User::factory()->create(['role' => 'commercial']);
         $changes = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($route) => str_contains($route->uri(), '{installation}')
-            && in_array('can:manage-installations', $route->gatherMiddleware(), true));
+            && ! str_starts_with($route->uri(), 'api/')
+            && array_intersect(['can:manage-installations', 'can:manage-installation-assets'], $route->gatherMiddleware()) !== []);
         $this->assertGreaterThan(20, $changes->count());
 
         $this->withExceptionHandling()->actingAs($other);
