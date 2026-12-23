@@ -129,6 +129,9 @@ class WorkOrderCrewTest extends TestCase
         $move = fn (string $day, string $from, string $to, array $extra = []) => $this->actingAs($this->admin)->patch("/work-orders/{$order->id}/schedule", ['assigned_user_id' => $this->lead->id, 'scheduled_start' => "$day $from", 'scheduled_end' => "$day $to", 'reschedule_reason' => 'Lluvia', ...$extra]);
 
         $this->order(['assigned_user_id' => $this->mate->id, 'scheduled_start' => '2027-01-14 08:00', 'scheduled_end' => '2027-01-14 10:00']);
+        $check = fn (string $day) => $this->actingAs($this->admin)->getJson("/operations/planning/{$order->id}/availability?scheduled_start=$day+08:00&scheduled_end=$day+14:00")->assertOk()->collect('companions')->firstWhere('name', 'Luis')['status'];
+        $this->assertSame('unavailable', $check('2027-01-14'));
+        $this->assertSame('available', $check('2027-01-13'));
         $move('2027-01-14', '08:00', '14:00')->assertSessionHasErrors('scheduled_start');
 
         $move('2027-01-15', '10:00', '18:00')->assertSessionHasErrors('schedule_warnings');
