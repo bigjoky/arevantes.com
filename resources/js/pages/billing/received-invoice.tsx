@@ -14,6 +14,7 @@ import InputError from '@/components/input-error';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import { QuickSupplier } from '@/components/quick-supplier';
 import type { QuickSupplierValue } from '@/components/quick-supplier';
+import { ChargeTypeField } from '@/components/received-invoices/charge-type-field';
 import { CsvImportPanel } from '@/components/received-invoices/csv-panel';
 import type { CsvPanelProps } from '@/components/received-invoices/csv-panel';
 import { IntakeDates } from '@/components/received-invoices/intake-dates';
@@ -252,6 +253,29 @@ function OrderInvoiceForm({
                                 </p>
                                 <InputError message={errors.supplier_number} />
                             </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="order-shipping-cost">
+                                    {translate(
+                                        'Transport or picking (before tax)',
+                                        locale,
+                                    )}
+                                </Label>
+                                <Input
+                                    id="order-shipping-cost"
+                                    name="shipping_cost"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    {translate(
+                                        'If left empty, the amount pending on the order is used.',
+                                        locale,
+                                    )}
+                                </p>
+                                <InputError message={errors.shipping_cost} />
+                            </div>
+                            <ChargeTypeField error={errors.shipping_concept} />
                         </div>
                     </FormSection>
                     <IntakeDates
