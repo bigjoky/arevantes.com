@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ExpenseCategory;
 use App\Models\FiscalYear;
 use App\Models\JournalEntry;
 use App\Models\TaxRate;
@@ -119,15 +118,6 @@ class AccountingController extends Controller
         $periods->reopen($year, $month, $request->user()->id, $data['reopen_reason']);
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Accounting period reopened.')]);
-    }
-
-    public function updateExpenseCategory(Request $request, ExpenseCategory $category): RedirectResponse
-    {
-        $data = $request->validate(['expense_account_code' => ['required', Rule::exists('ledger_accounts', 'code')->where(fn ($query) => $query->where('type', 'expense')->where('is_postable', true)->where('is_active', true))]]);
-        app(AccountingAccountPolicy::class)->valid($data['expense_account_code'], 'expense');
-        $category->update($data);
-
-        return back()->with('toast', ['type' => 'success', 'message' => __('Expense accounting mapping updated.')]);
     }
 
     public function updateTaxRate(Request $request, TaxRate $taxRate): RedirectResponse

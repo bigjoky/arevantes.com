@@ -61,6 +61,28 @@ class GroupingAccounts
         return substr($code, 0, 3).str_pad(substr(substr($code, 3), -$digits), $digits, '0', STR_PAD_LEFT);
     }
 
+    /**
+     * Next free subaccount of a chart account, numbered from the last digit: 628 → 62800001, 62800002…
+     * Customers and suppliers follow their own number, so their accounts have no proposal.
+     *
+     * @param  Collection<int, string>|null  $codes  every account code, to resolve many parents with one query
+     */
+    public static function nextSubaccount(string $parent, ?Collection $codes = null): ?string
+    {
+        if (strlen($parent) < 3 || strlen($parent) > 5 || in_array(substr($parent, 0, 3), array_merge(...array_map(array_values(...), array_values(ThirdPartyAccounts::ACCOUNTS))), true)) {
+            return null;
+        }
+        $taken = ($codes ?? LedgerAccount::where('code', 'like', $parent.'%')->pluck('code'))->flip();
+        // Below 1000 the code never reaches the general account of a longer one (6281 → 62810000).
+        for ($number = 1; $number < 1000; $number++) {
+            if (! $taken->has($code = ThirdPartyAccounts::code($parent, $number))) {
+                return $code;
+            }
+        }
+
+        return null;
+    }
+
     public static function isGeneral(string $code): bool
     {
         return strlen($code) === ThirdPartyAccounts::LENGTH && str_ends_with($code, '00000');

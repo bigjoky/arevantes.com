@@ -71,11 +71,11 @@ class FinancialCategoriesTest extends TestCase
     public function test_the_eighteen_categories_split_the_accounts_and_the_expense_types(): void
     {
         $this->assertSame(['cash_in' => 3, 'cash_out' => 5, 'costs' => 8, 'revenue' => 2], FinancialCategory::all()->countBy('reporting_group')->sortKeys()->all());
-        foreach (['600' => 'material_costs', '60000000' => 'material_costs', '607' => 'subcontract_costs', '60700000' => 'subcontract_costs', '624' => 'vehicle_costs', '62810000' => 'vehicle_costs', '62910000' => 'vehicle_costs',
+        foreach (['600' => 'material_costs', '60000000' => 'material_costs', '607' => 'subcontract_costs', '60700000' => 'subcontract_costs', '624' => 'vehicle_costs', '62800001' => 'vehicle_costs', '62900001' => 'vehicle_costs',
             '621' => 'premises_costs', '62800000' => 'premises_costs', '62900000' => 'operating_costs', '640' => 'payroll_costs', '662' => 'financial_costs', '631' => 'tax_costs', '681' => 'tax_costs', '700' => 'sales_revenue'] as $account => $category) {
             $this->assertSame($category, $this->categoryOf((string) $account), (string) $account);
         }
-        foreach (['fuel' => '62810000', 'travel' => '62910000', 'utilities' => '62800000', 'services' => '62300000', 'materials' => '60200000', 'other' => '62900000', 'tools' => '62900000'] as $type => $account) {
+        foreach (['fuel' => '62800001', 'travel' => '62900001', 'utilities' => '62800000', 'services' => '62300000', 'materials' => '60200000', 'other' => '62900000', 'tools' => '62900000'] as $type => $account) {
             $this->assertSame($account, ExpenseCategory::where('code', $type)->value('expense_account_code'), $type);
             $this->assertTrue(LedgerAccount::where('code', $account)->value('is_postable'), $account);
         }
@@ -83,6 +83,7 @@ class FinancialCategoriesTest extends TestCase
 
     public function test_the_migration_can_be_undone_and_respects_changes_made_by_hand(): void
     {
+        (require database_path('migrations/2026_12_23_200000_number_vehicle_accounts_from_the_end.php'))->down();
         $migration = require database_path(self::MIGRATION);
         $migration->down();
         $this->assertSame(12, FinancialCategory::count());
@@ -160,7 +161,7 @@ class FinancialCategoriesTest extends TestCase
         $this->assertSame('premises_costs', $this->categoryOf('629'));
         $this->assertSame('premises_costs', $this->categoryOf('62900000'));
         // It already had its own category, so it keeps it.
-        $this->assertSame('vehicle_costs', $this->categoryOf('62910000'));
+        $this->assertSame('vehicle_costs', $this->categoryOf('62900001'));
         $this->assertSame(1, AuditLog::where('event', 'ledger_account_category_changed')->where('auditable_id', $account->id)->count());
         // A new subaccount takes the category of its parent.
         $this->assertSame('premises_costs', $this->account('62900077')->financialCategory?->code);

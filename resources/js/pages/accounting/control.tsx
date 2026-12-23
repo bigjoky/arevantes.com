@@ -5,6 +5,7 @@ import { AccountInput, roleNames } from '@/components/accounting/account-input';
 import { AccountingMappings } from '@/components/accounting/accounting-mappings';
 import type {
     ExpenseCategory,
+    ExpenseParent,
     TaxRate,
 } from '@/components/accounting/accounting-mappings';
 import { Panel } from '@/components/billing/workspace';
@@ -45,6 +46,7 @@ type Props = {
     canMap: boolean;
     mappings: null | {
         expenseCategories: ExpenseCategory[];
+        expenseParents: ExpenseParent[];
         taxRates: TaxRate[];
     };
 };
@@ -138,15 +140,16 @@ export default function AccountingControl(p: Props) {
     if (p.tab === 'mappings') {
         return (
             <>
-                <Head title="Cuentas por categoría e IVA" />
+                <Head title="Categorías de gasto e IVA" />
                 <PageShell mode="full" className="accounting-mobile07">
                     <PageHeader
-                        title="Cuentas por categoría e IVA"
-                        description="Cuenta de gasto de cada categoría y cuentas de IVA de cada tipo. Solo afectan a las operaciones nuevas."
+                        title="Categorías de gasto e IVA"
+                        description="Tus categorías de gasto con su cuenta contable, y las cuentas de IVA de cada tipo. Solo afectan a las operaciones nuevas."
                     />
                     <AccountingMappings
                         accounts={p.accounts}
                         categories={p.mappings?.expenseCategories ?? []}
+                        parents={p.mappings?.expenseParents ?? []}
                         taxRates={p.mappings?.taxRates ?? []}
                         canEdit={p.canMap}
                     />
