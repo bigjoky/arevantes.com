@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\HumanResources\LeaveCoverageService;
 use App\Services\Operations\IndividualCalendar;
+use App\Services\Operations\ProjectMarginPortfolio;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\WorkOrderCrew;
 use Carbon\CarbonImmutable;
@@ -332,5 +333,43 @@ class WorkOrderCrewTest extends TestCase
         $order->crew()->create(['external_worker_id' => $paco->id]);
         $this->crew($order, [['key' => "external:$paco->id", 'roles' => ['safety']]])->assertSessionHasNoErrors();
         $this->assertSame(['safety'], $order->crew()->sole()->roles);
+    }
+
+    public function test_hours_and_cost_of_people_without_an_account_are_recorded(): void
+    {
+        config(['work.default_hourly_cost' => 20, 'work.mileage_rate' => 0.25]);
+        $order = $this->order();
+        $eva = $this->staff('Eva');
+        $paco = ExternalWorker::create(['name' => 'Paco', 'company' => 'Sur']);
+        $hours = fn (array $data, ?User $as = null) => $this->actingAs($as ?? $this->admin)->post("/work-orders/{$order->id}/time-entries", ['started_at' => '2027-01-12 08:00', 'ended_at' => '2027-01-12 10:00', 'travel_km' => 10, 'mileage_rate' => 0.25, 'hourly_cost' => 30, ...$data]);
+
+        $hours(['worker' => "person:$eva->id"])->assertSessionHasErrors('worker');
+        $this->crew($order, [['key' => "person:$eva->id"], ['key' => "external:$paco->id"]])->assertSessionHasNoErrors();
+        $hours([])->assertSessionHasErrors('user_id');
+        $hours(['worker' => "person:$eva->id", 'cost_by_invoice' => true])->assertSessionHasNoErrors();
+        $hours(['worker' => "external:$paco->id"])->assertSessionHasNoErrors();
+        // An invoiced subcontractor keeps the hours, and the cost is not counted a second time.
+        $hours(['worker' => "external:$paco->id", 'cost_by_invoice' => true, 'hourly_cost' => ''])->assertSessionHasNoErrors();
+        $this->assertSame([62.5, 62.5, 0.0], TimeEntry::orderBy('id')->get()->map->cost->all());
+
+        $this->get("/work-orders/{$order->id}?tab=hours")->assertInertia(fn (Assert $page) => $page
+            ->where('hoursTotal', ['minutes' => 360, 'travel_km' => 30, 'cost' => 125])
+            ->where('content.data', fn ($rows) => collect($rows)->pluck('name')->sort()->values()->all() === ['Eva Gil', 'Paco · Sur', 'Paco · Sur'])
+            ->where('timeOutsiders.0.hourly_cost', 30)->where('timeOutsiders.1.cost_by_invoice', true)->etc());
+        $margin = app(ProjectMarginPortfolio::class)->analyze(collect([$order->installation]))->first();
+        $this->assertSame(125.0, $margin['actual_labour_cost']);
+
+        // Whoever does not see costs uses the last one of that person without being told.
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $order->installation->update(['commercial_user_id' => $commercial->id]);
+        $this->assertFalse($commercial->can('view-finance'));
+        $hours(['worker' => "person:$eva->id", 'hourly_cost' => 999], $commercial)->assertSessionHasNoErrors();
+        $this->assertSame('30.00', TimeEntry::latest('id')->first()->hourly_cost);
+        $this->get("/work-orders/{$order->id}?tab=hours")->assertInertia(fn (Assert $page) => $page->missing('content.data.0.cost')->missing('content.data.0.cost_by_invoice')->missing('timeOutsiders.0.hourly_cost')->etc());
+
+        // Leaving the team or getting an account does not erase the hours already done.
+        $this->crew($order, [])->assertSessionHasNoErrors();
+        User::factory()->create(['role' => 'technician', 'person_id' => $eva->id]);
+        $this->assertSame(4, $order->timeEntries()->count());
     }
 }

@@ -350,13 +350,18 @@ class OperationsWorkspace
         $totals = $order->timeEntries()->toBase()->selectRaw('coalesce(sum(duration_minutes), 0) minutes, coalesce(sum(travel_km), 0) travel_km')->first();
 
         return [
-            'content' => $order->timeEntries()->with('user:id,name')->latest('started_at')->paginate(15)->withQueryString()->through(fn (TimeEntry $entry) => [
+            'content' => $order->timeEntries()->with(['user:id,name', 'person:id,first_name,last_name,company_name', 'externalWorker:id,name,company'])->latest('started_at')->paginate(15)->withQueryString()->through(fn (TimeEntry $entry) => [
                 ...$entry->only(['id', 'started_at', 'ended_at', 'duration_minutes', 'travel_km', 'notes']),
-                'user' => $entry->user?->only(['name']),
-                ...($finance ? ['cost' => $entry->cost] : []),
+                'name' => $entry->name,
+                ...($finance ? ['cost' => $entry->cost, 'cost_by_invoice' => $entry->cost_by_invoice] : []),
             ]),
             'hoursTotal' => ['minutes' => (int) $totals->minutes, 'travel_km' => (float) $totals->travel_km, ...($finance ? ['cost' => round($order->timeEntries()->get()->sum('cost'), 2)] : [])],
             'timeUsers' => $user->can('manage-installations') ? User::query()->whereIn('role', ['technician', 'admin'])->orderBy('name')->get(['id', 'name']) : [],
+            'timeOutsiders' => $user->can('manage-installations') ? $order->crew->whereNull('user_id')->map(function (WorkOrderCrewMember $member) use ($finance): array {
+                $last = $finance ? TimeEntry::lastOf($member->key) : null;
+
+                return ['key' => $member->key, 'name' => $member->name, ...($finance ? ['hourly_cost' => $last && ! $last->cost_by_invoice ? (float) $last->hourly_cost : null, 'cost_by_invoice' => (bool) $last?->cost_by_invoice] : [])];
+            })->values() : [],
             'otherTimer' => TimeEntry::query()->with('workOrder:id,number')->where('user_id', $user->id)->where('work_order_id', '!=', $order->id)->whereNull('ended_at')->first()?->workOrder?->only(['id', 'number']),
             'timeDefaults' => $finance ? ['hourly_cost' => config('work.default_hourly_cost'), 'mileage_rate' => config('work.mileage_rate')] : null,
         ];

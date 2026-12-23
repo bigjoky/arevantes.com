@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\PreciseInstant;
+use App\Models\Concerns\BelongsToWorker;
 use App\Models\Concerns\HasPreciseInstants;
 use App\Support\Time\BusinessTime;
 use Illuminate\Database\Eloquent\Model;
@@ -11,17 +12,17 @@ use Illuminate\Validation\ValidationException;
 
 class TimeEntry extends Model
 {
-    use HasPreciseInstants;
+    use BelongsToWorker, HasPreciseInstants;
 
     protected $touches = ['workOrder'];
 
     protected $appends = ['cost'];
 
-    protected $fillable = ['client_uuid', 'work_order_id', 'user_id', 'created_by', 'started_at', 'ended_at', 'duration_minutes', 'hourly_cost', 'travel_km', 'mileage_rate', 'notes'];
+    protected $fillable = ['client_uuid', 'work_order_id', 'user_id', 'person_id', 'external_worker_id', 'created_by', 'started_at', 'ended_at', 'duration_minutes', 'hourly_cost', 'travel_km', 'mileage_rate', 'cost_by_invoice', 'notes'];
 
     protected function casts(): array
     {
-        return ['started_at' => PreciseInstant::class, 'ended_at' => PreciseInstant::class, 'hourly_cost' => 'decimal:2', 'travel_km' => 'decimal:2', 'mileage_rate' => 'decimal:3'];
+        return ['started_at' => PreciseInstant::class, 'ended_at' => PreciseInstant::class, 'hourly_cost' => 'decimal:2', 'travel_km' => 'decimal:2', 'mileage_rate' => 'decimal:3', 'cost_by_invoice' => 'boolean'];
     }
 
     public function assertUnambiguousStart(): void
@@ -36,9 +37,12 @@ class TimeEntry extends Model
         return $this->belongsTo(WorkOrder::class);
     }
 
-    public function user(): BelongsTo
+    /** The last hours of someone without an account: what they cost then is proposed again. */
+    public static function lastOf(string $key): ?self
     {
-        return $this->belongsTo(User::class);
+        [$kind, $id] = explode(':', $key);
+
+        return static::query()->where(self::COLUMNS[$kind], (int) $id)->latest('id')->first();
     }
 
     public function getCostAttribute(): float

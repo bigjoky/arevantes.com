@@ -36126,5 +36126,21 @@
     "Externo": {
         "en": "From outside",
         "es": "Externo"
+    },
+    "Coste en factura": {
+        "en": "Cost in an invoice",
+        "es": "Coste en factura"
+    },
+    "Del equipo, sin usuario": {
+        "en": "In the team, without an account",
+        "es": "Del equipo, sin usuario"
+    },
+    "Su coste llega en una factura": {
+        "en": "Their cost comes in an invoice",
+        "es": "Su coste llega en una factura"
+    },
+    "No se suma aquí para no contarlo dos veces. Asigna esa factura al proyecto para que cuente en su margen.": {
+        "en": "It is not added here so it is not counted twice. Assign that invoice to the project so it counts in its margin.",
+        "es": "No se suma aquí para no contarlo dos veces. Asigna esa factura al proyecto para que cuente en su margen."
     }
 }

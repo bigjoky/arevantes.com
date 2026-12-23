@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToWorker;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -11,10 +12,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class WorkOrderCrewMember extends Model
 {
+    use BelongsToWorker;
+
     /** What has to be loaded to show who each one is. */
     public const NAMES = ['crew.user:id,name', 'crew.person:id,first_name,last_name,company_name', 'crew.externalWorker:id,name,company'];
-
-    public const COLUMNS = ['user' => 'user_id', 'person' => 'person_id', 'external' => 'external_worker_id'];
 
     protected $table = 'work_order_crew';
 
@@ -27,33 +28,6 @@ class WorkOrderCrewMember extends Model
     protected function casts(): array
     {
         return ['roles' => 'array'];
-    }
-
-    /** One name for the three kinds of people, such as "user:4" or "external:2". */
-    public function getKeyAttribute(): string
-    {
-        foreach (self::COLUMNS as $kind => $column) {
-            if ($id = $this->attributes[$column] ?? null) {
-                return "$kind:$id";
-            }
-        }
-
-        return '';
-    }
-
-    public function getNameAttribute(): ?string
-    {
-        return match (true) {
-            $this->relationLoaded('user') && $this->user !== null => $this->user->name,
-            $this->relationLoaded('person') && $this->person !== null => self::personName($this->person),
-            $this->relationLoaded('externalWorker') && $this->externalWorker !== null => $this->externalWorker->displayName(),
-            default => null,
-        };
-    }
-
-    public static function personName(Person $person): string
-    {
-        return trim($person->first_name.' '.$person->last_name) ?: (string) $person->company_name;
     }
 
     /** When someone of our staff gets an account, their place in each team goes with it. */
@@ -75,21 +49,6 @@ class WorkOrderCrewMember extends Model
                 $member->update(['user_id' => null, 'person_id' => $user->person_id]);
             }
         }
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    public function person(): BelongsTo
-    {
-        return $this->belongsTo(Person::class)->withTrashed();
-    }
-
-    public function externalWorker(): BelongsTo
-    {
-        return $this->belongsTo(ExternalWorker::class);
     }
 
     public function workOrder(): BelongsTo
