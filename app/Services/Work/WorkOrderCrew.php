@@ -11,6 +11,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderCrewMember;
+use App\Notifications\WorkOrderAssignmentNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -176,6 +177,7 @@ class WorkOrderCrew
             // Devices only download what changed since their last visit.
             $locked->touch();
             $this->notify($locked, self::userIds($added), 'Nueva orden asignada');
+            $this->store($locked, self::userIds($added), 'assigned');
         });
         $order->refresh();
     }
@@ -207,6 +209,17 @@ class WorkOrderCrew
             $previous->delete();
         }
         $order->unsetRelation('crew');
+    }
+
+    /**
+     * Bandeja de la web y del móvil; no depende de la aprobación del push ni avisa de lo que hace uno mismo.
+     *
+     * @param  array<int, int>  $userIds
+     */
+    public function store(WorkOrder $order, array $userIds, string $event): void
+    {
+        User::whereKey(array_diff($userIds, [auth()->id()]))->get()
+            ->each(fn (User $user) => $user->notify(new WorkOrderAssignmentNotification($order, $event)));
     }
 
     /** @param array<int, int> $userIds */

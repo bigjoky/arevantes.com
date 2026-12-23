@@ -613,15 +613,30 @@ recuento anterior no descuenta otra vez lo ya enviado a cuarentena). Tres
 migraciones aditivas. Verificación: suite Laravel de 1.989 pruebas sin fallos (115 omitidas)
 e interfaz 129/129; las cuatro de Almacén, también en PostgreSQL.
 Pendiente:
-- Bandeja de avisos y «Hoy» de la API móvil → dependen de traer de `main` esos
-  bloques (gastos y mermas comunicadas incluidos); mientras, los avisos se guardan y
-  se ven en la web. Aceptado cuando el aviso de un recuento abra su ficha en el móvil
-  y pase `test_today_shows_counts_to_do_by_urgency` de `main`.
 - Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman
-  el contrato 1.9.0.
+  el contrato 1.10.0.
 - Preparación diaria de recuentos: desactivada hasta aprobar
   `OPS_STOCK_COUNTS_APPROVED`; a mano funciona desde Inventario → Recuentos.
   Aceptado cuando se apruebe y la lista del día aparezca sola.
+
+Bandeja de avisos y «Hoy» de la API móvil (23/12/2026, traído de `main`: `728d4794`,
+`60f1af20`, `177ebc93` y lo de recuentos de `802b8cac`; en la copia local, sin
+publicar). «Hoy» reúne incidencias de monitorización, solapes, órdenes vencidas,
+material sin preparar, actividades y oportunidades atrasadas y recuentos por hacer.
+La bandeja lista los avisos, los marca como leídos y solo enlaza lo que el usuario
+puede abrir. Las órdenes nuevas o reprogramadas se guardan también en la bandeja,
+en la web y en el móvil; los avisos antiguos en inglés se muestran en español.
+Órdenes y actividades incluyen el nombre y el teléfono del cliente (sin teléfono si
+pidió no ser contactado). Contrato 1.10.0. Adaptado a la copia local: avisos y «Hoy»
+cuentan a todo el equipo de la orden, no solo a su responsable. Sin migraciones.
+Verificación: suite Laravel de 1.999 pruebas sin fallos (115 omitidas) e interfaz
+129/129; las de «Hoy», avisos y recuentos, también en PostgreSQL.
+Pendiente:
+- Destinos de gastos, mermas comunicadas, vehículos, RR. HH., clientes y presupuestos
+  → dependen de traer de `main` esos bloques de la API móvil; mientras, ningún aviso
+  local los lleva. Aceptado cuando cada aviso abra su ficha y pasen sus pruebas.
+- Ficha móvil de instalación y de oportunidad → el aviso las identifica, pero esta
+  API aún no tiene su consulta. Aceptado cuando existan y el aviso las abra.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado

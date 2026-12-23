@@ -178,7 +178,7 @@ class MobileStockCountsTest extends TestCase
         $this->assertSame(1, StockMovement::where('type', 'adjustment')->count());
         $this->send("/{$id}/approve")->assertUnprocessable();
         $this->asMobile();
-        $this->assertContains($id, $this->technician->notifications()->get()->pluck('data.stock_count_id')->all());
+        $this->getJson('/api/mobile/v1/notifications')->assertJsonPath('data.0.target', ['type' => 'stock_count', 'id' => $id]);
         $blind($this->getJson("/api/mobile/v1/stock/counts/{$id}"));
     }
 
@@ -256,6 +256,25 @@ class MobileStockCountsTest extends TestCase
         $this->asMobile($this->office);
         $this->send("/{$count->id}/approve")->assertOk();
         $this->assertSame([9.0, 8.0], [$this->onHand($lost), $this->onHand($reserved)]);
+    }
+
+    public function test_today_shows_counts_to_do_by_urgency(): void
+    {
+        $this->product();
+        $this->plan($this->van);
+        app(StockCounts::class)->prepare();
+        $this->asMobile();
+        $severity = function (): array {
+            $alert = collect($this->getJson('/api/mobile/v1/today')->assertOk()->json('data.alerts'))->firstWhere('kind', 'stock_count_due');
+
+            return [$alert['severity'], $alert['target']];
+        };
+        $target = ['type' => 'stock_count', 'id' => StockCount::sole()->id];
+        $this->assertSame(['info', $target], $severity());
+        $this->travelTo('2026-12-19 08:00:00');
+        $this->assertSame(['warning', $target], $severity());
+        $this->travelTo('2026-12-20 08:00:00');
+        $this->assertSame(['critical', $target], $severity());
     }
 
     public function test_office_sets_schedules_and_reviews_on_the_web(): void

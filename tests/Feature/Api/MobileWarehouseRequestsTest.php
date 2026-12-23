@@ -244,7 +244,7 @@ class MobileWarehouseRequestsTest extends TestCase
 
         $this->asMobile();
         $this->getJson('/api/mobile/v1/purchase-receipts/unexpected')->assertJsonPath('data.0.status', 'registered');
-        $this->assertContains($id, $this->technician->notifications()->get()->pluck('data.unexpected_receipt_id')->all());
+        $this->assertContains(['type' => 'unexpected_receipt', 'id' => $id], collect($this->getJson('/api/mobile/v1/notifications')->json('data'))->pluck('target')->all());
     }
 
     public function test_office_reviews_requests_on_the_web(): void

@@ -6,10 +6,12 @@ use App\Http\Controllers\Api\Mobile\V1\CommercialLeadController as MobileCommerc
 use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommercialRouteController;
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
 use App\Http\Controllers\Api\Mobile\V1\MaterialRequestController as MobileMaterialRequestController;
+use App\Http\Controllers\Api\Mobile\V1\NotificationController as MobileNotificationController;
 use App\Http\Controllers\Api\Mobile\V1\PurchaseReceiptController as MobilePurchaseReceiptController;
 use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
 use App\Http\Controllers\Api\Mobile\V1\StockCountController as MobileStockCountController;
 use App\Http\Controllers\Api\Mobile\V1\StoreWebOrderController as MobileStoreWebOrderController;
+use App\Http\Controllers\Api\Mobile\V1\TodayController as MobileTodayController;
 use App\Http\Controllers\Api\Mobile\V1\WarehouseController as MobileWarehouseController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
 use App\Http\Controllers\CommercialFieldController;
@@ -68,6 +70,10 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::get('activities', [MobileActivityController::class, 'index'])->name('activities.index');
         Route::get('activities/{activity}', [MobileActivityController::class, 'show'])->name('activities.show');
         Route::patch('activities/{activity}/status', [MobileActivityController::class, 'changeStatus'])->middleware(EnsureMobileIdempotency::class)->name('activities.status.update');
+        Route::get('today', [MobileTodayController::class, 'show'])->name('today');
+        Route::get('notifications', [MobileNotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read-all', [MobileNotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{notification}/read', [MobileNotificationController::class, 'read'])->whereUuid('notification')->name('notifications.read');
         Route::get('stock/products', [MobileStockController::class, 'products'])->name('stock.products');
         Route::prefix('material-requests')->name('material-requests.')->middleware('can:manage-operations')->group(function () {
             Route::get('/', [MobileMaterialRequestController::class, 'index'])->name('index');
