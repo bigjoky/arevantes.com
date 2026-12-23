@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\Quote;
 use App\Models\SalesDocument;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -195,6 +196,14 @@ class AssignedRecordAccess
         return ! Opportunity::withTrashed()->where('person_id', $id)->whereNotNull('owner_user_id')->exists()
             && ! Installation::query()->where('person_id', $id)->where(fn (Builder $q) => $q->whereNotNull('commercial_user_id')->orWhereNotNull('technician_user_id'))->exists()
             && ! Quote::query()->where('person_id', $id)->whereNotNull('created_by')->exists();
+    }
+
+    /** Technicians act only on orders assigned to them; everyone else, only on the orders they can open. */
+    public function authorizeWorkOrder(User $user, WorkOrder $order): void
+    {
+        abort_unless($user->hasRole('technician')
+            ? (string) $order->assigned_user_id === (string) $user->getKey()
+            : $this->workOrders(WorkOrder::query(), $user)->whereKey($order->getKey())->exists(), 403);
     }
 
     /** Work orders assigned to the user or belonging to an installation they sell or execute. */

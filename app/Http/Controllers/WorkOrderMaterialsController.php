@@ -13,6 +13,7 @@ use App\Services\Inventory\WorkOrderKitAllocator;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
 use App\Services\Inventory\WorkOrderMaterialRemover;
 use App\Services\Operations\FinancialClearanceGuard;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,7 @@ class WorkOrderMaterialsController extends Controller
 
     public function procure(Request $request, WorkOrder $workOrder, ProjectProcurement $procurement): RedirectResponse
     {
+        app(AssignedRecordAccess::class)->authorizeWorkOrder($request->user(), $workOrder);
         $data = $request->validate([
             'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('is_active', true)],
         ]);
@@ -120,6 +122,7 @@ class WorkOrderMaterialsController extends Controller
 
     public function release(Request $request, WorkOrder $workOrder, StockReservation $reservation, WorkOrderMaterialRemover $remover): RedirectResponse
     {
+        app(AssignedRecordAccess::class)->authorizeWorkOrder($request->user(), $workOrder);
         if ($request->user()->cannot('manage-catalog')) {
             abort_unless($request->user()->can('manage-operations'), 403);
             $this->ensureAccess($request, $workOrder);

@@ -175,6 +175,7 @@ class WorkOrderController extends Controller
 
     public function storeTime(Request $request, WorkOrder $workOrder): RedirectResponse
     {
+        $this->ensureAccess($request, $workOrder);
         if (! $request->user()->can('view-finance')) {
             $request->merge(['hourly_cost' => config('work.default_hourly_cost'), 'mileage_rate' => config('work.mileage_rate')]);
         }
@@ -186,8 +187,9 @@ class WorkOrderController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => __('Time entry added.')]);
     }
 
-    public function destroyTime(TimeEntry $timeEntry): RedirectResponse
+    public function destroyTime(Request $request, TimeEntry $timeEntry): RedirectResponse
     {
+        $this->ensureAccess($request, $timeEntry->workOrder);
         abort_if(! $timeEntry->ended_at, 422);
         $timeEntry->delete();
 
@@ -343,9 +345,7 @@ class WorkOrderController extends Controller
 
     private function ensureAccess(Request $request, WorkOrder $workOrder): void
     {
-        if ($request->user()->hasRole('technician')) {
-            abort_unless($workOrder->assigned_user_id === $request->user()->id, 403);
-        }
+        app(AssignedRecordAccess::class)->authorizeWorkOrder($request->user(), $workOrder);
     }
 
     private function validatedSchedule(Request $request, bool $creating = false): array

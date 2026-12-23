@@ -203,4 +203,4 @@ Cambios de comportamiento:
   administrador.
 - Los contadores del listado siguen los demás filtros.
 
-Pendiente: aceptación del usuario; OPS-SIMPLE-05, 06 y 07 del roadmap.
+Pendiente: aceptación del usuario; OPS-SIMPLE-05, 06 y 08 del roadmap.
