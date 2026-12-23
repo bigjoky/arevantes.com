@@ -40,7 +40,7 @@ class AccountingTest extends TestCase
 
     public function test_arevia_business_context_respects_financial_permissions(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->withFinance()->create();
         $technician = User::factory()->create(['role' => 'technician']);
         $builder = app(BusinessContextBuilder::class);
 
@@ -54,7 +54,7 @@ class AccountingTest extends TestCase
 
     public function test_arevia_finds_specific_crm_records_and_hides_finance_from_technicians(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->withFinance()->create();
         $technician = User::factory()->create(['role' => 'technician']);
         $customer = Person::create(['category' => 'customer', 'company_name' => 'Solar Córdoba SL', 'first_name' => 'Ana', 'email' => 'ana@solar.test']);
         $customer->forceFill(['owner_user_id' => $commercial->id])->save();
@@ -107,7 +107,7 @@ class AccountingTest extends TestCase
 
     public function test_custom_template_executes_a_balanced_journal_entry(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $this->actingAs($user)->post(route('accounting.templates.store'), ['name' => 'Split expense', 'lines' => [['account_code' => '62600000', 'side' => 'debit', 'percentage' => 70], ['account_code' => '62900000', 'side' => 'debit', 'percentage' => 30], ['account_code' => '57200000', 'side' => 'credit', 'percentage' => 100]]])->assertSessionHasNoErrors();
         $template = AccountingTemplate::where('name', 'Split expense')->firstOrFail();
         $this->post(route('accounting.templates.execute', $template), ['entry_date' => now()->toDateString(), 'amount' => 10.01, 'description' => 'Mixed fee'])->assertSessionHasNoErrors();
@@ -301,7 +301,7 @@ class AccountingTest extends TestCase
 
     public function test_expense_mapping_is_configurable_and_used_by_automatic_posting(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $category = ExpenseCategory::create(['code' => 'ADVISORY', 'name' => 'Advisory', 'expense_account_code' => '62900000', 'is_active' => true]);
         $this->actingAs($user)->patch(route('accounting.mappings.expense-categories.update', $category), ['expense_account_code' => '60'])->assertSessionHasErrors('expense_account_code');
         $this->patch(route('accounting.mappings.expense-categories.update', $category), ['expense_account_code' => '62300000'])->assertRedirect()->assertSessionHasNoErrors();
@@ -319,7 +319,7 @@ class AccountingTest extends TestCase
 
     public function test_third_party_aging_matches_customer_subaccount_balance(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Accounts', 'company_name' => 'Aging Solar SL']);
         EconomicFixture::personAccounts($customer);
         $invoice = SalesDocument::create(['type' => 'invoice', 'person_id' => $customer->id, 'number' => 'FAC-AGING-1', 'status' => 'partial', 'issue_date' => now()->subMonths(2), 'due_date' => now()->subDays(45), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 21, 'customer_snapshot' => []]);
@@ -339,7 +339,7 @@ class AccountingTest extends TestCase
 
     public function test_financial_records_generate_balanced_idempotent_journal_entries(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $invoice = SalesDocument::create(['type' => 'invoice', 'number' => 'FAC-2026-00001', 'status' => 'issued', 'issue_date' => '2026-07-01', 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 121, 'customer_snapshot' => ['first_name' => 'Ana']]);
         $invoice->payments()->create(['created_by' => $user->id, 'paid_at' => '2026-07-02', 'amount' => 121, 'method' => 'bank_transfer']);
         $category = ExpenseCategory::create(['code' => 'SERV', 'name' => 'Services', 'is_active' => true]);
@@ -365,7 +365,7 @@ class AccountingTest extends TestCase
 
     public function test_manual_entries_are_balanced_and_reversed_with_a_new_entry(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $this->actingAs($user)->post(route('accounting.entries.store'), [
             'entry_date' => now()->toDateString(), 'description' => 'Capital contribution',
             'lines' => [

@@ -24,7 +24,7 @@ class ExpenseTest extends TestCase
     public function test_an_expense_stores_private_evidence_and_tracks_partial_payment(): void
     {
         Storage::fake('local');
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $category = ExpenseCategory::firstOrFail();
         $this->actingAs($user)->post(route('expenses.store'), [
             'expense_category_id' => $category->id, 'supplier_id' => 'none', 'type' => 'receipt',

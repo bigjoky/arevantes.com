@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -35,6 +36,14 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ];
+    }
+
+    /** A commercial individually granted access to company accounts, which the profile no longer brings. */
+    public function withFinance(): static
+    {
+        return $this->state(['role' => 'commercial'])->afterCreating(function (User $user): void {
+            $user->permissionOverrides()->attach(Permission::whereIn('key', ['view-finance', 'manage-treasury', 'manage-accounting'])->pluck('id'), ['allowed' => true]);
+        });
     }
 
     /**

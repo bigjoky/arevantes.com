@@ -60,7 +60,7 @@ class TaxTest extends TestCase
 
     public function test_vat_books_have_independent_routes_and_preserve_the_requested_period(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         foreach (['summary' => '/tax', 'issued' => '/tax/issued', 'received' => '/tax/received'] as $section => $url) {
             $this->actingAs($user)->get($url.'?year=2025&quarter=2')->assertOk()
                 ->assertInertia(fn (Assert $page) => $page->component('tax/index')
@@ -72,7 +72,7 @@ class TaxTest extends TestCase
 
     public function test_tax_action_capability_is_resolved_by_the_permission_gate(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         Gate::define('manage-tax', fn (User $actor) => $actor->id === $user->id);
         $this->actingAs($user)->get('/tax?year=2026&quarter=1')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('canManageTax', true));

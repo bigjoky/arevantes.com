@@ -22,14 +22,14 @@ class CatalogTest extends TestCase
 
     public function test_catalog_configuration_has_an_independent_authorized_destination(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'commercial']))->get('/catalog/settings')
+        $this->actingAs(User::factory()->withFinance()->create())->get('/catalog/settings')
             ->assertOk()->assertInertia(fn (Assert $page) => $page->component('catalog/index')->where('initialTab', 'settings'));
         $this->actingAs(User::factory()->create(['role' => 'technician']))->get('/catalog/settings')->assertForbidden();
     }
 
     public function test_commercial_users_can_view_the_catalog(): void
     {
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
 
         $this->actingAs($user)->get(route('catalog.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('supply/products')->has('products.data')->has('editor.units', 5)->has('editor.taxRates', 4));

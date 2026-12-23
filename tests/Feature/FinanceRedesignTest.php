@@ -131,7 +131,7 @@ class FinanceRedesignTest extends TestCase
     {
         $a = $this->account();
         Gate::define('manage-treasury', fn () => false);
-        $this->actingAs(User::factory()->create(['role' => 'commercial']))->get('/banking')->assertOk()->assertInertia(fn (Assert $p) => $p->where('accounts.0.iban', '•••• 9012')->where('selectedAccount.iban', '•••• 9012')->where('capabilities.manage', false));
+        $this->actingAs(User::factory()->withFinance()->create())->get('/banking')->assertOk()->assertInertia(fn (Assert $p) => $p->where('accounts.0.iban', '•••• 9012')->where('selectedAccount.iban', '•••• 9012')->where('capabilities.manage', false));
         $this->patch('/banking/accounts/'.$a->id, ['name' => 'Changed', 'is_active' => false])->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'technician']))->get('/finance')->assertForbidden();
     }

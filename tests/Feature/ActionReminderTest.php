@@ -23,7 +23,7 @@ class ActionReminderTest extends TestCase
     {
         Notification::fake();
         $admin = User::factory()->create(['role' => 'admin']);
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->withFinance()->create();
         $technician = User::factory()->create(['role' => 'technician']);
         CrmActivity::create(['assigned_user_id' => $technician->id, 'title' => 'Visit site', 'status' => 'pending', 'due_at' => today()]);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);

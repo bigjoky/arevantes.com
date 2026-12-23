@@ -192,7 +192,7 @@ class InventoryTest extends TestCase
 
     public function test_work_order_materials_can_be_reserved_and_consumed_partially(): void
     {
-        $commercial = User::factory()->create(['role' => 'commercial']);
+        $commercial = User::factory()->withFinance()->create();
         $technician = User::factory()->create(['role' => 'technician']);
         FieldServiceProfile::create(['user_id' => $technician->id, 'weekly_schedule' => array_fill(1, 7, [['start' => '00:00', 'end' => '24:00']]), 'daily_capacity_minutes' => 1440, 'is_available' => true]);
         $otherTechnician = User::factory()->create(['role' => 'technician']);

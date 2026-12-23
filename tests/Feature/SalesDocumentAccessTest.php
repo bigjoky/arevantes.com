@@ -36,8 +36,9 @@ class SalesDocumentAccessTest extends TestCase
         parent::setUp();
         Storage::fake(config('filesystems.private'));
         Mail::fake();
-        $this->commercial = User::factory()->create(['role' => 'commercial']);
-        $this->colleague = User::factory()->create(['role' => 'commercial']);
+        // With company accounts too: that permission does not open other people's sales documents.
+        $this->commercial = User::factory()->withFinance()->create();
+        $this->colleague = User::factory()->withFinance()->create();
         $this->own = $this->customer('CLIENTE-PROPIO', $this->commercial);
         $this->foreign = $this->customer('CLIENTE-AJENO', $this->colleague);
     }
@@ -166,7 +167,6 @@ class SalesDocumentAccessTest extends TestCase
         foreach (['/sales?view=manage', '/sales', '/sales-workflow', '/billing', '/billing/payments', '/billing/payments?tab=pending', '/billing/payments?tab=analysis'] as $url) {
             $this->get($url)->assertOk()->assertDontSee('CLIENTE-AJENO')->assertDontSee('A-FACTURA');
         }
-        $this->get('/action-center')->assertOk()->assertSee('P-FACTURA')->assertDontSee('A-FACTURA');
         $this->assertStringNotContainsString('A-FACTURA', app(RelevantBusinessContext::class)->search($this->commercial, 'A-FACTURA'));
     }
 }

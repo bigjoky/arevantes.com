@@ -21,10 +21,10 @@ class CommercialPeopleTest extends TestCase
         $emptyProfile = PermissionProfile::create(['name' => 'No permissions', 'slug' => 'sync-empty', 'is_system' => false]);
         $noPermissions = User::factory()->create(['role' => 'commercial', 'permission_profile_id' => $emptyProfile->id]);
 
-        foreach ([$admin, $commercial] as $actor) {
-            $this->actingAs($actor)->get('/dashboard')->assertOk()
-                ->assertInertia(fn (Assert $page) => $page->has('financialOverview.metrics'));
-        }
+        $this->actingAs($admin)->get('/dashboard')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('financialOverview.metrics'));
+        $this->actingAs($commercial)->get('/dashboard')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('financialOverview', null)->where('businessSummary.outstanding_amount', 0));
         foreach ([$technician, $noPermissions] as $actor) {
             $this->actingAs($actor)->get('/dashboard')->assertOk()
                 ->assertInertia(fn (Assert $page) => $page->where('financialOverview', null));

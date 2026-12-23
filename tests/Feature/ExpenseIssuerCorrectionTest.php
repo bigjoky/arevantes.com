@@ -31,7 +31,7 @@ class ExpenseIssuerCorrectionTest extends TestCase
             ->has('issuerCorrections', 1)->where('issuerCorrections.0.before.issuer_legal_name', 'Old name'));
         $this->patch('/expenses/'.$expense->id.'/issuer', ['issuer_legal_name' => 'Unexpected'])->assertNotFound();
         $this->assertSame('Supplier', $expense->fresh()->issuer_legal_name);
-        $this->actingAs(User::factory()->create(['role' => 'commercial']));
+        $this->actingAs(User::factory()->withFinance()->create());
         $this->get(route('expenses.show', $expense))->assertInertia(fn (Assert $page) => $page->where('canEditExpense', false)->has('issuerCorrections', 0));
     }
 }

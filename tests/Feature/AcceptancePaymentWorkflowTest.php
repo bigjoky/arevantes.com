@@ -89,7 +89,7 @@ class AcceptancePaymentWorkflowTest extends TestCase
     public function test_acceptance_plans_advance_without_invoicing_and_bank_reconciliation_clears_operations(): void
     {
         Mail::fake();
-        $user = User::factory()->create(['role' => 'commercial']);
+        $user = User::factory()->withFinance()->create();
         $customer = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Ana', 'tax_id' => '12345678Z', 'billing_email' => 'ana@example.com']);
         $installation = Installation::create([
             'person_id' => $customer->id,
