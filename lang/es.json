@@ -1922,7 +1922,7 @@
     "This technician has another scheduled visit or activity during this period.": "El técnico tiene otra visita o actividad programada durante esta franja.",
     "An existing assignment has an incomplete schedule. Availability cannot be confirmed.": "Hay una asignación con horario incompleto. No se puede confirmar la disponibilidad.",
     "An intervention cannot exceed 31 days.": "Una intervención no puede superar 31 días.",
-    "The selected period includes a non-working holiday.": "La franja seleccionada incluye un festivo no laborable.",
+    "The work cannot start or end on a holiday.": "El trabajo no puede empezar ni terminar en un día festivo.",
     "The selected period is outside configured working hours.": "La franja seleccionada está fuera del horario laboral configurado.",
     "Only planned or blocked work orders can be rescheduled.": "Solo se pueden reprogramar órdenes planificadas o bloqueadas.",
     "Completed installations cannot be rescheduled.": "No se pueden reprogramar instalaciones finalizadas.",
@@ -2465,5 +2465,9 @@
     "El movimiento ya está por revisar.": "El movimiento ya está por revisar.",
     "Solo las tarjetas de crédito tienen extracto propio. Las compras con tarjeta de débito llegan con el extracto de la cuenta.": "Solo las tarjetas de crédito tienen extracto propio. Las compras con tarjeta de débito llegan con el extracto de la cuenta.",
     "Este movimiento ya está resuelto. Actualiza la página.": "Este movimiento ya está resuelto. Actualiza la página.",
-    "Un pago con tarjeta de crédito se vincula con el extracto de la tarjeta, no con la cuenta bancaria.": "Un pago con tarjeta de crédito se vincula con el extracto de la tarjeta, no con la cuenta bancaria."
+    "Un pago con tarjeta de crédito se vincula con el extracto de la tarjeta, no con la cuenta bancaria.": "Un pago con tarjeta de crédito se vincula con el extracto de la tarjeta, no con la cuenta bancaria.",
+    "This day is already a holiday.": "Este día ya es festivo.",
+    "Holiday added.": "Festivo añadido.",
+    "National holidays added.": "Festivos nacionales añadidos.",
+    "Holiday removed.": "Festivo quitado."
 }

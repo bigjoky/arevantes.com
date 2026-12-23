@@ -53,6 +53,7 @@ use App\Http\Controllers\GeocodingController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\GoodsReceiptCorrectionController;
 use App\Http\Controllers\HistoricalInvoiceController;
+use App\Http\Controllers\HolidayController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HrDepartmentController;
 use App\Http\Controllers\HrEmployeeDossierController;
@@ -820,6 +821,10 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('operations/activities/{activity}', [OperationsController::class, 'destroy'])->middleware('can:manage-operations')->name('activities.destroy');
     Route::post('operations/activities/{activity}/work-order', [OperationsController::class, 'convertToWorkOrder'])->middleware('can:manage-installations')->name('activities.work-order.store');
     Route::get('operations/field-service', [FieldServiceSettingsController::class, 'index'])->middleware('can:manage-installations')->name('field-service.index');
+    Route::get('operations/holidays', [HolidayController::class, 'index'])->middleware('can:manage-installations')->name('holidays.index');
+    Route::post('operations/holidays', [HolidayController::class, 'store'])->middleware('can:manage-installations')->name('holidays.store');
+    Route::post('operations/holidays/national', [HolidayController::class, 'storeNational'])->middleware('can:manage-installations')->name('holidays.national');
+    Route::delete('operations/holidays/{holiday}', [HolidayController::class, 'destroy'])->middleware('can:manage-installations')->name('holidays.destroy');
     Route::post('operations/external-workers', [ExternalWorkerController::class, 'store'])->middleware('can:manage-installations')->name('external-workers.store');
     Route::put('operations/external-workers/{externalWorker}', [ExternalWorkerController::class, 'update'])->middleware('can:manage-installations')->name('external-workers.update');
     Route::put('operations/field-service/users/{user}', [FieldServiceSettingsController::class, 'updateProfile'])->middleware('can:manage-installations')->name('field-service.profiles.update');

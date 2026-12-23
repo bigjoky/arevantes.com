@@ -28211,9 +28211,9 @@
         "en": "An intervention cannot exceed 31 days.",
         "es": "Una intervención no puede superar 31 días."
     },
-    "The selected period includes a non-working holiday.": {
-        "en": "The selected period includes a non-working holiday.",
-        "es": "La franja seleccionada incluye un festivo no laborable."
+    "The work cannot start or end on a holiday.": {
+        "en": "The work cannot start or end on a holiday.",
+        "es": "El trabajo no puede empezar ni terminar en un día festivo."
     },
     "The selected period is outside configured working hours.": {
         "en": "The selected period is outside configured working hours.",
@@ -36314,5 +36314,29 @@
     "Tarjetas y pólizas": {
         "en": "Cards and credit facilities",
         "es": "Tarjetas y pólizas"
+    },
+    "Festivos": {
+        "en": "Holidays",
+        "es": "Festivos"
+    },
+    "Días en los que no se trabaja. Cuentan al planificar trabajos, en los días de vacaciones y en los plazos de los trámites municipales.": {
+        "en": "Days off. They count when planning jobs, in leave days and in municipal deadlines.",
+        "es": "Días en los que no se trabaja. Cuentan al planificar trabajos, en los días de vacaciones y en los plazos de los trámites municipales."
+    },
+    "Añadir un festivo": {
+        "en": "Add a holiday",
+        "es": "Añadir un festivo"
+    },
+    "Añade aquí los autonómicos y los locales, y el día al que se traslade un nacional que caiga en domingo.": {
+        "en": "Add regional and local holidays here, and the day a national one moves to when it falls on a Sunday.",
+        "es": "Añade aquí los autonómicos y los locales, y el día al que se traslade un nacional que caiga en domingo."
+    },
+    "Festivos por año": {
+        "en": "Holidays by year",
+        "es": "Festivos por año"
+    },
+    "Sin festivos": {
+        "en": "No holidays",
+        "es": "Sin festivos"
     }
 }
