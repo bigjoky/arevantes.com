@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Mobile\V1\CommercialLeadController as MobileCommerc
 use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommercialRouteController;
 use App\Http\Controllers\Api\Mobile\V1\CustomerController as MobileCustomerController;
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
+use App\Http\Controllers\Api\Mobile\V1\ExpenseClaimController as MobileExpenseClaimController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
 use App\Http\Controllers\Api\Mobile\V1\MaterialRequestController as MobileMaterialRequestController;
@@ -14,8 +15,10 @@ use App\Http\Controllers\Api\Mobile\V1\PurchaseReceiptController as MobilePurcha
 use App\Http\Controllers\Api\Mobile\V1\QuoteController as MobileQuoteController;
 use App\Http\Controllers\Api\Mobile\V1\StockController as MobileStockController;
 use App\Http\Controllers\Api\Mobile\V1\StockCountController as MobileStockCountController;
+use App\Http\Controllers\Api\Mobile\V1\StockLossController as MobileStockLossController;
 use App\Http\Controllers\Api\Mobile\V1\StoreWebOrderController as MobileStoreWebOrderController;
 use App\Http\Controllers\Api\Mobile\V1\TodayController as MobileTodayController;
+use App\Http\Controllers\Api\Mobile\V1\VehicleController as MobileVehicleController;
 use App\Http\Controllers\Api\Mobile\V1\WarehouseController as MobileWarehouseController;
 use App\Http\Controllers\Api\Mobile\V1\WorkOrderController as MobileWorkOrderController;
 use App\Http\Controllers\CommercialFieldController;
@@ -91,6 +94,10 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::get('quotes/{quote}', [MobileQuoteController::class, 'show'])->whereNumber('quote')->middleware('can:manage-quotes')->name('quotes.show');
         Route::get('quotes/{quote}/pdf', [MobileQuoteController::class, 'pdf'])->whereNumber('quote')->middleware(['can:manage-quotes', 'throttle:30,1'])->name('quotes.pdf');
         Route::post('quotes/{quote}/acceptance', [MobileQuoteController::class, 'accept'])->whereNumber('quote')->middleware(['can:manage-quotes', EnsureMobileIdempotency::class])->name('quotes.acceptance');
+        Route::get('expense-claims', [MobileExpenseClaimController::class, 'index'])->name('expense-claims.index');
+        Route::post('expense-claims', [MobileExpenseClaimController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('expense-claims.store');
+        Route::get('expense-claims/{claim}', [MobileExpenseClaimController::class, 'show'])->whereNumber('claim')->name('expense-claims.show');
+        Route::post('expense-claims/{claim}/cancel', [MobileExpenseClaimController::class, 'cancel'])->whereNumber('claim')->middleware(EnsureMobileIdempotency::class)->name('expense-claims.cancel');
         Route::get('stock/products', [MobileStockController::class, 'products'])->name('stock.products');
         Route::prefix('material-requests')->name('material-requests.')->middleware('can:manage-operations')->group(function () {
             Route::get('/', [MobileMaterialRequestController::class, 'index'])->name('index');
@@ -124,6 +131,14 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
             Route::post('{count}/recount', [MobileStockCountController::class, 'recount'])->whereNumber('count')->middleware(['can:manage-catalog', EnsureMobileIdempotency::class])->name('recount');
         });
         Route::post('products/{product}/barcodes', [MobileStockController::class, 'linkBarcode'])->whereNumber('product')->middleware(['can:manage-catalog', EnsureMobileIdempotency::class])->name('products.barcodes.store');
+        Route::get('stock/losses', [MobileStockLossController::class, 'index'])->name('stock-losses.index');
+        Route::post('stock/losses', [MobileStockLossController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('stock-losses.store');
+        Route::get('stock/losses/{loss}', [MobileStockLossController::class, 'show'])->whereNumber('loss')->name('stock-losses.show');
+        Route::post('stock/losses/{loss}/cancel', [MobileStockLossController::class, 'cancel'])->whereNumber('loss')->middleware(EnsureMobileIdempotency::class)->name('stock-losses.cancel');
+        Route::get('vehicles', [MobileVehicleController::class, 'index'])->name('vehicles.index');
+        Route::get('vehicle-reservations', [MobileVehicleController::class, 'reservations'])->name('vehicle-reservations.index');
+        Route::post('vehicle-reservations', [MobileVehicleController::class, 'reserve'])->middleware(EnsureMobileIdempotency::class)->name('vehicle-reservations.store');
+        Route::post('vehicle-reservations/{reservation}/cancel', [MobileVehicleController::class, 'cancel'])->whereNumber('reservation')->middleware(EnsureMobileIdempotency::class)->name('vehicle-reservations.cancel');
         Route::get('work-orders', [MobileWorkOrderController::class, 'index'])->name('work-orders.index');
         Route::get('work-orders/{workOrder}', [MobileWorkOrderController::class, 'show'])->name('work-orders.show');
         Route::patch('work-orders/{workOrder}/status', [MobileWorkOrderController::class, 'changeStatus'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.status.update');

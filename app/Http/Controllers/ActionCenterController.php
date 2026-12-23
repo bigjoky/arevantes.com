@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BankTransaction;
 use App\Models\CrmActivity;
 use App\Models\Expense;
+use App\Models\ExpenseClaim;
 use App\Models\MaterialRequest;
 use App\Models\MonitoringAlert;
 use App\Models\PaymentBatch;
@@ -13,6 +14,7 @@ use App\Models\PurchaseDocument;
 use App\Models\PurchaseInboxDocument;
 use App\Models\SalesDocument;
 use App\Models\ServiceCorrectiveProposal;
+use App\Models\StockLoss;
 use App\Models\UnexpectedReceipt;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -65,6 +67,14 @@ class ActionCenterController extends Controller
 
         if (Gate::allows('manage-purchases')) {
             $groups->push($this->unexpectedReceipts());
+        }
+
+        if (Gate::allows('manage-catalog')) {
+            $groups->push($this->stockLosses());
+        }
+
+        if ($request->user()->hasRole('admin')) {
+            $groups->push($this->expenseClaims());
         }
 
         $improvementTypes = $this->correctiveWorkflow->decisionTypesFor($request->user());
@@ -499,6 +509,40 @@ class ActionCenterController extends Controller
             ]);
 
         return $this->group(__('Material without an order'), (clone $query)->count(), $items);
+    }
+
+    /** @return array<string, mixed> */
+    private function expenseClaims(): array
+    {
+        $query = ExpenseClaim::query()->where('status', 'pending');
+        $items = (clone $query)->with('user:id,name')->oldest()->limit(8)->get()
+            ->map(fn (ExpenseClaim $claim) => [
+                'id' => 'expense-claim-'.$claim->id,
+                'title' => ($claim->user?->name ?? '—').' · '.number_format((float) $claim->amount, 2, ',', '.').' €',
+                'subtitle' => $claim->merchant_name ?: __('Expense awaiting review'),
+                'href' => '/expense-claims/'.$claim->id,
+                'severity' => 'warning',
+                'due_at' => $claim->created_at?->toIso8601String(),
+            ]);
+
+        return $this->group(__('Submitted expenses'), (clone $query)->count(), $items);
+    }
+
+    /** @return array<string, mixed> */
+    private function stockLosses(): array
+    {
+        $query = StockLoss::query()->where('status', 'pending');
+        $items = (clone $query)->with(['user:id,name', 'product:id,name'])->oldest()->limit(8)->get()
+            ->map(fn (StockLoss $loss) => [
+                'id' => 'stock-loss-'.$loss->id,
+                'title' => $loss->product->name.' · '.(float) $loss->quantity,
+                'subtitle' => $loss->user->name,
+                'href' => '/inventory/losses',
+                'severity' => 'warning',
+                'due_at' => $loss->created_at?->toIso8601String(),
+            ]);
+
+        return $this->group(__('Reported stock losses'), (clone $query)->count(), $items);
     }
 
     /** @return array<string, mixed> */

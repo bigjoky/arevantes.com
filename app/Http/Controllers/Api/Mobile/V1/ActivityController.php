@@ -21,7 +21,7 @@ class ActivityController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $activities = CrmActivity::query()
-            ->with(['installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference'])
+            ->with(['vehicle:id,name,registration', 'installation.'.CustomerContact::COLUMNS, 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude,cadastral_reference'])
             ->where('assigned_user_id', $request->user()->id)
             ->whereNotNull('installation_id')
             ->whereNull('work_order_id')
@@ -97,6 +97,7 @@ class ActivityController extends Controller
             'starts_at' => $activity->starts_at?->toISOString(),
             'due_at' => $activity->due_at?->toISOString(),
             'updated_at' => $activity->updated_at->toISOString(),
+            'vehicle' => $activity->vehicle?->only(['id', 'name', 'registration']),
             'installation' => $activity->installation ? [
                 'id' => $activity->installation->id,
                 'project_reference' => $activity->installation->project_reference,

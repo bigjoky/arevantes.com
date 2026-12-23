@@ -21,6 +21,7 @@ type Vehicle = {
         reason: string;
         cancelled_at_utc: string | null;
         cancellation_reason: string | null;
+        holder: { name: string } | null;
     }[];
 };
 type Order = {
@@ -485,6 +486,8 @@ export default function Vehicles({
                                     <p>
                                         {date(block.starts_at_utc)} –{' '}
                                         {date(block.ends_at_utc)} ·{' '}
+                                        {block.holder &&
+                                            `Reserva de ${block.holder.name} · `}
                                         {block.reason}{' '}
                                         {block.cancelled_at_utc
                                             ? '· Anulado'

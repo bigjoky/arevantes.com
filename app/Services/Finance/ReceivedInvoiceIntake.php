@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class ReceivedInvoiceIntake
 {
-    public const SOURCES = ['form', 'csv', 'legacy_expense', 'purchase_order', 'purchase_inbox'];
+    public const SOURCES = ['form', 'csv', 'legacy_expense', 'purchase_order', 'purchase_inbox', 'expense_claim'];
 
     public function __construct(private AccountingPeriodManager $periods) {}
 

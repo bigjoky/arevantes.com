@@ -155,7 +155,8 @@ class StockWriteOffWorkflow
     private function assertAvailable(Product $product, Warehouse $warehouse, float $quantity, array $serials): void
     {
         $physical = (float) DB::table('stock_movement_lines')->where('warehouse_id', $warehouse->id)->where('product_id', $product->id)->sum('quantity');
-        $claimed = (float) StockWriteOff::where('quarantine_warehouse_id', $warehouse->id)->where('product_id', $product->id)->where('status', 'quarantined')->lockForUpdate()->sum('quantity');
+        // PostgreSQL no admite FOR UPDATE con agregados: se bloquean las filas y se suman aquí.
+        $claimed = (float) StockWriteOff::where('quarantine_warehouse_id', $warehouse->id)->where('product_id', $product->id)->where('status', 'quarantined')->lockForUpdate()->get(['id', 'quantity'])->sum('quantity');
         if ($quantity > $physical - $claimed + 0.0005) {
             throw ValidationException::withMessages(['quantity' => __('The quarantine warehouse does not hold enough unassigned units of :product.', ['product' => $product->name])]);
         }

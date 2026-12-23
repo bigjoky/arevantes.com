@@ -643,9 +643,9 @@ cuentan a todo el equipo de la orden, no solo a su responsable. Sin migraciones.
 Verificación: suite Laravel de 1.999 pruebas sin fallos (115 omitidas) e interfaz
 129/129; las de «Hoy», avisos y recuentos, también en PostgreSQL.
 Pendiente:
-- Destinos de gastos, mermas comunicadas, vehículos y RR. HH.
-  → dependen de traer de `main` esos bloques de la API móvil; mientras, ningún aviso
-  local los lleva. Aceptado cuando cada aviso abra su ficha y pasen sus pruebas.
+- Destinos de RR. HH. → dependen de traer de `main` ese bloque de la API móvil;
+  mientras, ningún aviso local los lleva. Los de gastos, mermas y vehículos ya están.
+  Aceptado cuando cada aviso abra su ficha y pasen sus pruebas.
 - Consulta propia de una oportunidad → no existe tampoco en `main`: el aviso la
   identifica y sus datos están en el panel comercial (`GET /commercial/dashboard`, hasta
   200 abiertas del comercial). Aceptado cuando se decida si hace falta una ficha
@@ -690,6 +690,32 @@ Pendiente:
 - Llevar a `main` la descarga de la firma en persona y el error 500 del identificador mal
   formado de la ficha de instalación → PR selectiva cuando se pida publicar. Aceptado
   cuando producción abra la firma y devuelva un error de validación.
+
+Gastos, mermas y vehículos de la API móvil (23/12/2026, traídos de `main`: `b90c3f27`,
+`8b730d84` y lo suyo de `1bb777a7`; en la copia local, sin publicar). Gastos: cada
+usuario comunica el suyo con la foto del ticket (no se admite dos veces el mismo) y solo
+un administrador lo aprueba, lo rechaza con motivo o lo marca como reembolsado en
+Gastos comunicados; al aprobarlo se crea y contabiliza el gasto con su ticket. Mermas:
+se comunican con foto y series, y la oficina las revisa en Mermas comunicadas.
+Vehículos: se consultan los libres y se reservan al momento; la oficina ve al titular y
+puede anular la reserva, con aviso. Órdenes y actividades indican su vehículo, y los
+avisos abren cada ficha. Contrato 1.13.0. Adaptado a la copia local: confirmar una merma
+no la descuenta con un ajuste, como en `main`, sino que la pasa al registro INV-MERMAS
+(cuarentena, foto como evidencia, umbral de aprobación y baja o recuperación); puede
+usar una orden todo su equipo y cada comercial solo las suyas. Cuatro migraciones
+aditivas.
+Verificación: suite Laravel de 2.060 pruebas sin fallos (115 omitidas) e interfaz 129/129;
+las de gastos, mermas, vehículos y registro de mermas, también en PostgreSQL. Corregido
+de paso: registrar una merma de material que ya estaba en cuarentena fallaba en
+PostgreSQL.
+Pendiente:
+- Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman
+  el contrato 1.13.0.
+- Reservar un vehículo real → depende de dar de alta los vehículos en Operaciones →
+  Vehículos (la base local no tiene ninguno). Aceptado cuando se reserve uno desde el
+  móvil y la oficina lo vea.
+- Mermas en `main` → allí se confirman con un ajuste directo porque INV-MERMAS no está
+  publicado. Aceptado cuando se publique INV-MERMAS y ambas copias usen la cuarentena.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado

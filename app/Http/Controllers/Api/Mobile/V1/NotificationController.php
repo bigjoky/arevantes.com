@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\CrmActivity;
+use App\Models\ExpenseClaim;
 use App\Models\Installation;
 use App\Models\MaterialRequest;
+use App\Models\OperationalVehicleBlock;
 use App\Models\Opportunity;
 use App\Models\Person;
 use App\Models\Quote;
 use App\Models\StockCount;
+use App\Models\StockLoss;
 use App\Models\UnexpectedReceipt;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -75,6 +78,21 @@ class NotificationController extends Controller
         }
         if (isset($data['activity_id']) && ($activity = CrmActivity::find($data['activity_id']))) {
             return $activity->assigned_user_id === $user->id ? ['type' => 'activity', 'id' => $activity->id] : null;
+        }
+        if (isset($data['expense_claim_id'])) {
+            $own = ExpenseClaim::whereKey($data['expense_claim_id'])->where('user_id', $user->id)->exists();
+
+            return $own ? ['type' => 'expense_claim', 'id' => (int) $data['expense_claim_id']] : null;
+        }
+        if (isset($data['stock_loss_id'])) {
+            $own = StockLoss::whereKey($data['stock_loss_id'])->where('user_id', $user->id)->exists();
+
+            return $own ? ['type' => 'stock_loss', 'id' => (int) $data['stock_loss_id']] : null;
+        }
+        if (isset($data['vehicle_reservation_id'])) {
+            $own = OperationalVehicleBlock::whereKey($data['vehicle_reservation_id'])->where('reserved_by', $user->id)->exists();
+
+            return $own ? ['type' => 'vehicle_reservation', 'id' => (int) $data['vehicle_reservation_id']] : null;
         }
         if (isset($data['stock_count_id']) && ($count = StockCount::with('warehouse')->find($data['stock_count_id']))) {
             $visible = Gate::forUser($user)->allows('manage-catalog') || in_array($user->id, [$count->assigned_user_id, $count->submitted_by], true) || $count->warehouse->isVanOf($user);

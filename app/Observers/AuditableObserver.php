@@ -42,7 +42,7 @@ class AuditableObserver
 
         $sensitive = [
             'password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'mailbox_password',
-            'tax_id', 'document_number', 'date_of_birth', 'emergency_contact_name', 'emergency_contact_phone',
+            'tax_id', 'merchant_tax_id', 'document_number', 'date_of_birth', 'emergency_contact_name', 'emergency_contact_phone',
             'instructions', 'annual_reference_salary', 'phone', 'prevention_notes', 'notes', 'decision_notes',
         ];
         if ($model instanceof CommercialVisit || $model instanceof CommercialFieldSession) {
