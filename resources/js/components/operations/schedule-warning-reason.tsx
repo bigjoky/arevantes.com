@@ -26,6 +26,9 @@ export function ScheduleWarningReason({
             return;
         }
 
+        // In a long form it would otherwise appear out of sight after sending.
+        block.current?.scrollIntoView({ block: 'center' });
+
         const changed = (event: Event) => {
             const field = event.target as HTMLInputElement;
 
