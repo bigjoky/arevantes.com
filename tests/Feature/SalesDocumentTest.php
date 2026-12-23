@@ -85,6 +85,7 @@ class SalesDocumentTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Direct', 'last_name' => 'Customer', 'tax_id' => '12345678Z']);
+        $customer->forceFill(['owner_user_id' => $user->id])->save();
         $installation = Installation::create(['person_id' => $customer->id, 'service_type' => 'solar', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Sol 1']);
         $this->actingAs($user);
 
@@ -158,6 +159,7 @@ class SalesDocumentTest extends TestCase
             'first_name' => 'Terms',
             'payment_terms_days' => 45,
         ]);
+        $customer->forceFill(['owner_user_id' => $user->id])->save();
         $this->actingAs($user)->post(route('sales-documents.store'), [
             'type' => 'invoice',
             'person_id' => $customer->id,
@@ -238,7 +240,9 @@ class SalesDocumentTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer->forceFill(['owner_user_id' => $user->id])->save();
         $other = Person::create(['category' => 'customer', 'first_name' => 'Other']);
+        $other->forceFill(['owner_user_id' => $user->id])->save();
         $installation = Installation::create(['person_id' => $other->id, 'service_type' => 'hvac', 'status' => 'scheduled', 'site_address_line_1' => 'Calle Frio 2']);
         $payload = [
             'type' => 'delivery_note', 'person_id' => $customer->id, 'issue_date' => '2026-07-13',
@@ -257,6 +261,7 @@ class SalesDocumentTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Chain']);
+        $customer->forceFill(['owner_user_id' => $user->id])->save();
         $this->actingAs($user)->post(route('sales-documents.store'), [
             'type' => 'order', 'person_id' => $customer->id, 'issue_date' => '2026-07-13',
             'lines' => [['description' => 'Commissioning services', 'quantity' => 10, 'unit_price' => 100, 'discount_percent' => 0, 'tax_percent' => 21]],

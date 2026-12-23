@@ -21,6 +21,7 @@ class InvoiceActionPermissionsTest extends TestCase
         $profile->permissions()->attach(Permission::where('key', 'manage-installations')->firstOrFail());
         $user = User::factory()->create(['role' => 'commercial', 'permission_profile_id' => $profile->id]);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Permission test']);
+        $customer->forceFill(['owner_user_id' => $user->id])->save();
         $this->actingAs($user)->post(route('sales-documents.store'), [
             'type' => 'invoice', 'person_id' => $customer->id, 'issue_date' => '2026-09-13',
             'lines' => [['description' => 'Service', 'quantity' => 1, 'unit_price' => 100, 'discount_percent' => 0, 'tax_percent' => 21]],
