@@ -222,6 +222,7 @@ class CommercialLeadController extends Controller
 
         $visit = DB::transaction(function () use ($request, $data, $customerResolver, $salesCycle, $responseSla, $existingVisit): CommercialVisit {
             $customer = $this->resolveCustomer($request, $data, $customerResolver);
+            app(CommercialAccess::class)->claim($request->user(), $customer);
             $customerAttributes = array_filter([
                 'first_name' => $data['first_name'] ?? null,
                 'last_name' => $data['last_name'] ?? null,
