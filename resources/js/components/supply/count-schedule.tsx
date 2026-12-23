@@ -153,10 +153,10 @@ function PlanRow({
             </div>
             <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {number('every_days', 'Contar cada (días)', 730)}
-                <label className="grid gap-1">
+                <label className="grid min-w-0 gap-1">
                     Quién cuenta
                     <select
-                        className={field}
+                        className={`${field} w-full min-w-0`}
                         value={form.data.assigned_user_id}
                         onChange={(event) =>
                             form.setData(
