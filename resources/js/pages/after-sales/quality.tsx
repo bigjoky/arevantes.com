@@ -357,7 +357,7 @@ function DeviationCard({
                     </div>
                     <div className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
                         <Datum
-                            label="Planned"
+                            label="Previsto"
                             value={measurement(
                                 deviation.planned_value,
                                 deviation.unit,
@@ -366,7 +366,7 @@ function DeviationCard({
                             )}
                         />
                         <Datum
-                            label="Actual"
+                            label="Real"
                             value={measurement(
                                 deviation.actual_value,
                                 deviation.unit,
@@ -453,12 +453,12 @@ function ReviewDialog({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button size="sm">
-                    Review <ChevronRight />
+                    Revisar <ChevronRight />
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Review {deviation.reference}</DialogTitle>
+                    <DialogTitle>Revisar {deviation.reference}</DialogTitle>
                 </DialogHeader>
                 <Form
                     action={`/after-sales/quality/deviations/${deviation.id}`}
@@ -541,7 +541,9 @@ function HistoryDialog({ deviation }: { deviation: Deviation }) {
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{deviation.reference} history</DialogTitle>
+                    <DialogTitle>
+                        Historial de {deviation.reference}
+                    </DialogTitle>
                 </DialogHeader>
                 <div className="grid max-h-[60vh] gap-3 overflow-y-auto">
                     {deviation.events.map((event) => (
