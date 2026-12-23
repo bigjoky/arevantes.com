@@ -8,6 +8,8 @@ use App\Models\AccountingRecurringRun;
 use App\Models\AccountingTemplate;
 use App\Models\AssetEvent;
 use App\Models\BankAccount;
+use App\Models\BankCardImport;
+use App\Models\BankCardMovement;
 use App\Models\BankFinancialProduct;
 use App\Models\BankReconciliation;
 use App\Models\BankReconciliationRule;
@@ -216,6 +218,8 @@ class AppServiceProvider extends ServiceProvider
         FiscalYear::observe(AuditableObserver::class);
         DocumentSeries::observe(AuditableObserver::class);
         BankAccount::observe(AuditableObserver::class);
+        BankCardImport::observe(AuditableObserver::class);
+        BankCardMovement::observe(AuditableObserver::class);
         BankFinancialProduct::observe(AuditableObserver::class);
         BankTransaction::observe(AuditableObserver::class);
         BankReconciliation::observe(AuditableObserver::class);

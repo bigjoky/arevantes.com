@@ -337,6 +337,10 @@ class AccountingSynchronizer
             $fundingRole = match ($payment->method) {
                 'cash' => 'cash','card' => 'credit_card','employee_funds' => 'employee_payable','other' => 'treasury_other',default => 'bank'
             };
+            // A debit card pays with the money of its bank account, not with a debt.
+            if ($payment->method === 'card' && str_starts_with((string) $payment->ledgerAccount?->code, '572')) {
+                $fundingRole = 'bank';
+            }
             $fundingAccount = $this->account($fundingRole, $payment, null, $payment->ledgerAccount?->code, $payment->method === 'cash' ? '570' : '572');
             $supplier = $payment->expense?->supplier ?? $payment->purchaseDocument?->supplier;
             $role = str_starts_with($supplierAccount, '410') ? 'creditor' : 'supplier';

@@ -44,6 +44,28 @@ class BankFinancialProduct extends Model
         ];
     }
 
+    /** A debit card spends the money of its bank account; it has no limit nor debt of its own. */
+    public function isDebit(): bool
+    {
+        return $this->type === 'debit_card';
+    }
+
+    public function isCard(): bool
+    {
+        return in_array($this->type, ['credit_card', 'debit_card'], true);
+    }
+
+    /** Account credited when paying with the card: the bank for debit, the debt for credit. */
+    public function fundingLedgerAccount(): ?LedgerAccount
+    {
+        return $this->isDebit() ? $this->bankAccount?->ledgerAccount : $this->ledgerAccount;
+    }
+
+    public function cardMovements(): HasMany
+    {
+        return $this->hasMany(BankCardMovement::class);
+    }
+
     public function bankAccount(): BelongsTo
     {
         return $this->belongsTo(BankAccount::class);
