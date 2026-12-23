@@ -78,6 +78,13 @@ class BankMovementGroups
         return self::KINDS[$this->code($movement)] ?? null;
     }
 
+    /** Bill of a credit card, by the code of the bank or, in statements without codes, by its text. */
+    public function isCardBill(BankTransaction $movement): bool
+    {
+        return (float) $movement->amount < 0 && ($this->kind($movement) === 'card'
+            || preg_match('/\b(?:adeudo|recibo|liquidaci[oó]n|recobro)\b.{0,40}\btarjeta/iu', $movement->description.' '.$movement->reference) === 1);
+    }
+
     private function account(string $kind, BankAccount $account): ?string
     {
         if ($kind === 'card') {

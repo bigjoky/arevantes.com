@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MovementGroupsDialog } from '@/components/banking/movement-groups';
 import { MovementReview } from '@/components/banking/reconciliation-workspace';
 import type { ReconciliationDetails } from '@/components/banking/reconciliation-workspace';
@@ -39,6 +39,8 @@ export type InboxMovement = {
         name: string;
         identifier_last_four: string | null;
     } | null;
+    /** The bank charges here the bill of cards that share a limit. */
+    card_bill?: boolean;
     rule_suggestion?: {
         rule_name: string;
         conflict: boolean;
@@ -195,6 +197,7 @@ export function AccountPicker({
 const CHOOSE = 0;
 const POST = 1;
 const RULE = 2;
+const CARD_BILL = 3;
 
 type Allocation = { key: number; code: string; name: string; amount: string };
 
@@ -203,19 +206,34 @@ function PostingForm({
     accounts,
     bankCode,
     initialCode,
+    initialLines,
     onDone,
 }: {
     row: InboxMovement;
     accounts: LedgerOption[];
     bankCode: string | null;
     initialCode: string;
+    initialLines?: { code: string; amount: string }[];
     onDone: () => void;
 }) {
     const amount = Number(row.amount);
     const total = Math.abs(amount);
-    const [lines, setLines] = useState<Allocation[]>([
-        { key: 1, code: initialCode, name: '', amount: total.toFixed(2) },
-    ]);
+    const [lines, setLines] = useState<Allocation[]>(
+        initialLines?.length
+            ? initialLines.map((line, index) => ({
+                  key: index + 1,
+                  name: '',
+                  ...line,
+              }))
+            : [
+                  {
+                      key: 1,
+                      code: initialCode,
+                      name: '',
+                      amount: total.toFixed(2),
+                  },
+              ],
+    );
     const allocated = lines.reduce(
         (sum, line) => sum + (Number(line.amount) || 0),
         0,
@@ -356,7 +374,9 @@ function PostingForm({
                         >
                             {Math.abs(remaining) < 0.005
                                 ? `Repartido: ${money(allocated)}`
-                                : `Falta repartir: ${money(remaining)}`}
+                                : remaining > 0
+                                  ? `Falta repartir: ${money(remaining)}`
+                                  : `Sobra: ${money(-remaining)}`}
                         </span>
                     </div>
                     {Object.entries(errors).map(([key, error]) => (
@@ -370,6 +390,155 @@ function PostingForm({
                 </>
             )}
         </ProjectForm>
+    );
+}
+
+type CardBill = {
+    facility: string;
+    from: string;
+    to: string;
+    bill: number;
+    explained: number;
+    difference: number;
+    exact: boolean;
+    already_charged: number;
+    cards: {
+        id: number;
+        label: string;
+        account_code: string | null;
+        amount: number;
+        source: 'statement' | 'payments' | 'none';
+        count: number;
+    }[];
+    allocations: { code: string; cards: string[]; amount: string }[];
+};
+const billSources = {
+    statement: 'Según el extracto importado',
+    payments: 'Según los pagos registrados, sin extracto importado',
+    none: 'Sin compras en este periodo',
+};
+
+/** Split of the bill between the cards, ready to be reviewed and confirmed. */
+function CardBillForm({
+    row,
+    accounts,
+    bankCode,
+    onDone,
+}: {
+    row: InboxMovement;
+    accounts: LedgerOption[];
+    bankCode: string | null;
+    onDone: () => void;
+}) {
+    const [bill, setBill] = useState<CardBill | null>();
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        const request = new AbortController();
+        fetch(`/banking/transactions/${row.id}/card-bill`, {
+            headers: { Accept: 'application/json' },
+            signal: request.signal,
+        })
+            .then(async (response) => {
+                if (!response.ok) {
+                    throw new Error(String(response.status));
+                }
+
+                setBill(
+                    ((await response.json()) as { proposal: CardBill | null })
+                        .proposal,
+                );
+            })
+            .catch(() => {
+                if (!request.signal.aborted) {
+                    setFailed(true);
+                }
+            });
+
+        return () => request.abort();
+    }, [row.id]);
+
+    if (failed) {
+        return (
+            <p role="alert">
+                No se ha podido calcular el reparto. Vuelve a las opciones e
+                inténtalo de nuevo.
+            </p>
+        );
+    }
+
+    if (bill === undefined) {
+        return <p role="status">Calculando el reparto…</p>;
+    }
+
+    if (bill === null) {
+        return (
+            <p role="status">
+                No se puede saber a qué tarjetas corresponde este recibo.
+                Contabilízalo directamente y reparte el importe.
+            </p>
+        );
+    }
+
+    return (
+        <>
+            <p>
+                Compras del {date(bill.from)} al {date(bill.to)} ·{' '}
+                {bill.facility}
+            </p>
+            {bill.cards.map((card) => (
+                <div className="finance-movement-card" key={card.id}>
+                    <strong>
+                        {card.label}: {money(card.amount)}
+                    </strong>
+                    <span>{billSources[card.source]}</span>
+                    {!card.account_code && (
+                        <span className="text-destructive">
+                            Esta tarjeta no tiene cuenta contable activa.
+                        </span>
+                    )}
+                </div>
+            ))}
+            {bill.already_charged > 0 && (
+                <p>
+                    Ya se han cobrado {money(bill.already_charged)} de este
+                    periodo en otros cargos y se han descontado.
+                </p>
+            )}
+            <p role="status">
+                {bill.exact ? (
+                    'El reparto coincide con el recibo. Revísalo y confirma.'
+                ) : bill.difference > 0 ? (
+                    <>
+                        Parte del recibo que no explican las compras conocidas:{' '}
+                        <strong>{money(bill.difference)}</strong>.{' '}
+                        <span>
+                            Importa el extracto de cada tarjeta o completa los
+                            importes.
+                        </span>
+                    </>
+                ) : bill.difference < 0 ? (
+                    <>
+                        Las compras conocidas superan el recibo en{' '}
+                        <strong>{money(-bill.difference)}</strong>.{' '}
+                        <span>Ajusta los importes antes de confirmar.</span>
+                    </>
+                ) : (
+                    'El total coincide, pero una tarjeta tiene más abonos que compras o no tiene cuenta. Ajusta los importes.'
+                )}
+            </p>
+            <PostingForm
+                row={row}
+                accounts={accounts}
+                bankCode={bankCode}
+                initialCode=""
+                initialLines={bill.allocations.map(({ code, amount }) => ({
+                    code,
+                    amount,
+                }))}
+                onDone={onDone}
+            />
+        </>
     );
 }
 
@@ -500,6 +669,7 @@ function ResolveDialog({
         'Resolver movimiento',
         'Contabilizar movimiento',
         'Crear regla',
+        'Repartir el recibo de las tarjetas',
     ];
     const [step, setStep] = useState(CHOOSE);
     const [linking, setLinking] = useState(false);
@@ -542,6 +712,22 @@ function ResolveDialog({
                     </DialogHeader>
                     {step === CHOOSE && (
                         <div className="finance-resolve-options">
+                            {row.card_bill && canPost && (
+                                <button
+                                    type="button"
+                                    className="finance-resolve-option is-suggested"
+                                    onClick={() => setStep(CARD_BILL)}
+                                >
+                                    <strong>
+                                        Repartir el recibo entre las tarjetas
+                                    </strong>
+                                    <span>
+                                        Propone lo que corresponde a cada
+                                        tarjeta según sus compras del periodo.
+                                        Lo revisas antes de contabilizar.
+                                    </span>
+                                </button>
+                            )}
                             {suggestion && canPost && (
                                 <button
                                     type="button"
@@ -647,6 +833,14 @@ function ResolveDialog({
                             accounts={accounts}
                             bankCode={bankCode}
                             initialCode={initialCode}
+                            onDone={close}
+                        />
+                    )}
+                    {step === CARD_BILL && (
+                        <CardBillForm
+                            row={row}
+                            accounts={accounts}
+                            bankCode={bankCode}
                             onDone={close}
                         />
                     )}
