@@ -209,9 +209,13 @@ export function WeekEditor({
                             {week[key].length > 0 && !wrong.includes(key) && (
                                 <Button
                                     type="button"
-                                    size="sm"
+                                    size="icon"
                                     variant="ghost"
                                     className="ml-auto"
+                                    title={translate(
+                                        'Copiar a todos los días',
+                                        locale,
+                                    )}
                                     aria-label={[day, 'Copiar a todos los días']
                                         .map((part) => translate(part, locale))
                                         .join(' · ')}
@@ -225,8 +229,7 @@ export function WeekEditor({
                                         )
                                     }
                                 >
-                                    <Copy />{' '}
-                                    <span>Copiar a todos los días</span>
+                                    <Copy />
                                 </Button>
                             )}
                             {wrong.includes(key) && (

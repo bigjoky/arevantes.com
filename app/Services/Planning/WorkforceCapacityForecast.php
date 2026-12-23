@@ -37,7 +37,7 @@ class WorkforceCapacityForecast
         $technicianIds = $technicians->pluck('id');
         $personIds = $technicians->pluck('person_id')->filter();
         $orders = WorkOrder::query()
-            ->whereIn('assigned_user_id', $technicianIds)
+            ->involving($technicianIds->all())->with('crew')
             ->whereIn('status', ['planned', 'in_progress', 'blocked'])
             ->whereNotNull('scheduled_start')
             ->whereBetween('scheduled_start', [$start, $end])
@@ -101,8 +101,7 @@ class WorkforceCapacityForecast
             ) * $dailyMinutes));
         $available = max(0, $capacity - $unavailable);
         $planned = (int) $orders
-            ->where('assigned_user_id', $technician->id)
-            ->filter(fn (WorkOrder $order) => $order->scheduled_start?->betweenIncluded($weekStart, $weekEnd))
+            ->filter(fn (WorkOrder $order) => in_array($technician->id, $order->people(), true) && $order->scheduled_start?->betweenIncluded($weekStart, $weekEnd))
             ->sum(fn (WorkOrder $order) => $this->orderMinutes($order));
 
         return [

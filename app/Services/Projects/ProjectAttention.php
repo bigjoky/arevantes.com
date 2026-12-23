@@ -97,7 +97,7 @@ class ProjectAttention
     private function open($orders, User $user)
     {
         return $orders->whereIn('kind', self::KINDS)->whereNotIn('status', ['completed', 'cancelled'])
-            ->when($user->hasRole('technician'), fn ($q) => $q->where('assigned_user_id', $user->id));
+            ->when($user->hasRole('technician'), fn ($q) => $q->involving($user->id));
     }
 
     private function blocked($orders, User $user)

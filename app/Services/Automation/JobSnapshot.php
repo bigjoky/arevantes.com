@@ -14,7 +14,7 @@ class JobSnapshot
     public static function push(WorkOrder $order, int $userId, string $notificationTitle): ?string
     {
         $user = User::find($userId);
-        if (! $user || ! Gate::forUser($user)->allows('manage-operations') || $order->assigned_user_id !== $userId || ! MobileDevice::where('user_id', $userId)->where('enabled', true)->exists() || (($order->completed_at || in_array($order->status, ['completed', 'cancelled', 'closed'], true)) && $notificationTitle !== 'Orden actualizada')) {
+        if (! $user || ! Gate::forUser($user)->allows('manage-operations') || ! in_array($userId, $order->people(), true) || ! MobileDevice::where('user_id', $userId)->where('enabled', true)->exists() || (($order->completed_at || in_array($order->status, ['completed', 'cancelled', 'closed'], true)) && $notificationTitle !== 'Orden actualizada')) {
             return null;
         }
 

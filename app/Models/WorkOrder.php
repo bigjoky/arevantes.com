@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\PreciseInstant;
 use App\Models\Concerns\HasPreciseInstants;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +45,33 @@ class WorkOrder extends Model
     public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_user_id');
+    }
+
+    /** Everyone with a function here: the person in charge, if any is recorded for them, and the rest of the team. */
+    public function crew(): HasMany
+    {
+        return $this->hasMany(WorkOrderCrewMember::class)->orderBy('id');
+    }
+
+    /** @return array<int, int> Those who go with the person in charge. */
+    public function companions(): array
+    {
+        return $this->crew->pluck('user_id')->reject(fn ($id) => $id === $this->assigned_user_id)->values()->all();
+    }
+
+    /** @return array<int, int> Everyone who goes, the person in charge first. */
+    public function people(): array
+    {
+        return [...($this->assigned_user_id ? [$this->assigned_user_id] : []), ...$this->companions()];
+    }
+
+    /** Orders someone goes to, whether in charge or as part of the team. */
+    public function scopeInvolving(Builder $query, int|array $userIds): Builder
+    {
+        $ids = (array) $userIds;
+
+        return $query->where(fn (Builder $q) => $q->whereIn($this->getTable().'.assigned_user_id', $ids)
+            ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('work_order_crew')->whereColumn('work_order_crew.work_order_id', $this->getTable().'.id')->whereIn('work_order_crew.user_id', $ids)));
     }
 
     public function template(): BelongsTo

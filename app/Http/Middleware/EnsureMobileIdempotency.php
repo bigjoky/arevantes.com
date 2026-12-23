@@ -73,7 +73,7 @@ class EnsureMobileIdempotency
                 $accessible = WorkOrder::query()
                     ->where(fn (Builder $query) => $query->whereDoesntHave('serviceTicket.serviceCycleCommitment')
                         ->orWhereHas('serviceTicket.serviceCycleCommitment', fn (Builder $query) => $query->where('schedule_status', 'confirmed')))
-                    ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->where('assigned_user_id', $request->user()->id));
+                    ->when(! $request->user()->hasRole('admin'), fn (Builder $query) => $query->involving($request->user()->id));
                 abort_unless($accessible->whereKey($id)->exists(), 403);
             }
 

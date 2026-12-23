@@ -4412,6 +4412,85 @@
 .ops-people label {
     flex-wrap: wrap;
 }
+/* Quién va a un trabajo y la función de cada persona. */
+.ops-crew,
+.ops-crew-form,
+.ops-crew-block {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+.ops-crew-block > legend {
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.ops-crew-person {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 12px 48px 12px 12px;
+}
+.ops-crew-person > legend {
+    float: left;
+    width: 100%;
+    font-size: 13px;
+    font-weight: 600;
+}
+.ops-crew-person > legend small {
+    margin-left: 8px;
+    font-weight: 400;
+    color: var(--muted-foreground);
+}
+.ops-crew-person > button {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+}
+.ops-crew-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ops-workspace .ops-crew-roles label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    cursor: pointer;
+}
+.ops-workspace .ops-crew-roles label:has(:checked) {
+    border-color: #00875d;
+    background: color-mix(in srgb, #00875d 10%, transparent);
+}
+.ops-crew-roles input {
+    accent-color: #00875d;
+}
+.ops-crew-add {
+    display: grid;
+    gap: 5px;
+    max-width: 320px;
+    font-size: 12px;
+}
+.ops-crew-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+}
+.ops-crew-tags > span {
+    border-radius: 999px;
+    background: var(--muted);
+    padding: 3px 9px;
+    font-size: 12px;
+}
 .ops-facts {
     display: flex;
     flex-wrap: wrap;

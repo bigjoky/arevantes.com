@@ -39,7 +39,7 @@ class ProjectWorkspace
     {
         if (request()->user()->hasRole('technician')) {
             return $query->getModel() instanceof WorkOrder
-                ? $query->where('assigned_user_id', request()->user()->id)
+                ? $query->involving(request()->user()->id)
                 : $query->where(fn ($s) => $s->where('assigned_user_id', request()->user()->id)->orWhereNull('assigned_user_id'));
         }
 

@@ -2333,5 +2333,9 @@
     "This image could not be processed. Use a JPG, PNG or WebP.": "No se ha podido preparar esta imagen. Usa un JPG, PNG o WebP.",
     "This photo is too large. Reload the page and try again.": "Esta foto es demasiado grande. Recarga la página y vuelve a intentarlo.",
     "This photo is too large. Add it from the product record in Arevantes, which reduces it before uploading.": "Esta foto es demasiado grande. Añádela desde la ficha del artículo en Arevantes, que la reduce antes de subirla.",
-    "Only an administrator can change the technician, the vehicle or the installation.": "Solo administración puede cambiar el técnico, el vehículo o la instalación."
+    "Only an administrator can change the technician, the vehicle or the installation.": "Solo administración puede cambiar el técnico, el vehículo o la instalación.",
+    ":name has a running timer in this work order. Stop it before removing them.": ":name tiene el cronómetro en marcha en esta orden. Hay que pararlo antes de quitar a esta persona.",
+    "The substitute already goes to :number. Change that team first.": "La persona sustituta ya va a :number. Cambia antes ese equipo.",
+    "Only the person in charge of this work order can do this.": "Solo puede hacerlo la persona responsable de esta orden.",
+    "Work order team updated.": "Equipo de la orden actualizado."
 }

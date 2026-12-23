@@ -128,13 +128,12 @@ class DailyReminderDispatcher
             ->groupBy('assigned_user_id')
             ->pluck('aggregate', 'assigned_user_id');
 
-        $workOrderCounts = WorkOrder::query()
-            ->whereNotNull('assigned_user_id')
+        $workOrderCounts = WorkOrder::query()->with('crew')
             ->whereNotIn('status', ['completed', 'cancelled'])
             ->whereDate('scheduled_start', '<=', today()->addDay())
-            ->selectRaw('assigned_user_id, count(*) as aggregate')
-            ->groupBy('assigned_user_id')
-            ->pluck('aggregate', 'assigned_user_id');
+            ->get(['id', 'assigned_user_id'])
+            ->flatMap(fn (WorkOrder $order) => $order->people())
+            ->countBy();
 
         $counts = $activityCounts->map(fn ($count) => (int) $count);
         $workOrderCounts->each(fn ($count, $userId) => $counts->put($userId, (int) $counts->get($userId, 0) + (int) $count));

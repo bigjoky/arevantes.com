@@ -1,6 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { CrewFields } from '@/components/operations/crew-fields';
 import {
     availabilityLabel,
     Card,
@@ -15,6 +16,8 @@ import { useOperationsFormProtection } from '@/hooks/use-operations-form-protect
 import { translate } from '@/i18n';
 import { serviceLabel } from '@/lib/business-lines';
 import { endAfter } from '@/lib/operations/calendar';
+import { companionProblems, savedCrew } from '@/lib/operations/crew';
+import type { CrewMember, CrewRole } from '@/lib/operations/crew';
 import { proposedTemplate, readyProblem } from '@/lib/operations/new-order';
 import type { Decision, OrderTemplate } from '@/lib/operations/new-order';
 import { duration } from '@/lib/operations/team';
@@ -32,9 +35,11 @@ type Props = Omit<Workspace, 'installations'> & {
     selectedInstallation: number | string | null;
     selectedKind?: string;
     templates: OrderTemplate[];
+    crewRoles: CrewRole[];
 };
 type Availability = {
     technicians: (Decision & { id: number; name: string })[] | null;
+    companions: (Decision & { id: number; name: string })[] | null;
     vehicles: (Decision & {
         id: number;
         name: string;
@@ -74,6 +79,7 @@ export default function Create(data: Props) {
     const form = useForm({
         installation_id: String(installation?.id ?? ''),
         assigned_user_id: '',
+        crew: [] as CrewMember[],
         vehicle_id: '',
         vehicle_required: false,
         title: titleFor(firstTemplate, data.selectedKind || 'installation'),
@@ -120,6 +126,15 @@ export default function Create(data: Props) {
                   ),
         });
     };
+    // Whoever stops being in charge leaves the team, as when an order is reassigned.
+    const putInCharge = (id: string) =>
+        form.setData({
+            ...values,
+            assigned_user_id: id,
+            crew: values.crew.filter(
+                (member) => String(member.user_id) !== values.assigned_user_id,
+            ),
+        });
     const choose = (item: Installation) => {
         setInstallation(item);
         setSearch('');
@@ -170,10 +185,17 @@ export default function Create(data: Props) {
         (item) => String(item.id) === values.assigned_user_id,
     );
     const vehicle = vehicleDecision(values.vehicle_id);
+    const responsibleId = Number(values.assigned_user_id) || null;
+    const team = companionProblems(
+        values.crew,
+        responsibleId,
+        decisions?.companions,
+    );
     const serverWarnings = (form.errors as Record<string, string>)
         .schedule_warnings;
     const needsReason =
         !!serverWarnings ||
+        team.warnings.length > 0 ||
         ['warning', 'unknown'].includes(technician?.status ?? '');
     const problem = readyProblem({
         installation: !!installation,
@@ -184,6 +206,8 @@ export default function Create(data: Props) {
         vehicleId: values.vehicle_id,
         vehicleRequired: values.vehicle_required,
         vehicle,
+        crew: values.crew.length > 0,
+        crewBlocked: team.blocked.length > 0,
         checked: !!decisions,
     });
     const errors = [
@@ -212,6 +236,7 @@ export default function Create(data: Props) {
 
                     form.transform((current) => ({
                         ...current,
+                        crew: savedCrew(current.crew, responsibleId),
                         schedule_warning_reason: needsReason
                             ? current.schedule_warning_reason
                             : '',
@@ -493,18 +518,13 @@ export default function Create(data: Props) {
                                     className="ops-options ops-people"
                                     aria-busy={availability.loading}
                                 >
-                                    <legend>Técnico</legend>
+                                    <legend>Técnico responsable</legend>
                                     <label>
                                         <input
                                             type="radio"
                                             name="technician"
                                             checked={!values.assigned_user_id}
-                                            onChange={() =>
-                                                form.setData(
-                                                    'assigned_user_id',
-                                                    '',
-                                                )
-                                            }
+                                            onChange={() => putInCharge('')}
                                         />
                                         <span>Sin asignar</span>
                                     </label>
@@ -525,10 +545,7 @@ export default function Create(data: Props) {
                                                             String(id)
                                                     }
                                                     onChange={() =>
-                                                        form.setData(
-                                                            'assigned_user_id',
-                                                            String(id),
-                                                        )
+                                                        putInCharge(String(id))
                                                     }
                                                 />
                                                 <span translate="no">
@@ -548,6 +565,30 @@ export default function Create(data: Props) {
                                     Administración asignará el técnico desde el
                                     calendario.
                                 </p>
+                            )}
+                            {data.canAssign && (
+                                <fieldset className="ops-crew-block">
+                                    <legend>Equipo y funciones</legend>
+                                    <p>
+                                        Añade a las demás personas que van y
+                                        marca lo que hace cada una.
+                                    </p>
+                                    <CrewFields
+                                        responsible={
+                                            data.users.find(
+                                                (user) =>
+                                                    user.id === responsibleId,
+                                            ) ?? null
+                                        }
+                                        users={data.users}
+                                        roles={data.crewRoles}
+                                        value={values.crew}
+                                        onChange={(crew) =>
+                                            form.setData('crew', crew)
+                                        }
+                                        decisions={decisions?.companions}
+                                    />
+                                </fieldset>
                             )}
                             <label>
                                 <span>Vehículo</span>
@@ -609,7 +650,22 @@ export default function Create(data: Props) {
                                 <div className="ops-warning">
                                     <span role="alert">
                                         {serverWarnings ||
-                                            technician?.issues.join(' ')}
+                                            [
+                                                ...([
+                                                    'warning',
+                                                    'unknown',
+                                                ].includes(
+                                                    technician?.status ?? '',
+                                                )
+                                                    ? [technician!]
+                                                    : []),
+                                                ...team.warnings,
+                                            ]
+                                                .map(
+                                                    (item) =>
+                                                        `${item.name}: ${item.issues.join(' ')}`,
+                                                )
+                                                .join(' ')}
                                     </span>
                                     <label>
                                         <span>

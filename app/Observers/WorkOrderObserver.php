@@ -2,39 +2,31 @@
 
 namespace App\Observers;
 
-use App\Jobs\SendWorkOrderPush;
 use App\Models\WorkOrder;
+use App\Services\Work\WorkOrderCrew;
 
 class WorkOrderObserver
 {
+    public function __construct(private WorkOrderCrew $crew) {}
+
     public function created(WorkOrder $workOrder): void
     {
         if ($workOrder->assigned_user_id) {
-            $this->dispatch($workOrder, 'Nueva orden asignada', "{$workOrder->number} · {$workOrder->title}");
+            $this->crew->notify($workOrder, [$workOrder->assigned_user_id], 'Nueva orden asignada');
         }
     }
 
     public function updated(WorkOrder $workOrder): void
     {
-        if (! $workOrder->assigned_user_id) {
-            return;
-        }
-        if ($workOrder->wasChanged('assigned_user_id')) {
-            $this->dispatch($workOrder, 'Nueva orden asignada', "{$workOrder->number} · {$workOrder->title}");
-
-            return;
+        $reassigned = $workOrder->wasChanged('assigned_user_id');
+        if ($reassigned) {
+            $this->crew->changeResponsible($workOrder, $workOrder->getOriginal('assigned_user_id'), $workOrder->assigned_user_id);
+            if ($workOrder->assigned_user_id) {
+                $this->crew->notify($workOrder, [$workOrder->assigned_user_id], 'Nueva orden asignada');
+            }
         }
         if ($workOrder->wasChanged(['status', 'scheduled_start', 'scheduled_end', 'scheduled_start_utc', 'scheduled_end_utc', 'title', 'instructions'])) {
-            $this->dispatch($workOrder, 'Orden actualizada', "{$workOrder->number} · {$workOrder->title}");
+            $this->crew->notify($workOrder, $reassigned ? $workOrder->companions() : $workOrder->people(), 'Orden actualizada');
         }
-    }
-
-    private function dispatch(WorkOrder $workOrder, string $title, string $body): void
-    {
-        if (! config('automation.approved.push', false)) {
-            return;
-        }
-
-        SendWorkOrderPush::dispatch($workOrder->assigned_user_id, $workOrder->id, $title, $body)->afterCommit();
     }
 }

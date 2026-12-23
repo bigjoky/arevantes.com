@@ -325,7 +325,7 @@ class AnalyticsService
             ->where('work_orders.status', '!=', 'cancelled')
             ->whereBetween(DB::raw(InstantSql::forModel(WorkOrder::class, 'work_orders.scheduled_start')), [$from->timestamp, $to->timestamp]);
         if ($filter->user->hasRole('technician')) {
-            $query->where('work_orders.assigned_user_id', $filter->user->id);
+            $query->whereIn('work_orders.id', WorkOrder::involving($filter->user->id)->select('work_orders.id'));
         }
 
         return $this->scopeInstallation($query, $filter);
