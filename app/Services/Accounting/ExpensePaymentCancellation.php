@@ -3,6 +3,7 @@
 namespace App\Services\Accounting;
 
 use App\Models\AuditLog;
+use App\Models\BankCardMovement;
 use App\Models\Expense;
 use App\Models\FiscalYear;
 use App\Models\SupplierPayment;
@@ -25,6 +26,9 @@ class ExpensePaymentCancellation
             $payment = SupplierPayment::lockForUpdate()->findOrFail($payment->id);
             if ($payment->reconciliation()->exists() || $payment->origin_bank_transaction_id) {
                 throw ValidationException::withMessages(['reason' => __('Undo the bank reconciliation before cancelling this payment.')]);
+            }
+            if (BankCardMovement::where('supplier_payment_id', $payment->id)->exists()) {
+                throw ValidationException::withMessages(['reason' => __('Deshaz antes el vínculo de este pago con el extracto de la tarjeta.')]);
             }
             $date = $payment->paid_at->toDateString();
             $year = FiscalYear::whereDate('starts_on', '<=', $date)->whereDate('ends_on', '>=', $date)->lockForUpdate()->first();

@@ -3,6 +3,7 @@
 namespace App\Services\Banking;
 
 use App\Models\AuditLog;
+use App\Models\BankFinancialProduct;
 use App\Models\BankReconciliation;
 use App\Models\BankTransaction;
 use App\Models\SalesDocumentPayment;
@@ -22,7 +23,10 @@ use Illuminate\Validation\ValidationException;
 
 class ReconciliationWorkspace
 {
-    public function __construct(private ControlledReconciliation $control) {}
+    public function __construct(private ControlledReconciliation $control, private CardIdentifier $identifier) {}
+
+    /** Cards by id; loaded once, or taken from the page that already has them. */
+    private ?Collection $cards = null;
 
     private ?Collection $customerPool = null;
 
@@ -49,6 +53,41 @@ class ReconciliationWorkspace
     private const HISTORY_COLUMNS = ['payment_origin_id', 'payment_voided_at', 'reversed_by_name', 'reconciled_by_name'];
 
     public const CATEGORIES = ['no_erp_operation', 'no_bank_movement', 'amount_difference', 'reference_difference', 'possible_duplicate', 'voided_operation', 'already_reconciled', 'closed_period', 'bank_fee'];
+
+    public function useCards(Collection $cards): void
+    {
+        $this->cards = $cards->keyBy('id');
+    }
+
+    private function cards(): Collection
+    {
+        return $this->cards ??= BankFinancialProduct::whereIn('type', ['credit_card', 'debit_card'])->get()->keyBy('id');
+    }
+
+    /** Card the bank names in the movement, active or not. */
+    public function card(BankTransaction $bank): ?BankFinancialProduct
+    {
+        return $this->identifier->identify($bank, $this->cards());
+    }
+
+    /** Bank account a supplier payment leaves from; null when unknown, false when none (credit card). */
+    private function fundingAccount(SupplierPayment $payment): int|false|null
+    {
+        if ($payment->funding_source_type === 'bank_account') {
+            return (int) $payment->funding_source_id;
+        }
+        if ($payment->funding_source_type !== 'card' || ! $card = $this->cards()->get($payment->funding_source_id)) {
+            return null;
+        }
+
+        return $card->isDebit() ? $card->bank_account_id : false;
+    }
+
+    /** Whether a payment can appear on the statement of a bank account. */
+    public function reachesBank(SupplierPayment $payment, int $accountId): bool
+    {
+        return in_array($this->fundingAccount($payment), [null, $accountId], true);
+    }
 
     public function prepare(Collection $banks): void
     {
@@ -204,17 +243,23 @@ class ReconciliationWorkspace
             $signals[] = 'near_date';
             $score += 10;
         }
-        $knownAccount = $type === 'supplier' && $payment->funding_source_type === 'bank_account' ? (int) $payment->funding_source_id : null;
+        $knownAccount = $type === 'supplier' ? $this->fundingAccount($payment) : null;
         $sameAccount = $knownAccount === null ? null : $knownAccount === $bank->bank_account_id;
         if ($sameAccount) {
             $signals[] = 'same_account';
             $score += 15;
+        }
+        if ($type === 'supplier' && $payment->funding_source_type === 'card' && $this->card($bank)?->id === (int) $payment->funding_source_id) {
+            $signals[] = 'same_card';
+            $score += 20;
         }
         $blocked = null;
         if ($payment->voided_at) {
             $blocked = 'voided_operation';
         } elseif (! $remaining->isPositive()) {
             $blocked = 'already_reconciled';
+        } elseif ($knownAccount === false) {
+            $blocked = 'credit_card_statement';
         } elseif ($sameAccount === false || ($type === 'customer' || ($type === 'tax' && (float) $payment->taxReturn->result < 0)) !== ((float) $bank->amount > 0) || $payment->method === 'cash' || ($payment->origin_bank_transaction_id && (int) $payment->origin_bank_transaction_id !== $bank->id) || $bank->currency !== 'EUR' || ($type === 'supplier' && $payment->expense && $payment->expense->currency_code !== 'EUR')) {
             $blocked = 'incompatible_account_or_method';
         } else {

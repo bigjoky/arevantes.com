@@ -460,7 +460,26 @@
     border-radius: 6px;
     font-size: 13px;
 }
+.finance-banks .billing-panel > [data-slot='card-content'] {
+    display: grid;
+    gap: 14px;
+    padding: 16px;
+}
+.finance-banks .billing-panel > [data-slot='card-content'] > * {
+    min-width: 0;
+    margin-block: 0;
+}
+.finance-banks .finance-controls {
+    justify-content: flex-start;
+    align-items: end;
+}
+.finance-banks .finance-four span {
+    font-size: 13px;
+}
 @media (max-width: 767px) {
+    .finance-banks .finance-controls:not(.finance-inbox-filters) label {
+        flex: 1 1 100%;
+    }
     .finance-inbox-filters label {
         flex: 1 1 45%;
     }
