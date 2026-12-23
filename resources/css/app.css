@@ -4336,7 +4336,11 @@
 .ops-new-order p[role='alert'] {
     color: #b52038;
 }
-.ops-new-order .ops-check {
+.ops-new-order .ops-check,
+.ops-lines .ops-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 13px;
 }
 .ops-pair {
