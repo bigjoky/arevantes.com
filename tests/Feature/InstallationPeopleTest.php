@@ -64,6 +64,26 @@ class InstallationPeopleTest extends TestCase
                 ->where('person.installations.0.relationship', 'co_owner'));
     }
 
+    public function test_a_commercial_cannot_link_the_customer_of_another_commercial_to_open_their_record(): void
+    {
+        $user = User::factory()->create(['role' => 'commercial']);
+        $other = User::factory()->create(['role' => 'commercial']);
+        $own = Person::forceCreate(['owner_user_id' => $user->id, 'category' => 'customer', 'first_name' => 'Propio']);
+        $foreign = Person::forceCreate(['owner_user_id' => $other->id, 'category' => 'customer', 'first_name' => 'Ajeno']);
+        $installation = Installation::create(['person_id' => $own->id, 'commercial_user_id' => $user->id, 'service_type' => 'solar', 'status' => 'active', 'site_address_line_1' => 'Calle Sol']);
+
+        $this->actingAs($user)->get(route('execution.projects.show', $installation))
+            ->assertInertia(fn (Assert $page) => $page->reloadOnly('customers', fn (Assert $reload) => $reload->has('customers', 1)->where('customers.0.id', $own->id)));
+        $this->post(route('installations.people.store', $installation), ['person_id' => $foreign->id, 'role' => 'co_owner'])->assertSessionHasErrors('person_id');
+        $this->assertDatabaseMissing('installation_person', ['installation_id' => $installation->id, 'person_id' => $foreign->id]);
+        $this->get(route('people.show', $foreign))->assertForbidden();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->post(route('installations.people.store', $installation), ['person_id' => $foreign->id, 'role' => 'co_owner'])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('installations.people.store', $installation), ['person_id' => $foreign->id, 'role' => 'tenant'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('installation_person', ['installation_id' => $installation->id, 'person_id' => $foreign->id, 'role' => 'tenant']);
+    }
+
     public function test_primary_owner_cannot_be_removed_but_an_additional_person_can(): void
     {
         $user = User::factory()->create(['role' => 'commercial']);
