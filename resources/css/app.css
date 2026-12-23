@@ -4307,6 +4307,11 @@
 .ops-dialog .ops-schedule-form {
     padding: 0;
     border: 0;
+    background: transparent;
+}
+.ops-schedule-form label:has(> input[type='checkbox']) {
+    flex-direction: row;
+    align-items: center;
 }
 .ops-task-counts {
     display: flex;
