@@ -28,6 +28,8 @@ const allowed = new Set([
     'installation',
     'tab',
     'section_page',
+    'priority',
+    'assigned_to',
 ]);
 const origins = new Set([
     '/work-orders',
@@ -54,7 +56,7 @@ export function operationsReturnUrl(value: string | null | undefined): string {
     const url = new URL(value, 'https://operations.invalid');
 
     const projectContext =
-        /^\/(execution\/projects\/\d+|installations\/\d+|after-sales)$/.test(
+        /^\/(execution\/projects\/\d+|installations\/\d+|after-sales|maintenance|assets|contracts-services)$/.test(
             url.pathname,
         );
 

@@ -440,7 +440,7 @@ export default function ProjectDetail({
                             {permissions.planning && (
                                 <Link
                                     href={
-                                        '/after-sales?view=installations&project=' +
+                                        '/maintenance?view=installations&project=' +
                                         i.id
                                     }
                                 >

@@ -106,7 +106,8 @@ class ProjectsRedesignTest extends TestCase
         $this->get('/installations/'.$project->id.'?tab=manage')->assertRedirect('/execution/projects/'.$project->id);
         $this->get('/execution/projects/'.$project->id)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->missing('installation.estimated_budget')->missing('advance')->where('customers', null)->where('deletionBlockers', null));
-        $this->get('/after-sales?view=installations')->assertOk()->assertInertia(fn (Assert $page) => $page->where('items.0.open_tickets', 0)->has('tickets', 0));
+        $this->get('/maintenance?view=installations')->assertOk()->assertInertia(fn (Assert $page) => $page->where('items.0.open_tickets', 0));
+        $this->get('/after-sales')->assertOk()->assertInertia(fn (Assert $page) => $page->has('tickets', 0)->where('counts.total', 0));
     }
 
     public function test_after_sales_requires_completed_installations_and_uses_actual_review_and_incident_dates(): void
@@ -118,11 +119,11 @@ class ProjectsRedesignTest extends TestCase
         MaintenancePlan::create(['installation_id' => $completed->id, 'name' => 'Semestral', 'interval_months' => 6, 'starts_on' => '2026-01-01', 'next_due_on' => today()->subDay(), 'last_completed_on' => '2026-06-01', 'is_active' => true]);
         $this->ticket($completed);
         $this->ticket($active);
-        $this->actingAs($user)->get('/after-sales?view=installations')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('after-sales/overview')->where('pagination.total', 2)->where('counts.review', 1)->where('counts.incidents', 1)->has('upcoming', 1)->has('tickets', 1));
-        $this->get('/after-sales?view=installations&service_state=review')->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($user)->get('/maintenance?view=installations')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('after-sales/overview')->where('pagination.total', 2)->where('counts.review', 1)->where('counts.incidents', 1));
+        $this->get('/maintenance?view=installations&service_state=review')->assertInertia(fn (Assert $page) => $page
             ->has('items', 1)->where('items.0.id', $completed->id)->where('items.0.last_review', '2026-06-01')->where('items.0.service_state', 'Incidencias'));
-        $this->get('/after-sales?view=installations&service_state=none')->assertInertia(fn (Assert $page) => $page->has('items', 1)->where('items.0.id', $empty->id));
+        $this->get('/maintenance?view=installations&service_state=none')->assertInertia(fn (Assert $page) => $page->has('items', 1)->where('items.0.id', $empty->id));
         $this->get('/after-sales?installation='.$completed->id)->assertInertia(fn (Assert $page) => $page->has('tickets', 1)->where('tickets.0.installation_id', $completed->id));
         $this->get('/maintenance?installation='.$empty->id)->assertInertia(fn (Assert $page) => $page->has('plans', 0));
     }
@@ -158,7 +159,8 @@ class ProjectsRedesignTest extends TestCase
         $this->assertTrue($module['navigable']);
         $this->assertSame(['projects.projects', 'projects.after-sales'], array_column($module['children'], 'id'));
         $this->assertSame('/execution/projects', $module['children'][0]['href']);
-        $this->assertSame('/after-sales?view=installations', $module['children'][1]['href']);
+        $this->assertSame('/after-sales', $module['children'][1]['href']);
+        $this->assertSame(['Incidencias', 'Mantenimiento', 'Equipos y garantías', 'Contratos', 'Calidad'], array_column($module['children'][1]['links'], 'title'));
         $this->get('/proyectos')->assertOk()->assertInertia(fn (Assert $page) => $page->component('projects/index'));
         $this->get('/execution')->assertRedirect('/login');
     }

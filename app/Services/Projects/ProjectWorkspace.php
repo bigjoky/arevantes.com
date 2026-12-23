@@ -359,16 +359,13 @@ class ProjectWorkspace
         } elseif ($state === 'none') {
             $query->whereNotIn('id', $planIds)->whereNotIn('id', $ticketIds);
         }
-        $scope = (clone $query)->select('installations.id');
         $counts = ['total' => (clone $query)->count(), 'incidents' => (clone $query)->whereIn('id', $ticketIds)->count(), 'review' => (clone $query)->whereIn('id', $reviewIds)->count(), 'follow_up' => (clone $query)->whereIn('id', $planIds)->count()];
         $records = $query->with(['customer:id,first_name,last_name,company_name', 'technician:id,name'])->select(self::FIELDS)->orderBy($filters['sort'] ?? 'completed_date', $filters['direction'] ?? 'desc')->orderByDesc('id')->paginate((int) ($filters['per_page'] ?? 15))->withQueryString();
         $pageIds = $records->getCollection()->pluck('id');
         $open = $this->assigned(ServiceTicket::query())->whereIn('installation_id', $pageIds)->whereNotIn('status', ['resolved', 'closed'])->selectRaw('installation_id, COUNT(*) as total')->groupBy('installation_id')->pluck('total', 'installation_id');
         $dates = (clone $plans)->whereIn('installation_id', $pageIds)->selectRaw('installation_id, MIN(next_due_on) as next_review, MAX(last_completed_on) as last_review')->groupBy('installation_id')->get()->keyBy('installation_id');
         $items = $records->getCollection()->map(fn ($i) => [...$this->row($i), 'open_tickets' => (int) ($open[$i->id] ?? 0), 'next_review' => $dates->get($i->id)?->next_review ? Carbon::parse($dates->get($i->id)->next_review)->toDateString() : null, 'last_review' => $dates->get($i->id)?->last_review ? Carbon::parse($dates->get($i->id)->last_review)->toDateString() : null, 'has_plan' => $dates->has($i->id), 'service_state' => ($open[$i->id] ?? 0) > 0 ? 'Incidencias' : ($dates->get($i->id)?->next_review && Carbon::parse($dates->get($i->id)->next_review)->lte(today()) ? 'Revisión pendiente' : ($dates->has($i->id) ? 'En seguimiento' : 'Sin plan registrado'))])->all();
-        $upcoming = (clone $plans)->whereIn('installation_id', $scope)->with('installation:id,project_reference,site_name')->orderBy('next_due_on')->limit(6)->get(['id', 'installation_id', 'name', 'next_due_on']);
-        $tickets = $this->assigned(ServiceTicket::query())->whereIn('installation_id', $scope)->whereNotIn('status', ['resolved', 'closed'])->with('installation:id,project_reference,site_name')->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END")->oldest()->limit(6)->get(['id', 'installation_id', 'number', 'title', 'priority', 'status', 'created_at']);
 
-        return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => (object) $filters, 'counts' => $counts, 'upcoming' => $upcoming, 'tickets' => $tickets, 'permissions' => $this->permissions()];
+        return ['items' => $items, 'pagination' => collect($records->toArray())->except('data')->all(), 'filters' => (object) $filters, 'counts' => $counts, 'permissions' => $this->permissions()];
     }
 }

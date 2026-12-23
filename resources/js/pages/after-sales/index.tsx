@@ -8,5 +8,5 @@ export default function CustomerService(
 }
 
 CustomerService.layout = {
-    breadcrumbs: [{ title: 'Customer service', href: '/after-sales' }],
+    breadcrumbs: [{ title: 'Incidencias', href: '/after-sales' }],
 };

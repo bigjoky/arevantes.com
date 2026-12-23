@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ServiceCorrectivePlan;
+use App\Models\ServiceCorrectiveProposal;
 use App\Models\ServiceCycleCommitment;
 use App\Models\ServiceCycleDeviation;
 use App\Models\User;
@@ -20,18 +21,28 @@ use Inertia\Response;
 
 class RecurringServiceQualityController extends Controller
 {
+    private const DEVIATION_STATUSES = ['open', 'confirmed', 'dismissed', 'resolved'];
+
+    private const PLAN_STATUSES = ['draft', 'in_progress', 'verification', 'effective', 'ineffective', 'closed'];
+
     public function index(
         Request $request,
         RecurringServiceEffectivenessEvaluator $effectiveness,
         RecurringServiceProposalConflictDetector $proposalConflicts,
         RecurringServiceCorrectivePlanWorkflow $correctiveWorkflow,
     ): Response {
+        $showsPlans = $request->query('view') === 'plans';
         $filters = $request->validate([
-            'status' => ['nullable', Rule::in(['open', 'confirmed', 'dismissed', 'resolved'])],
+            'view' => ['nullable', Rule::in(['deviations', 'plans'])],
+            'per_page' => ['nullable', Rule::in([10, 15, 30, 50])],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', Rule::in($showsPlans ? self::PLAN_STATUSES : self::DEVIATION_STATUSES)],
             'category' => ['nullable', Rule::in(['duration', 'travel', 'materials', 'recurrence', 'evidence', 'documents'])],
             'business_line' => ['nullable', 'string', 'max:40'],
             'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
         ]);
+        $filters = collect($filters)->reject(fn ($value) => blank($value))->all();
+        $perPage = (int) ($filters['per_page'] ?? 15);
         $canViewFinancials = $request->user()->can('view-finance');
         $query = ServiceCycleDeviation::query()
             ->with([
@@ -48,9 +59,10 @@ class RecurringServiceQualityController extends Controller
             ->when($filters['assigned_to'] ?? null, fn ($builder, $userId) => $builder->where('assigned_to', $userId))
             ->orderByRaw("case severity when 'critical' then 0 when 'high' then 1 else 2 end")
             ->orderByRaw("case when status in ('open','confirmed') then 0 else 1 end")
-            ->orderBy('review_due_on');
+            ->orderBy('review_due_on')->orderBy('id');
 
-        $deviations = $query->get()->map(function (ServiceCycleDeviation $deviation) use ($canViewFinancials): array {
+        $deviationPage = $showsPlans ? null : $query->paginate($perPage)->withQueryString();
+        $deviations = collect($deviationPage?->items())->map(function (ServiceCycleDeviation $deviation) use ($canViewFinancials): array {
             $financial = $deviation->category === 'materials';
 
             return [
@@ -100,8 +112,7 @@ class RecurringServiceQualityController extends Controller
         $penalty = $confirmed->sum(fn ($item) => match ($item->severity) {
             'critical' => 12, 'high' => 7, default => 3,
         });
-        $conflictingProposalCount = 0;
-        $correctivePlans = ServiceCorrectivePlan::query()
+        $planPage = $showsPlans ? ServiceCorrectivePlan::query()
             ->with([
                 'owner:id,name', 'maintenancePlan:id,installation_id,name',
                 'maintenancePlan.installation:id,project_reference,site_name,service_type',
@@ -109,9 +120,12 @@ class RecurringServiceQualityController extends Controller
                 'proposals.creator:id,name', 'proposals.decider:id,name', 'events.actor:id,name',
             ])
             ->orderByRaw("case status when 'verification' then 0 when 'in_progress' then 1 when 'draft' then 2 else 3 end")
-            ->orderBy('target_date')
-            ->get()
-            ->map(function (ServiceCorrectivePlan $plan) use ($effectiveness, $proposalConflicts, $correctiveWorkflow, $request, &$conflictingProposalCount): array {
+            ->when($filters['status'] ?? null, fn ($builder, $status) => $builder->where('status', $status))
+            ->when($filters['assigned_to'] ?? null, fn ($builder, $userId) => $builder->where('owner_id', $userId))
+            ->orderBy('target_date')->orderBy('id')
+            ->paginate($perPage)->withQueryString() : null;
+        $correctivePlans = collect($planPage?->items())
+            ->map(function (ServiceCorrectivePlan $plan) use ($effectiveness, $proposalConflicts, $correctiveWorkflow, $request): array {
                 $evaluation = $plan->status === 'verification'
                     ? $effectiveness->evaluate($plan)
                     : $plan->effectiveness_snapshot;
@@ -138,14 +152,11 @@ class RecurringServiceQualityController extends Controller
                         'due_on' => $action->due_on->toDateString(), 'owner' => $action->owner,
                         'completion_note' => $action->completion_note, 'completed_at' => $action->completed_at?->toISOString(),
                     ])->values(),
-                    'proposals' => $plan->proposals->map(function ($proposal) use ($plan, $proposalConflicts, $correctiveWorkflow, $request, &$conflictingProposalCount): array {
+                    'proposals' => $plan->proposals->map(function ($proposal) use ($plan, $proposalConflicts, $correctiveWorkflow, $request): array {
                         $proposal->setRelation('plan', $plan);
                         $conflict = in_array($proposal->status, ['prepared', 'returned'], true)
                             ? $proposalConflicts->evaluate($proposal)
                             : null;
-                        if ($proposal->status === 'prepared' && ($conflict['has_conflict'] ?? false)) {
-                            $conflictingProposalCount++;
-                        }
 
                         return [
                             'id' => $proposal->id, 'type' => $proposal->type, 'title' => $proposal->title,
@@ -167,10 +178,23 @@ class RecurringServiceQualityController extends Controller
                 ];
             })->values();
 
+        $preparedProposals = ServiceCorrectiveProposal::query()->where('status', 'prepared')
+            ->with(['plan.maintenancePlan.template', 'plan.maintenancePlan.preventiveMaterials', 'plan.maintenancePlan.renewalOpportunity'])->get();
+
         return Inertia::render('after-sales/quality', [
+            'view' => $showsPlans ? 'plans' : 'deviations',
+            'pagination' => collect(($planPage ?? $deviationPage)->toArray())->except('data')->all(),
+            // Every reviewed deviation can back a corrective plan, not only those on the current page.
+            'deviationOptions' => Inertia::optional(fn () => ServiceCycleDeviation::query()->whereIn('status', ['confirmed', 'resolved'])
+                ->with('commitment:id,maintenance_plan_id')->latest('id')->get()
+                ->map(fn (ServiceCycleDeviation $deviation): array => [
+                    'id' => $deviation->id, 'reference' => 'DEV-'.str_pad((string) $deviation->id, 6, '0', STR_PAD_LEFT),
+                    'summary' => __($deviation->summary), 'category' => $deviation->category, 'severity' => $deviation->severity,
+                    'status' => $deviation->status, 'maintenancePlanId' => $deviation->commitment->maintenance_plan_id,
+                ])),
             'deviations' => $deviations,
             'correctivePlans' => $correctivePlans,
-            'filters' => $filters,
+            'filters' => (object) $filters,
             'summary' => [
                 'open' => (clone $base)->where('status', 'open')->count(),
                 'confirmed' => (clone $base)->where('status', 'confirmed')->count(),
@@ -183,8 +207,11 @@ class RecurringServiceQualityController extends Controller
                 'completed_cycles' => $completedCycles,
                 'active_corrective_plans' => ServiceCorrectivePlan::whereIn('status', ['draft', 'in_progress', 'verification'])->count(),
                 'overdue_corrective_actions' => DB::table('service_corrective_actions')->join('service_corrective_plans', 'service_corrective_plans.id', '=', 'service_corrective_actions.service_corrective_plan_id')->whereIn('service_corrective_plans.status', ['draft', 'in_progress'])->whereIn('service_corrective_actions.status', ['open', 'in_progress'])->whereDate('service_corrective_actions.due_on', '<', today())->count(),
-                'pending_improvement_decisions' => DB::table('service_corrective_proposals')->where('status', 'prepared')->count(),
-                'conflicting_improvement_proposals' => $conflictingProposalCount,
+                'pending_improvement_decisions' => $preparedProposals->count(),
+                'conflicting_improvement_proposals' => $preparedProposals->filter(fn (ServiceCorrectiveProposal $proposal) => $proposalConflicts->evaluate($proposal)['has_conflict'])->count(),
+                'deviations' => (clone $base)->count(),
+                'plannable' => $confirmed->count(),
+                'corrective_plans' => ServiceCorrectivePlan::count(),
             ],
             'businessLines' => ServiceCycleDeviation::query()->distinct()->orderBy('business_line')->pluck('business_line'),
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
