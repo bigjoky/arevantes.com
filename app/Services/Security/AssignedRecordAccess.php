@@ -6,8 +6,10 @@ use App\Models\Installation;
 use App\Models\Opportunity;
 use App\Models\Person;
 use App\Models\Quote;
+use App\Models\SalesDocument;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -71,6 +73,42 @@ class AssignedRecordAccess
         $id = $person instanceof Person ? $person->getKey() : $person;
 
         return is_numeric($id) && $this->customers(Person::withTrashed()->whereKey((int) $id), $user)->exists();
+    }
+
+    /**
+     * Customers and installations a quote or sales document form may offer. A document
+     * being edited keeps the ones it already has.
+     *
+     * @return array{customers: Collection<int, Person>, installations: Collection<int, Installation>}
+     */
+    public function documentParties(User $user, Quote|SalesDocument|null $current = null): array
+    {
+        return [
+            'customers' => Person::query()->where('category', 'customer')
+                ->where(fn (Builder $q) => $this->customers($q, $user)->when($current?->person_id, fn (Builder $q, $id) => $q->orWhere('people.id', $id)))
+                ->orderBy('company_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name', 'payment_terms_days']),
+            'installations' => Installation::query()
+                ->where(fn (Builder $q) => $this->installations($q, $user)->when($current?->installation_id, fn (Builder $q, $id) => $q->orWhere('installations.id', $id)))
+                ->orderBy('project_reference')->get(['id', 'person_id', 'project_reference', 'site_name']),
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public function authorizeDocumentParties(User $user, array $data, Quote|SalesDocument|null $current = null): void
+    {
+        foreach (['person_id' => $this->ownsCustomer(...), 'installation_id' => $this->ownsInstallation(...)] as $field => $owns) {
+            $id = $data[$field] ?? null;
+            abort_unless($id === null || (int) $id === (int) $current?->getAttribute($field) || $owns($user, $id), 403);
+        }
+    }
+
+    /** Sales documents of the user's customers or installations, or created by them. */
+    public function authorizeSalesDocument(User $user, SalesDocument $document): void
+    {
+        abort_unless($user->hasRole('admin')
+            || (string) $document->created_by === (string) $user->getKey()
+            || ($document->person_id && $this->ownsCustomer($user, $document->person_id))
+            || $this->ownsInstallation($user, $document->installation_id), 403);
     }
 
     public function ownsQuote(User $user, Quote|int|string $quote): bool

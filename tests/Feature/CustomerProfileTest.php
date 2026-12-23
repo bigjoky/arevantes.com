@@ -103,6 +103,7 @@ class CustomerProfileTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana']);
+        $customer->forceFill(['owner_user_id' => $user->id])->save();
 
         $this->actingAs($user)->get(route('quotes.create', ['customer' => $customer->id]))
             ->assertOk()

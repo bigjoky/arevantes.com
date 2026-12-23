@@ -14,6 +14,7 @@ use App\Models\Quote;
 use App\Models\QuoteTemplate;
 use App\Models\SalesDocument;
 use App\Models\TaxRate;
+use App\Models\User;
 use App\Rules\ValidCadastralReference;
 use App\Services\Catalog\ProductCompositionResolver;
 use App\Services\Crm\OpportunitySalesCycle;
@@ -28,6 +29,7 @@ use App\Services\Quotes\QuoteMaterialReadiness;
 use App\Services\Quotes\QuoteOperationalPlanner;
 use App\Services\Quotes\QuoteStatusWorkflow;
 use App\Services\Quotes\QuoteWorkspace;
+use App\Services\Security\AssignedRecordAccess;
 use App\Support\BusinessLineCatalog;
 use App\Support\Documents\LineHierarchy;
 use Illuminate\Http\RedirectResponse;
@@ -49,12 +51,14 @@ class QuoteController extends Controller
     public function create(Request $request): Response
     {
         $opportunity = Opportunity::with('quote:id,opportunity_id')->whereKey($request->integer('opportunity'))->first();
+        $access = app(AssignedRecordAccess::class);
+        abort_if($opportunity && ! $access->ownsOpportunity($request->user(), $opportunity), 403);
         abort_if($opportunity?->quote, 422, __('This opportunity already has a quote.'));
-        $customerId = $opportunity?->person_id ?: Person::where('category', 'customer')->whereKey($request->integer('customer'))->value('id');
+        $customerId = $opportunity?->person_id ?: $access->customers(Person::query(), $request->user())->where('category', 'customer')->whereKey($request->integer('customer'))->value('id');
         $taxRate = TaxRate::where('is_active', true)->orderByRaw('abs(rate - 21)')->first(['id', 'rate']);
 
         return Inertia::render('quotes/form', [
-            ...$this->formData(),
+            ...$this->formData($request->user()),
             'defaultCustomerId' => $customerId,
             'opportunityDraft' => $opportunity ? [
                 'id' => $opportunity->id,
@@ -155,16 +159,17 @@ class QuoteController extends Controller
         ]);
     }
 
-    public function edit(Quote $quote): Response
+    public function edit(Request $request, Quote $quote): Response
     {
         abort_unless($quote->status === 'draft', 422, __('Only draft quotes can be edited.'));
 
-        return Inertia::render('quotes/form', [...$this->formData(), 'quote' => $quote->load('lines.components')]);
+        return Inertia::render('quotes/form', [...$this->formData($request->user(), $quote), 'quote' => $quote->load('lines.components')]);
     }
 
     public function store(Request $request, QuoteCalculator $calculator, DocumentNumber $numbers, QuoteStatusWorkflow $workflow, OpportunitySalesCycle $salesCycle): RedirectResponse
     {
         $data = $this->validateDocument($request);
+        app(AssignedRecordAccess::class)->authorizeDocumentParties($request->user(), $data);
         $quote = DB::transaction(function () use ($request, $data, $calculator, $numbers, $workflow, $salesCycle) {
             $issued = $numbers->next('quote', $data['issue_date']);
             $quote = $this->persist(new Quote, $data, $calculator, ['number' => $issued['number'], 'version' => 1, 'status' => 'draft', 'document_series_id' => $issued['series']->id, 'created_by' => $request->user()->id], $request->user()->id);
@@ -180,6 +185,7 @@ class QuoteController extends Controller
     public function updateDocument(Request $request, Quote $quote, QuoteCalculator $calculator): RedirectResponse
     {
         $data = $this->validateDocument($request, $quote);
+        app(AssignedRecordAccess::class)->authorizeDocumentParties($request->user(), $data, $quote);
         DB::transaction(function () use ($request, $quote, $data, $calculator): void {
             $locked = Quote::lockForUpdate()->findOrFail($quote->id);
             abort_unless($locked->status === 'draft', 422, __('Only draft quotes can be edited.'));
@@ -437,15 +443,14 @@ class QuoteController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => 'Plantilla eliminada. Los presupuestos existentes se conservan.']);
     }
 
-    private function formData(): array
+    private function formData(User $user, ?Quote $current = null): array
     {
         $products = Product::with(['unit:id,symbol', 'taxRate:id,rate', 'components.product.unit:id,symbol'])->where('is_active', true)->orderBy('name')->get();
         $resolver = app(ProductCompositionResolver::class);
         $products->each(fn (Product $product) => $product->setAttribute('resolved_components', $resolver->resolve($product)));
 
         return [
-            'customers' => Person::where('category', 'customer')->orderBy('company_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name', 'payment_terms_days']),
-            'installations' => Installation::orderBy('project_reference')->get(['id', 'person_id', 'project_reference', 'site_name']),
+            ...app(AssignedRecordAccess::class)->documentParties($user, $current),
             'products' => $products,
             'installationTemplates' => QuoteTemplate::orderBy('name')->get(['id', 'name', 'service_type', 'lines']),
             'acceptancePaymentDefaults' => config('crm.acceptance_payment'),
