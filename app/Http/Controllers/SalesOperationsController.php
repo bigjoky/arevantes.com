@@ -8,6 +8,7 @@ use App\Models\Warehouse;
 use App\Services\Documents\SalesDocumentConversion;
 use App\Services\Inventory\SalesProcurement;
 use App\Services\Inventory\SalesStockAllocator;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -16,9 +17,9 @@ use Inertia\Response;
 
 class SalesOperationsController extends Controller
 {
-    public function index(SalesDocumentConversion $conversion, SalesStockAllocator $stock): Response
+    public function index(Request $request, SalesDocumentConversion $conversion, SalesStockAllocator $stock): Response
     {
-        $orders = SalesDocument::query()
+        $orders = app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $request->user())
             ->where('type', 'order')
             ->where(fn ($query) => $query->whereNot('fulfillment_status', 'complete')->orWhereNot('billing_status', 'complete'))
             ->with(['customer:id,first_name,last_name,company_name', 'installation:id,project_reference,site_name', 'lines.product:id,sku,name,track_stock', 'purchaseDocuments.supplier:id,legal_name,trade_name'])
@@ -44,7 +45,7 @@ class SalesOperationsController extends Controller
                 ];
             });
 
-        $deliveryNotes = SalesDocument::query()
+        $deliveryNotes = app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $request->user())
             ->where('type', 'delivery_note')
             ->whereIn('status', ['draft', 'delivered'])
             ->where(fn ($query) => $query->where('status', 'draft')->orWhereNot('billing_status', 'complete'))

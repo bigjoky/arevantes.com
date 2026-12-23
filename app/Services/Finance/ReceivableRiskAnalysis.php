@@ -3,19 +3,32 @@
 namespace App\Services\Finance;
 
 use App\Models\SalesDocument;
+use App\Models\User;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Support\Collection;
 
 class ReceivableRiskAnalysis
 {
     public function __construct(private OutstandingBalanceCalculator $balances) {}
 
-    /** @return array{summary: array<string, int|float>, rows: Collection<int, array<string, mixed>>} */
-    public function build(?Collection $receivables = null, float $concentrationThreshold = 25): array
+    /**
+     * Issued invoices still to be collected; with a user, only the ones they may see.
+     *
+     * @return Collection<int, SalesDocument>
+     */
+    public static function receivables(?User $user = null): Collection
     {
-        $receivables ??= SalesDocument::with(['customer:id,first_name,last_name,company_name', 'collectionAction'])
+        return SalesDocument::with(['customer:id,first_name,last_name,company_name', 'collectionAction'])
+            ->when($user, fn ($query) => app(AssignedRecordAccess::class)->salesDocuments($query, $user))
             ->where('type', 'invoice')
             ->whereIn('status', ['issued', 'partial', 'overdue'])
             ->get();
+    }
+
+    /** @return array{summary: array<string, int|float>, rows: Collection<int, array<string, mixed>>} */
+    public function build(?Collection $receivables = null, float $concentrationThreshold = 25): array
+    {
+        $receivables ??= self::receivables();
 
         $documents = $receivables->map(function (SalesDocument $document): array {
             $outstanding = $this->balances->receivable($document);

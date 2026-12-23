@@ -17,6 +17,7 @@ use App\Models\WorkOrder;
 use App\Services\Mobile\CommercialAccess;
 use App\Services\Mobile\MobileInstallationAccess;
 use App\Services\Operations\ProjectMarginPortfolio;
+use App\Services\Security\AssignedRecordAccess;
 use App\Services\Supply\PreventiveDemandForecast;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -157,7 +158,7 @@ class RelevantBusinessContext
                 }
                 $sections->push('[GOV-SVC-1] Governance: any renewal contact, stock reservation, purchasing document, schedule commitment or customer communication must remain a draft until an authorized person reviews and confirms it.');
             }
-            $sales = SalesDocument::with('customer:id,first_name,last_name,company_name')->when($scoped, fn ($builder) => $builder->whereIn('person_id', $this->commercial->customers($user)->select('people.id')))->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['number', 'status', 'notes']))->latest('issue_date')->limit(5)->get();
+            $sales = app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $user)->with('customer:id,first_name,last_name,company_name')->tap(fn ($builder) => $this->whereTokens($builder, $tokens, ['number', 'status', 'notes']))->latest('issue_date')->limit(5)->get();
             if ($sales->isNotEmpty()) {
                 $sections->push("Relevant sales documents:\n".$sales->map(fn ($doc) => sprintf('- %s %s · %s · %.2f EUR · paid %.2f EUR · due %s · customer %s', $doc->type, $doc->number, $doc->status, (float) $doc->amount, (float) $doc->paid_amount, $doc->due_date?->format('Y-m-d') ?: 'not set', $this->shield->label($doc->customer)))->implode("\n"));
             }

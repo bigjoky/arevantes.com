@@ -102,13 +102,30 @@ class AssignedRecordAccess
         }
     }
 
-    /** Sales documents of the user's customers or installations, or created by them. */
+    /**
+     * Sales documents created by the user, or of their customers or installations.
+     * Accepts plain queries through $table, the alias in use.
+     *
+     * @template TQuery of Builder|QueryBuilder
+     *
+     * @param  TQuery  $query
+     * @return TQuery
+     */
+    public function salesDocuments(Builder|QueryBuilder $query, User $user, string $table = 'sales_documents'): Builder|QueryBuilder
+    {
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+        $id = $user->getKey();
+
+        return $query->where(fn (Builder|QueryBuilder $q) => $q->where("$table.created_by", $id)
+            ->orWhereIn("$table.person_id", $this->customers(Person::withTrashed(), $user)->select('people.id'))
+            ->orWhereIn("$table.installation_id", $this->installations(Installation::query(), $user)->select('installations.id')));
+    }
+
     public function authorizeSalesDocument(User $user, SalesDocument $document): void
     {
-        abort_unless($user->hasRole('admin')
-            || (string) $document->created_by === (string) $user->getKey()
-            || ($document->person_id && $this->ownsCustomer($user, $document->person_id))
-            || $this->ownsInstallation($user, $document->installation_id), 403);
+        abort_unless($this->salesDocuments(SalesDocument::query()->whereKey($document->getKey()), $user)->exists(), 403);
     }
 
     public function ownsQuote(User $user, Quote|int|string $quote): bool

@@ -78,6 +78,7 @@ class DocumentDeliveryTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'commercial']);
         $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'email' => 'ana@example.com']);
+        $customer->forceFill(['owner_user_id' => $user->id])->save();
         $quote = Quote::create(['person_id' => $customer->id, 'number' => 'PRE-2026-00003', 'status' => 'sent', 'issue_date' => '2026-08-06', 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121]);
         $delivery = DocumentDelivery::create(['quote_id' => $quote->id, 'recipient_email' => 'ana@example.com', 'token_hash' => hash('sha256', 'revocable-token'), 'status' => 'sent', 'expires_at' => now()->addWeek()]);
 

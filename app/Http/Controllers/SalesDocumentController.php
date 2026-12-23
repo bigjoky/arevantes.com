@@ -71,7 +71,8 @@ class SalesDocumentController extends Controller
             'type' => ['nullable', Rule::in(['order', 'delivery_note', 'invoice', 'credit_note'])],
             'status' => ['nullable', Rule::in(['draft', 'issued', 'partial', 'paid', 'overdue', 'delivered'])],
         ]);
-        $documents = SalesDocument::with('customer:id,first_name,last_name,company_name')
+        $own = fn () => app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $request->user());
+        $documents = $own()->with('customer:id,first_name,last_name,company_name')
             ->when($filters['search'] ?? null, function ($query, $search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->whereSearch('number', $search)
@@ -86,12 +87,12 @@ class SalesDocumentController extends Controller
 
         return Inertia::render('sales/index', [
             'documents' => $documents->latest('issue_date')->latest()->get(),
-            'counts' => SalesDocument::selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type'),
+            'counts' => $own()->selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type'),
             'filters' => $filters,
             'summary' => [
-                'billed' => (float) SalesDocument::whereIn('type', ['invoice', 'credit_note'])->whereNot('status', 'draft')->sum('amount'),
-                'outstanding' => (float) SalesDocument::where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])->selectRaw('coalesce(sum(amount - paid_amount), 0) as total')->value('total'),
-                'overdue' => (float) SalesDocument::where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])->whereDate('due_date', '<', now())->selectRaw('coalesce(sum(amount - paid_amount), 0) as total')->value('total'),
+                'billed' => (float) $own()->whereIn('type', ['invoice', 'credit_note'])->whereNot('status', 'draft')->sum('amount'),
+                'outstanding' => (float) $own()->where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])->selectRaw('coalesce(sum(amount - paid_amount), 0) as total')->value('total'),
+                'overdue' => (float) $own()->where('type', 'invoice')->whereIn('status', ['issued', 'partial', 'overdue'])->whereDate('due_date', '<', now())->selectRaw('coalesce(sum(amount - paid_amount), 0) as total')->value('total'),
             ],
         ]);
     }
@@ -120,7 +121,6 @@ class SalesDocumentController extends Controller
 
     public function edit(Request $request, SalesDocument $salesDocument): Response
     {
-        app(AssignedRecordAccess::class)->authorizeSalesDocument($request->user(), $salesDocument);
         abort_unless($salesDocument->status === 'draft' && ! $salesDocument->locked_at && ! $salesDocument->quote_id && ! $salesDocument->source_document_id && ! $salesDocument->recurringServiceBilling()->exists() && in_array($salesDocument->type, ['order', 'delivery_note', 'invoice'], true), 422, __('Only direct draft documents can be edited.'));
 
         return Inertia::render('sales/form', [
@@ -179,7 +179,6 @@ class SalesDocumentController extends Controller
 
     public function update(Request $request, SalesDocument $salesDocument, QuoteCalculator $calculator): RedirectResponse
     {
-        app(AssignedRecordAccess::class)->authorizeSalesDocument($request->user(), $salesDocument);
         abort_unless($salesDocument->status === 'draft' && ! $salesDocument->locked_at && ! $salesDocument->quote_id && ! $salesDocument->source_document_id && ! $salesDocument->recurringServiceBilling()->exists() && in_array($salesDocument->type, ['order', 'delivery_note', 'invoice'], true), 422, __('Only direct draft documents can be edited.'));
         $data = $this->validateDirectDocument($request);
         app(AssignedRecordAccess::class)->authorizeDocumentParties($request->user(), $data, $salesDocument);
