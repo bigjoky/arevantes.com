@@ -169,10 +169,10 @@ class GroupingAccountsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $this->patch(route('accounting.accounts.update', $account), [...$data, 'parent_code' => $account->parent_code])->assertSessionHasErrors('is_postable');
         $this->post(route('accounting.accounts.store'), [...$data, 'code' => '6290001', 'parent_code' => '629'])->assertSessionHasErrors('code');
-        $this->post(route('accounting.accounts.store'), [...$data, 'code' => '62900001', 'parent_code' => '629'])->assertSessionHasNoErrors();
+        $this->post(route('accounting.accounts.store'), [...$data, 'code' => '62900050', 'parent_code' => '629'])->assertSessionHasNoErrors();
 
         $this->entry('62900000', '570', 10);
-        $this->entry('62900001', '570', 5);
+        $this->entry('62900050', '570', 5);
         $this->get('/accounting/accounts?year=2026&search=629')->assertInertia(fn (Assert $page) => $page
             ->where('accounts.data.0.code', '629')->where('accounts.data.0.balance', '15.00')
             ->where('accounts.data.1.code', '62900000')->where('accounts.data.1.balance', '10.00'));

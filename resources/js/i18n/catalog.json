@@ -1,4 +1,88 @@
 {
+    "Materiales y suministros": {
+        "en": "Materials and supplies",
+        "es": "Materiales y suministros"
+    },
+    "Combustible y vehículos": {
+        "en": "Fuel and vehicle",
+        "es": "Combustible y vehículos"
+    },
+    "Servicios profesionales": {
+        "en": "Professional services",
+        "es": "Servicios profesionales"
+    },
+    "Suministros y comunicaciones": {
+        "en": "Utilities and communications",
+        "es": "Suministros y comunicaciones"
+    },
+    "Otros gastos": {
+        "en": "Other expenses",
+        "es": "Otros gastos"
+    },
+    "Categorías de gasto e IVA": {
+        "en": "Expense and VAT categories",
+        "es": "Categorías de gasto e IVA"
+    },
+    "Tus categorías de gasto con su cuenta contable, y las cuentas de IVA de cada tipo. Solo afectan a las operaciones nuevas.": {
+        "en": "Your expense categories with their ledger account, and the VAT accounts of each rate. They only affect new operations.",
+        "es": "Tus categorías de gasto con su cuenta contable, y las cuentas de IVA de cada tipo. Solo afectan a las operaciones nuevas."
+    },
+    "Cuenta que propone cada categoría al registrar un gasto o una factura de proveedor.": {
+        "en": "Account each category proposes when an expense or a supplier invoice is recorded.",
+        "es": "Cuenta que propone cada categoría al registrar un gasto o una factura de proveedor."
+    },
+    "Nueva categoría": {
+        "en": "New category",
+        "es": "Nueva categoría"
+    },
+    "Sin cuenta asignada": {
+        "en": "No account assigned",
+        "es": "Sin cuenta asignada"
+    },
+    "Editar categoría de gasto": {
+        "en": "Edit expense category",
+        "es": "Editar categoría de gasto"
+    },
+    "Nueva categoría de gasto": {
+        "en": "New expense category",
+        "es": "Nueva categoría de gasto"
+    },
+    "Usar una cuenta existente": {
+        "en": "Use an existing account",
+        "es": "Usar una cuenta existente"
+    },
+    "Crear una subcuenta nueva": {
+        "en": "Create a new subaccount",
+        "es": "Crear una subcuenta nueva"
+    },
+    "Dentro de la cuenta": {
+        "en": "Within account",
+        "es": "Dentro de la cuenta"
+    },
+    "Elige una cuenta": {
+        "en": "Choose an account",
+        "es": "Elige una cuenta"
+    },
+    "Se creará la cuenta": {
+        "en": "This account will be created:",
+        "es": "Se creará la cuenta"
+    },
+    "Si lo dejas vacío, el de la categoría": {
+        "en": "If empty, the category name",
+        "es": "Si lo dejas vacío, el de la categoría"
+    },
+    "Inactiva: no se ofrece en gastos nuevos": {
+        "en": "Inactive: not offered in new expenses",
+        "es": "Inactiva: no se ofrece en gastos nuevos"
+    },
+    "El cambio de cuenta vale para los gastos nuevos; los ya contabilizados no cambian.": {
+        "en": "The account change applies to new expenses; posted ones do not change.",
+        "es": "El cambio de cuenta vale para los gastos nuevos; los ya contabilizados no cambian."
+    },
+    "Con 8 dígitos admite apuntes; con menos, solo agrupa. Las subcuentas se numeran desde el final: 62800001, 62800002…": {
+        "en": "With 8 digits it takes postings; with fewer it only groups. Subaccounts are numbered from the end: 62800001, 62800002…",
+        "es": "Con 8 dígitos admite apuntes; con menos, solo agrupa. Las subcuentas se numeran desde el final: 62800001, 62800002…"
+    },
     "Resolver por grupos": {
         "en": "Resolve by groups",
         "es": "Resolver por grupos"

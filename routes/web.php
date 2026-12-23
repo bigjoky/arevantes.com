@@ -37,6 +37,7 @@ use App\Http\Controllers\CustomerTagController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentDeliveryController;
 use App\Http\Controllers\EngineeringDossierController;
+use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseClaimController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseFiscalReviewController;
@@ -628,7 +629,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('accounting/years/{fiscalYear}/opening', [AccountingController::class, 'opening'])->middleware('can:manage-staff')->name('accounting.years.opening');
         Route::post('accounting/periods/{year}/{month}/close', [AccountingController::class, 'closePeriod'])->middleware('can:manage-staff')->name('accounting.periods.close');
         Route::post('accounting/periods/{year}/{month}/reopen', [AccountingController::class, 'reopenPeriod'])->middleware('can:manage-staff')->name('accounting.periods.reopen');
-        Route::patch('accounting/mappings/expense-categories/{category}', [AccountingController::class, 'updateExpenseCategory'])->middleware('can:manage-accounting')->name('accounting.mappings.expense-categories.update');
+        Route::post('accounting/mappings/expense-categories', [ExpenseCategoryController::class, 'store'])->middleware('can:manage-accounting')->name('accounting.mappings.expense-categories.store');
+        Route::patch('accounting/mappings/expense-categories/{category}', [ExpenseCategoryController::class, 'update'])->middleware('can:manage-accounting')->name('accounting.mappings.expense-categories.update');
         Route::patch('accounting/mappings/tax-rates/{taxRate}', [AccountingController::class, 'updateTaxRate'])->middleware('can:manage-accounting')->name('accounting.mappings.tax-rates.update');
         Route::get('accounting/accounts', [ChartOfAccountsController::class, 'index'])->middleware('can:view-finance')->name('accounting.accounts.index');
         Route::post('accounting/accounts', [ChartOfAccountsController::class, 'store'])->middleware('can:manage-ledger-accounts')->name('accounting.accounts.store');
