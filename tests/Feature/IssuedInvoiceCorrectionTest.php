@@ -180,7 +180,9 @@ class IssuedInvoiceCorrectionTest extends TestCase
     {
         $invoice = $this->invoice();
         $payload = $this->payload($invoice);
-        $this->actingAs(User::factory()->create(['role' => 'commercial']));
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $invoice->customer->forceFill(['owner_user_id' => $commercial->id])->save();
+        $this->actingAs($commercial);
         $this->get(route('sales-documents.edit-issued', $invoice))->assertForbidden();
         $this->put(route('sales-documents.update-issued', $invoice), $payload)->assertForbidden();
         $this->get(route('sales-documents.show', $invoice))->assertInertia(fn (Assert $page) => $page->where('document.can_correct_issued', false)->has('corrections', 0));

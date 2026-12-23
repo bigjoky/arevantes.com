@@ -2,6 +2,8 @@
 
 namespace App\Services\Billing;
 
+use App\Models\User;
+use App\Services\Security\AssignedRecordAccess;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
@@ -11,6 +13,22 @@ use Illuminate\Support\Facades\DB;
 /** Read projection over the existing invoice and treasury records. No business writes. */
 class BillingWorkspace
 {
+    private ?User $viewer = null;
+
+    /** Limits customer documents and receipts to the ones this person may see. */
+    public function forUser(User $user): self
+    {
+        $workspace = clone $this;
+        $workspace->viewer = $user;
+
+        return $workspace;
+    }
+
+    private function visible(Builder $query, string $table): Builder
+    {
+        return $this->viewer ? app(AssignedRecordAccess::class)->salesDocuments($query, $this->viewer, $table) : $query;
+    }
+
     public function customers(?string $asOf = null): Builder
     {
         $jsonName = DB::getDriverName() === 'sqlite' ? "json_extract(s.customer_snapshot, '$.company_name')" : "s.customer_snapshot->>'company_name'";
@@ -23,7 +41,7 @@ class BillingWorkspace
         $review = $asOf ? "case when s.status = 'cancelled' or abs(coalesce(s.paid_amount,0) - coalesce((select sum(p.amount) from sales_document_payments p where p.sales_document_id=s.id and p.voided_at is null),0)) > 0.009 or exists (select 1 from sales_documents c where c.source_document_id=s.id and c.type='credit_note' and c.status='cancelled') then 1 else 0 end" : '0';
         $nextDay = $asOf ? CarbonImmutable::parse($asOf)->addDay()->toDateString() : null;
 
-        return DB::table('sales_documents as s')->leftJoin('people as p', 'p.id', '=', 's.person_id')->leftJoin('installations as i', 'i.id', '=', 's.installation_id')
+        return $this->visible(DB::table('sales_documents as s'), 's')->leftJoin('people as p', 'p.id', '=', 's.person_id')->leftJoin('installations as i', 'i.id', '=', 's.installation_id')
             ->whereIn('s.type', ['invoice', 'credit_note'])->selectRaw("s.id, 'customer' as kind, s.number, s.type, $party as party, $taxId as tax_id, s.person_id as party_id, i.project_reference as project, s.installation_id, s.issue_date, s.due_date, (s.subtotal - s.discount_amount) as base, s.tax_amount as tax, cast(null as numeric) as withholding, s.amount, $paid as paid, $credits as credits, $review as balance_review_required, s.status, s.locked_at, s.source_document_id", $asOf ? [$asOf, $nextDay, $asOf] : []);
     }
 
@@ -72,7 +90,7 @@ class BillingWorkspace
 
     public function payments(bool $customers = true, bool $suppliers = true): Builder
     {
-        $receipts = DB::table('sales_document_payments as m')->join('sales_documents as d', 'd.id', '=', 'm.sales_document_id')->leftJoin('people as p', 'p.id', '=', 'd.person_id')
+        $receipts = $this->visible(DB::table('sales_document_payments as m')->join('sales_documents as d', 'd.id', '=', 'm.sales_document_id'), 'd')->leftJoin('people as p', 'p.id', '=', 'd.person_id')
             ->whereNull('m.voided_at')->where('d.type', 'invoice')->when(! $customers, fn ($q) => $q->whereRaw('1 = 0'))->selectRaw("m.id, 'receipt' as kind, m.paid_at, m.amount, m.method, m.reference, d.number, coalesce(p.company_name, p.first_name, '') as party, d.id as document_id, 'customer' as document_kind");
         $payments = DB::table('supplier_payments as m')->leftJoin('purchase_documents as d', 'd.id', '=', 'm.purchase_document_id')->leftJoin('expenses as e', 'e.id', '=', 'm.expense_id')->leftJoin('suppliers as p', 'p.id', '=', 'd.supplier_id')->leftJoin('suppliers as ep', 'ep.id', '=', 'e.supplier_id')
             ->whereNull('m.voided_at')->when(! $suppliers, fn ($q) => $q->whereRaw('1 = 0'))->selectRaw("m.id, 'payment' as kind, m.paid_at, m.amount, m.method, m.reference, coalesce(d.number, e.number) as number, coalesce(p.legal_name, e.issuer_legal_name, ep.legal_name, e.merchant_name, '') as party, coalesce(d.id, e.id) as document_id, case when d.id is not null then 'purchase' else 'expense' end as document_kind");

@@ -886,7 +886,7 @@ class FinanceTest extends TestCase
         $supplier = EconomicFixture::supplier(['legal_name' => 'SEPA Supplier SL', 'country' => 'ES', 'iban' => 'ES9121000418450200051332', 'bic' => 'CAIXESBBXXX', 'payment_terms_days' => 30]);
         $account = BankAccount::create(['name' => 'Main payments', 'iban' => 'ES7921000813610123456789', 'currency' => 'EUR', 'opening_balance' => 5000, 'is_active' => true]);
         CompanyProfile::firstOrFail()->update(['iban' => $account->iban]);
-        $sale = SalesDocument::create(['type' => 'invoice', 'number' => 'FAC-PLAN-1', 'status' => 'issued', 'issue_date' => now(), 'due_date' => now()->addDays(10), 'issued_at' => now(), 'locked_at' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'customer_snapshot' => []]);
+        $sale = SalesDocument::create(['type' => 'invoice', 'number' => 'FAC-PLAN-1', 'created_by' => $commercial->id, 'status' => 'issued', 'issue_date' => now(), 'due_date' => now()->addDays(10), 'issued_at' => now(), 'locked_at' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'customer_snapshot' => []]);
         $purchase = EconomicFixture::purchase(['type' => 'supplier_invoice', 'supplier_id' => $supplier->id, 'number' => 'FR-PLAN-1', 'supplier_number' => 'SUP-100', 'status' => 'registered', 'issue_date' => now(), 'due_date' => now()->addDays(12), 'subtotal' => 100, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0]);
 
         $this->actingAs($commercial)

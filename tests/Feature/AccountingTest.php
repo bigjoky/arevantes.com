@@ -57,6 +57,7 @@ class AccountingTest extends TestCase
         $commercial = User::factory()->create(['role' => 'commercial']);
         $technician = User::factory()->create(['role' => 'technician']);
         $customer = Person::create(['category' => 'customer', 'company_name' => 'Solar Córdoba SL', 'first_name' => 'Ana', 'email' => 'ana@solar.test']);
+        $customer->forceFill(['owner_user_id' => $commercial->id])->save();
         $installation = Installation::create(['person_id' => $customer->id, 'project_reference' => 'SOL-CORD-77', 'site_name' => 'Cubierta Córdoba', 'site_address_line_1' => 'Calle Solar', 'site_city' => 'Córdoba', 'site_country' => 'Spain', 'service_type' => 'solar_pv', 'status' => 'active', 'system_power_kw' => 12.5]);
         SalesDocument::create(['type' => 'invoice', 'person_id' => $customer->id, 'number' => 'FAC-AREVIA-77', 'status' => 'issued', 'issue_date' => now(), 'subtotal' => 100, 'discount_amount' => 0, 'tax_amount' => 21, 'amount' => 121, 'paid_amount' => 0, 'customer_snapshot' => []]);
         $retriever = app(RelevantBusinessContext::class);

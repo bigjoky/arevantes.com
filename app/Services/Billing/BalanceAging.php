@@ -16,12 +16,13 @@ class BalanceAging
     public function __construct(private BillingWorkspace $workspace) {}
 
     /** @return array{buckets: array<string, string>, total: string, review: int} */
-    public function build(string $side, ?string $asOf = null): array
+    public function build(string $side, ?string $asOf = null, ?BillingWorkspace $workspace = null): array
     {
+        $workspace ??= $this->workspace;
         $reference = CarbonImmutable::parse($asOf ?? today()->toDateString())->startOfDay();
         $buckets = array_fill_keys(self::BUCKETS, BigDecimal::zero());
         $total = BigDecimal::zero();
-        $rows = $side === 'suppliers' ? $this->workspace->payables($asOf) : $this->workspace->invoices($side, $asOf);
+        $rows = $side === 'suppliers' ? $workspace->payables($asOf) : $workspace->invoices($side, $asOf);
         $review = (clone $rows)->where('balance_review_required', 1)->count();
 
         foreach ($rows->where('balance', '>', 0)->get(['due_date', 'balance']) as $row) {

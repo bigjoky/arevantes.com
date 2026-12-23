@@ -13,6 +13,7 @@ use App\Models\PurchaseDocument;
 use App\Models\PurchaseInboxDocument;
 use App\Models\SalesDocument;
 use App\Models\User;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Support\Facades\Gate;
 
 class BusinessContextBuilder
@@ -39,7 +40,7 @@ class BusinessContextBuilder
         }
 
         if (Gate::forUser($user)->allows('manage-catalog')) {
-            $sales = SalesDocument::where('type', 'invoice');
+            $sales = app(AssignedRecordAccess::class)->salesDocuments(SalesDocument::query(), $user)->where('type', 'invoice');
             $purchases = PurchaseDocument::whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereNot('status', 'review_required');
             $purchasesUnderReview = PurchaseDocument::where('type', 'supplier_invoice')->where('status', 'review_required');
             $purchaseFilesPending = PurchaseDocument::whereIn('type', ['supplier_invoice', 'supplier_credit_note'])->whereDoesntHave('attachment', fn ($query) => $query->where('extraction_status', 'verified'));
