@@ -643,9 +643,6 @@ cuentan a todo el equipo de la orden, no solo a su responsable. Sin migraciones.
 Verificación: suite Laravel de 1.999 pruebas sin fallos (115 omitidas) e interfaz
 129/129; las de «Hoy», avisos y recuentos, también en PostgreSQL.
 Pendiente:
-- Destinos de RR. HH. → dependen de traer de `main` ese bloque de la API móvil;
-  mientras, ningún aviso local los lleva. Los de gastos, mermas y vehículos ya están.
-  Aceptado cuando cada aviso abra su ficha y pasen sus pruebas.
 - Consulta propia de una oportunidad → no existe tampoco en `main`: el aviso la
   identifica y sus datos están en el panel comercial (`GET /commercial/dashboard`, hasta
   200 abiertas del comercial). Aceptado cuando se decida si hace falta una ficha
@@ -716,6 +713,22 @@ Pendiente:
   móvil y la oficina lo vea.
 - Mermas en `main` → allí se confirman con un ajuste directo porque INV-MERMAS no está
   publicado. Aceptado cuando se publique INV-MERMAS y ambas copias usen la cuarentena.
+
+Recursos humanos de la API móvil (23/12/2026, traído de `main`, `dd4837b7`; en la copia
+local, sin publicar). Cada empleado consulta solo lo suyo: saldo de vacaciones y
+permisos, solicitudes, tareas visibles, documentos compartidos y festivos; pide o
+cancela ausencias (con justificante si la política lo exige), completa sus tareas y
+descarga sus documentos, con registro de cada descarga. Reintentar no duplica. La web
+«Mi RR. HH.» y el móvil usan ya las mismas reglas. Los avisos de ausencias y tareas
+nuevos llevan a su solicitud o tarea; los anteriores no tienen destino en el móvil.
+Contrato 1.14.0. Sin migraciones.
+Verificación: suite Laravel de 2.068 pruebas sin fallos (115 omitidas) e interfaz 129/129;
+`MobileHumanResourcesTest`, también en PostgreSQL.
+Pendiente:
+- Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman
+  el contrato 1.14.0.
+- Usarlo con empleados reales → depende de que cada usuario esté vinculado a su ficha de
+  Personal; sin vínculo se le indica. Aceptado cuando un empleado vea sus datos.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado

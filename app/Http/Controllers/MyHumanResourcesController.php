@@ -8,17 +8,12 @@ use App\Models\HrLeaveAttachment;
 use App\Models\HrLeavePolicy;
 use App\Models\HrLeaveRequest;
 use App\Models\Person;
-use App\Models\User;
-use App\Notifications\HrTaskCompletedNotification;
-use App\Notifications\LeaveRequestSubmittedNotification;
 use App\Rules\SafeUpload;
+use App\Services\HumanResources\EmployeeSelfService;
 use App\Services\HumanResources\LeaveBalanceCalculator;
-use App\Services\HumanResources\LeaveRequestCreator;
-use App\Services\Security\PermissionResolver;
 use App\Services\Security\SecurityEventRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -101,9 +96,9 @@ class MyHumanResourcesController extends Controller
         ]);
     }
 
-    public function store(Request $request, LeaveRequestCreator $creator): RedirectResponse
+    public function store(Request $request, EmployeeSelfService $selfService): RedirectResponse
     {
-        $person = $this->staffProfile($request);
+        $selfService->employee($request->user());
         $validated = $request->validate([
             'type' => ['required', Rule::in(['vacation', 'sick', 'personal', 'other'])],
             'start_date' => ['required', 'date'],
@@ -112,49 +107,21 @@ class MyHumanResourcesController extends Controller
             'attachment' => ['nullable', 'file', new SafeUpload(['pdf', 'jpg', 'jpeg', 'png'], 12288)],
         ]);
 
-        $leave = $creator->create($person, $validated)->load('person');
-        Notification::send(
-            $this->hrRecipients($request->user()),
-            new LeaveRequestSubmittedNotification($leave),
-        );
+        $selfService->submitLeave($request->user(), $validated);
 
         return back()->with('success', __('Leave request created.'));
     }
 
-    public function cancel(Request $request, HrLeaveRequest $leave): RedirectResponse
+    public function cancel(Request $request, HrLeaveRequest $leave, EmployeeSelfService $selfService): RedirectResponse
     {
-        $person = $this->staffProfile($request);
-        abort_unless($leave->person_id === $person->id, 404);
-        abort_unless($leave->status === 'pending', 422);
-
-        $leave->update([
-            'status' => 'cancelled',
-            'reviewed_by' => null,
-            'reviewed_at' => null,
-        ]);
+        abort_unless($selfService->cancelLeave($request->user(), $leave), 422);
 
         return back()->with('success', __('Leave request cancelled.'));
     }
 
-    public function completeTask(Request $request, HrEmployeeTask $task): RedirectResponse
+    public function completeTask(Request $request, HrEmployeeTask $task, EmployeeSelfService $selfService): RedirectResponse
     {
-        $person = $this->staffProfile($request);
-        abort_unless($task->person_id === $person->id, 404);
-        abort_unless($task->employee_visible, 404);
-        abort_unless($task->employee_actionable, 403);
-        abort_if($task->status === 'completed', 422);
-
-        $task->update([
-            'status' => 'completed',
-            'completed_by' => $request->user()->id,
-            'completed_at' => now(),
-        ]);
-        $task->load('person');
-
-        Notification::send(
-            $this->hrRecipients($request->user()),
-            new HrTaskCompletedNotification($task),
-        );
+        abort_unless($selfService->completeTask($request->user(), $task), 422);
 
         return back()->with('success', __('HR task completed.'));
     }
@@ -221,20 +188,6 @@ class MyHumanResourcesController extends Controller
 
     private function staffProfile(Request $request): Person
     {
-        $person = $request->user()->staffProfile;
-        abort_unless($person?->category === 'staff', 403);
-
-        return $person;
-    }
-
-    private function hrRecipients(User $actor)
-    {
-        $resolver = app(PermissionResolver::class);
-
-        return User::query()
-            ->with(['permissionProfile.permissions', 'permissionOverrides'])
-            ->whereKeyNot($actor->id)
-            ->get()
-            ->filter(fn (User $user) => $resolver->allows($user, 'manage-staff'));
+        return app(EmployeeSelfService::class)->employee($request->user());
     }
 }

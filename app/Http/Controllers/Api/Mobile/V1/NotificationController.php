@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 use App\Http\Controllers\Controller;
 use App\Models\CrmActivity;
 use App\Models\ExpenseClaim;
+use App\Models\HrEmployeeTask;
+use App\Models\HrLeaveRequest;
 use App\Models\Installation;
 use App\Models\MaterialRequest;
 use App\Models\OperationalVehicleBlock;
@@ -93,6 +95,16 @@ class NotificationController extends Controller
             $own = OperationalVehicleBlock::whereKey($data['vehicle_reservation_id'])->where('reserved_by', $user->id)->exists();
 
             return $own ? ['type' => 'vehicle_reservation', 'id' => (int) $data['vehicle_reservation_id']] : null;
+        }
+        if (isset($data['leave_request_id'])) {
+            $own = $user->person_id && HrLeaveRequest::whereKey($data['leave_request_id'])->where('person_id', $user->person_id)->exists();
+
+            return $own ? ['type' => 'hr_leave', 'id' => (int) $data['leave_request_id']] : null;
+        }
+        if (isset($data['hr_task_id'])) {
+            $own = $user->person_id && HrEmployeeTask::whereKey($data['hr_task_id'])->where('person_id', $user->person_id)->where('employee_visible', true)->exists();
+
+            return $own ? ['type' => 'hr_task', 'id' => (int) $data['hr_task_id']] : null;
         }
         if (isset($data['stock_count_id']) && ($count = StockCount::with('warehouse')->find($data['stock_count_id']))) {
             $visible = Gate::forUser($user)->allows('manage-catalog') || in_array($user->id, [$count->assigned_user_id, $count->submitted_by], true) || $count->warehouse->isVanOf($user);

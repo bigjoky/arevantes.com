@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Mobile\V1\CommercialRouteController as MobileCommer
 use App\Http\Controllers\Api\Mobile\V1\CustomerController as MobileCustomerController;
 use App\Http\Controllers\Api\Mobile\V1\DeviceController as MobileDeviceController;
 use App\Http\Controllers\Api\Mobile\V1\ExpenseClaimController as MobileExpenseClaimController;
+use App\Http\Controllers\Api\Mobile\V1\HumanResourcesController as MobileHumanResourcesController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationController as MobileInstallationController;
 use App\Http\Controllers\Api\Mobile\V1\InstallationRecordController as MobileInstallationRecordController;
 use App\Http\Controllers\Api\Mobile\V1\MaterialRequestController as MobileMaterialRequestController;
@@ -98,6 +99,13 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::post('expense-claims', [MobileExpenseClaimController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('expense-claims.store');
         Route::get('expense-claims/{claim}', [MobileExpenseClaimController::class, 'show'])->whereNumber('claim')->name('expense-claims.show');
         Route::post('expense-claims/{claim}/cancel', [MobileExpenseClaimController::class, 'cancel'])->whereNumber('claim')->middleware(EnsureMobileIdempotency::class)->name('expense-claims.cancel');
+        Route::prefix('hr')->name('hr.')->group(function () {
+            Route::get('me', [MobileHumanResourcesController::class, 'show'])->name('me');
+            Route::post('leave', [MobileHumanResourcesController::class, 'storeLeave'])->middleware(EnsureMobileIdempotency::class)->name('leave.store');
+            Route::post('leave/{leave}/cancel', [MobileHumanResourcesController::class, 'cancelLeave'])->whereNumber('leave')->middleware(EnsureMobileIdempotency::class)->name('leave.cancel');
+            Route::post('tasks/{task}/complete', [MobileHumanResourcesController::class, 'completeTask'])->whereNumber('task')->middleware(EnsureMobileIdempotency::class)->name('tasks.complete');
+            Route::get('documents/{document}/download', [MobileHumanResourcesController::class, 'downloadDocument'])->whereNumber('document')->middleware('throttle:30,1')->name('documents.download');
+        });
         Route::get('stock/products', [MobileStockController::class, 'products'])->name('stock.products');
         Route::prefix('material-requests')->name('material-requests.')->middleware('can:manage-operations')->group(function () {
             Route::get('/', [MobileMaterialRequestController::class, 'index'])->name('index');

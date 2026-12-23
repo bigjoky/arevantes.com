@@ -21,13 +21,14 @@ class HrTaskAssignedNotification extends Notification
     }
 
     /**
-     * @return array{message: string, url: string}
+     * @return array{message: string, url: string, hr_task_id: int}
      */
     public function toArray(object $notifiable): array
     {
         return [
             'message' => __('New HR task: :title', ['title' => $this->task->title]),
             'url' => route('my-human-resources.index'),
+            'hr_task_id' => $this->task->id,
         ];
     }
 }

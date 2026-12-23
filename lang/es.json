@@ -2486,5 +2486,8 @@
     "Reported stock losses": "Mermas comunicadas",
     "The reservation must end in the future.": "La reserva debe terminar en el futuro.",
     "This reservation has already ended.": "Esta reserva ya ha terminado.",
-    "Cancelled by its holder.": "Cancelada por su titular."
+    "Cancelled by its holder.": "Cancelada por su titular.",
+    "Your user is not linked to an employee record.": "Tu usuario no está vinculado a una ficha de personal.",
+    "Only pending leave requests can be cancelled.": "Solo se pueden cancelar las solicitudes pendientes.",
+    "This task was already completed by someone else.": "Otra persona ya completó esta tarea."
 }
