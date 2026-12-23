@@ -645,7 +645,7 @@
     "This technician has another scheduled visit or activity during this period.": "This technician has another scheduled visit or activity during this period.",
     "An existing assignment has an incomplete schedule. Availability cannot be confirmed.": "An existing assignment has an incomplete schedule. Availability cannot be confirmed.",
     "An intervention cannot exceed 31 days.": "An intervention cannot exceed 31 days.",
-    "The selected period includes a non-working holiday.": "The selected period includes a non-working holiday.",
+    "The work cannot start or end on a holiday.": "The work cannot start or end on a holiday.",
     "The selected period is outside configured working hours.": "The selected period is outside configured working hours.",
     "Only planned or blocked work orders can be rescheduled.": "Only planned or blocked work orders can be rescheduled.",
     "Completed installations cannot be rescheduled.": "Completed installations cannot be rescheduled.",

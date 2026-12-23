@@ -326,5 +326,11 @@ Reglas:
 La confirmación de una orden se ve en su pestaña Actividad. La de una visita queda en la auditoría;
 su ficha todavía no la muestra.
 
-Pendiente: aceptación del usuario; mostrar el equipo en la aplicación móvil (OPS-SIMPLE-11);
-decidir qué hacer con un festivo en medio de una obra (OPS-SIMPLE-06).
+### Festivo en medio de una obra (OPS-SIMPLE-06)
+
+Decisión del usuario del 23/12/2026. Una obra de varios días puede incluir un festivo: cuenta como
+día sin trabajo, igual que un fin de semana, y no suma horas ni aparece como choque en el calendario
+de la persona. Sigue bloqueando si el trabajo empieza o termina en festivo. Vale para órdenes,
+visitas y personas del equipo sin usuario.
+
+Pendiente: aceptación del usuario; mostrar el equipo en la aplicación móvil (OPS-SIMPLE-11).
