@@ -50,6 +50,20 @@ class QuoteAssignmentBoundaryTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->has('quotes', 2));
     }
 
+    public function test_quote_filters_only_offer_customers_and_authors_of_visible_quotes(): void
+    {
+        $users = User::factory()->count(2)->create(['role' => 'commercial']);
+        foreach ($users as $i => $user) {
+            $customer = Person::create(['category' => 'customer', 'first_name' => 'FILTRO-'.$i]);
+            Quote::create(['person_id' => $customer->id, 'created_by' => $user->id, 'number' => 'FILTER-'.$i, 'status' => 'draft', 'issue_date' => today(), 'amount' => 100, 'customer_snapshot' => []]);
+        }
+
+        $this->actingAs($users[0])->get(route('quotes.index'))->assertOk()->assertDontSee('FILTRO-1')
+            ->assertInertia(fn (Assert $page) => $page->has('customers', 1)->where('customers.0.first_name', 'FILTRO-0')->has('owners', 1)->where('owners.0.id', $users[0]->id));
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('quotes.index'))
+            ->assertInertia(fn (Assert $page) => $page->has('customers', 2)->has('owners', 2));
+    }
+
     public function test_non_admin_cannot_access_or_modify_quotes_of_other_commercials(): void
     {
         Mail::fake();

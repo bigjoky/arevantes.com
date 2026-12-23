@@ -38,8 +38,9 @@ class QuoteWorkspace
         ]);
         abort_if($validator->fails(), 422, $validator->errors()->first());
         $filters = $validator->validated();
+        $visible = fn () => app(AssignedRecordAccess::class)->quotes(Quote::query(), $request->user() ?? auth()->user());
         $effective = "CASE WHEN status = 'sent' AND valid_until < ? THEN 'expired' ELSE status END";
-        $query = app(AssignedRecordAccess::class)->quotes(Quote::query(), $request->user() ?? auth()->user())->with(['customer:id,first_name,last_name,company_name,tax_id', 'creator:id,name', 'opportunity:id,code,title,stage']);
+        $query = $visible()->with(['customer:id,first_name,last_name,company_name,tax_id', 'creator:id,name', 'opportunity:id,code,title,stage']);
         if ($search = $filters['search'] ?? null) {
             $query->where(fn ($q) => $q->whereSearch('number', $search)->orWhereSearch('notes', $search)
                 ->orWhereHas('customer', fn ($c) => $c->whereSearch('company_name', $search)->orWhereSearch('first_name', $search)->orWhereSearch('last_name', $search)->orWhereSearch('tax_id', $search)->orWhereSearch(DB::raw("first_name || ' ' || COALESCE(last_name, '')"), $search)->orWhereSearch('document_number', $search))
@@ -69,8 +70,8 @@ class QuoteWorkspace
 
         return ['quotes' => $quotes, 'filters' => (object) $filters, 'canApproveQuotes' => Gate::allows('approve-quotes'),
             'summary' => ['total' => array_sum(array_column($statuses, 'count')), 'statuses' => $statuses, 'pending_approval' => $pendingApproval, 'open_value' => (float) $statuses['draft']['amount'] + (float) $statuses['sent']['amount'], 'accepted_value' => (float) $statuses['accepted']['amount']],
-            'owners' => User::whereIn('id', Quote::select('created_by'))->orderBy('name')->get(['id', 'name']),
-            'customers' => Person::withTrashed()->whereIn('id', Quote::select('person_id'))->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),
+            'owners' => User::whereIn('id', $visible()->select('created_by'))->orderBy('name')->get(['id', 'name']),
+            'customers' => Person::withTrashed()->whereIn('id', $visible()->select('person_id'))->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),
             'recentActivity' => $recent, 'statuses' => QuoteStatusWorkflow::STATUSES];
     }
 
