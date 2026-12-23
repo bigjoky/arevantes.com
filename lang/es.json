@@ -2416,5 +2416,8 @@
     "Count schedule saved.": "Periodicidad guardada.",
     "There is nothing to count today.": "Hoy no toca contar nada.",
     ":count stock count prepared.|:count stock counts prepared.": ":count recuento preparado.|:count recuentos preparados.",
-    "Recount requested.": "Se ha pedido repetir el recuento."
+    "Recount requested.": "Se ha pedido repetir el recuento.",
+    "You cannot use this work order.": "No puedes usar esta orden de trabajo.",
+    "You cannot use this installation.": "No puedes usar esta instalación.",
+    "The photo could not be stored. Please try again.": "No se ha podido guardar la foto. Inténtalo de nuevo."
 }

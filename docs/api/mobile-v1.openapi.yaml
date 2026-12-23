@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Arevantes Mobile API
-  version: 1.8.0
+  version: 1.9.0
 servers:
   - url: https://arevantes.com/api/mobile/v1
 security:
@@ -691,6 +691,25 @@ paths:
                   data: { $ref: '#/components/schemas/MaterialRequest' }
         '404': { description: Request of another user }
         '422': { description: Already reviewed }
+  /material-requests/{materialRequest}/lines/{line}/cancel:
+    post:
+      operationId: cancelMaterialRequestLine
+      description: Quita una línea de una solicitud propia pendiente. Si era la última, la solicitud queda cancelled y conserva la línea. Sin cuerpo. Requiere Idempotency-Key.
+      parameters:
+        - { name: materialRequest, in: path, required: true, schema: { type: integer } }
+        - { name: line, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Updated material request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MaterialRequest' }
+        '404': { description: Request of another user or line already removed }
+        '422': { description: Already reviewed or cancelled }
   /material-requests/{materialRequest}/approve:
     post:
       operationId: approveMaterialRequest
@@ -1489,6 +1508,7 @@ components:
                   status: { type: string }
                   expected_on: { type: [string, 'null'], format: date }
         can_cancel: { type: boolean }
+        can_cancel_lines: { type: boolean, description: Quien la pidió puede quitar líneas mientras esté pending }
         can_review: { type: boolean }
         created_at: { type: string, format: date-time }
         reviewed_at: { type: [string, 'null'], format: date-time }

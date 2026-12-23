@@ -37,6 +37,7 @@ class MaterialRequestPresenter
             'decision_notes' => $request->decision_notes,
             'lines' => $request->lines->map(self::line(...))->values()->all(),
             'can_cancel' => $pending && $request->user_id === $viewer->id,
+            'can_cancel_lines' => $pending && $request->user_id === $viewer->id,
             'can_review' => $pending && Gate::forUser($viewer)->allows('review-material-requests'),
             'created_at' => $request->created_at->toIso8601String(),
             'reviewed_at' => $request->reviewed_at?->toIso8601String(),

@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\AuditLog;
 use App\Models\Installation;
 use App\Models\InstallationAsset;
+use App\Models\MaterialRequest;
 use App\Models\Person;
 use App\Models\Product;
 use App\Models\SerialNumber;
@@ -194,6 +195,36 @@ class MobileRemoveMaterialTest extends TestCase
         $this->post("{$url}/return", ['operation_key' => (string) Str::uuid(), 'quantity' => 2])->assertSessionHasNoErrors();
         $this->get("/work-orders/{$this->order->id}?tab=materials")->assertOk()->assertInertia(fn (Assert $page) => $page->has('content.data', 0));
         $this->actingAs($this->office)->get('/inventory?view=movements')->assertOk()->assertInertia(fn (Assert $page) => $page->where('movements.data.0.type', 'work_return'));
+    }
+
+    public function test_a_stock_count_compares_returned_serials_at_the_counting_time(): void
+    {
+        $this->van->update(['responsible_user_id' => $this->technician->id, 'kind' => 'van']);
+        $product = $this->product(2, "S1\nS2");
+        $reservation = $this->reserve($product, 1);
+        $this->material($reservation, 'consume', ['quantity' => 1, 'serials' => 'S1'])->assertOk();
+        $this->travel(1)->hours();
+        $id = $this->send('stock/counts', ['warehouse_id' => $this->van->id])->assertCreated()->json('data.id');
+        $at = now()->toIso8601String();
+        $this->travel(1)->hours();
+        $this->material($reservation, 'return', ['quantity' => 1, 'serials' => 'S1'])->assertOk();
+        $this->send("stock/counts/{$id}/submit", ['lines' => [['product_id' => $product->id, 'quantity' => 1, 'serials' => ['S2'], 'counted_at' => $at]]])->assertOk()->assertJsonPath('data.status', 'posted');
+    }
+
+    public function test_a_line_can_be_removed_from_a_pending_request(): void
+    {
+        $product = $this->product(10);
+        $lines = $this->send('material-requests', ['warehouse_id' => $this->van->id, 'lines' => [['product_id' => $product->id, 'quantity' => 1], ['free_text' => 'Bridas', 'quantity' => 2]]])->assertCreated()->assertJsonPath('data.can_cancel_lines', true)->json('data.lines');
+        $request = MaterialRequest::sole();
+        $path = "material-requests/{$request->id}/lines/";
+        Sanctum::actingAs($this->office, ['mobile']);
+        $this->getJson("/api/mobile/v1/material-requests/{$request->id}")->assertOk()->assertJsonPath('data.can_cancel_lines', false);
+        $this->send($path.$lines[0]['id'].'/cancel')->assertNotFound();
+        Sanctum::actingAs($this->technician, ['mobile']);
+        $this->send($path.$lines[0]['id'].'/cancel')->assertOk()->assertJsonPath('data.status', 'pending')->assertJsonCount(1, 'data.lines');
+        $this->send($path.$lines[0]['id'].'/cancel')->assertNotFound();
+        $this->send($path.$lines[1]['id'].'/cancel')->assertOk()->assertJsonPath('data.status', 'cancelled')->assertJsonPath('data.can_cancel_lines', false)->assertJsonCount(1, 'data.lines');
+        $this->send($path.$lines[1]['id'].'/cancel')->assertUnprocessable();
     }
 
     public function test_the_rest_of_the_team_sees_the_material_but_does_not_remove_it(): void

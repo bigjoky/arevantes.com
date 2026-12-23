@@ -74,6 +74,7 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
             Route::post('/', [MobileMaterialRequestController::class, 'store'])->middleware(EnsureMobileIdempotency::class)->name('store');
             Route::get('{materialRequest}', [MobileMaterialRequestController::class, 'show'])->whereNumber('materialRequest')->name('show');
             Route::post('{materialRequest}/cancel', [MobileMaterialRequestController::class, 'cancel'])->whereNumber('materialRequest')->middleware(EnsureMobileIdempotency::class)->name('cancel');
+            Route::post('{materialRequest}/lines/{line}/cancel', [MobileMaterialRequestController::class, 'cancelLine'])->whereNumber(['materialRequest', 'line'])->middleware(EnsureMobileIdempotency::class)->name('lines.cancel');
             Route::post('{materialRequest}/approve', [MobileMaterialRequestController::class, 'approve'])->whereNumber('materialRequest')->middleware(['can:review-material-requests', EnsureMobileIdempotency::class])->name('approve');
             Route::post('{materialRequest}/reject', [MobileMaterialRequestController::class, 'reject'])->whereNumber('materialRequest')->middleware(['can:review-material-requests', EnsureMobileIdempotency::class])->name('reject');
         });

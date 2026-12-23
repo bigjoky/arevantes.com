@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\MaterialRequest;
+use App\Models\MaterialRequestLine;
 use App\Services\Inventory\MaterialRequestPresenter;
 use App\Services\Inventory\MaterialRequestRules;
 use App\Services\Inventory\MaterialRequests;
@@ -66,6 +67,13 @@ class MaterialRequestController extends Controller
         abort_unless($materialRequest->user_id === $request->user()->id, 404);
 
         return $this->respond($request, $this->requests->cancel($materialRequest));
+    }
+
+    public function cancelLine(Request $request, MaterialRequest $materialRequest, MaterialRequestLine $line): JsonResponse
+    {
+        abort_unless($materialRequest->user_id === $request->user()->id && $line->material_request_id === $materialRequest->id, 404);
+
+        return $this->respond($request, $this->requests->cancelLine($materialRequest, $line));
     }
 
     public function approve(Request $request, MaterialRequest $materialRequest): JsonResponse

@@ -595,10 +595,33 @@ el consumo y los costes de la orden. Solo vuelven las series que salieron con es
 material y que no son equipo de la instalación. Adaptado a la copia local: el resto
 del equipo lo ve pero no lo cambia, y la oficina sigue pudiendo liberar lo que quedó
 reservado en una orden cerrada. Verificación: suite Laravel de 1.964 pruebas sin fallos; `MobileRemoveMaterialTest`, también en
-PostgreSQL. Pendiente: quitar una línea de una solicitud de material y el recuento
-con series devueltas → dependen de traer de `main` las fases 1 a 3 de Almacén
-(solicitudes, furgonetas y recuentos); aceptado cuando pasen las dos pruebas de
-`main` omitidas aquí. También pendiente: mostrarlo en la aplicación móvil.
+PostgreSQL. Quitar una línea de una solicitud de material y el recuento con series
+devueltas llegaron con las fases de Almacén (párrafo siguiente). Pendiente:
+mostrarlo en la aplicación móvil.
+
+Almacén, fases 1 a 3 (23/12/2026, traído de `main`: `acd7a856`, `bc2a422f`,
+`b27b73e3`, `802b8cac`, `f02e51b3`; en la copia local, sin publicar). Fase 1:
+solicitudes de material (pedir, aprobar, rechazar, cancelar entera o por líneas) en
+Inventario → Solicitudes y recepción de pedidos en Compras → Recepciones, con aviso
+de material inesperado. Fase 2: furgonetas con responsable y vehículo, códigos de
+barras por producto y traslados que llevan las reservas de la orden. Fase 3:
+recuentos periódicos y ciegos, con repaso y confirmación de la oficina, y «lo que
+espera hoy» en Suministro. API móvil: contrato 1.9.0. Adaptado a la copia local: el
+equipo de la orden también puede pedir material para ella, cada comercial solo usa
+lo suyo, las búsquedas ignoran tildes y las mermas son las de cuarentena (un
+recuento anterior no descuenta otra vez lo ya enviado a cuarentena). Tres
+migraciones aditivas. Verificación: suite Laravel de 1.989 pruebas sin fallos (115 omitidas)
+e interfaz 129/129; las cuatro de Almacén, también en PostgreSQL.
+Pendiente:
+- Bandeja de avisos y «Hoy» de la API móvil → dependen de traer de `main` esos
+  bloques (gastos y mermas comunicadas incluidos); mientras, los avisos se guardan y
+  se ven en la web. Aceptado cuando el aviso de un recuento abra su ficha en el móvil
+  y pase `test_today_shows_counts_to_do_by_urgency` de `main`.
+- Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman
+  el contrato 1.9.0.
+- Preparación diaria de recuentos: desactivada hasta aprobar
+  `OPS_STOCK_COUNTS_APPROVED`; a mano funciona desde Inventario → Recuentos.
+  Aceptado cuando se apruebe y la lista del día aparezca sola.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado
