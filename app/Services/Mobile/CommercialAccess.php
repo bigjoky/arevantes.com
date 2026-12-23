@@ -46,6 +46,20 @@ class CommercialAccess
         return $this->customers($user)->whereKey($person->id)->exists();
     }
 
+    /** Nadie lo lleva todavía: ni oportunidad, ni instalación, ni presupuesto con responsable. */
+    public function isUnassignedCustomer(Person $person): bool
+    {
+        return ! $person->opportunities()->whereNotNull('owner_user_id')->exists()
+            && ! $person->installations()->whereNotNull('commercial_user_id')->exists()
+            && ! $person->quotes()->whereNotNull('created_by')->exists();
+    }
+
+    /** Captar un contacto actualiza su ficha: solo vale la propia o la que nadie lleva. */
+    public function canCapture(User $user, Person $person): bool
+    {
+        return $this->ownsCustomer($user, $person) || $this->isUnassignedCustomer($person);
+    }
+
     public function ownsQuote(User $user, Quote $quote): bool
     {
         return $this->quotes($user)->whereKey($quote->id)->exists();
