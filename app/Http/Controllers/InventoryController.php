@@ -3,15 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Installation;
+use App\Models\OperationalVehicle;
 use App\Models\Product;
 use App\Models\SerialNumber;
 use App\Models\StockMovement;
 use App\Models\StockMovementLine;
 use App\Models\StockReservation;
+use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Inventory\StockLedger;
 use App\Services\Inventory\StockPositionService;
 use App\Services\Inventory\StockReservations;
+use App\Services\Security\PermissionResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +26,7 @@ use Inertia\Response;
 
 class InventoryController extends Controller
 {
-    public function index(Request $request, StockPositionService $positions): Response
+    public function index(Request $request, StockPositionService $positions, PermissionResolver $permissions): Response
     {
         $planningRequestId = $request->validate([
             'planning_request' => ['nullable', 'integer', Rule::exists('planning_scenario_requests', 'id')->where('area', 'inventory')],
@@ -41,7 +44,9 @@ class InventoryController extends Controller
                 'inventory.warehouses.index' => 'warehouses',
                 default => $planningRequestId ? 'reservations' : (in_array($request->input('section'), ['stock', 'movements', 'reservations', 'warehouses']) ? $request->input('section') : 'stock'),
             },
-            'warehouses' => Warehouse::orderByDesc('is_default')->orderBy('name')->get(),
+            'warehouses' => Warehouse::with(['responsible:id,name', 'vehicle:id,name,registration'])->orderByDesc('is_default')->orderBy('name')->get(),
+            'people' => User::with(['permissionProfile.permissions', 'permissionOverrides'])->orderBy('name')->get()->filter(fn (User $user) => $permissions->allows($user, 'manage-operations'))->map(fn (User $user) => $user->only(['id', 'name']))->values(),
+            'vehicles' => OperationalVehicle::orderBy('name')->get(['id', 'name', 'registration']),
             'products' => Product::where('track_stock', true)->where('is_active', true)->orderBy('name')->get(['id', 'sku', 'name', 'cost_price', 'track_serials'])->each(function ($product) {
                 if (! Gate::allows('view-finance')) {
                     $product->cost_price = null;
@@ -62,7 +67,7 @@ class InventoryController extends Controller
 
     public function storeWarehouse(Request $request): RedirectResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'max:30', 'unique:warehouses'], 'name' => ['required', 'string', 'max:255'], 'address' => ['nullable', 'string', 'max:255'], 'postal_code' => ['nullable', 'string', 'max:20'], 'city' => ['nullable', 'string', 'max:255'], 'is_usable' => ['sometimes', 'boolean'], 'is_default' => ['boolean'], 'is_active' => ['boolean']]);
+        $data = $this->vanData($request, null) + $request->validate(['code' => ['required', 'string', 'max:30', 'unique:warehouses'], 'name' => ['required', 'string', 'max:255'], 'address' => ['nullable', 'string', 'max:255'], 'postal_code' => ['nullable', 'string', 'max:20'], 'city' => ['nullable', 'string', 'max:255'], 'is_usable' => ['sometimes', 'boolean'], 'is_default' => ['boolean'], 'is_active' => ['boolean']]);
         DB::transaction(function () use ($data) {
             if ($data['is_default'] ?? false) {
                 Warehouse::query()->update(['is_default' => false]);
@@ -74,7 +79,7 @@ class InventoryController extends Controller
 
     public function updateWarehouse(Request $request, Warehouse $warehouse): RedirectResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'max:30', Rule::unique('warehouses')->ignore($warehouse)], 'name' => ['required', 'string', 'max:255'], 'address' => ['nullable', 'string', 'max:255'], 'postal_code' => ['nullable', 'string', 'max:20'], 'city' => ['nullable', 'string', 'max:255'], 'is_usable' => ['sometimes', 'boolean'], 'is_default' => ['boolean'], 'is_active' => ['boolean']]);
+        $data = $this->vanData($request, $warehouse) + $request->validate(['code' => ['required', 'string', 'max:30', Rule::unique('warehouses')->ignore($warehouse)], 'name' => ['required', 'string', 'max:255'], 'address' => ['nullable', 'string', 'max:255'], 'postal_code' => ['nullable', 'string', 'max:20'], 'city' => ['nullable', 'string', 'max:255'], 'is_usable' => ['sometimes', 'boolean'], 'is_default' => ['boolean'], 'is_active' => ['boolean']]);
         DB::transaction(function () use ($warehouse, $data) {
             $warehouse = Warehouse::whereKey($warehouse->id)->lockForUpdate()->firstOrFail();
             if (array_key_exists('is_usable', $data) && (bool) $data['is_usable'] !== (bool) $warehouse->is_usable) {
@@ -88,6 +93,21 @@ class InventoryController extends Controller
         });
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Warehouse updated.')]);
+    }
+
+    /** @return array<string, mixed> tipo, responsable y vehículo; un almacén fijo no los tiene */
+    private function vanData(Request $request, ?Warehouse $warehouse): array
+    {
+        $data = $request->validate([
+            'kind' => ['sometimes', Rule::in(Warehouse::KINDS)],
+            'responsible_user_id' => ['nullable', 'integer', 'exists:users,id', Rule::unique('warehouses')->ignore($warehouse)],
+            'operational_vehicle_id' => ['nullable', 'integer', 'exists:operational_vehicles,id', Rule::unique('warehouses')->ignore($warehouse)],
+        ], [
+            'responsible_user_id.unique' => __('This person already has a van.'),
+            'operational_vehicle_id.unique' => __('This vehicle is already linked to another van.'),
+        ]);
+
+        return ($data['kind'] ?? null) === 'warehouse' ? [...$data, 'responsible_user_id' => null, 'operational_vehicle_id' => null] : $data;
     }
 
     public function storeMovement(Request $request, StockLedger $ledger): RedirectResponse
