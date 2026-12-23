@@ -88,6 +88,7 @@ export function OrderCrew({
                             <Button
                                 type="button"
                                 variant="outline"
+                                className="mt-3"
                                 onClick={() => setEditing(true)}
                             >
                                 Cambiar equipo
