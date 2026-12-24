@@ -744,6 +744,7 @@ function fieldLabel(value: string) {
             professional_category: 'Categoría',
             employment_type: 'Contrato',
             work_location: 'Centro',
+            work_center_id: 'N.º de almacén del centro',
             schedule_type: 'Jornada',
             weekly_hours: 'Horas',
             annual_reference_salary: 'Salario de referencia',

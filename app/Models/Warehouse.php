@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Holidays\TownLookup;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -13,6 +14,16 @@ class Warehouse extends Model
     protected $fillable = ['code', 'name', 'address', 'postal_code', 'city', 'is_usable', 'is_default', 'is_active', 'kind', 'responsible_user_id', 'operational_vehicle_id'];
 
     protected $attributes = ['kind' => 'warehouse'];
+
+    /** The town of the address decides the local holidays of whoever works here. */
+    protected static function booted(): void
+    {
+        static::saving(function (Warehouse $warehouse): void {
+            if ($warehouse->isDirty(['city', 'postal_code'])) {
+                $warehouse->municipality_code = app(TownLookup::class)->code($warehouse->city, $warehouse->postal_code);
+            }
+        });
+    }
 
     protected function casts(): array
     {

@@ -36,12 +36,12 @@ class HolidayCalendarTest extends TestCase
 
         $this->post('/operations/holidays', ['date' => '2025-12-25', 'name' => 'Navidad'])->assertSessionHasNoErrors();
         $this->post('/operations/holidays', ['date' => '2025-12-25', 'name' => 'Otra'])->assertSessionHasErrors('date');
-        $dates = array_keys(NationalHolidays::for(2025));
-        $this->post('/operations/holidays/proposed', ['year' => 2025, 'dates' => $dates])->assertSessionHasNoErrors();
-        $this->post('/operations/holidays/proposed', ['year' => 2025, 'dates' => $dates])->assertSessionHasNoErrors();
+        $days = array_map(fn (string $date) => "$date|", array_keys(NationalHolidays::for(2025)));
+        $this->post('/operations/holidays/proposed', ['year' => 2025, 'days' => $days])->assertSessionHasNoErrors();
+        $this->post('/operations/holidays/proposed', ['year' => 2025, 'days' => $days])->assertSessionHasNoErrors();
         $this->assertSame(9, HrCalendarHoliday::count());
         $this->assertSame('Navidad', HrCalendarHoliday::whereDate('holiday_date', '2025-12-25')->sole()->name);
-        $this->post('/operations/holidays/proposed', ['year' => 2023, 'dates' => ['2023-12-25']])->assertSessionHasErrors('year');
+        $this->post('/operations/holidays/proposed', ['year' => 2023, 'days' => ['2023-12-25|']])->assertSessionHasErrors('year');
 
         $this->delete('/operations/holidays/'.HrCalendarHoliday::whereDate('holiday_date', '2025-01-06')->sole()->id)->assertSessionHasNoErrors();
         $this->get('/operations/holidays')->assertInertia(fn (Assert $page) => $page
@@ -54,7 +54,7 @@ class HolidayCalendarTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'commercial']));
         $this->get('/operations/holidays')->assertInertia(fn (Assert $page) => $page->where('canManage', false));
         $this->post('/operations/holidays', ['date' => '2026-12-26', 'name' => 'Otro'])->assertForbidden();
-        $this->post('/operations/holidays/proposed', ['year' => now()->year, 'dates' => ['x']])->assertForbidden();
+        $this->post('/operations/holidays/proposed', ['year' => now()->year, 'days' => ['x']])->assertForbidden();
         $this->delete("/operations/holidays/{$holiday->id}")->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'technician']))->get('/operations/holidays')->assertForbidden();
         $this->assertSame(1, HrCalendarHoliday::count());

@@ -4,15 +4,17 @@ namespace App\Services\Operations;
 
 use App\Models\CrmActivity;
 use App\Models\FieldServiceProfile;
-use App\Models\HrCalendarHoliday;
 use App\Models\HrLeaveRequest;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Holidays\HolidayCalendar;
 use App\Support\Time\BusinessTime;
 use Carbon\CarbonImmutable;
 
 class IndividualCalendar
 {
+    public function __construct(private HolidayCalendar $calendar) {}
+
     /** Shifts, absences and free time of one person for each day; work outside the filters also counts. */
     public function days(User $viewer, User $user, CarbonImmutable $start, CarbonImmutable $end): array
     {
@@ -22,7 +24,7 @@ class IndividualCalendar
             ->whereInstant('starts_at', '<=', $end)->whereInstant('due_at', '>', $start)->get(['id', 'status', 'starts_at', 'due_at']);
         $staffLinked = $user->staffProfile?->category === 'staff';
         $profile = FieldServiceProfile::where('user_id', $user->id)->first();
-        $holidays = HrCalendarHoliday::whereDate('holiday_date', '>=', $start->toDateString())->whereDate('holiday_date', '<=', $end->toDateString())->get(['holiday_date', 'name'])->keyBy(fn ($h) => $h->holiday_date->toDateString());
+        $holidays = $this->calendar->named($start->toDateString(), $end->toDateString(), $this->calendar->townOf($user->person_id));
         $leaves = $user->person_id ? HrLeaveRequest::where('person_id', $user->person_id)->whereIn('status', ['approved', 'pending'])->whereDate('start_date', '<=', $end->toDateString())->whereDate('end_date', '>=', $start->toDateString())->get(['start_date', 'end_date', 'status', 'type']) : collect();
         $incompleteOrders = WorkOrder::involving($user->id)->whereNotIn('status', ['completed', 'cancelled'])->where(fn ($q) => $q->whereNull('scheduled_start')->orWhereNull('scheduled_end'))->get(['scheduled_start', 'scheduled_end']);
         $incompleteActivities = CrmActivity::where('assigned_user_id', $user->id)->whereNull('work_order_id')->whereNotIn('status', ['completed', 'cancelled'])->where(fn ($q) => $q->whereNull('starts_at')->orWhereNull('due_at'))->get(['starts_at', 'due_at']);
@@ -79,7 +81,7 @@ class IndividualCalendar
                 || $incompleteActivities->contains(fn ($activity) => $halfDated($activity->starts_at, $activity->due_at));
             $dailyCapacity = $profile?->daily_capacity_minutes;
             $blocked = (bool) $holiday || $leave?->status === 'approved';
-            $days[] = ['date' => $date, 'slots' => $slots, 'holiday' => $holiday?->name,
+            $days[] = ['date' => $date, 'slots' => $slots, 'holiday' => $holiday,
                 'absence' => $leave?->status, 'vacation' => $leave && ($viewer->is($user) || $viewer->can('view-sensitive-hr')) ? $leave->type === 'vacation' : null, 'occupied_minutes' => $incomplete ? null : (int) round($totalOccupied),
                 'available_minutes' => $blocked ? 0 : (! $known || $incomplete || ! $staffLinked || ! $dailyCapacity || $leave?->status === 'pending' ? null : (int) round(min(max(0, $capacity - $occupied), max(0, $dailyCapacity - $totalOccupied)))),
                 'incomplete' => $incomplete, 'conflict' => ($blocked && $totalOccupied > 0) || ($known && $totalOccupied > $occupied)];

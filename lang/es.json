@@ -2478,5 +2478,7 @@
     "Could not read :sources. Try again later or add the holidays by hand.": "No se ha podido leer :sources. Inténtalo más tarde o añade los festivos a mano.",
     "The BOE has published the holidays of :year, but they could not be read. Add them by hand.": "El BOE ha publicado los festivos de :year, pero el programa no ha podido leerlos. Añádelos a mano.",
     "The BOE has published the holidays of :year. Review and accept them.": "El BOE ha publicado los festivos de :year. Revísalos y acéptalos.",
-    "The local holidays of :year are available. Review and accept them.": "Ya están los festivos locales de :year. Revísalos y acéptalos."
+    "The local holidays of :town for :year are available. Review and accept them.": "Ya están los festivos locales de :town para :year. Revísalos y acéptalos.",
+    "Local holiday in :town on :date: :name.": "Festivo local en :town el :date: :name.",
+    "Possible local holiday in :town on :date: :name. Check it.": "Posible festivo local en :town el :date: :name. Confírmalo."
 }

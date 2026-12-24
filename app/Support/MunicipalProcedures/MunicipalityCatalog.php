@@ -27,6 +27,7 @@ class MunicipalityCatalog
         return [
             'malaga' => [
                 'key' => 'malaga',
+                'ine' => '29067',
                 'name' => 'Ayuntamiento de Málaga',
                 'city_names' => ['malaga'],
                 'procedures' => [
@@ -103,6 +104,12 @@ class MunicipalityCatalog
     public function municipality(string $key): ?array
     {
         return $this->all()[$key] ?? null;
+    }
+
+    /** INE code, to know the local holidays of the town hall. */
+    public function ine(string $key): string
+    {
+        return $this->municipality($key)['ine'] ?? '';
     }
 
     /** @return array<string, mixed>|null */

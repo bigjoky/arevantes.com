@@ -9,7 +9,10 @@ use Carbon\CarbonImmutable;
  * Plazos en días hábiles (artículo 30.2 de la Ley 39/2015): se cuentan desde el
  * día siguiente a la notificación y se excluyen sábados, domingos y festivos.
  *
- * Los festivos salen del calendario laboral de la empresa. Si un año no tiene
+ * Los festivos salen del calendario de la empresa: los comunes y los locales del
+ * ayuntamiento del trámite, nunca los de otro municipio. El domicilio del
+ * interesado también cuenta (artículo 30.6), pero no se suma: solo alargaría el
+ * plazo, y es más seguro avisar antes. Si un año no tiene
  * ningún festivo cargado, se avisa: la fecha podría quedar antes de tiempo.
  */
 class AdministrativeDeadline
@@ -19,9 +22,9 @@ class AdministrativeDeadline
     public const MAX_BUSINESS_DAYS = 60;
 
     /** @return array{due_on: string, holidays: list<array{date: string, name: string}>, years_without_holidays: list<int>} */
-    public function addBusinessDays(CarbonImmutable $notifiedOn, int $days): array
+    public function addBusinessDays(CarbonImmutable $notifiedOn, int $days, string $town = ''): array
     {
-        $calendar = $this->holidays($notifiedOn->year, $notifiedOn->addDays($days * 3 + 30)->year);
+        $calendar = $this->holidays($notifiedOn->year, $notifiedOn->addDays($days * 3 + 30)->year, $town);
         $current = $notifiedOn->startOfDay();
         $skipped = [];
         $counted = 0;
@@ -47,10 +50,10 @@ class AdministrativeDeadline
     }
 
     /** @return array{dates: array<string, string>, years: list<int>} */
-    private function holidays(int $from, int $to): array
+    private function holidays(int $from, int $to, string $town): array
     {
-        $rows = HrCalendarHoliday::query()
-            ->whereBetween('holiday_date', [$from.'-01-01', $to.'-12-31'])
+        $rows = HrCalendarHoliday::between($from.'-01-01', $to.'-12-31')->in($town)
+            ->orderByDesc('municipality')
             ->get(['holiday_date', 'name']);
 
         return [

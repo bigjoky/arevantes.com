@@ -27,9 +27,9 @@ class LeaveBalanceCalculator
             ->whereDate('end_date', '>=', "{$year}-01-01")
             ->get(['start_date', 'end_date', 'status']);
         $used = $requests->where('status', 'approved')
-            ->sum(fn (HrLeaveRequest $leave) => $this->daysInYear($leave, $policy, $year));
+            ->sum(fn (HrLeaveRequest $leave) => $this->daysInYear($person, $leave, $policy, $year));
         $pending = $requests->where('status', 'pending')
-            ->sum(fn (HrLeaveRequest $leave) => $this->daysInYear($leave, $policy, $year));
+            ->sum(fn (HrLeaveRequest $leave) => $this->daysInYear($person, $leave, $policy, $year));
         $available = $accrued + $carryover + $adjustment - $used;
 
         return [
@@ -55,6 +55,7 @@ class LeaveBalanceCalculator
         }
         foreach (range($start->year, $end->year) as $year) {
             $required = $this->days->count(
+                $person,
                 $start->max(CarbonImmutable::create($year, 1, 1)),
                 $end->min(CarbonImmutable::create($year, 12, 31)),
                 $policy->day_count_method,
@@ -77,7 +78,7 @@ class LeaveBalanceCalculator
             return;
         }
         foreach (range($leave->start_date->year, $leave->end_date->year) as $year) {
-            $required = $this->daysInYear($leave, $policy, $year);
+            $required = $this->daysInYear($person, $leave, $policy, $year);
             $balance = $this->calculate($person, $policy, $year);
             if ($required > $balance['available']) {
                 throw ValidationException::withMessages([
@@ -90,9 +91,10 @@ class LeaveBalanceCalculator
         }
     }
 
-    private function daysInYear(HrLeaveRequest $leave, HrLeavePolicy $policy, int $year): int
+    private function daysInYear(Person $person, HrLeaveRequest $leave, HrLeavePolicy $policy, int $year): int
     {
         return $this->days->count(
+            $person,
             $leave->start_date->max(CarbonImmutable::create($year, 1, 1)),
             $leave->end_date->min(CarbonImmutable::create($year, 12, 31)),
             $policy->day_count_method,

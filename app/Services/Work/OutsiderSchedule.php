@@ -9,6 +9,7 @@ use App\Models\HrLeaveRequest;
 use App\Models\Person;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderCrewMember;
+use App\Services\Holidays\HolidayCalendar;
 use App\Support\Time\BusinessTime;
 use Illuminate\Support\Collection;
 
@@ -18,6 +19,8 @@ use Illuminate\Support\Collection;
  */
 class OutsiderSchedule
 {
+    public function __construct(private HolidayCalendar $calendar) {}
+
     /**
      * @param  array<int, string>  $keys
      * @return array<string, array<int, string>> The reasons against each one; empty when none is known.
@@ -46,7 +49,7 @@ class OutsiderSchedule
                 if ($facts['leaves']->get((int) $id, collect())->contains(fn ($leave) => $leave->start_date->toDateString() <= $lastDay && $leave->end_date->toDateString() >= $firstDay)) {
                     $none[$key][] = __('This person has an approved or pending absence on this date.');
                 }
-                if (HrCalendarHoliday::among($facts['holidays'], $firstDay, $lastDay)) {
+                if (HrCalendarHoliday::among($facts['holidays'], $facts['towns'][(int) $id], $firstDay, $lastDay)) {
                     $none[$key][] = __('The work cannot start or end on a holiday.');
                 }
             }
@@ -72,7 +75,8 @@ class OutsiderSchedule
             'employments' => $people === [] ? collect() : HrEmploymentProfile::whereIn('person_id', $people)->orderByDesc('id')->get()->keyBy('person_id'),
             'leaves' => $people === [] ? collect() : HrLeaveRequest::whereIn('person_id', $people)->whereIn('status', ['pending', 'approved'])
                 ->whereDate('start_date', '<=', $last)->whereDate('end_date', '>=', $first)->get(['id', 'person_id', 'start_date', 'end_date'])->groupBy('person_id'),
-            'holidays' => $people === [] ? collect() : HrCalendarHoliday::whereDate('holiday_date', '>=', $first)->whereDate('holiday_date', '<=', $last)->get(['id', 'holiday_date']),
+            'towns' => $people === [] ? [] : $this->calendar->towns($people),
+            'holidays' => $people === [] ? collect() : HrCalendarHoliday::between($first, $last)->get(['id', 'holiday_date', 'municipality']),
             'orders' => WorkOrder::query()->whereNotIn('status', ['completed', 'cancelled'])
                 ->whereInstant('scheduled_start', '<', $to)->whereInstant('scheduled_end', '>', $from)
                 ->whereHas('crew', fn ($crew) => $crew->where(fn ($q) => $q->whereIn('person_id', $people)->orWhereIn('external_worker_id', $external)))
