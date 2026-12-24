@@ -17,6 +17,7 @@ class HrEmploymentProfile extends Model
         'employment_type',
         'status',
         'work_location',
+        'work_center_id',
         'schedule_type',
         'weekly_hours',
         'annual_reference_salary',
@@ -36,6 +37,12 @@ class HrEmploymentProfile extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(HrDepartment::class);
+    }
+
+    /** The warehouse whose local holidays this person has. */
+    public function workCenter(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class, 'work_center_id');
     }
 
     public function manager(): BelongsTo

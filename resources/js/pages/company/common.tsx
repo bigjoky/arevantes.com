@@ -15,6 +15,7 @@ export type Employee = {
     end: string | null;
     probation: string | null;
     location: string | null;
+    work_center_id: number | null;
     href: string;
 };
 export type Document = {

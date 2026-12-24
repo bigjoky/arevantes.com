@@ -57,6 +57,7 @@ type Props = {
     staff: Page<Employee> | null;
     documents: Page<Document> | null;
     departments: { id: number; name: string; is_active: boolean }[];
+    workCenters: { id: number; name: string }[];
     recentDocuments: Document[];
     categoryCounts: Record<string, number>;
     expiries: Expiry[];
@@ -146,7 +147,10 @@ export default function CompanyWorkspace(p: Props) {
                                             Recursos Humanos
                                         </Link>
                                     </Button>
-                                    <NewEmployee departments={p.departments} />
+                                    <NewEmployee
+                                        departments={p.departments}
+                                        workCenters={p.workCenters}
+                                    />
                                 </>
                             )}
                             {area === 'documents' && c.upload && (

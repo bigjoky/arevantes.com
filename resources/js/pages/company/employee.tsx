@@ -41,6 +41,7 @@ type Props = {
     leave: Page<{ id: number; start: string; end: string; status: string }>;
     planning: Planning;
     departments: { id: number; name: string }[];
+    workCenters: { id: number; name: string }[];
     fingerprint: string;
     returnFilters: Record<string, string | number>;
 };
@@ -122,6 +123,7 @@ export default function CompanyEmployee(p: Props) {
                         <EmploymentForm
                             employee={e}
                             departments={p.departments}
+                            workCenters={p.workCenters}
                             fingerprint={p.fingerprint}
                         />
                     </Panel>
@@ -152,7 +154,10 @@ export default function CompanyEmployee(p: Props) {
                                         'Fin del periodo de prueba',
                                         date(e.probation),
                                     ],
-                                    ['Centro de trabajo', e.location],
+                                    [
+                                        'Centro de trabajo',
+                                        e.location ?? 'Almacén principal',
+                                    ],
                                 ].map(([key, value]) => (
                                     <div key={key}>
                                         <dt>{key}</dt>
@@ -473,8 +478,10 @@ function PlanningTab({
 }
 export function NewEmployee({
     departments,
+    workCenters,
 }: {
     departments: { id: number; name: string }[];
+    workCenters: { id: number; name: string }[];
 }) {
     return (
         <Dialog>
@@ -488,7 +495,10 @@ export function NewEmployee({
                 <DialogHeader>
                     <DialogTitle>Nuevo empleado</DialogTitle>
                 </DialogHeader>
-                <EmploymentForm departments={departments} />
+                <EmploymentForm
+                    departments={departments}
+                    workCenters={workCenters}
+                />
             </DialogContent>
         </Dialog>
     );
@@ -496,10 +506,12 @@ export function NewEmployee({
 function EmploymentForm({
     employee,
     departments,
+    workCenters,
     fingerprint,
 }: {
     employee?: Employee;
     departments: { id: number; name: string }[];
+    workCenters: { id: number; name: string }[];
     fingerprint?: string;
 }) {
     return (
@@ -617,10 +629,18 @@ function EmploymentForm({
                     </label>
                     <label>
                         Centro de trabajo
-                        <Input
-                            name="work_location"
-                            defaultValue={employee?.location ?? ''}
-                        />
+                        <select
+                            name="work_center_id"
+                            defaultValue={employee?.work_center_id ?? ''}
+                        >
+                            <option value="">Almacén principal</option>
+                            {workCenters.map((center) => (
+                                <option key={center.id} value={center.id}>
+                                    {center.name}
+                                </option>
+                            ))}
+                        </select>
+                        <small>Decide sus festivos locales.</small>
                     </label>
                     <label>
                         Fecha efectiva del cambio

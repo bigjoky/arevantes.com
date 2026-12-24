@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\CompanyProfile;
-use App\Models\HrCalendarHoliday;
 use App\Models\HrDepartment;
 use App\Models\HrEmploymentDocument;
 use App\Models\HrEmploymentProfile;
@@ -11,6 +10,7 @@ use App\Models\HrLeaveRequest;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\Company\CompanyWorkspace;
+use App\Services\Holidays\HolidayCalendar;
 use App\Support\TechnicianSkills;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -77,6 +77,7 @@ class CompanyWorkspaceController extends Controller
             'area' => $area, 'filters' => (object) $f, 'company' => $company?->only(['legal_name', 'trade_name', 'tax_id', 'address', 'postal_code', 'city', 'province', 'country', 'email', 'phone', 'website']),
             'metrics' => ['employees' => $active, 'documents' => $canDocs ? $workspace->documents()->where('status', 'active')->count() : null, 'configuration' => $company ? 'registered' : 'missing', 'renewals' => $workspace->expiryCount()],
             'distributions' => $workspace->distributions(), 'staff' => $staff, 'documents' => $documents, 'leave' => $leave, 'certificates' => $certificates,
+            'workCenters' => $canStaff ? HolidayCalendar::centers()->map->only(['id', 'name'])->values() : [],
             'departments' => $canStaff ? HrDepartment::orderBy('name')->get(['id', 'name', 'is_active']) : [],
             'recentDocuments' => $canDocs ? $workspace->documents()->where('status', 'active')->with('latestVersion')->latest('updated_at')->limit(5)->get()->map(fn ($d) => $workspace->documentRow($d)) : [],
             'categoryCounts' => $canDocs ? $workspace->documents()->where('status', 'active')->selectRaw('category,count(*) total')->groupBy('category')->pluck('total', 'category') : [],
@@ -96,7 +97,7 @@ class CompanyWorkspaceController extends Controller
         $history = $staff->contractChanges()->with('changedBy:id,name')->latest('effective_date')->paginate(10)->withQueryString()->through(fn ($c) => ['id' => $c->id, 'date' => $c->effective_date->toDateString(), 'actor' => $c->changedBy?->name, 'fields' => array_values(array_intersect(array_keys($c->new_values ?? []), ['job_title', 'department_id', 'employment_type', 'status', 'start_date', 'end_date', 'work_location', 'manager_person_id']))]);
         $leave = $staff->leaveRequests()->latest('start_date')->select(['id', 'start_date', 'end_date', 'status'])->paginate(10)->withQueryString()->through(fn ($l) => ['id' => $l->id, 'start' => $l->start_date->toDateString(), 'end' => $l->end_date->toDateString(), 'status' => $l->status]);
 
-        return Inertia::render('company/employee', ['employee' => $workspace->staffRow($person), 'documents' => $documents, 'history' => $history, 'leave' => $leave, 'planning' => $this->planning($staff), 'tab' => $request->input('tab', 'summary'), 'canSensitive' => $canSensitive, 'departments' => HrDepartment::where('is_active', true)->orderBy('name')->get(['id', 'name']), 'fingerprint' => CompanyStaffController::fingerprint($staff), 'returnFilters' => $request->only(['return_search', 'return_page', 'return_department', 'return_state', 'return_sort'])]);
+        return Inertia::render('company/employee', ['employee' => $workspace->staffRow($person), 'documents' => $documents, 'history' => $history, 'leave' => $leave, 'planning' => $this->planning($staff), 'tab' => $request->input('tab', 'summary'), 'canSensitive' => $canSensitive, 'departments' => HrDepartment::where('is_active', true)->orderBy('name')->get(['id', 'name']), 'workCenters' => HolidayCalendar::centers()->map->only(['id', 'name'])->values(), 'fingerprint' => CompanyStaffController::fingerprint($staff), 'returnFilters' => $request->only(['return_search', 'return_page', 'return_department', 'return_state', 'return_sort'])]);
     }
 
     /**
@@ -137,7 +138,7 @@ class CompanyWorkspaceController extends Controller
             'profile' => $profile ? $profile->only(['weekly_schedule', 'daily_capacity_minutes', 'max_travel_km', 'home_postal_code', 'service_zones', 'skills', 'is_available']) : null,
             'checks' => $checks,
             'leave' => $leave->map(fn ($l) => ['id' => $l->id, 'start' => $l->start_date->toDateString(), 'end' => $l->end_date->toDateString(), 'status' => $l->status])->all(),
-            'holidays' => HrCalendarHoliday::whereBetween('holiday_date', [$today->toDateString(), $today->copy()->addDays(60)->toDateString()])->orderBy('holiday_date')->limit(10)->pluck('holiday_date')->map(fn ($d) => $d instanceof \DateTimeInterface ? $d->format('Y-m-d') : (string) $d)->all(),
+            'holidays' => app(HolidayCalendar::class)->named($today->toDateString(), $today->copy()->addDays(60)->toDateString(), app(HolidayCalendar::class)->townOf($staff->id))->keys()->take(10)->all(),
             'linkableUsers' => ! $user && Gate::allows('manage-access') ? User::whereNull('person_id')->orderBy('name')->get(['id', 'name', 'role'])->all() : [],
             'skillOptions' => TechnicianSkills::options(),
             'canEditProfile' => Gate::allows('manage-installations'),

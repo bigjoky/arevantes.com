@@ -23,7 +23,7 @@ class CompanyWorkspace
     public function staff()
     {
         return Person::query()->where('category', 'staff')->select(['id', 'first_name', 'last_name', 'company_name', 'staff_role'])
-            ->with(['employmentProfile' => fn ($q) => $q->select(['id', 'person_id', 'department_id', 'employee_number', 'job_title', 'employment_type', 'status', 'start_date', 'end_date', 'probation_end_date', 'work_location'])->with('department:id,name')]);
+            ->with(['employmentProfile' => fn ($q) => $q->select(['id', 'person_id', 'department_id', 'employee_number', 'job_title', 'employment_type', 'status', 'start_date', 'end_date', 'probation_end_date', 'work_location', 'work_center_id'])->with('department:id,name')]);
     }
 
     public function staffRow(Person $staff): array
@@ -35,7 +35,7 @@ class CompanyWorkspace
             'department_id' => $profile?->department_id, 'type' => $profile?->employment_type,
             'status' => $profile?->status, 'number' => $profile?->employee_number,
             'start' => $profile?->start_date?->toDateString(), 'end' => $profile?->end_date?->toDateString(),
-            'probation' => $profile?->probation_end_date?->toDateString(), 'location' => $profile?->work_location,
+            'probation' => $profile?->probation_end_date?->toDateString(), 'location' => $profile?->work_location, 'work_center_id' => $profile?->work_center_id,
             'href' => '/company/staff/'.$staff->id];
     }
 

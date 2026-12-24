@@ -1,28 +1,29 @@
 import { router, useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card, Frame } from '@/components/operations/workspace';
 import { Button } from '@/components/ui/button';
 
 type Holiday = { date: string; name: string };
 type Proposal = Holiday & {
+    key: string;
+    town: { code: string; name: string } | null;
     origin: 'boe' | 'national' | 'local';
     source: string | null;
     url: string | null;
 };
 type Year = {
     year: number;
-    holidays: (Holiday & { id: number })[];
+    holidays: (Holiday & { id: number; town: string | null })[];
     boe: { url: string | null; readable: boolean } | null;
-    local: boolean;
+    missing: string[];
     proposed: Proposal[];
 };
-type Place = {
+type Town = {
     code: string;
     name: string;
-    province_id: number | null;
     region: string;
+    centers: string[];
 };
-type Option = { id: number; name: string; code: string };
 
 const day = (date: string) =>
     new Date(`${date}T12:00:00Z`).toLocaleDateString('es-ES', {
@@ -37,14 +38,14 @@ export default function Holidays({
     years,
     currentYear,
     canManage,
-    municipality,
-    suggested,
+    towns,
+    unlocated,
 }: {
     years: Year[];
     currentYear: number;
     canManage: boolean;
-    municipality: Place | null;
-    suggested: Place | null;
+    towns: Town[];
+    unlocated: string[];
 }) {
     const [busy, setBusy] = useState(false);
     const options = {
@@ -56,24 +57,20 @@ export default function Holidays({
     return (
         <Frame
             title="Festivos"
-            description="Días en los que no se trabaja. Cuentan al planificar trabajos, en los días de vacaciones y en los plazos de los trámites municipales."
+            description="Días en los que no se trabaja. Cuentan al planificar trabajos, en los días de vacaciones y en los plazos de los trámites municipales. Los locales solo cuentan en su municipio."
         >
             {canManage && (
                 <Card title="Festivos publicados">
-                    <PublishedForm
-                        key={municipality?.code}
-                        municipality={municipality}
-                        suggested={suggested}
-                    />
+                    <PublishedForm towns={towns} unlocated={unlocated} />
                 </Card>
             )}
             {canManage && (
                 <Card title="Añadir un festivo a mano">
-                    <HolidayForm />
+                    <HolidayForm towns={towns} />
                 </Card>
             )}
             <Card title="Festivos por año">
-                {years.map(({ year, holidays, boe, local, proposed }) => (
+                {years.map(({ year, holidays, boe, missing, proposed }) => (
                     <details
                         key={year}
                         className="ops-team"
@@ -94,6 +91,9 @@ export default function Holidays({
                                 <li key={holiday.id}>
                                     <span>{day(holiday.date)}</span>
                                     <strong>{holiday.name}</strong>
+                                    {holiday.town && (
+                                        <small>Solo {holiday.town}</small>
+                                    )}
                                     {canManage && (
                                         <Button
                                             type="button"
@@ -137,7 +137,7 @@ export default function Holidays({
                             </p>
                         )}
                         {canManage &&
-                            municipality &&
+                            towns.length > 0 &&
                             year >= currentYear &&
                             !boe && (
                                 <p className="ops-hint">
@@ -147,18 +147,17 @@ export default function Holidays({
                                 </p>
                             )}
                         {canManage &&
-                            municipality &&
-                            !local &&
+                            missing.length > 0 &&
                             proposed.length + holidays.length > 0 && (
                                 <p className="ops-hint">
                                     No hay festivos locales publicados de{' '}
-                                    {municipality.name} para {year}. Añádelos a
-                                    mano.
+                                    {missing.join(' ni de ')} para {year}.
+                                    Añádelos a mano.
                                 </p>
                             )}
                         {canManage && proposed.length > 0 && (
                             <ProposedForm
-                                key={proposed.map((d) => d.date).join()}
+                                key={proposed.map((d) => d.key).join()}
                                 year={year}
                                 proposed={proposed}
                             />
@@ -184,7 +183,7 @@ function ProposedForm({
     year: number;
     proposed: Proposal[];
 }) {
-    const form = useForm({ year, dates: proposed.map(({ date }) => date) });
+    const form = useForm({ year, days: proposed.map(({ key }) => key) });
 
     return (
         <form
@@ -198,122 +197,76 @@ function ProposedForm({
         >
             <p>Propuestos, sin añadir:</p>
             <ul className="ops-holidays">
-                {proposed.map(({ date, name, origin, source, url }) => (
-                    <li key={date}>
-                        <label>
-                            <input
-                                type="checkbox"
-                                checked={form.data.dates.includes(date)}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'dates',
-                                        event.target.checked
-                                            ? [...form.data.dates, date]
-                                            : form.data.dates.filter(
-                                                  (other) => other !== date,
-                                              ),
-                                    )
-                                }
-                            />
-                            <span>{day(date)}</span>
-                            <strong>{name}</strong>
-                        </label>
-                        <small>
-                            {url ? (
-                                <a
-                                    href={url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    title={source ?? undefined}
-                                >
-                                    {origins[origin]}
-                                </a>
-                            ) : (
-                                origins[origin]
-                            )}
-                        </small>
-                    </li>
-                ))}
+                {proposed.map(
+                    ({ key, date, name, town, origin, source, url }) => (
+                        <li key={key}>
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.days.includes(key)}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'days',
+                                            event.target.checked
+                                                ? [...form.data.days, key]
+                                                : form.data.days.filter(
+                                                      (other) => other !== key,
+                                                  ),
+                                        )
+                                    }
+                                />
+                                <span>{day(date)}</span>
+                                <strong>{name}</strong>
+                            </label>
+                            <small>
+                                {town && `Solo ${town.name} · `}
+                                {url ? (
+                                    <a
+                                        href={url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        title={source ?? undefined}
+                                    >
+                                        {origins[origin]}
+                                    </a>
+                                ) : (
+                                    origins[origin]
+                                )}
+                            </small>
+                        </li>
+                    ),
+                )}
             </ul>
             {Object.values(form.errors).map((error) => (
                 <p role="alert" key={error}>
                     {error}
                 </p>
             ))}
-            <Button disabled={form.processing || form.data.dates.length === 0}>
-                Añadir los marcados ({form.data.dates.length})
+            <Button disabled={form.processing || form.data.days.length === 0}>
+                Añadir los marcados ({form.data.days.length})
             </Button>
         </form>
     );
 }
 
-async function options(path: string): Promise<Option[]> {
-    const response = await fetch(`/api/locations/${path}`, {
-        headers: { Accept: 'application/json' },
-    });
-
-    if (!response.ok) {
-        throw new Error(String(response.status));
-    }
-
-    return response.json();
-}
-
-/** The town decides the regional and local holidays; the sources are read on request. */
+/** The towns come from the warehouses; the sources are read on request. */
 function PublishedForm({
-    municipality,
-    suggested,
+    towns,
+    unlocated,
 }: {
-    municipality: Place | null;
-    suggested: Place | null;
+    towns: Town[];
+    unlocated: string[];
 }) {
-    const initial = municipality ?? suggested;
-    const [editing, setEditing] = useState(!municipality);
-    const [province, setProvince] = useState(
-        String(initial?.province_id ?? ''),
-    );
-    const [provinces, setProvinces] = useState<Option[]>([]);
-    const [towns, setTowns] = useState<Option[]>([]);
-    const [failed, setFailed] = useState(false);
-    const form = useForm({ municipality: initial?.code ?? '' });
-
-    useEffect(() => {
-        if (editing) {
-            options('provinces')
-                .then(setProvinces)
-                .catch(() => setFailed(true));
-        }
-    }, [editing]);
-    useEffect(() => {
-        let current = true;
-
-        if (editing && province) {
-            options(`municipalities?province_id=${province}`)
-                .then((found) => current && setTowns(found))
-                .catch(() => current && setFailed(true));
-        }
-
-        return () => {
-            current = false;
-        };
-    }, [editing, province]);
+    const form = useForm({});
 
     return (
         <form
             className="ops-crew-outsider"
             onSubmit={(event) => {
                 event.preventDefault();
-
-                if (editing) {
-                    form.put('/operations/holidays/municipality', {
-                        preserveScroll: true,
-                        onSuccess: () => setEditing(false),
-                    });
-                } else {
-                    form.post('/operations/holidays/refresh', {
-                        preserveScroll: true,
-                    });
-                }
+                form.post('/operations/holidays/refresh', {
+                    preserveScroll: true,
+                });
             }}
         >
             <p>
@@ -324,88 +277,32 @@ function PublishedForm({
                 (CC BY 4.0), que no es una fuente oficial: confírmalos. Nada se
                 añade hasta que lo aceptes abajo.
             </p>
-            {editing ? (
-                <>
-                    <label>
-                        <span>Provincia</span>
-                        <select
-                            required
-                            value={province}
-                            onChange={(event) => {
-                                setProvince(event.target.value);
-                                setTowns([]);
-                                form.setData('municipality', '');
-                            }}
-                        >
-                            <option value="">Elige</option>
-                            {provinces.map(({ id, name }) => (
-                                <option key={id} value={id}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label>
-                        <span>Municipio</span>
-                        <select
-                            required
-                            value={form.data.municipality}
-                            onChange={(event) =>
-                                form.setData('municipality', event.target.value)
-                            }
-                        >
-                            <option value="">Elige</option>
-                            {towns.map(({ id, code, name }) => (
-                                <option key={id} value={code}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                </>
-            ) : (
-                <strong>
-                    {municipality?.name} · {municipality?.region}
+            <p>
+                Los municipios son los de tus almacenes activos. Cada persona
+                tiene los festivos de su centro de trabajo, que se elige en su
+                ficha laboral; si no tiene, los del almacén principal.
+            </p>
+            {towns.map(({ code, name, region, centers }) => (
+                <strong key={code}>
+                    {name} · {region}
+                    {centers.join() !== name && ` (${centers.join(', ')})`}
                 </strong>
+            ))}
+            {unlocated.length > 0 && (
+                <p role="alert">
+                    No se reconoce el municipio de {unlocated.join(', ')}.
+                    Revisa la ciudad y el código postal del almacén.
+                </p>
             )}
             <Button disabled={form.processing}>
-                {form.processing
-                    ? 'Buscando…'
-                    : editing
-                      ? 'Guardar y buscar'
-                      : 'Buscar festivos publicados'}
+                {form.processing ? 'Buscando…' : 'Buscar festivos publicados'}
             </Button>
-            {!editing && (
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setEditing(true)}
-                >
-                    Cambiar municipio
-                </Button>
-            )}
-            {municipality && editing && (
-                <p>
-                    Al cambiar de municipio, los festivos ya añadidos se quedan.
-                    Quita abajo los que no correspondan.
-                </p>
-            )}
-            {failed && (
-                <p role="alert">
-                    No se han podido cargar los municipios. Recarga la página.
-                </p>
-            )}
-            {Object.values(form.errors).map((error) => (
-                <p role="alert" key={error}>
-                    {error}
-                </p>
-            ))}
         </form>
     );
 }
 
-function HolidayForm() {
-    const form = useForm({ date: '', name: '' });
+function HolidayForm({ towns }: { towns: Town[] }) {
+    const form = useForm({ date: '', name: '', town: '' });
 
     return (
         <form
@@ -439,6 +336,22 @@ function HolidayForm() {
                         form.setData('name', event.target.value)
                     }
                 />
+            </label>
+            <label>
+                <span>Dónde cuenta</span>
+                <select
+                    value={form.data.town}
+                    onChange={(event) =>
+                        form.setData('town', event.target.value)
+                    }
+                >
+                    <option value="">En todas partes</option>
+                    {towns.map(({ code, name }) => (
+                        <option key={code} value={code}>
+                            Solo {name}
+                        </option>
+                    ))}
+                </select>
             </label>
             <Button disabled={form.processing}>Añadir</Button>
             {Object.values(form.errors).map((error) => (

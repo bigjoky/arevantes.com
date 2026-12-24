@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\HrDepartment;
 use App\Models\HrEmploymentProfile;
 use App\Models\Person;
+use App\Models\Warehouse;
+use App\Services\Holidays\HolidayCalendar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -28,6 +30,7 @@ class HrEmploymentController extends Controller
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name']),
+            'workCenters' => HolidayCalendar::centers()->map->only(['id', 'name'])->values(),
             'staffOptions' => $staff->map(fn (Person $person) => [
                 'id' => $person->id,
                 'name' => $this->displayName($person),
@@ -49,6 +52,7 @@ class HrEmploymentController extends Controller
                         : null,
                     'employmentType' => $person->employmentProfile->employment_type,
                     'status' => $person->employmentProfile->status,
+                    'workCenterId' => $person->employmentProfile->work_center_id,
                     'workLocation' => $person->employmentProfile->work_location,
                     'scheduleType' => $person->employmentProfile->schedule_type,
                     'weeklyHours' => $person->employmentProfile->weekly_hours,
@@ -82,6 +86,7 @@ class HrEmploymentController extends Controller
             'employment_type' => ['required', Rule::in(['permanent', 'temporary', 'internship', 'contractor'])],
             'status' => ['required', Rule::in(['active', 'on_leave', 'ended'])],
             'work_location' => ['nullable', 'string', 'max:255'],
+            'work_center_id' => ['nullable', 'integer', Rule::in(HolidayCalendar::centers()->pluck('id')->push($staff->employmentProfile?->work_center_id)->filter())],
             'schedule_type' => ['nullable', Rule::in(['full_time', 'part_time', 'shift', 'flexible', 'other'])],
             'weekly_hours' => ['nullable', 'numeric', 'min:0', 'max:168'],
             'start_date' => ['nullable', 'date'],
@@ -94,6 +99,13 @@ class HrEmploymentController extends Controller
         $effectiveDate = $validated['change_effective_date'] ?? now()->toDateString();
         $reason = $validated['change_reason'] ?? __('Employment dossier updated');
         unset($validated['change_effective_date'], $validated['change_reason']);
+
+        // The name of the center is what the dossier and the exports show.
+        if ($center = $validated['work_center_id'] ?? null) {
+            $validated['work_location'] = Warehouse::whereKey($center)->value('name');
+        } elseif (array_key_exists('work_center_id', $validated) && $staff->employmentProfile?->work_center_id) {
+            $validated['work_location'] = null;
+        }
 
         $existing = $staff->employmentProfile;
         $previous = $existing?->only(array_keys($validated));

@@ -52,6 +52,6 @@ class CompanyStaffController extends Controller
     {
         $profile = $staff->employmentProfile;
 
-        return hash('sha256', json_encode([$profile?->only(['employee_number', 'job_title', 'department_id', 'employment_type', 'status', 'start_date', 'end_date', 'work_location']), $staff->contractChanges()->max('id')], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$profile?->only(['employee_number', 'job_title', 'department_id', 'employment_type', 'status', 'start_date', 'end_date', 'work_location', 'work_center_id']), $staff->contractChanges()->max('id')], JSON_THROW_ON_ERROR));
     }
 }

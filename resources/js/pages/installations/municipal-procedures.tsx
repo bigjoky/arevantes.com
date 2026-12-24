@@ -800,7 +800,7 @@ function RequirementSummary({
                     {requirement.business_days
                         ? ' · ' +
                           requirement.business_days +
-                          ' días hábiles, contados desde el día siguiente sin sábados, domingos ni festivos'
+                          ' días hábiles, contados desde el día siguiente sin sábados, domingos ni festivos (los locales, solo los del ayuntamiento)'
                         : ' · plazo fijado en el propio requerimiento'}
                 </p>
             )}
