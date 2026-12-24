@@ -266,6 +266,18 @@ class PublishedHolidaysTest extends TestCase
         $this->assertSame(0, HrCalendarHoliday::count());
     }
 
+    public function test_the_migration_keeps_the_centers_written_by_hand(): void
+    {
+        $malaga = Warehouse::create(['code' => 'M', 'name' => 'Almacén sur', 'city' => 'Málaga', 'postal_code' => '29006', 'is_active' => true, 'is_usable' => true]);
+        $profiles = collect(['malaga', 'Baena', 'Casa del cliente', null])->map(fn (?string $place) => Person::create(['first_name' => 'Ana', 'category' => 'staff'])
+            ->employmentProfile()->create(['employment_type' => 'permanent', 'status' => 'active', 'work_location' => $place]));
+        $migration = require database_path('migrations/2026_12_24_120000_scope_local_holidays_to_towns.php');
+        $migration->down();
+        $migration->up();
+        $this->assertSame([$malaga->id, $this->baena->id, null, null], $profiles->map(fn ($profile) => $profile->fresh()->work_center_id)->all());
+        $this->assertSame(['malaga', '29067'], [$profiles[0]->fresh()->work_location, $malaga->fresh()->municipality_code]);
+    }
+
     public function test_only_administrators_search_or_accept(): void
     {
         Http::fake();
