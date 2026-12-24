@@ -30,6 +30,7 @@ type Employment = {
     employmentType: string;
     status: string;
     workLocation: string | null;
+    workCenterId: number | null;
     scheduleType: string | null;
     weeklyHours: string | null;
     startDate: string | null;
@@ -49,10 +50,12 @@ const selectClass =
 
 export default function Employees({
     departments,
+    workCenters,
     staffOptions,
     employees,
 }: {
     departments: Department[];
+    workCenters: { id: number; name: string }[];
     staffOptions: StaffOption[];
     employees: Employee[];
 }) {
@@ -315,16 +318,52 @@ export default function Employees({
                                                         </option>
                                                     </select>
                                                 </div>
-                                                <Field
-                                                    id={`location-${employee.id}`}
-                                                    label="Centro de trabajo"
-                                                    name="work_location"
-                                                    defaultValue={
-                                                        employee.employment
-                                                            ?.workLocation ?? ''
-                                                    }
-                                                    error={errors.work_location}
-                                                />
+                                                <div className="grid gap-2">
+                                                    <Label
+                                                        htmlFor={`location-${employee.id}`}
+                                                    >
+                                                        Centro de trabajo
+                                                    </Label>
+                                                    <select
+                                                        id={`location-${employee.id}`}
+                                                        name="work_center_id"
+                                                        className={selectClass}
+                                                        defaultValue={
+                                                            employee.employment
+                                                                ?.workCenterId ??
+                                                            ''
+                                                        }
+                                                    >
+                                                        <option value="">
+                                                            Almacén principal
+                                                        </option>
+                                                        {workCenters.map(
+                                                            (center) => (
+                                                                <option
+                                                                    key={
+                                                                        center.id
+                                                                    }
+                                                                    value={
+                                                                        center.id
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        center.name
+                                                                    }
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Decide sus festivos
+                                                        locales.
+                                                    </p>
+                                                    <InputError
+                                                        message={
+                                                            errors.work_center_id
+                                                        }
+                                                    />
+                                                </div>
                                                 <div className="grid gap-2">
                                                     <Label
                                                         htmlFor={`schedule-${employee.id}`}

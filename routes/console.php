@@ -113,7 +113,7 @@ if (config('automation.approved.stock_counts')) {
 }
 
 Artisan::command('holidays:check', function (HolidayProposals $proposals) {
-    ['new' => $new, 'failed' => $failed] = $proposals->refresh();
+    ['new' => $new, 'failed' => $failed] = $proposals->refresh(sites: true);
     $admins = User::where('role', 'admin')->get();
     $new->filter(fn (OfficialHolidayList $list) => $list->year > today()->year)->each(fn (OfficialHolidayList $list) => Notification::send($admins, new OfficialHolidaysNotification($list)));
     $this->info($new->count().' listas nuevas de festivos.'.($failed === [] ? '' : ' Sin respuesta válida: '.implode(', ', $failed).'.'));

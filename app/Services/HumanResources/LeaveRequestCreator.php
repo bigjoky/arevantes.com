@@ -54,7 +54,7 @@ class LeaveRequestCreator
                 $this->balances->assertRequestable($person, $policy, $start, $end);
                 $leave = $person->leaveRequests()->create([
                     ...$data,
-                    'requested_days' => $this->days->count($start, $end, $policy->day_count_method),
+                    'requested_days' => $this->days->count($person, $start, $end, $policy->day_count_method),
                     'status' => 'pending',
                 ]);
 

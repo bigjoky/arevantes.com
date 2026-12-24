@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\HrCalendarHoliday;
 use App\Models\HrEmployeeTask;
 use App\Models\HrEmploymentDocument;
 use App\Models\HrLeavePolicy;
 use App\Models\HrLeaveRequest;
 use App\Rules\SafeUpload;
+use App\Services\Holidays\HolidayCalendar;
 use App\Services\HumanResources\EmployeeSelfService;
 use App\Services\HumanResources\LeaveBalanceCalculator;
 use App\Services\Security\SecurityEventRecorder;
@@ -23,7 +23,7 @@ class HumanResourcesController extends Controller
 {
     public function __construct(private EmployeeSelfService $selfService) {}
 
-    public function show(Request $request, LeaveBalanceCalculator $balances): JsonResponse
+    public function show(Request $request, LeaveBalanceCalculator $balances, HolidayCalendar $calendar): JsonResponse
     {
         $person = $this->selfService->employee($request->user());
         $year = now()->year;
@@ -66,10 +66,8 @@ class HumanResourcesController extends Controller
                     'expires_at' => $document->expires_at?->toDateString(),
                     'is_expired' => $document->expires_at?->isPast() ?? false,
                 ])->values()->all(),
-            'holidays' => HrCalendarHoliday::query()
-                ->whereBetween('holiday_date', ["{$year}-01-01", ($year + 1).'-12-31 23:59:59'])
-                ->orderBy('holiday_date')->get()
-                ->map(fn (HrCalendarHoliday $holiday) => ['date' => $holiday->holiday_date->toDateString(), 'name' => $holiday->name])
+            'holidays' => $calendar->named("{$year}-01-01", ($year + 1).'-12-31', $calendar->townOf($person->id))
+                ->map(fn (string $name, string $date) => ['date' => $date, 'name' => $name])
                 ->values()->all(),
         ]])->header('Cache-Control', 'private, no-store');
     }

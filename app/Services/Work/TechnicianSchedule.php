@@ -11,6 +11,7 @@ use App\Models\HrLeaveRequest;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderCrewMember;
+use App\Services\Holidays\HolidayCalendar;
 use App\Support\TechnicianSkills;
 use App\Support\Time\BusinessTime;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -19,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 class TechnicianSchedule
 {
-    public function __construct(private OutsiderSchedule $outsiders) {}
+    public function __construct(private OutsiderSchedule $outsiders, private HolidayCalendar $calendar) {}
 
     /**
      * A read-only decision; unknown must never be advertised as confirmed availability.
@@ -147,7 +148,8 @@ class TechnicianSchedule
             'employments' => $personIds->isEmpty() ? collect() : HrEmploymentProfile::whereIn('person_id', $personIds)->orderByDesc('id')->get()->keyBy('person_id'),
             'leaves' => $personIds->isEmpty() ? collect() : HrLeaveRequest::whereIn('person_id', $personIds)->whereIn('status', ['pending', 'approved'])
                 ->whereDate('start_date', '<=', $lastDay)->whereDate('end_date', '>=', $from->toDateString())->get(['id', 'person_id', 'start_date', 'end_date'])->groupBy('person_id'),
-            'holidays' => HrCalendarHoliday::whereDate('holiday_date', '>=', $from->toDateString())->whereDate('holiday_date', '<=', $lastDay)->get(['id', 'holiday_date']),
+            'towns' => $this->calendar->towns($personIds),
+            'holidays' => HrCalendarHoliday::between($from->toDateString(), $lastDay)->get(['id', 'holiday_date', 'municipality']),
             'orders' => $this->byPerson($inPeriod(WorkOrder::involving($userIds)->whereNotIn('status', ['completed', 'cancelled']), 'scheduled_start', 'scheduled_end')
                 ->with('crew:id,work_order_id,user_id')->orderBy('scheduled_start')->get(['id', 'number', 'assigned_user_id', 'scheduled_start', 'scheduled_end'])),
             'activities' => $inPeriod(CrmActivity::whereIn('assigned_user_id', $userIds)->whereNull('work_order_id')->whereNotIn('status', ['completed', 'cancelled']), 'starts_at', 'due_at')
@@ -343,8 +345,9 @@ class TechnicianSchedule
             }
         }
         $lastDay = $end->copy()->subMicrosecond()->toDateString();
+        $town = $facts['towns'][$personId ?? 0];
         // A holiday in the middle is a day off, like a weekend; nobody starts or finishes a job on one.
-        if (HrCalendarHoliday::among($facts['holidays'], $firstDay, $lastDay)) {
+        if (HrCalendarHoliday::among($facts['holidays'], $town, $firstDay, $lastDay)) {
             $block('scheduled_start', __('The work cannot start or end on a holiday.'));
         }
 
@@ -376,7 +379,7 @@ class TechnicianSchedule
         if ($profile) {
             $exceeded = false;
             for ($day = $dayStart->copy(); $day->lt($end); $day->addDay()) {
-                $holiday = HrCalendarHoliday::among($facts['holidays'], $day->toDateString());
+                $holiday = HrCalendarHoliday::among($facts['holidays'], $town, $day->toDateString());
                 $occupied = $holiday ? 0 : $dated->sum(fn ($order) => $this->workingMinutes($profile, $order->scheduled_start, $order->scheduled_end, $day))
                     + $visits->sum(fn ($visit) => $this->workingMinutes($profile, $visit->starts_at, $visit->due_at, $day));
                 $proposed = $holiday ? 0 : $this->workingMinutes($profile, $start, $end, $day);

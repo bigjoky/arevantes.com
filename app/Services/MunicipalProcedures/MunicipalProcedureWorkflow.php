@@ -118,7 +118,7 @@ class MunicipalProcedureWorkflow
         match ($action) {
             'prepare' => $this->assertReady($procedure),
             'submit' => $changes += $this->required($input, ['registry_number', 'submitted_on']),
-            'requirement' => $changes += $this->requirement($input) + $this->requiredNote($note),
+            'requirement' => $changes += $this->requirement($procedure, $input) + $this->requiredNote($note),
             'grant' => $changes += $this->required($input, ['resolved_on']) + ['resolution_note' => $note],
             'deny' => $changes += $this->required($input, ['resolved_on']) + $this->requiredNote($note, 'resolution_note'),
             'archive', 'answer' => $this->requiredNote($note),
@@ -142,13 +142,13 @@ class MunicipalProcedureWorkflow
      *
      * @return array<string, mixed>
      */
-    private function requirement(array $input): array
+    private function requirement(MunicipalProcedure $procedure, array $input): array
     {
         $values = $this->required($input, ['requirement_notified_on']);
         $days = (int) ($input['requirement_business_days'] ?? AdministrativeDeadline::DEFAULT_BUSINESS_DAYS);
         $due = filled($input['requirement_due_on'] ?? null)
             ? CarbonImmutable::parse($input['requirement_due_on'])->toDateString()
-            : $this->deadline->addBusinessDays(CarbonImmutable::parse($values['requirement_notified_on']), $days)['due_on'];
+            : $this->deadline->addBusinessDays(CarbonImmutable::parse($values['requirement_notified_on']), $days, $this->catalog->ine($procedure->municipality))['due_on'];
         if ($due < CarbonImmutable::parse($values['requirement_notified_on'])->toDateString()) {
             throw ValidationException::withMessages(['requirement_due_on' => 'El plazo no puede terminar antes de la notificación.']);
         }

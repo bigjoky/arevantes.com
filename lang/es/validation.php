@@ -804,6 +804,7 @@ return Arr::undot([
     'attributes.weekly_hours' => 'horas semanales',
     'attributes.withholdings' => 'retenciones',
     'attributes.work_location' => 'ubicación del trabajo',
+    'attributes.work_center_id' => 'centro de trabajo',
     'attributes.work_order_id' => 'orden de trabajo',
     'attributes.work_order_template_id' => 'plantilla de orden de trabajo id',
     'attributes.year' => 'año',

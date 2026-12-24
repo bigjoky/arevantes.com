@@ -846,5 +846,7 @@
     "Could not read :sources. Try again later or add the holidays by hand.": "Could not read :sources. Try again later or add the holidays by hand.",
     "The BOE has published the holidays of :year, but they could not be read. Add them by hand.": "The BOE has published the holidays of :year, but they could not be read. Add them by hand.",
     "The BOE has published the holidays of :year. Review and accept them.": "The BOE has published the holidays of :year. Review and accept them.",
-    "The local holidays of :year are available. Review and accept them.": "The local holidays of :year are available. Review and accept them."
+    "The local holidays of :town for :year are available. Review and accept them.": "The local holidays of :town for :year are available. Review and accept them.",
+    "Local holiday in :town on :date: :name.": "Local holiday in :town on :date: :name.",
+    "Possible local holiday in :town on :date: :name. Check it.": "Possible local holiday in :town on :date: :name. Check it."
 }

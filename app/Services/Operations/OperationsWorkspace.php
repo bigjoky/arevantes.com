@@ -4,7 +4,6 @@ namespace App\Services\Operations;
 
 use App\Models\AuditLog;
 use App\Models\CrmActivity;
-use App\Models\HrCalendarHoliday;
 use App\Models\Installation;
 use App\Models\OperationalVehicle;
 use App\Models\Product;
@@ -15,6 +14,8 @@ use App\Models\Warehouse;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
 use App\Models\WorkOrderCrewMember;
+use App\Services\Holidays\HolidayCalendar;
+use App\Services\Holidays\SiteHolidays;
 use App\Services\Security\AssignedRecordAccess;
 use App\Services\Work\TechnicianSchedule;
 use App\Services\Work\VehicleAvailability;
@@ -42,7 +43,7 @@ class OperationsWorkspace
 
     public function rows(Builder $query): Builder
     {
-        return $query->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'kind', 'status', 'scheduled_start', 'scheduled_end', 'updated_at', 'estimated_duration_minutes', 'instructions', 'completion_notes', 'completed_at', 'required_skills', 'service_zone', 'allowed_transitions_snapshot', 'signed_at', 'signed_by_name', 'required_evidence', 'handover_documents', 'vehicle_id', 'vehicle_required'])->with(['vehicle:id,name,registration,status', 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_latitude,site_longitude', 'installation.customer:id,company_name,first_name,last_name', 'assignedUser:id,name', 'crew:id,work_order_id,user_id,person_id,external_worker_id,roles', ...WorkOrderCrewMember::NAMES])->with('activities:id,work_order_id,priority,blocked_reason')->withCount(['checklistItems', 'checklistItems as completed_tasks_count' => fn ($q) => $q->whereNotNull('completed_at')]);
+        return $query->select(['id', 'installation_id', 'assigned_user_id', 'number', 'title', 'kind', 'status', 'scheduled_start', 'scheduled_end', 'updated_at', 'estimated_duration_minutes', 'instructions', 'completion_notes', 'completed_at', 'required_skills', 'service_zone', 'allowed_transitions_snapshot', 'signed_at', 'signed_by_name', 'required_evidence', 'handover_documents', 'vehicle_id', 'vehicle_required'])->with(['vehicle:id,name,registration,status', 'installation:id,person_id,project_reference,site_name,site_address_line_1,site_city,site_postal_code,site_latitude,site_longitude', 'installation.customer:id,company_name,first_name,last_name', 'assignedUser:id,name', 'crew:id,work_order_id,user_id,person_id,external_worker_id,roles', ...WorkOrderCrewMember::NAMES])->with('activities:id,work_order_id,priority,blocked_reason')->withCount(['checklistItems', 'checklistItems as completed_tasks_count' => fn ($q) => $q->whereNotNull('completed_at')]);
     }
 
     public function range(Request $request): array
@@ -113,8 +114,7 @@ class OperationsWorkspace
         return [...$this->common($request), 'filters' => $filters, 'orders' => $orders, 'activities' => $activities, 'backlog' => $backlog, 'days' => $days,
             'range' => $this->navigation($filters, $start, $end),
             'people' => $this->people($user, $orders, $activities, $person),
-            'holidays' => HrCalendarHoliday::whereDate('holiday_date', '>=', $start->toDateString())->whereDate('holiday_date', '<=', $end->toDateString())->get(['holiday_date', 'name'])
-                ->mapWithKeys(fn ($holiday) => [$holiday->holiday_date->toDateString() => $holiday->name]),
+            'holidays' => app(HolidayCalendar::class)->named($start->toDateString(), $end->toDateString(), $person ? app(HolidayCalendar::class)->townOf($person->person_id) : null),
             'installations' => $this->installationOptions($user),
             'owners' => $this->activityOwners($user),
             'calendarUser' => $ownCalendar ? $person->only(['id', 'name']) : null,
@@ -158,11 +158,13 @@ class OperationsWorkspace
         $issues = $schedule->planningIssues($open);
         $availability = $schedule->availabilityForMany($open);
         $vehicles = app(VehicleAvailability::class)->decisionsFor($open);
-        $orders->each(function (WorkOrder $order) use ($issues, $availability, $vehicles): void {
+        $holidays = app(SiteHolidays::class)->notices($open);
+        $orders->each(function (WorkOrder $order) use ($issues, $availability, $vehicles, $holidays): void {
             $decision = $availability[$order->id] ?? null;
             $order->setAttribute('planning_issues', collect($issues[$order->id] ?? [])
                 ->concat(array_map(fn ($message) => ['type' => 'vehicle', 'severity' => 'warning', 'message' => $message], $vehicles[$order->id]['issues'] ?? []))
                 ->concat(array_map(fn ($message) => ['type' => $decision['status'], 'severity' => 'warning', 'message' => $message], $decision['issues'] ?? []))
+                ->concat(array_map(fn ($message) => ['type' => 'site_holiday', 'severity' => 'warning', 'message' => $message], $holidays[$order->id] ?? []))
                 ->unique('message')->values()->all());
         });
 
@@ -301,7 +303,7 @@ class OperationsWorkspace
     private function work(WorkOrder $order, User $user): array
     {
         $issues = in_array($order->status, ['planned', 'blocked'], true)
-            ? app(TechnicianSchedule::class)->availabilityForMany(collect([$order]))[$order->id]['issues'] ?? []
+            ? [...app(TechnicianSchedule::class)->availabilityForMany(collect([$order]))[$order->id]['issues'] ?? [], ...app(SiteHolidays::class)->notices(collect([$order]))[$order->id] ?? []]
             : [];
 
         return [

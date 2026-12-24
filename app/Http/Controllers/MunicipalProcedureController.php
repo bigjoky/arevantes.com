@@ -150,7 +150,7 @@ class MunicipalProcedureController extends Controller
                     'notified_on' => $procedure->requirement_notified_on?->toDateString(),
                     'business_days' => $procedure->requirement_business_days,
                     'calendar' => $procedure->requirement_notified_on && $procedure->requirement_business_days
-                        ? $administrativeDeadline->addBusinessDays($procedure->requirement_notified_on->toImmutable(), $procedure->requirement_business_days)
+                        ? $administrativeDeadline->addBusinessDays($procedure->requirement_notified_on->toImmutable(), $procedure->requirement_business_days, $catalog->ine($procedure->municipality))
                         : null,
                     'answer' => $answer->available($procedure) ? $answer->summary($procedure) : null,
                 ] : null,
