@@ -131,7 +131,14 @@ class ExpenseCorrectionTest extends TestCase
         $expense = $this->expense();
         SupplierPayment::create(['expense_id' => $expense->id, 'created_by' => auth()->id(), 'amount' => 10, 'method' => 'cash', 'paid_at' => '2026-09-15']);
         $expense->update(['paid_amount' => 10, 'status' => 'partial']);
-        $this->patch(route('expenses.update', $expense), [...$this->payload($expense), 'notes' => 'Corrected notes'])->assertSessionHasNoErrors();
+        // Failed once in CI (24/12/2026) with "The expense has changed" and no known cause: these two comparisons name the field if it returns.
+        $sent = ExpenseCorrection::snapshot($expense);
+        $this->assertSame(ExpenseCorrection::snapshot($expense->fresh()), $sent);
+        $response = $this->patch(route('expenses.update', $expense), [...$this->payload($expense), 'notes' => 'Corrected notes']);
+        if (session()->has('errors')) {
+            $this->assertSame($sent, ExpenseCorrection::snapshot($expense->fresh()));
+        }
+        $response->assertSessionHasNoErrors();
         $this->assertSame('Corrected notes', $expense->fresh()->notes);
         $this->assertSame('partial', $expense->fresh()->status);
         $this->patch(route('expenses.update', $expense), [...$this->payload($expense->refresh()), 'currency_code' => 'USD'])->assertSessionHasErrors('correction_reason');
