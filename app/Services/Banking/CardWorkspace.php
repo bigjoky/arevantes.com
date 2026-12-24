@@ -106,15 +106,17 @@ class CardWorkspace
     /** Bills of the card already charged to a bank account and posted against its debt. */
     private function bills(BankFinancialProduct $card, array $range): array
     {
-        if (! $card->ledger_account_id) {
+        // The bill of a shared limit is posted on the accounts of its cards.
+        $accounts = ($card->isCard() ? collect() : $card->linkedCards()->pluck('ledger_account_id'))->push($card->ledger_account_id)->filter()->unique()->all();
+        if ($accounts === []) {
             return [];
         }
 
         return BankTransactionPosting::with('transaction.account:id,name')->whereNull('reversed_at')
             ->whereHas('transaction', fn ($query) => $query->whereDate('booked_on', '>=', $range[0])->whereDate('booked_on', '<=', $range[1]))->get()
-            ->map(function (BankTransactionPosting $posting) use ($card) {
+            ->map(function (BankTransactionPosting $posting) use ($accounts) {
                 $allocations = $posting->allocation_data ?: [['account_id' => $posting->counterpart_account_id, 'amount' => abs((float) $posting->transaction->amount)]];
-                $amount = collect($allocations)->filter(fn (array $allocation) => (int) ($allocation['account_id'] ?? 0) === $card->ledger_account_id)->sum(fn (array $allocation) => (float) $allocation['amount']);
+                $amount = collect($allocations)->filter(fn (array $allocation) => in_array((int) ($allocation['account_id'] ?? 0), $accounts, true))->sum(fn (array $allocation) => (float) $allocation['amount']);
 
                 return $amount > 0 ? ['id' => $posting->id, 'date' => $posting->transaction->booked_on->toDateString(), 'account' => $posting->transaction->account->name, 'amount' => round((float) $posting->transaction->amount < 0 ? -$amount : $amount, 2)] : null;
             })->filter()->sortByDesc('date')->values()->all();

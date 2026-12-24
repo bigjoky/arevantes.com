@@ -32,6 +32,7 @@ use App\Services\Banking\BankFinancialProductManager;
 use App\Services\Banking\BankReconciliationRuleEngine;
 use App\Services\Banking\BankTransactionAnalyzer;
 use App\Services\Banking\BankTransactionPoster;
+use App\Services\Banking\CardBillSplit;
 use App\Services\Banking\CardSettlementSchedule;
 use App\Services\Banking\CardWorkspace;
 use App\Services\Banking\ControlledReconciliation;
@@ -123,7 +124,8 @@ class BankingController extends Controller
         $reconciliationWorkspace->prepare($transactions->getCollection());
         $concepts = app(BankConcept::class);
         $candidatePool = $this->candidatePool($transactions->getCollection(), $reconciliationWorkspace, $bankAccounts);
-        $transactions->through(function ($transaction) use ($medianAmount, $candidatePool, $activeRules, $reconciliationWorkspace, $concepts) {
+        $cardBills = app(CardBillSplit::class);
+        $transactions->through(function ($transaction) use ($medianAmount, $candidatePool, $activeRules, $reconciliationWorkspace, $concepts, $cardBills, $products) {
             $candidates = $transaction->status === 'pending' ? $this->candidates($transaction, $candidatePool) : [];
 
             return [
@@ -136,6 +138,7 @@ class BankingController extends Controller
                 'rule_suggestion' => $transaction->status === 'pending' ? $this->ruleEngine->suggest($transaction, $activeRules) : null,
                 'concept' => $concepts->describe($transaction),
                 'card' => $reconciliationWorkspace->card($transaction)?->only(['id', 'name', 'identifier_last_four']),
+                'card_bill' => $cardBills->applies($transaction, $products),
                 ...$this->transactionAnalyzer->analyze($transaction, $candidates, $medianAmount),
             ];
         });
@@ -595,6 +598,12 @@ class BankingController extends Controller
         $control->undo($reconciliation, $data['operation_key'], trim($data['reason']), $request->user());
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Reconciliation corrected; the original relationship is retained.')]);
+    }
+
+    /** Proposed split of a card bill between the cards that share its limit; posting it is a separate, confirmed step. */
+    public function cardBill(BankTransaction $transaction, CardBillSplit $split): JsonResponse
+    {
+        return response()->json(['proposal' => $split->propose($transaction)]);
     }
 
     public function postTransaction(Request $request, BankTransaction $transaction, JournalPoster $poster, LedgerAccountResolver $accounts): RedirectResponse

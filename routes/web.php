@@ -715,6 +715,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('banking/transactions/{transaction}/review', [BankingController::class, 'reviewDiscrepancy'])->middleware('can:manage-treasury')->name('banking.discrepancies.review');
     Route::post('banking/transactions/{transaction}/reconcile', [BankingController::class, 'reconcile'])->middleware('can:manage-treasury')->name('banking.reconcile');
     Route::delete('banking/reconciliations/{reconciliation}', [BankingController::class, 'undo'])->middleware('can:manage-treasury')->whereNumber('reconciliation')->middleware('can:correct-bank-reconciliations')->name('banking.reconciliations.undo');
+    Route::get('banking/transactions/{transaction}/card-bill', [BankingController::class, 'cardBill'])->middleware(['can:view-finance', 'can:manage-accounting'])->name('banking.transactions.card-bill');
     Route::post('banking/transactions/{transaction}/post', [BankingController::class, 'postTransaction'])->middleware('can:manage-accounting')->name('banking.transactions.post');
     Route::get('banking/accounts/{account}/movement-groups', BankMovementGroupController::class)->middleware(['can:view-finance', 'can:manage-accounting'])->name('banking.movement-groups');
     Route::post('banking/accounts/{account}/transactions/bulk-post', [BankingController::class, 'bulkPostTransactions'])->middleware('can:manage-accounting')->name('banking.transactions.bulk-post');

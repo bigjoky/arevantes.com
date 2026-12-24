@@ -36446,5 +36446,81 @@
     "Sin festivos": {
         "en": "No holidays",
         "es": "Sin festivos"
+    },
+    "No se ha podido calcular el reparto. Vuelve a las opciones e inténtalo de nuevo.": {
+        "en": "The split could not be calculated. Go back to the options and try again.",
+        "es": "No se ha podido calcular el reparto. Vuelve a las opciones e inténtalo de nuevo."
+    },
+    "Calculando el reparto…": {
+        "en": "Calculating the split…",
+        "es": "Calculando el reparto…"
+    },
+    "No se puede saber a qué tarjetas corresponde este recibo. Contabilízalo directamente y reparte el importe.": {
+        "en": "It is not possible to tell which cards this bill belongs to. Post it directly and split the amount.",
+        "es": "No se puede saber a qué tarjetas corresponde este recibo. Contabilízalo directamente y reparte el importe."
+    },
+    "Compras del": {
+        "en": "Purchases from",
+        "es": "Compras del"
+    },
+    "Esta tarjeta no tiene cuenta contable activa.": {
+        "en": "This card has no active ledger account.",
+        "es": "Esta tarjeta no tiene cuenta contable activa."
+    },
+    "Ya se han cobrado": {
+        "en": "Already charged:",
+        "es": "Ya se han cobrado"
+    },
+    "de este periodo en otros cargos y se han descontado.": {
+        "en": "of this period in other charges, already deducted.",
+        "es": "de este periodo en otros cargos y se han descontado."
+    },
+    "El reparto coincide con el recibo. Revísalo y confirma.": {
+        "en": "The split matches the bill. Review it and confirm.",
+        "es": "El reparto coincide con el recibo. Revísalo y confirma."
+    },
+    "El total coincide, pero una tarjeta tiene más abonos que compras o no tiene cuenta. Ajusta los importes.": {
+        "en": "The total matches, but a card has more refunds than purchases or has no account. Adjust the amounts.",
+        "es": "El total coincide, pero una tarjeta tiene más abonos que compras o no tiene cuenta. Ajusta los importes."
+    },
+    "Repartir el recibo entre las tarjetas": {
+        "en": "Split the bill between the cards",
+        "es": "Repartir el recibo entre las tarjetas"
+    },
+    "Repartir el recibo de las tarjetas": {
+        "en": "Split the card bill",
+        "es": "Repartir el recibo de las tarjetas"
+    },
+    "Propone lo que corresponde a cada tarjeta según sus compras del periodo. Lo revisas antes de contabilizar.": {
+        "en": "Proposes the part of each card from its purchases in the period. You review it before posting.",
+        "es": "Propone lo que corresponde a cada tarjeta según sus compras del periodo. Lo revisas antes de contabilizar."
+    },
+    "Parte del recibo que no explican las compras conocidas:": {
+        "en": "Part of the bill not explained by the known purchases:",
+        "es": "Parte del recibo que no explican las compras conocidas:"
+    },
+    "Importa el extracto de cada tarjeta o completa los importes.": {
+        "en": "Import the statement of each card or complete the amounts.",
+        "es": "Importa el extracto de cada tarjeta o completa los importes."
+    },
+    "Las compras conocidas superan el recibo en": {
+        "en": "The known purchases exceed the bill by",
+        "es": "Las compras conocidas superan el recibo en"
+    },
+    "Ajusta los importes antes de confirmar.": {
+        "en": "Adjust the amounts before confirming.",
+        "es": "Ajusta los importes antes de confirmar."
+    },
+    "Según el extracto importado": {
+        "en": "From the imported statement",
+        "es": "Según el extracto importado"
+    },
+    "Según los pagos registrados, sin extracto importado": {
+        "en": "From the registered payments, with no imported statement",
+        "es": "Según los pagos registrados, sin extracto importado"
+    },
+    "Sin compras en este periodo": {
+        "en": "No purchases in this period",
+        "es": "Sin compras en este periodo"
     }
 }
