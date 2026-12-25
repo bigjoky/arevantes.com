@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Installation;
+use App\Models\Product;
 use App\Models\StockReservation;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -13,10 +14,12 @@ use App\Models\WorkOrderAttachment;
 use App\Models\WorkOrderChecklistItem;
 use App\Models\WorkOrderCrewMember;
 use App\Rules\SafeUpload;
+use App\Services\Inventory\StockAvailability;
 use App\Services\Inventory\WorkOrderMaterialConsumer;
 use App\Services\Inventory\WorkOrderMaterialRemover;
 use App\Services\Mobile\CustomerContact;
 use App\Services\Mobile\MobileInstallationAccess;
+use App\Services\Operations\FinancialClearanceGuard;
 use App\Services\Work\WorkOrderEvidenceRequirements;
 use App\Services\Work\WorkOrderPlanningReadiness;
 use App\Services\Work\WorkOrderSignatureWriter;
@@ -30,6 +33,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class WorkOrderController extends Controller
 {
@@ -229,6 +233,52 @@ class WorkOrderController extends Controller
         $updated = $remover->giveBack($workOrder, $reservation, (float) $data['quantity'], $data['serials'] ?? null, $data['reason'] ?? null, $request->user()->id, fn (WorkOrder $order) => $this->ensureLeads($request, $order));
 
         return response()->json(['data' => $this->material($updated, $workOrder)]);
+    }
+
+    /** Material no reservado: reserva y consume en una sola operación, con las mismas comprobaciones que la web. */
+    public function consumeUnplannedMaterial(Request $request, WorkOrder $workOrder, StockAvailability $availability, WorkOrderMaterialConsumer $consumer, FinancialClearanceGuard $financialClearance): JsonResponse
+    {
+        $this->ensureLeads($request, $workOrder);
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('is_usable', true)->where('is_active', true)],
+            'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('track_stock', true)->where('is_active', true)],
+            'quantity' => ['required', 'numeric', 'gt:0'],
+            'serials' => ['nullable', 'string', 'max:10000'],
+        ]);
+
+        $reservation = DB::transaction(function () use ($data, $workOrder, $availability, $consumer, $financialClearance, $request): StockReservation {
+            $installation = Installation::query()->whereKey($workOrder->installation_id);
+            (DB::getDriverName() === 'pgsql' ? $installation->lock('for no key update') : $installation->lockForUpdate())->firstOrFail();
+            Warehouse::query()->whereKey($data['warehouse_id'])->lockForUpdate()->firstOrFail();
+            $query = WorkOrder::query();
+            $locked = (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->findOrFail($workOrder->id);
+            abort_unless($locked->installation_id === $workOrder->installation_id, 409);
+            $this->ensureLeads($request, $locked);
+            // En una orden cerrada ya no se podría devolver.
+            WorkOrderMaterialRemover::assertOpen($locked);
+            $financialClearance->assertAllows($locked->loadMissing('installation')->installation, 'reserve');
+            $product = Product::findOrFail($data['product_id']);
+            $quantity = (float) $data['quantity'];
+            if ($product->track_serials && floor($quantity) !== $quantity) {
+                throw ValidationException::withMessages(['quantity' => __('Serialized products must be reserved in whole units.')]);
+            }
+            if ($availability->available((int) $data['warehouse_id'], (int) $data['product_id']) < $quantity) {
+                throw ValidationException::withMessages(['quantity' => __('The requested quantity is not available.')]);
+            }
+            $reservation = StockReservation::create([
+                'warehouse_id' => $data['warehouse_id'],
+                'product_id' => $data['product_id'],
+                'quantity' => $quantity,
+                'installation_id' => $locked->installation_id,
+                'work_order_id' => $locked->id,
+                'consumed_quantity' => 0,
+                'status' => 'active',
+            ]);
+
+            return $consumer->consume($locked, $reservation, $quantity, $data['serials'] ?? null, $request->user()->id);
+        });
+
+        return response()->json(['data' => $this->material($reservation, $workOrder)], 201);
     }
 
     public function stopTimer(Request $request, TimeEntry $timeEntry): JsonResponse

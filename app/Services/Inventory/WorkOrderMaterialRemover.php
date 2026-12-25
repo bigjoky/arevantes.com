@@ -106,6 +106,13 @@ class WorkOrderMaterialRemover
             : [];
     }
 
+    public static function assertOpen(WorkOrder $order): void
+    {
+        if (! self::isOpen($order)) {
+            throw ValidationException::withMessages(['status' => __('The work order is closed, so its material can no longer be changed.')]);
+        }
+    }
+
     private static function isOpen(WorkOrder $order): bool
     {
         return ! in_array($order->status, ['completed', 'cancelled'], true);
@@ -125,8 +132,8 @@ class WorkOrderMaterialRemover
         $authorize($current);
         $locked = StockReservation::with(['product:id,sku,name,track_serials', 'warehouse:id,code,name'])->lockForUpdate()->findOrFail($reservation->id);
         abort_unless($locked->work_order_id === $order->id && $locked->warehouse_id === $reservation->warehouse_id, 409);
-        if (! $evenClosed && ! self::isOpen($current)) {
-            throw ValidationException::withMessages(['status' => __('The work order is closed, so its material can no longer be changed.')]);
+        if (! $evenClosed) {
+            self::assertOpen($current);
         }
 
         return $locked;

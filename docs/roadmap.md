@@ -784,8 +784,24 @@ Pendiente:
   selectiva. Aceptado cuando `main` responda 403.
 - Direcciones de clientes → el filtro no las oculta. Aceptado cuando se decida si pueden
   enviarse al proveedor de IA.
-- Sesión móvil con caducidad por inactividad (`ecfd7e4d`) y material no reservado y stock
-  disponible (`f193e76a`) → siguen solo en `main`. Aceptado cuando se traigan.
+
+Sesión y material no reservado de la API móvil (25/12/2026, traído de `main`: `ecfd7e4d` y
+`f193e76a`; en la copia local, sin publicar). Contrato 1.18.0. Sin migraciones.
+- La sesión del móvil caduca tras 90 días sin usarse (`MOBILE_TOKEN_IDLE_DAYS`), en lugar de
+  a los 30 días fijos; cada uso la aplaza, con una escritura al día como mucho. Cerrar
+  sesión la revoca al momento. `MOBILE_TOKEN_EXPIRATION_MINUTES` ya no se usa.
+- `GET /stock/available` lista lo disponible por artículo y almacén utilizable.
+- `POST /work-orders/{id}/materials/unplanned` reserva y gasta de una vez material que no
+  estaba previsto. Reintentar no lo descuenta dos veces.
+- Diferencias con `main`: una orden cerrada no admite material (aquí ya no se podría
+  devolver) y el permiso, el estado y el cobro se comprueban con la orden bloqueada.
+Verificación: suite Laravel de 2.165 pruebas sin fallos (115 omitidas) e interfaz 129/129; las de
+sesión, material no reservado y retirada de material, también en PostgreSQL.
+Pendiente:
+- Pantallas de la aplicación móvil → sesión propia de la app; aceptado cuando consuman el
+  contrato 1.18.0.
+- Correo sin distinguir mayúsculas al entrar en la app y avisos push con identificadores
+  largos (`9f377b00`) → siguen solo en `main`. Aceptado cuando se traigan.
 
 Mejoras tras la apertura (20/12/2026): (1) devolución total → el pedido web
 pasa a «Devuelto», sale de «Por preparar» y «Requiere atención», y lo reservado

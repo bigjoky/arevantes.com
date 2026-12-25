@@ -8,6 +8,7 @@ use App\Models\ProductBarcode;
 use App\Models\SerialNumber;
 use App\Models\Warehouse;
 use App\Services\Inventory\ProductBarcodes;
+use App\Services\Inventory\StockAvailability;
 use App\Services\Inventory\StockCatalog;
 use App\Services\Inventory\WarehouseStock;
 use App\Services\Mobile\MobileInstallationAccess;
@@ -65,5 +66,27 @@ class StockController extends Controller
         $barcode = $barcodes->link($product, $request->user(), $data['code'], $data['source'] ?? null);
 
         return response()->json(['data' => $barcode->only(['id', 'product_id', 'code', 'source'])], 201);
+    }
+
+    /** Stock disponible (existencias menos reservas activas) por producto y almacén utilizable. */
+    public function available(Request $request, StockAvailability $availability): JsonResponse
+    {
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'warehouse_id' => ['nullable', 'integer'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:200'],
+        ]);
+        $rows = $availability->list($data['warehouse_id'] ?? null, $data['q'] ?? null, (int) ($data['limit'] ?? 50));
+        $products = Product::whereIn('id', $rows->pluck('product_id')->unique())->get(['id', 'sku', 'name', 'track_serials'])->keyBy('id');
+        $warehouses = Warehouse::where('is_usable', true)->where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get(['id', 'code', 'name', 'is_default']);
+
+        return response()->json([
+            'data' => $rows->map(fn ($row) => [
+                'product' => [...$products[$row->product_id]->only(['id', 'sku', 'name']), 'track_serials' => (bool) $products[$row->product_id]->track_serials],
+                'warehouse_id' => $row->warehouse_id,
+                'available_quantity' => $row->available,
+            ])->values()->all(),
+            'warehouses' => $warehouses->map(fn (Warehouse $warehouse) => [...$warehouse->only(['id', 'code', 'name']), 'is_default' => (bool) $warehouse->is_default])->all(),
+        ]);
     }
 }

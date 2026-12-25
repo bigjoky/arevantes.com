@@ -122,6 +122,7 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
             Route::post('tasks/{task}/complete', [MobileHumanResourcesController::class, 'completeTask'])->whereNumber('task')->middleware(EnsureMobileIdempotency::class)->name('tasks.complete');
             Route::get('documents/{document}/download', [MobileHumanResourcesController::class, 'downloadDocument'])->whereNumber('document')->middleware('throttle:30,1')->name('documents.download');
         });
+        Route::get('stock/available', [MobileStockController::class, 'available'])->name('stock.available');
         Route::get('stock/products', [MobileStockController::class, 'products'])->name('stock.products');
         Route::prefix('material-requests')->name('material-requests.')->middleware('can:manage-operations')->group(function () {
             Route::get('/', [MobileMaterialRequestController::class, 'index'])->name('index');
@@ -167,6 +168,7 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::get('work-orders/{workOrder}', [MobileWorkOrderController::class, 'show'])->name('work-orders.show');
         Route::patch('work-orders/{workOrder}/status', [MobileWorkOrderController::class, 'changeStatus'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.status.update');
         Route::patch('work-orders/{workOrder}/complete', [MobileWorkOrderController::class, 'complete'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.complete');
+        Route::post('work-orders/{workOrder}/materials/unplanned', [MobileWorkOrderController::class, 'consumeUnplannedMaterial'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.materials.unplanned');
         Route::post('work-orders/{workOrder}/materials/{reservation}/consume', [MobileWorkOrderController::class, 'consumeMaterial'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.materials.consume');
         Route::post('work-orders/{workOrder}/materials/{reservation}/release', [MobileWorkOrderController::class, 'releaseMaterial'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.materials.release');
         Route::post('work-orders/{workOrder}/materials/{reservation}/return', [MobileWorkOrderController::class, 'returnMaterial'])->middleware(EnsureMobileIdempotency::class)->name('work-orders.materials.return');
