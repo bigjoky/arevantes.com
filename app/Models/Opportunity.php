@@ -6,6 +6,7 @@ use App\Casts\PreciseInstant;
 use App\Models\Concerns\HasPreciseInstants;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -55,6 +56,11 @@ class Opportunity extends Model
     public function quotes(): HasMany
     {
         return $this->hasMany(Quote::class);
+    }
+
+    public function supplyPoints(): BelongsToMany
+    {
+        return $this->belongsToMany(SupplyPoint::class)->withTimestamps();
     }
 
     public function installation(): BelongsTo

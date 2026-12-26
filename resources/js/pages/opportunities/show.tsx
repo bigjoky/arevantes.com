@@ -10,10 +10,13 @@ import {
     History,
     MessageSquarePlus,
     Pencil,
+    PlugZap,
     Target,
     UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
+import { SupplyPoints } from '@/components/energy/supply-points';
+import type { SupplyPointsData } from '@/components/energy/supply-points';
 import InputError from '@/components/input-error';
 import ProjectJourney from '@/components/project-journey';
 import type { Journey } from '@/components/project-journey';
@@ -149,7 +152,9 @@ export default function OpportunityShow({
     sourceOptions,
     commercialKindOptions,
     users,
+    supplies,
 }: {
+    supplies: SupplyPointsData | null;
     opportunity: Opportunity;
     stageOptions: Record<string, string>;
     timeline: TimelineItem[];
@@ -272,7 +277,24 @@ export default function OpportunityShow({
                 </section>
 
                 <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(20rem,0.8fr)]">
-                    <div className="space-y-6">
+                    <div className="min-w-0 space-y-6">
+                        {supplies && opportunity.customer && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <PlugZap className="size-5" />
+                                        <span>Suministros</span>
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <SupplyPoints
+                                        personId={opportunity.customer.id}
+                                        opportunityId={opportunity.id}
+                                        data={supplies}
+                                    />
+                                </CardContent>
+                            </Card>
+                        )}
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">

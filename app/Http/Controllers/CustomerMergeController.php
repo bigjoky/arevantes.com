@@ -19,7 +19,7 @@ class CustomerMergeController extends Controller
 
         DB::transaction(function () use ($person, $duplicate, $request): void {
             $installationLinks = DB::table('installation_person')->where('person_id', $duplicate->id)->get();
-            foreach (['installations', 'opportunities', 'quotes', 'sales_documents', 'crm_activities', 'customer_contacts', 'customer_consents', 'customer_portal_accesses'] as $table) {
+            foreach (['installations', 'opportunities', 'quotes', 'sales_documents', 'crm_activities', 'customer_contacts', 'customer_consents', 'customer_portal_accesses', 'supply_points'] as $table) {
                 DB::table($table)->where('person_id', $duplicate->id)->update(['person_id' => $person->id]);
             }
             foreach ($installationLinks as $link) {

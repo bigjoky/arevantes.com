@@ -16,6 +16,7 @@ use App\Services\Crm\OpportunityDossier;
 use App\Services\Crm\OpportunitySalesCycle;
 use App\Services\Customers\OpportunityCustomerResolver;
 use App\Services\Documents\OpportunityNumber;
+use App\Services\Energy\SupplyPointSummary;
 use App\Services\Projects\ProjectJourney;
 use App\Services\Security\AssignedRecordAccess;
 use App\Support\Crm\OpportunityCatalog;
@@ -270,6 +271,7 @@ class OpportunityController extends Controller
                 'response_sla_status' => $responseSla->status($opportunity),
             ],
             'timeline' => $timeline,
+            'supplies' => $opportunity->customer ? app(SupplyPointSummary::class)->forCustomer($opportunity->customer, request()->user(), $opportunity) : null,
             'journey' => app(ProjectJourney::class)->for(request()->user(), opportunity: $opportunity),
             'sourceOptions' => OpportunityCatalog::SOURCES,
             'commercialKindOptions' => OpportunityCatalog::COMMERCIAL_KINDS,
@@ -360,6 +362,10 @@ class OpportunityController extends Controller
             $opportunity->stageChangeReason = $changeNote;
             $opportunity->stageChangeActorId = $request->user()->id;
             $opportunity->update([...$data, 'updated_by' => $request->user()->id]);
+            if ($opportunity->wasChanged('person_id')) {
+                // Los suministros son del cliente anterior.
+                $opportunity->supplyPoints()->detach();
+            }
             $salesCycle->synchronizeStage($opportunity, $request->user());
             $salesCycle->refreshScore($opportunity);
         });

@@ -849,5 +849,20 @@
     "The local holidays of :town for :year are available. Review and accept them.": "The local holidays of :town for :year are available. Review and accept them.",
     "Local holiday in :town on :date: :name.": "Local holiday in :town on :date: :name.",
     "Possible local holiday in :town on :date: :name. Check it.": "Possible local holiday in :town on :date: :name. Check it.",
-    "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate.": "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate."
+    "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate.": "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate.",
+    "Supply point added.": "Supply point added.",
+    "Supply point updated.": "Supply point updated.",
+    "Supply point removed.": "Supply point removed.",
+    "This supply point has consumption, documents or opportunities. Set the date the customer stopped being its holder instead of deleting it.": "This supply point has consumption, documents or opportunities. Set the date the customer stopped being its holder instead of deleting it.",
+    "These dates overlap consumption already recorded. Review the period or delete the previous one.": "These dates overlap consumption already recorded. Review the period or delete the previous one.",
+    "Consumption added.": "Consumption added.",
+    "Consumption removed.": "Consumption removed.",
+    "This document is already attached to the supply point.": "This document is already attached to the supply point.",
+    "The document could not be saved. Try again.": "The document could not be saved. Try again.",
+    "Document added.": "Document added.",
+    "Document removed.": "Document removed.",
+    "Supply point linked to the opportunity.": "Supply point linked to the opportunity.",
+    "Supply point unlinked from the opportunity.": "Supply point unlinked from the opportunity.",
+    "This CUPS already has a current holder. If the holder changed, first set the end date on the previous record.": "This CUPS already has a current holder. If the holder changed, first set the end date on the previous record.",
+    "The installation must belong to the selected customer.": "The installation must belong to the selected customer."
 }
