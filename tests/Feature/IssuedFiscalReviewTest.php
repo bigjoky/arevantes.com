@@ -47,6 +47,13 @@ class IssuedFiscalReviewTest extends TestCase
         $this->assertSame(0, JournalEntry::count());
     }
 
+    public function test_the_screen_receives_the_invoice_day_without_time_zone_shift(): void
+    {
+        $document = $this->document(['issue_date' => '2026-10-01']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('tax.issued.classification.show', $document))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('document.issue_date', '2026-10-01'));
+    }
+
     public function test_payment_before_accrual_and_stale_form_are_rejected(): void
     {
         $document = $this->document();
