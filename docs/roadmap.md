@@ -1,5 +1,11 @@
 # Roadmap unificado de Arevantes
 
+## UI-AUDIT.14 — Tema oscuro de Comercial, 26/12/2026
+
+- En escritorio, «Situación contable» sigue el tema oscuro en la ficha de cliente, y los enlaces verdes de Presupuestos, la página actual de Clientes y el aviso de clasificación de materiales recuperan contraste. El claro no cambia.
+- En móvil no cambia nada: la aplicación móvil se muestra siempre en claro.
+- Pendiente: el oscuro móvil de Comercial y las pestañas de proveedor están hechos en `local/integracion`, pero dependen de la escala oscura única (`--dk-*`, UI-AUDIT 1–13), que no está en `main`. Aceptación: publicarlos juntos, con contraste ≥ 4,5:1 en ambos temas a 375 px y en escritorio.
+
 ## MOB-ACCESS — Órdenes ajenas y firma en persona, 26/12/2026
 
 | ID | Alcance | Estado | Verificación y aceptación |
