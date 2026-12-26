@@ -2,12 +2,12 @@
 
 ## ENG-ENERGY — Suministros y estudio energético, 26/12/2026
 
-**Estado: primera entrega implantada en la copia local `local/integracion`; sin publicar.**
+**Estado: primera entrega publicada con la PR #253.**
 Diseño completo y siguientes entregas en [energía/CUPS](energy-supply-roadmap.md).
 
 | ID | Alcance | Estado | Verificación y aceptación |
 | --- | --- | --- | --- |
-| ENG-ENERGY-01 | Ficha de suministro en Cliente › Suministros y en la oportunidad: CUPS, dirección, tarifa, potencia por periodo, comercializadora, distribuidora, fases, autoconsumo existente, consumos por fechas y documentos privados. Se vincula a oportunidades y a una instalación. Un CUPS tiene un solo titular vigente y conserva los anteriores | Implantado en local. Migración aditiva `2026_12_26_150000_create_supply_points` | `SupplyPointTest` en SQLite y PostgreSQL aislado: permisos entre comerciales, CUPS repetido, consumo parcial y estimado, discrepancias, fusión y cambio de cliente. Recorrido comprobado en `localhost:8000` |
+| ENG-ENERGY-01 | Ficha de suministro en Cliente › Suministros y en la oportunidad: CUPS, dirección, tarifa, potencia por periodo, comercializadora, distribuidora, fases, autoconsumo existente, consumos por fechas y documentos privados. Se vincula a oportunidades y a una instalación. Un CUPS tiene un solo titular vigente y conserva los anteriores | Publicación: PR #253. Migración aditiva `2026_12_26_150000_create_supply_points` | `SupplyPointTest` en SQLite y PostgreSQL aislado: permisos entre comerciales, CUPS repetido, consumo parcial y estimado, discrepancias, fusión y cambio de cliente. Recorrido comprobado en `localhost:8000` |
 | ENG-ENERGY-02 | Importar consumos por CSV de la distribuidora con vista previa | Pendiente; depende de 01 y de un CSV real de muestra | Huecos, duplicados, unidades y cambio horario detectados antes de guardar |
 | ENG-ENERGY-03 | Simulación de producción, ahorro y retorno, con y sin batería, enlazada al presupuesto | Pendiente; depende de 01 y de fijar precios de la energía e hipótesis. Con totales sin curva solo cabe un rango orientativo | Cálculos contrastados y revisión de un técnico antes de mostrarlo al cliente |
 | ENG-ENERGY-04 | Consulta a Datadis con autorización del titular | Pendiente de alta y condiciones de acceso | Autorización, revocación y límites comprobados |
@@ -20,7 +20,7 @@ Diseño completo y siguientes entregas en [energía/CUPS](energy-supply-roadmap.
 
 ## UI-AUDIT.14 — Tema oscuro de Comercial, 26/12/2026
 
-- En escritorio, «Situación contable» sigue el tema oscuro en la ficha de cliente, y los enlaces verdes de Presupuestos, la página actual de Clientes y el aviso de clasificación de materiales recuperan contraste. El claro no cambia.
+- Publicación: PR #253. En escritorio, «Situación contable» sigue el tema oscuro en la ficha de cliente, y los enlaces verdes de Presupuestos, la página actual de Clientes y el aviso de clasificación de materiales recuperan contraste. El claro no cambia.
 - En móvil no cambia nada: la aplicación móvil mantiene el fondo claro con el tema oscuro, y algunos textos (ficha de oportunidad, rutas de navegación) siguen sin leerse bien.
 - Pendiente: el oscuro móvil de Comercial y las pestañas de proveedor están hechos en `local/integracion`, pero dependen de la escala oscura única (`--dk-*`, UI-AUDIT 1–13), que no está en `main`. Aceptación: publicarlos juntos, con contraste ≥ 4,5:1 en ambos temas a 375 px y en escritorio.
 
