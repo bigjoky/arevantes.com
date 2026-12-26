@@ -41,7 +41,7 @@ class InstallationController extends Controller
     {
         $this->access->authorize($request->user(), $installation);
         $installation->load([
-            'customer:id,first_name,last_name,company_name,phone,email',
+            'customer:id,first_name,last_name,company_name,phone,email,do_not_contact',
             'technician:id,name',
             'commercial:id,name',
             'remoteStation:id,installation_id,provider,connection_status,last_seen_at',
@@ -68,8 +68,9 @@ class InstallationController extends Controller
             'cadastral_reference' => $installation->cadastral_reference,
             'customer' => $installation->customer ? [
                 'name' => $this->customerName($installation),
-                'phone' => $installation->customer->phone,
-                'email' => $installation->customer->email,
+                // Como en avisos y «Hoy»: sin datos de contacto si el cliente pidió que no se le contacte.
+                'phone' => $installation->customer->do_not_contact ? null : $installation->customer->phone,
+                'email' => $installation->customer->do_not_contact ? null : $installation->customer->email,
             ] : null,
             'technician' => $installation->technician?->only(['id', 'name']),
             'commercial' => $installation->commercial?->only(['id', 'name']),
