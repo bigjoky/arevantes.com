@@ -65,6 +65,20 @@ class MobileInstallationTest extends TestCase
         return $this->mobileAs($user)->getJson("/api/mobile/v1/installations/{$installation->id}");
     }
 
+    public function test_the_sheet_hides_contact_details_of_who_asked_not_to_be_contacted(): void
+    {
+        $customer = Person::forceCreate(['category' => 'customer', 'first_name' => 'Ana', 'phone' => '600111222', 'email' => 'ana@example.test', 'do_not_contact' => false]);
+        $installation = $this->installation(['person_id' => $customer->id]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->sheet($admin, $installation)->assertOk()->assertJsonPath('data.customer.phone', '600111222')->assertJsonPath('data.customer.email', 'ana@example.test');
+
+        $customer->forceFill(['do_not_contact' => true])->save();
+        $this->sheet($admin, $installation)->assertOk()
+            ->assertJsonPath('data.customer.name', 'Ana')
+            ->assertJsonPath('data.customer.phone', null)
+            ->assertJsonPath('data.customer.email', null);
+    }
+
     public function test_access_is_granted_by_each_rule_and_denied_without_any(): void
     {
         $installation = $this->installation();

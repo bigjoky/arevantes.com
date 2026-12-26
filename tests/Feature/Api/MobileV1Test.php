@@ -420,6 +420,34 @@ class MobileV1Test extends TestCase
         $this->mobileAs($technician)->getJson('/api/mobile/v1/commercial/dashboard')->assertForbidden();
     }
 
+    public function test_commercial_screens_hide_contact_details_of_who_asked_not_to_be_contacted(): void
+    {
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'phone' => '612345678', 'email' => 'ana@example.test', 'address_line_1' => 'Calle Sol 1', 'city' => 'Sevilla', 'country' => 'Spain']);
+        $opportunity = Opportunity::create(['person_id' => $customer->id, 'owner_user_id' => $commercial->id, 'created_by' => $commercial->id, 'code' => 'OPP-DNC', 'title' => 'Autoconsumo', 'stage' => 'qualified', 'probability' => 30, 'estimated_value' => 1000]);
+        CrmActivity::create(['opportunity_id' => $opportunity->id, 'person_id' => $customer->id, 'assigned_user_id' => $commercial->id, 'created_by' => $commercial->id, 'type' => 'visit', 'title' => 'Visita', 'priority' => 'normal', 'status' => 'pending', 'starts_at' => today()->setHour(12)]);
+        CommercialVisit::create(['client_uuid' => (string) Str::uuid(), 'user_id' => $commercial->id, 'person_id' => $customer->id, 'opportunity_id' => $opportunity->id, 'visited_at' => now()->subDay(), 'latitude' => 37.3892, 'longitude' => -5.9846]);
+        $this->mobileAs($commercial)->withHeader('Idempotency-Key', (string) Str::uuid())
+            ->postJson('/api/mobile/v1/commercial/routes', ['route_date' => today()->toDateString(), 'origin_latitude' => 37.3891, 'origin_longitude' => -5.9845])->assertCreated();
+
+        foreach ([false, true] as $blocked) {
+            $customer->update(['do_not_contact' => $blocked]);
+            $data = $this->getJson('/api/mobile/v1/commercial/dashboard')->assertOk()->json('data');
+            foreach ([$data['leads'][0], $data['agenda'][0], $data['route']['stops'][0]] as $row) {
+                $this->assertSame(
+                    ['Ana', $blocked ? null : '612345678', $blocked ? null : 'ana@example.test', $blocked],
+                    [$row['customer']['name'], $row['customer']['phone'], $row['customer']['email'], $row['customer']['do_not_contact']],
+                );
+            }
+        }
+
+        $this->withHeader('Idempotency-Key', (string) Str::uuid())->postJson('/api/mobile/v1/commercial/leads', [
+            'client_uuid' => (string) Str::uuid(), 'first_name' => 'Ana', 'phone' => '612345678', 'preferred_contact_channel' => 'phone', 'consent_status' => 'denied',
+            'service_interest' => 'solar_photovoltaic', 'source' => 'outbound', 'visited_at' => now()->subMinute()->toISOString(), 'next_action_at' => now()->addDay()->toISOString(),
+        ])->assertCreated()->assertJsonPath('data.customer.id', $customer->id)->assertJsonPath('data.customer.phone', null)->assertJsonPath('data.customer.email', null);
+        $this->assertSame(['612345678', 'ana@example.test'], [$customer->fresh()->phone, $customer->fresh()->email]);
+    }
+
     public function test_mobile_commercial_capture_accepts_electrical_and_security_interests(): void
     {
         $commercial = User::factory()->create(['role' => 'commercial']);

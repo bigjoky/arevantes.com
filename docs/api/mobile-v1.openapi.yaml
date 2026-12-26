@@ -3330,8 +3330,8 @@ components:
           type: [object, 'null']
           properties:
             name: { type: [string, 'null'] }
-            phone: { type: [string, 'null'] }
-            email: { type: [string, 'null'] }
+            phone: { type: [string, 'null'], description: "null si el cliente pidió no ser contactado (do_not_contact) o no lo tiene" }
+            email: { type: [string, 'null'], description: "null si el cliente pidió no ser contactado (do_not_contact) o no lo tiene" }
         technician: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
         commercial: { type: [object, 'null'], properties: { id: { type: integer }, name: { type: string } } }
         system:
