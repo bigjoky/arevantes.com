@@ -2531,5 +2531,20 @@
     "Invalid credential format.": "El formato de la credencial no es válido.",
     "Passkey not recognized. It may have been removed from your account.": "No se reconoce la passkey. Puede que se haya eliminado de tu cuenta.",
     "Unable to verify passkey. Please try again.": "No se ha podido verificar la passkey. Inténtalo de nuevo.",
-    "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate.": "El IVA de la factura solo puede diferir hasta 2 céntimos de los :amount € calculados. Revisa el precio o el tipo de IVA."
+    "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate.": "El IVA de la factura solo puede diferir hasta 2 céntimos de los :amount € calculados. Revisa el precio o el tipo de IVA.",
+    "Supply point added.": "Suministro añadido.",
+    "Supply point updated.": "Suministro actualizado.",
+    "Supply point removed.": "Suministro eliminado.",
+    "This supply point has consumption, documents or opportunities. Set the date the customer stopped being its holder instead of deleting it.": "Este suministro tiene consumos, documentos u oportunidades. En vez de borrarlo, indica hasta qué fecha fue titular el cliente.",
+    "These dates overlap consumption already recorded. Review the period or delete the previous one.": "Estas fechas coinciden con un consumo ya registrado. Revisa el periodo o borra el anterior.",
+    "Consumption added.": "Consumo añadido.",
+    "Consumption removed.": "Consumo eliminado.",
+    "This document is already attached to the supply point.": "Este documento ya está adjunto al suministro.",
+    "The document could not be saved. Try again.": "No se ha podido guardar el documento. Inténtalo de nuevo.",
+    "Document added.": "Documento añadido.",
+    "Document removed.": "Documento eliminado.",
+    "Supply point linked to the opportunity.": "Suministro vinculado a la oportunidad.",
+    "Supply point unlinked from the opportunity.": "Suministro desvinculado de la oportunidad.",
+    "This CUPS already has a current holder. If the holder changed, first set the end date on the previous record.": "Este CUPS ya tiene un titular vigente. Si ha cambiado de titular, indica antes la fecha de fin en la ficha anterior.",
+    "The installation must belong to the selected customer.": "La instalación debe pertenecer al cliente seleccionado."
 }

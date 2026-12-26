@@ -41,8 +41,8 @@ class ProjectDeletion
         'portfolio_projects' => 'proyectos publicados en la web',
     ];
 
-    /** Vínculos y textos auxiliares sin valor propio: no impiden eliminar. */
-    public const AUXILIARY = ['installation_person', 'remote_stations', 'ai_generations', 'ai_action_proposals'];
+    /** Vínculos y textos auxiliares sin valor propio: no impiden eliminar. El suministro es del cliente y solo pierde el vínculo. */
+    public const AUXILIARY = ['installation_person', 'remote_stations', 'ai_generations', 'ai_action_proposals', 'supply_points'];
 
     /** @return list<string> */
     public function blockers(Installation $installation): array

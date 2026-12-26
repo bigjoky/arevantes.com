@@ -1,7 +1,8 @@
 # Suministros y estudio energético — propuesta ENG-ENERGY
 
 Fecha: 13/09/2026. Anexo del roadmap unificado, no un programa paralelo.
-Estado: diseño propuesto; todavía no existe consulta CUPS ni conector activo.
+Estado (26/12/2026): ENG-ENERGY-01 implantada en local, sin publicar; el resto sigue propuesto.
+No existe consulta externa por CUPS ni conector activo. Seguimiento en `docs/roadmap.md`.
 La prioridad fiscal y el objetivo 01/01/2027 se mantienen.
 
 ## Experiencia en una visita comercial

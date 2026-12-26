@@ -36970,5 +36970,201 @@
     "Fill in the VAT on the invoice only if it differs from the calculated amount by rounding (up to 2 cents). Leave it empty to use the calculated amount.": {
         "en": "Fill in the VAT on the invoice only if it differs from the calculated amount by rounding (up to 2 cents). Leave it empty to use the calculated amount.",
         "es": "Rellena el IVA según factura solo si difiere del calculado por redondeo (hasta 2 céntimos). Déjalo vacío para usar el calculado."
+    },
+    "Titular anterior": {
+        "en": "Former holder",
+        "es": "Titular anterior"
+    },
+    "CUPS sin registrar": {
+        "en": "CUPS not recorded",
+        "es": "CUPS sin registrar"
+    },
+    "En esta oportunidad": {
+        "en": "In this opportunity",
+        "es": "En esta oportunidad"
+    },
+    "Eliminar suministro": {
+        "en": "Delete supply point",
+        "es": "Eliminar suministro"
+    },
+    "No coincide con lo registrado en la instalación vinculada. Revisa cuál es el dato correcto:": {
+        "en": "Does not match the linked installation. Check which value is correct:",
+        "es": "No coincide con lo registrado en la instalación vinculada. Revisa cuál es el dato correcto:"
+    },
+    "Consumo de los últimos 12 meses": {
+        "en": "Consumption over the last 12 months",
+        "es": "Consumo de los últimos 12 meses"
+    },
+    "kWh": {
+        "en": "kWh",
+        "es": "kWh"
+    },
+    "kW": {
+        "en": "kW",
+        "es": "kW"
+    },
+    "Consumo parcial:": {
+        "en": "Partial consumption:",
+        "es": "Consumo parcial:"
+    },
+    "días con datos": {
+        "en": "days with data",
+        "es": "días con datos"
+    },
+    "Estimación anual:": {
+        "en": "Annual estimate:",
+        "es": "Estimación anual:"
+    },
+    "Incluye un periodo repartido por días.": {
+        "en": "Includes a period split by days.",
+        "es": "Incluye un periodo repartido por días."
+    },
+    "Tarifa de acceso": {
+        "en": "Access tariff",
+        "es": "Tarifa de acceso"
+    },
+    "Potencia contratada": {
+        "en": "Contracted power",
+        "es": "Potencia contratada"
+    },
+    "Sin comprobar": {
+        "en": "Not checked",
+        "es": "Sin comprobar"
+    },
+    "Distribuidora": {
+        "en": "Distributor",
+        "es": "Distribuidora"
+    },
+    "Autoconsumo existente": {
+        "en": "Existing self-consumption",
+        "es": "Autoconsumo existente"
+    },
+    "El consumo de la red no es toda la demanda.": {
+        "en": "Grid consumption is not the whole demand.",
+        "es": "El consumo de la red no es toda la demanda."
+    },
+    "Origen de los datos": {
+        "en": "Data source",
+        "es": "Origen de los datos"
+    },
+    "Titularidad": {
+        "en": "Holder",
+        "es": "Titularidad"
+    },
+    "Consumos": {
+        "en": "Consumption records",
+        "es": "Consumos"
+    },
+    "Eliminar consumo": {
+        "en": "Delete consumption",
+        "es": "Eliminar consumo"
+    },
+    "Consumo (kWh)": {
+        "en": "Consumption (kWh)",
+        "es": "Consumo (kWh)"
+    },
+    "Añadir consumo": {
+        "en": "Add consumption",
+        "es": "Añadir consumo"
+    },
+    "Añadir suministro": {
+        "en": "Add supply point",
+        "es": "Añadir suministro"
+    },
+    "Editar suministro": {
+        "en": "Edit supply point",
+        "es": "Editar suministro"
+    },
+    "Solo el nombre es obligatorio. Deja en blanco lo que no sepas; podrás completarlo después.": {
+        "en": "Only the name is required. Leave blank what you do not know; you can complete it later.",
+        "es": "Solo el nombre es obligatorio. Deja en blanco lo que no sepas; podrás completarlo después."
+    },
+    "Comercializadora": {
+        "en": "Retailer",
+        "es": "Comercializadora"
+    },
+    "Fecha de esos datos": {
+        "en": "Date of that data",
+        "es": "Fecha de esos datos"
+    },
+    "Instalación eléctrica": {
+        "en": "Electrical installation",
+        "es": "Instalación eléctrica"
+    },
+    "Cómo se han comprobado las fases": {
+        "en": "How the phases were checked",
+        "es": "Cómo se han comprobado las fases"
+    },
+    "Fecha de comprobación": {
+        "en": "Date checked",
+        "es": "Fecha de comprobación"
+    },
+    "Titular desde": {
+        "en": "Holder since",
+        "es": "Titular desde"
+    },
+    "Titular hasta": {
+        "en": "Holder until",
+        "es": "Titular hasta"
+    },
+    "Rellena «Titular hasta» solo si el suministro ha pasado a otra persona.": {
+        "en": "Fill in “Holder until” only if the supply has passed to someone else.",
+        "es": "Rellena «Titular hasta» solo si el suministro ha pasado a otra persona."
+    },
+    "Guardar suministro": {
+        "en": "Save supply point",
+        "es": "Guardar suministro"
+    },
+    "Marca los suministros que entran en esta oportunidad.": {
+        "en": "Tick the supply points included in this opportunity.",
+        "es": "Marca los suministros que entran en esta oportunidad."
+    },
+    "Consumo, potencia y tarifa de cada punto de suministro del cliente.": {
+        "en": "Consumption, power and tariff of each of the customer's supply points.",
+        "es": "Consumo, potencia y tarifa de cada punto de suministro del cliente."
+    },
+    "Este cliente aún no tiene suministros. Añade el primero con una factura de la luz delante.": {
+        "en": "This customer has no supply points yet. Add the first one with an electricity bill at hand.",
+        "es": "Este cliente aún no tiene suministros. Añade el primero con una factura de la luz delante."
+    },
+    "Factura de la luz": {
+        "en": "Electricity bill",
+        "es": "Factura de la luz"
+    },
+    "Indicado por el cliente": {
+        "en": "Stated by the customer",
+        "es": "Indicado por el cliente"
+    },
+    "Monofásica": {
+        "en": "Single-phase",
+        "es": "Monofásica"
+    },
+    "Trifásica": {
+        "en": "Three-phase",
+        "es": "Trifásica"
+    },
+    "Certificado eléctrico (CIE)": {
+        "en": "Electrical certificate (CIE)",
+        "es": "Certificado eléctrico (CIE)"
+    },
+    "Documento de la distribuidora": {
+        "en": "Distributor document",
+        "es": "Documento de la distribuidora"
+    },
+    "Vivienda, local, nave…": {
+        "en": "Home, shop, warehouse…",
+        "es": "Vivienda, local, nave…"
+    },
+    "ES…": {
+        "en": "ES…",
+        "es": "ES…"
+    },
+    "Selecciona…": {
+        "en": "Select…",
+        "es": "Selecciona…"
+    },
+    "No se ha guardado. Revisa los campos marcados más arriba.": {
+        "en": "Not saved. Check the fields marked above.",
+        "es": "No se ha guardado. Revisa los campos marcados más arriba."
     }
 }

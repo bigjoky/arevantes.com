@@ -47,7 +47,7 @@ class PersonController extends Controller
             'per_page' => ['nullable', Rule::in([15, 30, 50])],
             'page' => ['nullable', 'integer', 'min:1'],
             'relation_page' => ['nullable', 'integer', 'min:1'],
-            'tab' => ['nullable', Rule::in(['summary', 'opportunities', 'quotes', 'projects', 'installations', 'invoices', 'documents', 'activity'])],
+            'tab' => ['nullable', Rule::in(['summary', 'opportunities', 'quotes', 'supplies', 'projects', 'installations', 'invoices', 'documents', 'activity'])],
         ]);
 
         abort_if($validation->fails(), 422, $validation->errors()->first());

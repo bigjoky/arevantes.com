@@ -7,6 +7,7 @@ use App\Models\CommercialFieldSession;
 use App\Models\CommercialVisit;
 use App\Models\Expense;
 use App\Models\PurchaseDocument;
+use App\Models\SupplyPoint;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -47,6 +48,9 @@ class AuditableObserver
         ];
         if ($model instanceof CommercialVisit || $model instanceof CommercialFieldSession) {
             $sensitive = [...$sensitive, 'latitude', 'longitude', 'accuracy_meters', 'address', 'visited_at', 'started_at', 'ended_at'];
+        }
+        if ($model instanceof SupplyPoint) {
+            $sensitive = [...$sensitive, 'cups', 'cups_key', 'address'];
         }
         $sanitize = fn (?array $values) => $values === null ? null : collect($values)->mapWithKeys(
             fn ($value, $key) => [$key => in_array($key, $sensitive, true) ? '[REDACTED]' : $value]

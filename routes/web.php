@@ -153,6 +153,7 @@ use App\Http\Controllers\SupplierInvoiceDocumentController;
 use App\Http\Controllers\SupplierQualityController;
 use App\Http\Controllers\SupplyAnalyticsController;
 use App\Http\Controllers\SupplyControlTowerController;
+use App\Http\Controllers\SupplyPointController;
 use App\Http\Controllers\SupplyWorkspaceController;
 use App\Http\Controllers\TaxController;
 use App\Http\Controllers\TaxDeclarationDraftController;
@@ -316,6 +317,16 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('people/{person}/tags/{tag}', [CustomerTagController::class, 'destroy'])->middleware('can:manage-customers')->name('people.tags.destroy');
         Route::post('people/{person}/consents', [CustomerConsentController::class, 'store'])->middleware('can:manage-customers')->name('people.consents.store');
         Route::post('people/{person}/merge', CustomerMergeController::class)->middleware('can:manage-customers')->name('people.merge');
+        Route::middleware('can:manage-customers')->prefix('people/{person}/supply-points')->name('people.supply-points.')->group(function () {
+            Route::post('/', [SupplyPointController::class, 'store'])->name('store');
+            Route::put('{supplyPoint}', [SupplyPointController::class, 'update'])->name('update');
+            Route::delete('{supplyPoint}', [SupplyPointController::class, 'destroy'])->name('destroy');
+            Route::post('{supplyPoint}/consumptions', [SupplyPointController::class, 'storeConsumption'])->name('consumptions.store');
+            Route::delete('{supplyPoint}/consumptions/{consumption}', [SupplyPointController::class, 'destroyConsumption'])->name('consumptions.destroy');
+            Route::post('{supplyPoint}/documents', [SupplyPointController::class, 'storeDocument'])->name('documents.store');
+            Route::get('{supplyPoint}/documents/{document}', [SupplyPointController::class, 'downloadDocument'])->name('documents.download');
+            Route::delete('{supplyPoint}/documents/{document}', [SupplyPointController::class, 'destroyDocument'])->name('documents.destroy');
+        });
     });
     Route::post('crm/filters', [SavedCrmFilterController::class, 'store'])->middleware('can:manage-customers')->name('crm-filters.store');
     Route::get('crm/customers/lookup', CustomerPhoneLookupController::class)
@@ -337,6 +348,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('opportunities/{opportunity}/restore', [OpportunityController::class, 'restore'])
             ->middleware('can:manage-customers')
             ->name('opportunities.restore');
+        Route::patch('opportunities/{opportunity}/supply-points/{supplyPoint}', [SupplyPointController::class, 'link'])
+            ->middleware('can:manage-customers')
+            ->name('opportunities.supply-points.link');
         Route::resource('opportunities', OpportunityController::class)->only(['index', 'show', 'store', 'update', 'destroy'])->withTrashed(['show'])->middleware('can:manage-customers');
     });
     Route::get('commercial', CommercialDashboardController::class)->name('commercial.index');
