@@ -309,7 +309,11 @@ class CommercialLeadController extends Controller
             ]);
         });
 
-        $visit->load('customer:id,first_name,last_name,company_name,phone,email', 'opportunity:id,code,title,stage,owner_user_id');
+        $visit->load('customer:id,first_name,last_name,company_name,phone,email,do_not_contact', 'opportunity:id,code,title,stage,owner_user_id');
+        if ($visit->customer?->do_not_contact) {
+            // Solo para la respuesta; no se guarda.
+            $visit->customer->forceFill(['phone' => null, 'email' => null]);
+        }
 
         return response()->json(['data' => $existingVisit ? $visit->only(['id', 'person_id', 'opportunity_id']) : $visit], 201);
     }
@@ -373,8 +377,8 @@ class CommercialLeadController extends Controller
         return [
             'id' => $customer->id,
             'name' => $customer->company_name ?: trim($customer->first_name.' '.($customer->last_name ?? '')),
-            'phone' => $customer->phone,
-            'email' => $customer->email,
+            'phone' => $customer->do_not_contact ? null : $customer->phone,
+            'email' => $customer->do_not_contact ? null : $customer->email,
             'address' => $customer->address_line_1,
             'city' => $customer->city,
             'postal_code' => $customer->postal_code,

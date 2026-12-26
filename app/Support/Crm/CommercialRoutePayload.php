@@ -51,8 +51,8 @@ class CommercialRoutePayload
                 'customer' => $stop->customer ? [
                     'id' => $stop->customer->id,
                     'name' => $stop->customer->company_name ?: trim($stop->customer->first_name.' '.($stop->customer->last_name ?? '')),
-                    'phone' => $stop->customer->phone,
-                    'email' => $stop->customer->email,
+                    'phone' => $stop->customer->do_not_contact ? null : $stop->customer->phone,
+                    'email' => $stop->customer->do_not_contact ? null : $stop->customer->email,
                     'address' => $stop->customer->address_line_1,
                     'city' => $stop->customer->city,
                     'postal_code' => $stop->customer->postal_code,

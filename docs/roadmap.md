@@ -1,5 +1,13 @@
 # Roadmap unificado de Arevantes
 
+## MOB-ACCESS — Órdenes ajenas y firma en persona, 26/12/2026
+
+| ID | Alcance | Estado | Verificación y aceptación |
+| --- | --- | --- | --- |
+| MOB-ACCESS-01 | En la app, un comercial solo consulta con Arevia, o vincula a un gasto, una merma o una petición de almacén, las órdenes que puede abrir en la web: las suyas, las que creó y las de sus instalaciones. Antes valía cualquier orden, y Arevia recibía sus instrucciones y su lista de comprobación. El técnico no cambia: las órdenes a las que va, solo o en equipo. Regla única en `MobileInstallationAccess::workOrders()` | Publicado el 26/12/2026 (PR #251). Sin migraciones ni cambios de contrato | `MobileAreviaTest`, `MobileExpenseClaimsTest`, `MobileStockLossesVehiclesTest` y `MobileWarehouseRequestsTest`: la orden ajena se rechaza y la propia se acepta |
+| MOB-ACCESS-02 | La firma del cliente recogida en persona en la app se ve y se descarga en la ficha web del presupuesto, y el recorrido del proyecto indica quién firmó. Antes se archivaba, pero la descarga devolvía 404 | Publicado el 26/12/2026 (PR #251). Sirve también para las firmas ya recogidas | `MobileCustomersQuotesTest`: la oficina la descarga; otro comercial recibe 403 |
+| MOB-ACCESS-03 | La app no recibe el teléfono ni el correo de quien pidió no ser contactado en la ficha de instalación, la cartera, la agenda y la ruta del comercial, ni al captar un contacto. Es la regla que ya seguían avisos, «Hoy» y la ficha de cliente. El nombre y la dirección se mantienen; en la web no cambia nada | Fusionado en `main` el 26/12/2026 (PR #252) y traído a la copia local. Los campos ya podían ser nulos en el contrato | `MobileInstallationTest` y `MobileV1Test`: con la marca van a null, sin ella se ven, y los datos guardados no cambian |
+
 ## AST-01 — Herramientas, equipos y material de uso propio, 22/12/2026
 
 **Estado: implantado y probado en la rama `claude/erp-purchase-functionality-2a9015`; integrado en `local/integracion`; sin publicar.**
@@ -711,9 +719,8 @@ de instalación, también en PostgreSQL.
 Pendiente:
 - Comprobar desde la aplicación la firma en persona y el envío sin conexión → sesión
   propia de la app; aceptado cuando se acepte un presupuesto de prueba desde el móvil.
-- Llevar a `main` la descarga de la firma en persona y el error 500 del identificador mal
-  formado de la ficha de instalación → PR selectiva cuando se pida publicar. Aceptado
-  cuando producción abra la firma y devuelva un error de validación.
+- Hecho el 26/12/2026: `main` ya descarga la firma en persona (MOB-ACCESS-02) y ya respondía
+  con un error de validación al identificador mal formado (SEARCH-02).
 
 Gastos, mermas y vehículos de la API móvil (23/12/2026, traídos de `main`: `b90c3f27`,
 `8b730d84` y lo suyo de `1bb777a7`; en la copia local, sin publicar). Gastos: cada
