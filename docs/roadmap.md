@@ -1611,6 +1611,18 @@ Lo aprobó el usuario: «unifica los colores del modo oscuro en una sola escala�
 - **Pendiente, a decidir:** en escritorio quedan textos de 10–11 px (etiquetas de KPI y gráficos de `/dashboard`, `/fiscal` y `/supply`). Es una decisión de densidad de diseño; los ajustes de UI-AUDIT solo cubrían móvil.
 - **Criterio de aceptación:** la misma auditoría sin desbordamiento ni contraste < 4,5:1 (3:1 en texto grande) en ambos modos.
 
+### UI-AUDIT.14 — tema oscuro de Comercial en móvil, incremento local 26/12/2026
+
+- **Estado:** implantado en la copia local, en `local/integracion`; sin publicar.
+- **Causa:** `commercial-mobile.css` fijaba colores claros y `color-scheme: light` por debajo de 1024 px también con `.dark`. El panel «Situación contable» usa `.billing-panel`, que solo tenía versión oscura dentro de las secciones financieras.
+- **Correcciones:**
+  - Los colores de `commercial-mobile.css` pasan por variables `--cm-*`: mantienen el valor claro anterior y en oscuro apuntan a la escala `--dk-*`. Van en la raíz porque los diálogos se pintan fuera de `.arevantes-shell`.
+  - `.billing-panel` tiene un oscuro común de baja especificidad, que cede ante las reglas propias de cada sección. Corrige las fichas de cliente y de proveedor.
+  - Enlaces y pestaña activa de Presupuestos y página actual de Clientes usan `--dk-accent` en oscuro (antes 3,2–3,8:1). El aviso de clasificación de materiales del presupuesto recupera texto claro (antes 1,0:1).
+- **Verificación en `http://localhost:8000`:** CRM, ficha y edición de oportunidad, clientes (listado, ficha, pestañas y formulario) y presupuestos (listado, ficha, pestañas y editor), a 375 px y 1280 px. En oscuro, ningún texto por debajo de 4,5:1 ni fondo claro. En claro, ningún elemento cambia de color, fondo o borde en las pantallas comparadas; los diálogos solo se comprobaron por contraste. Las portadas de Finanzas, Contabilidad, Facturación, Fiscal y Empresa no cambian en oscuro.
+- **Prueba:** `tests/commercial-dark-theme.test.mjs` exige valor oscuro para cada variable y rechaza colores claros fijos en ese archivo.
+- **Pestañas de proveedor (26/12):** `.supply-tabs` y la pestaña activa común `.shell-tab` usan la escala oscura (antes 3,3–4,0:1). Afecta también a la navegación de módulo de otras secciones, solo en oscuro.
+
 ## BRAND-01 — logotipo canónico de interfaz, 04/12/2026
 
 Rama local `feature/brand-canonical-logo` (sin publicar). Nuevo ajuste `COMPANY_CANONICAL_INTERFACE_LOGO` (por defecto `false`): si se activa, la interfaz muestra el logotipo canónico (`/brand/arevantes-logo.svg` y su variante oscura) aunque exista un logotipo personalizado; el original subido no se borra ni se modifica. Se añade `public/brand/arevantes-logo-light.svg` como recurso de marca; aún no lo referencia ninguna pantalla.

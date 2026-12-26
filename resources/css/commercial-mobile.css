@@ -1,4 +1,53 @@
 /* Commercial phase only: the global mobile shell and desktop stay unchanged. */
+/* Mobile palette. Every colour below goes through these tokens; the dark theme
+   maps them to the shared --dk-* scale. Declared on the root because dialogs
+   are rendered outside the application shell. */
+:root {
+    --cm-surface: #ffffff;
+    --cm-canvas: #ffffff;
+    --cm-control: #ffffff;
+    --cm-text: #092b27;
+    --cm-text-muted: #536878;
+    --cm-border: #e1e8e5;
+    --cm-lines-border: #dfe7e2;
+    --cm-control-border: #ccdcd4;
+    --cm-accent: #006e4e;
+    --cm-accent-surface: #e8f5ee;
+    --cm-contact-surface: #f3faf6;
+    --cm-contact-border: #d8e7de;
+    --cm-inset: #f4f8f6;
+    --cm-muted: #f3f7f5;
+    --cm-notice-surface: #f1faf5;
+    --cm-notice-border: #bfd8cb;
+    --cm-notice-text: #145839;
+    --cm-primary: #007c56;
+    --cm-on-primary: #ffffff;
+    --cm-focus: #00885e;
+    --cm-scheme: light;
+}
+.dark {
+    --cm-surface: var(--dk-surface-1);
+    --cm-canvas: var(--dk-canvas);
+    --cm-control: var(--dk-surface-2);
+    --cm-text: var(--dk-text);
+    --cm-text-muted: var(--dk-text-muted);
+    --cm-border: var(--dk-border);
+    --cm-lines-border: var(--dk-border);
+    --cm-control-border: var(--dk-input-border);
+    --cm-accent: var(--dk-accent);
+    --cm-accent-surface: var(--dk-accent-surface);
+    --cm-contact-surface: var(--dk-accent-surface);
+    --cm-contact-border: var(--dk-accent-muted);
+    --cm-inset: var(--dk-surface-2);
+    --cm-muted: var(--dk-surface-2);
+    --cm-notice-surface: var(--dk-accent-surface);
+    --cm-notice-border: var(--dk-accent-muted);
+    --cm-notice-text: var(--dk-accent);
+    --cm-primary: var(--dk-accent-fill);
+    --cm-on-primary: var(--dk-on-accent);
+    --cm-focus: var(--dk-accent-strong);
+    --cm-scheme: dark;
+}
 .commercial-mobile-filter-trigger {
     display: none;
 }
@@ -19,10 +68,10 @@
     .commercial-card {
         min-width: 0;
         padding: 16px;
-        border: 1px solid #e1e8e5;
+        border: 1px solid var(--cm-border);
         border-radius: 12px;
-        background: #fff;
-        color: #092b27;
+        background: var(--cm-surface);
+        color: var(--cm-text);
         overflow-wrap: anywhere;
     }
     .commercial-card-heading,
@@ -33,8 +82,8 @@
         gap: 10px;
     }
     .commercial-stage {
-        background: #e8f5ee;
-        color: #006e4e;
+        background: var(--cm-accent-surface);
+        color: var(--cm-accent);
         border-radius: 6px;
         padding: 4px 8px;
         font-size: 12px;
@@ -51,7 +100,7 @@
     }
     .commercial-card p,
     .commercial-card small {
-        color: #536878;
+        color: var(--cm-text-muted);
         font-size: 13px;
     }
     .commercial-card-facts {
@@ -70,13 +119,13 @@
         align-items: center;
         min-height: 48px;
         padding: 10px;
-        background: #f4f8f6;
+        background: var(--cm-inset);
         border-radius: 8px;
         font-size: 13px;
     }
     .commercial-next-action time {
         display: block;
-        color: #536878;
+        color: var(--cm-text-muted);
         font-size: 12px;
     }
     .commercial-stage-control {
@@ -86,15 +135,15 @@
         font-size: 12px;
     }
     .commercial-stage-control select {
-        border: 1px solid #ccdcd4;
+        border: 1px solid var(--cm-control-border);
         border-radius: 8px;
         padding: 10px;
-        background: white;
-        color: #092b27;
+        background: var(--cm-control);
+        color: var(--cm-text);
     }
     .commercial-empty {
         padding: 20px 12px;
-        color: #536878;
+        color: var(--cm-text-muted);
     }
     .crm-workspace .crm-view-switch,
     .quotes-workspace .quotes-view-switch {
@@ -126,7 +175,7 @@
     .customers-mobile-row {
         padding: 16px;
         border-radius: 12px;
-        background: white;
+        background: var(--cm-surface);
         overflow-wrap: anywhere;
     }
     .customers-mobile-row .customers-name {
@@ -146,10 +195,10 @@
         justify-content: center;
         min-height: 44px;
         padding: 8px 16px;
-        border: 1px solid #d8e7de;
+        border: 1px solid var(--cm-contact-border);
         border-radius: 8px;
-        color: #006e4e;
-        background: #f3faf6;
+        color: var(--cm-accent);
+        background: var(--cm-contact-surface);
     }
     .customers-detail-title,
     .customers-detail-actions,
@@ -211,7 +260,7 @@
     .quotes-mobile-card time {
         display: block;
         font-size: 12px;
-        color: #536878;
+        color: var(--cm-text-muted);
     }
     .quotes-lines-mobile {
         display: grid;
@@ -222,7 +271,7 @@
     }
     .quotes-lines-mobile article {
         padding: 16px;
-        border: 1px solid #dfe7e2;
+        border: 1px solid var(--cm-lines-border);
         border-radius: 10px;
         display: grid;
         gap: 8px;
@@ -274,17 +323,17 @@
     }
     .commercial-opportunity-dialog,
     .commercial-draft-dialog {
-        background: #fff;
-        color: #092b27;
-        color-scheme: light;
+        background: var(--cm-surface);
+        color: var(--cm-text);
+        color-scheme: var(--cm-scheme);
     }
     .commercial-opportunity-dialog [data-slot='dialog-title'],
     .commercial-draft-dialog [data-slot='dialog-title'] {
-        color: #092b27;
+        color: var(--cm-text);
     }
     .commercial-opportunity-dialog [data-slot='dialog-description'],
     .commercial-draft-dialog [data-slot='dialog-description'] {
-        color: #536878;
+        color: var(--cm-text-muted);
     }
     .commercial-opportunity-dialog .grid {
         grid-template-columns: minmax(0, 1fr);
@@ -301,14 +350,14 @@
     }
     .commercial-form-notice {
         padding: 12px;
-        border: 1px solid #bfd8cb;
-        background: #f1faf5;
-        color: #145839;
+        border: 1px solid var(--cm-notice-border);
+        background: var(--cm-notice-surface);
+        color: var(--cm-notice-text);
         border-radius: 8px;
     }
     .commercial-opportunity-list a:focus-visible,
     .commercial-contact-actions a:focus-visible {
-        outline: 2px solid #00885e;
+        outline: 2px solid var(--cm-focus);
         outline-offset: 3px;
     }
 }
@@ -370,20 +419,20 @@
         .commercial-draft-dialog,
         .commercial-opportunity-detail
     ) {
-        --background: #ffffff;
-        --foreground: #092b27;
-        --card: #ffffff;
-        --card-foreground: #092b27;
-        --muted: #f3f7f5;
-        --muted-foreground: #536878;
-        --border: #e1e8e5;
-        --input: #ccdcd4;
-        --primary: #007c56;
-        --primary-foreground: #ffffff;
-        --accent: #e8f5ee;
-        --accent-foreground: #006e4e;
-        color: #092b27;
-        color-scheme: light;
+        --background: var(--cm-canvas);
+        --foreground: var(--cm-text);
+        --card: var(--cm-surface);
+        --card-foreground: var(--cm-text);
+        --muted: var(--cm-muted);
+        --muted-foreground: var(--cm-text-muted);
+        --border: var(--cm-border);
+        --input: var(--cm-control-border);
+        --primary: var(--cm-primary);
+        --primary-foreground: var(--cm-on-primary);
+        --accent: var(--cm-accent-surface);
+        --accent-foreground: var(--cm-accent);
+        color: var(--cm-text);
+        color-scheme: var(--cm-scheme);
     }
     .commercial-crm-desktop-summary {
         display: none;
@@ -404,9 +453,9 @@
         )
         [data-slot='button'] {
         min-height: 44px;
-        background: #ffffff;
-        color: #092b27;
-        border: 1px solid #ccdcd4;
+        background: var(--cm-control);
+        color: var(--cm-text);
+        border: 1px solid var(--cm-control-border);
     }
     :is(
             .crm-workspace,
@@ -418,9 +467,9 @@
             .commercial-draft-dialog
         )
         [data-slot='button'][class*='bg-primary'] {
-        background: #007c56;
-        color: white;
-        border-color: #007c56;
+        background: var(--cm-primary);
+        color: var(--cm-on-primary);
+        border-color: var(--cm-primary);
     }
     .commercial-draft-dialog [data-slot='button'][class*='bg-destructive'] {
         background: #982c2c;
@@ -428,13 +477,13 @@
     }
     .commercial-opportunity-dialog [role='combobox'] {
         min-height: 44px;
-        background: white;
-        color: #092b27;
-        border-color: #ccdcd4;
+        background: var(--cm-control);
+        color: var(--cm-text);
+        border-color: var(--cm-control-border);
     }
     .crm-workspace .crm-panel {
-        background: white;
-        color: #092b27;
+        background: var(--cm-surface);
+        color: var(--cm-text);
     }
 }
 
@@ -442,20 +491,20 @@
     .commercial-customer-editor [data-slot='card'],
     .commercial-person-form section,
     .commercial-quote-form section {
-        background: white;
-        color: #092b27;
+        background: var(--cm-surface);
+        color: var(--cm-text);
     }
     :is(.commercial-person-form, .commercial-quote-form)
         :is(input, textarea, [role='combobox']) {
-        background: white;
-        color: #092b27;
-        border-color: #ccdcd4;
+        background: var(--cm-control);
+        color: var(--cm-text);
+        border-color: var(--cm-control-border);
     }
     .commercial-customer-editor > header a,
     .crm-workspace .commercial-mobile-filter-trigger {
-        background: white;
-        color: #092b27;
-        border: 1px solid #ccdcd4;
+        background: var(--cm-control);
+        color: var(--cm-text);
+        border: 1px solid var(--cm-control-border);
     }
 }
 
@@ -477,14 +526,14 @@
     }
     .commercial-quote-lines-table tr.align-top {
         margin-top: 16px;
-        border: 1px solid #e1e8e5;
+        border: 1px solid var(--cm-border);
         border-radius: 10px;
         padding: 8px;
     }
     .commercial-quote-lines-table td[data-label]::before {
         content: attr(data-label);
         display: block;
-        color: #536878;
+        color: var(--cm-text-muted);
         font-size: 13px;
         margin-bottom: 6px;
     }
@@ -496,12 +545,12 @@
         max-width: 100%;
     }
     .commercial-person-form .sticky {
-        background: white;
-        border-color: #e1e8e5;
+        background: var(--cm-surface);
+        border-color: var(--cm-border);
     }
 }
 @media (max-width: 1023px) {
     :is(.crm-workspace, .customers-workspace, .quotes-workspace, .commercial-customer-editor, .commercial-quote-form, .commercial-opportunity-detail, .commercial-opportunity-dialog) .text-muted-foreground {
-        color: #536878;
+        color: var(--cm-text-muted);
     }
 }

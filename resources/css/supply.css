@@ -451,6 +451,13 @@
 ) {
     color: var(--muted-foreground);
 }
+.dark .supply-workspace .supply-tabs a {
+    color: var(--dk-text-muted);
+}
+.dark .supply-workspace .supply-tabs a[aria-current='page'] {
+    border-color: var(--dk-accent);
+    color: var(--dk-accent);
+}
 .dark .supply-workspace :is(.supply-kpi > svg, .supply-book > svg) {
     color: var(--dk-accent);
     background: var(--dk-accent-surface);

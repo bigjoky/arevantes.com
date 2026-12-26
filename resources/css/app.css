@@ -1274,6 +1274,10 @@
     border-color: var(--primary);
     color: var(--primary);
 }
+.dark .shell-tab[aria-current='page'] {
+    border-color: var(--dk-accent);
+    color: var(--dk-accent);
+}
 .shell-tab:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: -2px;
@@ -3247,6 +3251,17 @@
 .quotes-workspace :is(a, button, input, select, summary):focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 3px;
+}
+/* --primary is a fill in dark: green text uses the readable accent instead. */
+.dark
+    :is(
+        .quotes-back,
+        .quotes-detail-tabs a[aria-current='page'],
+        .quotes-summary-grid .quote-panel > a,
+        .quotes-version-lines summary,
+        .customers-pagination a[aria-current='page']
+    ) {
+    color: var(--dk-accent);
 }
 .dark .quote-status-sent {
     background: var(--dk-info-surface);
