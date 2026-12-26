@@ -427,6 +427,10 @@ function ExpenseInvoiceForm({
                                 label={translate('Category', locale)}
                                 name="expense_category_id"
                                 error={errors.expense_category_id}
+                                placeholder={translate(
+                                    'Choose a category',
+                                    locale,
+                                )}
                                 options={categories.map((c) => [
                                     String(c.id),
                                     c.name,
@@ -919,23 +923,27 @@ function SelectField({
     options,
     error,
     onValueChange,
+    placeholder,
 }: {
     label: string;
     name: string;
     options: string[][];
     error?: string;
     onValueChange?: (value: string) => void;
+    /** Starts empty and forces an explicit choice. */
+    placeholder?: string;
 }) {
     return (
         <div className="grid gap-2">
             <Label>{label}</Label>
             <Select
                 name={name}
-                defaultValue={options[0]?.[0]}
+                defaultValue={placeholder ? undefined : options[0]?.[0]}
+                required={Boolean(placeholder)}
                 onValueChange={onValueChange}
             >
-                <SelectTrigger>
-                    <SelectValue />
+                <SelectTrigger aria-label={label} aria-invalid={Boolean(error)}>
+                    <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent>
                     {options.map(([id, text]) => (
