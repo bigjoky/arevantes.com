@@ -8077,3 +8077,11 @@ Pendiente:
 - **Límites:** en «Registrar factura recibida → Vinculada a pedido» no hay campo propio (se hereda del pedido). El IVA del transporte se sigue calculando.
 - **Verificación:** `PurchaseDocumentaryVatTest` y regresión de compras sobre el código publicado.
 - **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y corregir allí el pedido PC-2026-00011 a 795,00 €.
+
+## Facturas recibidas — categoría sin valor por defecto, 26/12/2026
+
+- **Problema:** «Registrar factura recibida» dejaba elegida la primera categoría por orden alfabético. Al crear «Alquiler de vehículos», las facturas en las que no se cambiaba la categoría se contabilizaban en 62100001.
+- **Implantado:** la categoría empieza vacía («Elige una categoría») y es obligatoria. El servidor ya la exigía.
+- **Límite:** los demás desplegables del formulario conservan su valor inicial.
+- **Verificación:** `ReceivedInvoiceIntakeTest`, tipos y formato sobre el código publicado.
+- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y comprobar allí que no se puede registrar una factura sin elegir categoría.

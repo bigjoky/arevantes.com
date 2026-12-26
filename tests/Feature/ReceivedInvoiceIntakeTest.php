@@ -76,6 +76,12 @@ class ReceivedInvoiceIntakeTest extends TestCase
         $this->assertNull($expense->fiscalClassification);
     }
 
+    public function test_the_category_must_be_chosen_explicitly(): void
+    {
+        $this->store(['expense_category_id' => ''])->assertSessionHasErrors('expense_category_id');
+        $this->assertSame(0, Expense::count());
+    }
+
     public function test_operation_date_may_differ_from_invoice_date_in_both_directions(): void
     {
         $this->store(['operation_date' => '2026-09-20'])->assertSessionHasNoErrors();
