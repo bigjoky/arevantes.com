@@ -133,6 +133,13 @@ class ExpenseFiscalReviewTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('preview.deductions.0.base', null)->has('preview.pendingReceived', 1));
     }
 
+    public function test_the_screen_receives_the_invoice_day_without_time_zone_shift(): void
+    {
+        $expense = $this->expense(['expense_date' => '2026-10-01']);
+        $this->get(route('tax.expenses.classification.show', $expense))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('expense.expense_date', '2026-10-01'));
+    }
+
     public function test_valid_classification_maps_full_base_and_only_deductible_quota(): void
     {
         $expense = $this->expense();
