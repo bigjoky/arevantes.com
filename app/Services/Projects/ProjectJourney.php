@@ -42,7 +42,9 @@ class ProjectJourney
         }
         if ($seesQuote) {
             $history = $quote?->statusHistory()->where('to_status', 'accepted')->latest('id')->first();
-            $block('quote', 'Presupuesto y aceptación', $quote ? ($quote->status === 'accepted' ? 'complete' : 'pending') : 'unrecorded', $quote ? $quote->number.' · '.(['draft' => 'Borrador', 'sent' => 'Enviado', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado', 'expired' => 'Caducado'][$quote->status] ?? $quote->status).($history?->channel === 'paper' ? ' · firmado en papel por '.$history->signed_by_name : '') : 'Sin presupuesto registrado.', $quote?->creator?->name, $quote ? '/quotes/'.$quote->id : ($opportunity && $seesOpportunity ? '/quotes/create?opportunity='.$opportunity->id : '/quotes/create'), $quote ? 'Revisar presupuesto' : 'Preparar presupuesto');
+            $block('quote', 'Presupuesto y aceptación', $quote ? ($quote->status === 'accepted' ? 'complete' : 'pending') : 'unrecorded', $quote ? $quote->number.' · '.(['draft' => 'Borrador', 'sent' => 'Enviado', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado', 'expired' => 'Caducado'][$quote->status] ?? $quote->status).match ($history?->channel) {
+                'paper' => ' · firmado en papel por '.$history->signed_by_name, 'in_person' => ' · firmado en persona por '.$history->signed_by_name, default => ''
+            } : 'Sin presupuesto registrado.', $quote?->creator?->name, $quote ? '/quotes/'.$quote->id : ($opportunity && $seesOpportunity ? '/quotes/create?opportunity='.$opportunity->id : '/quotes/create'), $quote ? 'Revisar presupuesto' : 'Preparar presupuesto');
         } else {
             $block('quote', 'Presupuesto y aceptación', 'unavailable', $canQuote ? 'Solo lo ven administración y el comercial responsable.' : 'Sin permiso para consultar presupuestos.', null, null);
         }

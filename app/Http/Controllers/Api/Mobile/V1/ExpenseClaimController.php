@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 use App\Http\Controllers\Controller;
 use App\Models\ExpenseClaim;
 use App\Models\Installation;
-use App\Models\WorkOrder;
 use App\Rules\SafeUpload;
 use App\Services\Finance\ExpenseClaims;
 use App\Services\Mobile\MobileInstallationAccess;
@@ -59,8 +58,7 @@ class ExpenseClaimController extends Controller
         unset($data['receipt']);
         $user = $request->user();
         if ($data['work_order_id'] ?? null) {
-            $order = MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())->whereKey($data['work_order_id'])
-                ->when($user->hasRole('technician'), fn ($query) => $query->involving($user->id))->first();
+            $order = $access->workOrders($user)->whereKey($data['work_order_id'])->first();
             if (! $order) {
                 throw ValidationException::withMessages(['work_order_id' => __('You cannot use this work order.')]);
             }

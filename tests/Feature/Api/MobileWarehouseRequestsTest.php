@@ -158,6 +158,9 @@ class MobileWarehouseRequestsTest extends TestCase
         $this->send('material-requests', ['installation_id' => $other->id, 'lines' => $lines])->assertUnprocessable()->assertJsonValidationErrors('installation_id');
         $foreign = WorkOrder::create(['number' => 'OT-X', 'person_id' => $customer->id, 'installation_id' => $other->id, 'assigned_user_id' => $this->office->id, 'created_by' => $this->office->id, 'type' => 'installation', 'title' => 'Ajena', 'scheduled_start' => now(), 'scheduled_end' => now()->addHour(), 'schedule_confirmed' => true]);
         $this->send('material-requests', ['work_order_id' => $foreign->id, 'lines' => $lines])->assertUnprocessable()->assertJsonValidationErrors('work_order_id');
+        $this->asMobile(User::factory()->create(['role' => 'commercial']));
+        $this->send('material-requests', ['work_order_id' => $foreign->id, 'lines' => $lines])->assertUnprocessable()->assertJsonValidationErrors('work_order_id');
+        $this->asMobile();
         $data = $this->send('material-requests', ['installation_id' => $installation->id, 'lines' => $lines])->assertCreated()->json('data');
 
         $this->asMobile($this->office);

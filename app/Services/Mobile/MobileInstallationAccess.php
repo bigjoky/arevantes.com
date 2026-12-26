@@ -6,13 +6,16 @@ use App\Models\CrmActivity;
 use App\Models\Installation;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Regla única de acceso a la ficha de instalación desde la API móvil.
+ * Regla única de acceso a instalaciones y órdenes desde la API móvil.
  */
 class MobileInstallationAccess
 {
+    public function __construct(private AssignedRecordAccess $records) {}
+
     /**
      * Las órdenes que vienen de un ciclo de servicio solo son visibles en móvil
      * con la agenda confirmada.
@@ -25,6 +28,19 @@ class MobileInstallationAccess
         return $query->where(fn (Builder $query) => $query
             ->whereDoesntHave('serviceTicket.serviceCycleCommitment')
             ->orWhereHas('serviceTicket.serviceCycleCommitment', fn (Builder $query) => $query->where('schedule_status', 'confirmed')));
+    }
+
+    /**
+     * Órdenes que el usuario puede consultar con Arevia o vincular a un gasto, una merma o
+     * una petición: el técnico, a las que va; el resto, las suyas o de sus instalaciones.
+     *
+     * @return Builder<WorkOrder>
+     */
+    public function workOrders(User $user): Builder
+    {
+        $query = self::withConfirmedSchedule(WorkOrder::query());
+
+        return $user->hasRole('technician') ? $query->involving($user->id) : $this->records->workOrders($query, $user);
     }
 
     /**

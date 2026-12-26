@@ -101,8 +101,7 @@ class AreviaController extends Controller
     {
         $record = match ($type) {
             'installation' => Gate::forUser($user)->allows('view-installations') ? app(MobileInstallationAccess::class)->visible($user)->find($id) : null,
-            'work_order' => MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())
-                ->when($user->hasRole('technician'), fn ($query) => $query->involving($user->id))->find($id),
+            'work_order' => app(MobileInstallationAccess::class)->workOrders($user)->find($id),
             'activity' => CrmActivity::where('assigned_user_id', $user->id)->find($id),
             'customer' => Gate::forUser($user)->allows('manage-customers') ? app(CommercialAccess::class)->customers($user)->find($id) : null,
             'opportunity' => Gate::forUser($user)->allows('manage-customers')

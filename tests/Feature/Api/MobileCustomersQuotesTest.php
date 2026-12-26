@@ -141,6 +141,12 @@ class MobileCustomersQuotesTest extends TestCase
         $this->assertDatabaseHas('customer_portal_events', ['person_id' => $this->customer->id, 'event_type' => 'document_accepted_in_person']);
         $this->assertSame('won', $this->opportunity->refresh()->stage);
 
+        // La oficina ve la firma en la web; otro comercial no.
+        $download = route('quotes.paper-acceptance.download', [$quote, $history]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']), 'web')->get($download)->assertOk()->assertDownload('firma-'.$quote->number.'.png');
+        $this->actingAs(User::factory()->create(['role' => 'commercial']), 'web')->get($download)->assertForbidden();
+        Sanctum::actingAs($this->commercial, ['mobile']);
+
         // Reintento desde la cola sin conexión con otra clave: misma versión y canal → 200 sin duplicar.
         $this->withHeader('Idempotency-Key', (string) Str::uuid())->post("/api/mobile/v1/quotes/{$quote->id}/acceptance", [...$payload, 'signature' => UploadedFile::fake()->image('firma.png')], ['Accept' => 'application/json'])
             ->assertOk();

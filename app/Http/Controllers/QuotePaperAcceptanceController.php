@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Quote;
 use App\Models\QuoteStatusHistory;
 use App\Rules\SafeUpload;
+use App\Services\Quotes\InPersonQuoteAcceptance;
 use App\Services\Quotes\QuoteStatusWorkflow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -53,7 +54,7 @@ class QuotePaperAcceptanceController extends Controller
 
     public function download(Quote $quote, QuoteStatusHistory $history)
     {
-        abort_unless($history->quote_id === $quote->id && $history->channel === 'paper' && $history->proof_path, 404);
+        abort_unless($history->quote_id === $quote->id && in_array($history->channel, ['paper', InPersonQuoteAcceptance::CHANNEL], true) && $history->proof_path, 404);
 
         return Storage::disk(config('filesystems.private'))->download($history->proof_path, $history->proof_name);
     }

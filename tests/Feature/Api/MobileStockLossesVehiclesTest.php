@@ -121,6 +121,21 @@ class MobileStockLossesVehiclesTest extends TestCase
         $this->assertSame('available', SerialNumber::where('serial_number', 'S1')->value('status'));
     }
 
+    public function test_crew_can_link_the_order_and_other_commercials_cannot(): void
+    {
+        $product = $this->product();
+        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'country' => 'Spain']);
+        $installation = Installation::create(['person_id' => $customer->id, 'service_type' => 'solar', 'site_name' => 'Casa', 'site_address_line_1' => 'Calle Sol']);
+        $order = WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => User::factory()->create(['role' => 'technician'])->id, 'created_by' => $this->office->id, 'number' => 'OT-M1', 'title' => 'Trabajo', 'kind' => 'installation', 'status' => 'planned']);
+        $data = ['warehouse_id' => $this->van->id, 'product_id' => $product->id, 'quantity' => 1, 'reason' => 'lost', 'work_order_id' => $order->id];
+        $this->asMobile();
+        $this->send('stock/losses', $data)->assertJsonValidationErrors('work_order_id');
+        $order->crew()->create(['user_id' => $this->technician->id]);
+        $this->send('stock/losses', $data)->assertCreated();
+        $this->asMobile(User::factory()->create(['role' => 'commercial']));
+        $this->send('stock/losses', $data)->assertJsonValidationErrors('work_order_id');
+    }
+
     public function test_losses_are_private_and_can_be_cancelled_while_pending(): void
     {
         $product = $this->product();

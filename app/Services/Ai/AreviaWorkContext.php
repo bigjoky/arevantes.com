@@ -15,7 +15,7 @@ class AreviaWorkContext
 {
     private const INSTALLATION = ['installation:id,person_id,project_reference,site_name,site_city', 'installation.customer:id,first_name,last_name,company_name'];
 
-    public function __construct(private CustomerPrivacyShield $shield) {}
+    public function __construct(private CustomerPrivacyShield $shield, private MobileInstallationAccess $access) {}
 
     /** @return Collection<int, string> */
     public function sections(User $user, bool $mobile, ?string $contextType = null, ?int $contextId = null): Collection
@@ -37,7 +37,7 @@ class AreviaWorkContext
         if ($activities->isNotEmpty()) {
             $sections->push("The user's own open activities (overdue and next 7 days):\n".$activities->map(fn (CrmActivity $activity) => $this->activity($activity))->implode("\n"));
         }
-        if ($contextType === 'work_order' && ($order = $this->orders($mobile)->whereKey($contextId)->when($user->hasRole('technician'), fn ($query) => $query->involving($user->id))->first())) {
+        if ($contextType === 'work_order' && ($order = $this->access->workOrders($user)->whereKey($contextId)->first())) {
             $order->load([...self::INSTALLATION, 'activities:id,work_order_id,blocked_reason', 'stockReservations.product:id,name', 'checklistItems']);
             $sections->push("Work order the user is asking about:\n".$this->order($order)
                 ."\nInstructions: ".($order->instructions ? Str::limit($order->instructions, 4000) : 'none')
