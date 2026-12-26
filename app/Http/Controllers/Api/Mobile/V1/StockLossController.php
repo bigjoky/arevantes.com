@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\StockLoss;
-use App\Models\WorkOrder;
 use App\Rules\SafeUpload;
 use App\Services\Inventory\StockLosses;
 use App\Services\Mobile\MobileInstallationAccess;
@@ -44,7 +43,7 @@ class StockLossController extends Controller
         return response()->json(['data' => $this->present($loss)]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, MobileInstallationAccess $access): JsonResponse
     {
         $data = $request->validate([
             'warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('is_usable', true)->where('is_active', true)],
@@ -59,8 +58,7 @@ class StockLossController extends Controller
         unset($data['photo']);
         $user = $request->user();
         if ($data['work_order_id'] ?? null) {
-            $visible = MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())->whereKey($data['work_order_id'])
-                ->when($user->hasRole('technician'), fn ($query) => $query->involving($user->id))->exists();
+            $visible = $access->workOrders($user)->whereKey($data['work_order_id'])->exists();
             if (! $visible) {
                 throw ValidationException::withMessages(['work_order_id' => __('You cannot use this work order.')]);
             }

@@ -115,6 +115,22 @@ class MobileExpenseClaimsTest extends TestCase
             ->assertJsonPath('data.work_order.number', $own->number)->assertJsonPath('data.installation_id', $installation->id);
     }
 
+    public function test_crew_can_use_the_order_and_commercials_only_their_own_work(): void
+    {
+        $customer = Person::create(['category' => 'customer', 'first_name' => 'Ana', 'country' => 'Spain']);
+        $commercial = User::factory()->create(['role' => 'commercial']);
+        $installation = Installation::create(['person_id' => $customer->id, 'service_type' => 'solar', 'site_name' => 'Casa', 'site_address_line_1' => 'Calle Sol', 'commercial_user_id' => $commercial->id]);
+        $order = WorkOrder::create(['installation_id' => $installation->id, 'assigned_user_id' => $this->admin->id, 'created_by' => $this->admin->id, 'number' => 'OT-1', 'title' => 'Trabajo', 'kind' => 'installation', 'status' => 'scheduled']);
+        $order->crew()->create(['user_id' => $this->technician->id]);
+
+        $this->asMobile();
+        $this->send('', $this->payload(['work_order_id' => $order->id]))->assertCreated();
+        $this->asMobile($commercial);
+        $this->send('', $this->payload(['work_order_id' => $order->id]))->assertCreated();
+        $this->asMobile(User::factory()->create(['role' => 'commercial']));
+        $this->send('', $this->payload(['work_order_id' => $order->id]))->assertJsonValidationErrors(['work_order_id']);
+    }
+
     public function test_users_only_reach_their_own_claims_in_the_app(): void
     {
         $claim = $this->claim();

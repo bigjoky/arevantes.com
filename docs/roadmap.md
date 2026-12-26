@@ -1,5 +1,12 @@
 # Roadmap unificado de Arevantes
 
+## MOB-ACCESS — Órdenes ajenas y firma en persona, 26/12/2026
+
+| ID | Alcance | Estado | Verificación y aceptación |
+| --- | --- | --- | --- |
+| MOB-ACCESS-01 | En la app, un comercial solo consulta con Arevia, o vincula a un gasto, una merma o una petición de almacén, las órdenes que puede abrir en la web: las suyas, las que creó y las de sus instalaciones. Antes valía cualquier orden, y Arevia recibía sus instrucciones y su lista de comprobación. El técnico no cambia: las órdenes a las que va, solo o en equipo. Regla única en `MobileInstallationAccess::workOrders()` | Implementado en rama; pendiente publicación. Sin migraciones ni cambios de contrato | `MobileAreviaTest`, `MobileExpenseClaimsTest`, `MobileStockLossesVehiclesTest` y `MobileWarehouseRequestsTest`: la orden ajena se rechaza y la propia se acepta |
+| MOB-ACCESS-02 | La firma del cliente recogida en persona en la app se ve y se descarga en la ficha web del presupuesto, y el recorrido del proyecto indica quién firmó. Antes se archivaba, pero la descarga devolvía 404 | Implementado en rama; pendiente publicación. Sirve también para las firmas ya recogidas | `MobileCustomersQuotesTest`: la oficina la descarga; otro comercial recibe 403 |
+
 ## FIN-NUM-01 — Numeración de facturas recibidas al cierre, 23/12/2026
 
 | ID | Alcance | Estado | Verificación y aceptación |

@@ -146,6 +146,28 @@ class MobileAreviaTest extends TestCase
         $this->assertSame(0, AiMessage::count());
     }
 
+    public function test_a_commercial_only_asks_about_their_own_records(): void
+    {
+        [$own, $other] = User::factory()->count(2)->create(['role' => 'commercial']);
+        $mine = $this->installation('SOL-MIA');
+        $mine->update(['commercial_user_id' => $own->id]);
+        $theirs = $this->installation('SOL-SUYA');
+        $theirs->update(['commercial_user_id' => $other->id]);
+        $foreign = Person::create(['category' => 'customer', 'first_name' => 'Ajeno', 'last_name' => 'Sintetico']);
+        $foreign->forceFill(['owner_user_id' => $other->id])->save();
+        Sanctum::actingAs($own, ['mobile']);
+
+        $this->ask('¿Qué falta?', ['type' => 'work_order', 'id' => $this->order($theirs, $other)->id])->assertForbidden();
+        $this->ask('¿Qué falta?', ['type' => 'installation', 'id' => $theirs->id])->assertForbidden();
+        $this->ask('¿Quién es?', ['type' => 'customer', 'id' => $foreign->id])->assertForbidden();
+        $this->assertSame(0, AiMessage::count());
+
+        $order = $this->order($mine, $this->technician, ['title' => 'Montaje de mi obra']);
+        $this->ask('SOL-SUYA', ['type' => 'work_order', 'id' => $order->id])->assertAccepted();
+        $this->assertStringContainsString('Montaje de mi obra', $this->prompt());
+        $this->assertStringNotContainsString("#{$theirs->id} SOL-SUYA", $this->prompt());
+    }
+
     public function test_customer_personal_data_never_reaches_the_provider(): void
     {
         $code = 'CLIENTE-'.$this->customer->id;

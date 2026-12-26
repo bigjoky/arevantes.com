@@ -4,7 +4,6 @@ namespace App\Services\Mobile;
 
 use App\Models\Installation;
 use App\Models\User;
-use App\Models\WorkOrder;
 use Illuminate\Validation\ValidationException;
 
 /** Comprueba que el usuario puede usar la orden o instalación indicada y deduce la instalación de la orden. */
@@ -19,8 +18,7 @@ class MobileWorkContext
     public function resolve(User $user, array $data): array
     {
         if ($data['work_order_id'] ?? null) {
-            $order = MobileInstallationAccess::withConfirmedSchedule(WorkOrder::query())->whereKey($data['work_order_id'])
-                ->when($user->hasRole('technician'), fn ($query) => $query->involving($user->id))->first();
+            $order = $this->access->workOrders($user)->whereKey($data['work_order_id'])->first();
             if (! $order) {
                 throw ValidationException::withMessages(['work_order_id' => __('You cannot use this work order.')]);
             }
