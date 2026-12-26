@@ -10,10 +10,12 @@ use App\Models\OpportunityEvent;
 use App\Models\Person;
 use App\Models\Quote;
 use App\Models\SalesDocument;
+use App\Models\SupplyPoint;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAttachment;
 use App\Services\Accounting\PartyLedger;
+use App\Services\Energy\SupplyPointSummary;
 use App\Services\Security\AssignedRecordAccess;
 use App\Support\Time\InstantSql;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,6 +31,7 @@ class CustomerWorkspace
         return [
             'opportunities' => $user->can('manage-customers'),
             'quotes' => $user->can('manage-quotes'),
+            'supplies' => $user->can('manage-customers'),
             'projects' => $user->can('view-installations'),
             'installations' => $user->can('view-installations'),
             'invoices' => $user->can('manage-installations'),
@@ -126,7 +129,7 @@ class CustomerWorkspace
                 }
             })->limit(5)->get(['id', 'first_name', 'last_name', 'company_name'])->map(fn ($p) => ['id' => $p->id, 'name' => $this->name($p)])->all() : [];
 
-        return ['accounting' => $request->user()->can('view-finance') ? app(PartyLedger::class)->summary('customer', $person->id, $request) : null, 'tab' => $tab, 'permissions' => $permissions, 'domains' => $domains, 'financial' => $financial, 'possibleDuplicates' => $duplicates];
+        return ['accounting' => $request->user()->can('view-finance') ? app(PartyLedger::class)->summary('customer', $person->id, $request) : null, 'tab' => $tab, 'permissions' => $permissions, 'domains' => $domains, 'supplies' => $tab === 'supplies' ? app(SupplyPointSummary::class)->forCustomer($person, $request->user()) : null, 'financial' => $financial, 'possibleDuplicates' => $duplicates];
     }
 
     public function name(Person $person): string
@@ -152,6 +155,7 @@ class CustomerWorkspace
             'quotes' => app(AssignedRecordAccess::class)->quotes(Quote::query(), auth()->user())->where('person_id', $person->id)->latest('issue_date')->latest('id'),
             'invoices' => SalesDocument::query()->where('person_id', $person->id)->where('type', 'invoice')->latest('issue_date')->latest('id'),
             'installations' => $this->installations($person)->with('commercial:id,name')->latest(),
+            'supplies' => SupplyPoint::query()->where('person_id', $person->id)->orderByRaw('CASE WHEN holder_until IS NULL THEN 0 ELSE 1 END')->orderBy('name')->orderBy('id'),
             'projects' => EngineeringDossier::query()->where(fn ($q) => $q->whereHas('opportunity', fn ($o) => $o->where('person_id', $person->id))->orWhereHas('installation', fn ($i) => $i->whereIn('installations.id', $this->installations($person)->select('installations.id'))))->latest(),
             'documents' => WorkOrderAttachment::query()->where('kind', 'document')->when(auth()->user()?->hasRole('technician'), fn ($q) => $q->whereHas('workOrder', fn ($o) => $o->involving(auth()->id())))->with('workOrder:id,installation_id,number')->whereHas('workOrder.installation', fn ($i) => $i->whereIn('installations.id', $this->installations($person)->select('installations.id')))->latest(),
             'activity' => $this->activities($person),
@@ -197,6 +201,7 @@ class CustomerWorkspace
             'quotes' => ['id' => $row->id, 'title' => $row->number, 'status' => $row->status, 'amount' => (float) $row->amount, 'date' => $row->issue_date, 'href' => route('quotes.show', $row, false)],
             'invoices' => ['id' => $row->id, 'title' => $row->number, 'status' => $row->status, 'amount' => (float) $row->amount, 'date' => $row->issue_date, 'href' => route('sales-documents.show', $row, false)],
             'installations' => ['id' => $row->id, 'title' => $row->project_reference ?: $row->site_name ?: 'Instalación #'.$row->id, 'status' => $row->status, 'date' => $row->created_at, 'subtitle' => collect([$row->site_city, $row->commercial?->name])->filter()->implode(' · '), 'href' => route('installations.show', $row, false)],
+            'supplies' => ['id' => $row->id, 'title' => $row->name, 'reference' => $row->cups, 'status' => $row->holder_until ? 'former_holder' : null, 'date' => $row->data_verified_on, 'subtitle' => $row->access_tariff, 'href' => null],
             'projects' => ['id' => $row->id, 'title' => $row->code.' · '.$row->title, 'status' => $row->status, 'date' => $row->created_at, 'subtitle' => 'Expediente técnico', 'href' => route('engineering.index', [], false).'#dossier-'.$row->id],
             'documents' => ['id' => $row->id, 'title' => $row->original_name, 'status' => $row->publication_status, 'date' => $row->created_at, 'subtitle' => 'Orden '.$row->workOrder?->number.' · '.round($row->size / 1024).' KB', 'href' => route('work-orders.attachments.download', [$row->work_order_id, $row->id], false)],
             'activity' => ['id' => $row->source.'-'.$row->id, 'title' => $row->title, 'status' => $row->status, 'date' => $row->happened_at ? Carbon::parse($row->happened_at)->toIso8601String() : null, 'subtitle' => $row->note, 'href' => match ($row->source) {

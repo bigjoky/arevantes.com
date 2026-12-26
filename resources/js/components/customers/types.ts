@@ -1,4 +1,6 @@
 import type { PartyAccountingSummary } from '@/components/accounting/party-accounting';
+import type { SupplyPointsData } from '@/components/energy/supply-points';
+
 export type CustomerRow = {
     id: number;
     name: string;
@@ -23,6 +25,7 @@ export type Pagination<T> = {
 export type Domain =
     | 'opportunities'
     | 'quotes'
+    | 'supplies'
     | 'projects'
     | 'installations'
     | 'invoices'
@@ -44,6 +47,7 @@ export type CustomerWorkspace = {
     tab: 'summary' | Domain;
     permissions: Record<Domain, boolean>;
     domains: Partial<Record<Domain, Pagination<RelationRow> | null>>;
+    supplies?: SupplyPointsData | null;
     financial: { billed: number; outstanding: number } | null;
 };
 export type CustomerFilters = Record<string, string>;
@@ -71,6 +75,7 @@ export const customerStatuses: Record<string, string> = {
 export const domainLabels: Record<Domain, string> = {
     opportunities: 'Oportunidades',
     quotes: 'Presupuestos',
+    supplies: 'Suministros',
     projects: 'Proyectos',
     installations: 'Instalaciones',
     invoices: 'Facturas',

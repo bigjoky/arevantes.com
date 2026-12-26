@@ -3041,6 +3041,20 @@
     outline: 2px solid var(--primary);
     outline-offset: 3px;
 }
+/* The brand green is a fill in dark: links use the readable accent instead.
+   Desktop only, because the mobile application stays light. */
+@media (min-width: 1024px) {
+    .dark
+        :is(
+            .quotes-back,
+            .quotes-detail-tabs a[aria-current='page'],
+            .quotes-summary-grid .quote-panel > a,
+            .quotes-version-lines summary,
+            .customers-pagination a[aria-current='page']
+        ) {
+        color: #8bdabb;
+    }
+}
 .dark .quote-status-sent {
     background: #16304c;
     color: #b4d7ff;

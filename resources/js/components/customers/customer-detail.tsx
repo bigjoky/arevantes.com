@@ -12,6 +12,7 @@ import {
 import type { ComponentProps } from 'react';
 import { PartyAccounting } from '@/components/accounting/party-accounting';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { SupplyPoints } from '@/components/energy/supply-points';
 import { Button } from '@/components/ui/button';
 import { CustomerCrmDetails } from '@/pages/people/legacy-show';
 import {
@@ -443,6 +444,11 @@ export function CustomerDetail({
                             </details>
                         </section>
                     </>
+                ) : workspace.supplies ? (
+                    <SupplyPoints
+                        personId={person.id}
+                        data={workspace.supplies}
+                    />
                 ) : (
                     <RelationPanel
                         title={domainLabels[workspace.tab]}
@@ -583,6 +589,7 @@ function status(value?: string | null) {
         in_progress: 'En curso',
         internal: 'Interno',
         published: 'Publicado',
+        former_holder: 'Titular anterior',
         pending_review: 'Pendiente de revisión',
     };
 

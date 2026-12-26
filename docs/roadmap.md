@@ -1,5 +1,29 @@
 # Roadmap unificado de Arevantes
 
+## ENG-ENERGY — Suministros y estudio energético, 26/12/2026
+
+**Estado: primera entrega publicada con la PR #253.**
+Diseño completo y siguientes entregas en [energía/CUPS](energy-supply-roadmap.md).
+
+| ID | Alcance | Estado | Verificación y aceptación |
+| --- | --- | --- | --- |
+| ENG-ENERGY-01 | Ficha de suministro en Cliente › Suministros y en la oportunidad: CUPS, dirección, tarifa, potencia por periodo, comercializadora, distribuidora, fases, autoconsumo existente, consumos por fechas y documentos privados. Se vincula a oportunidades y a una instalación. Un CUPS tiene un solo titular vigente y conserva los anteriores | Publicación: PR #253. Migración aditiva `2026_12_26_150000_create_supply_points` | `SupplyPointTest` en SQLite y PostgreSQL aislado: permisos entre comerciales, CUPS repetido, consumo parcial y estimado, discrepancias, fusión y cambio de cliente. Recorrido comprobado en `localhost:8000` |
+| ENG-ENERGY-02 | Importar consumos por CSV de la distribuidora con vista previa | Pendiente; depende de 01 y de un CSV real de muestra | Huecos, duplicados, unidades y cambio horario detectados antes de guardar |
+| ENG-ENERGY-03 | Simulación de producción, ahorro y retorno, con y sin batería, enlazada al presupuesto | Pendiente; depende de 01 y de fijar precios de la energía e hipótesis. Con totales sin curva solo cabe un rango orientativo | Cálculos contrastados y revisión de un técnico antes de mostrarlo al cliente |
+| ENG-ENERGY-04 | Consulta a Datadis con autorización del titular | Pendiente de alta y condiciones de acceso | Autorización, revocación y límites comprobados |
+| ENG-ENERGY-05 | Suministros en la visita de la app móvil | Pendiente; va en el proyecto de la app | Mismos permisos y reglas que la web |
+
+- Las fases solo se registran con CIE, documento de la distribuidora o visita; si no, «Sin comprobar».
+- El total de doce meses indica los días con datos. La estimación anual va aparte y exige al menos 28 días.
+- Si la instalación vinculada tiene otro CUPS, fases o potencia, se avisa y no se corrige ninguno.
+- La ficha de instalación aún no muestra el suministro: el vínculo se ve desde el cliente y la oportunidad.
+
+## UI-AUDIT.14 — Tema oscuro de Comercial, 26/12/2026
+
+- Publicación: PR #253. En escritorio, «Situación contable» sigue el tema oscuro en la ficha de cliente, y los enlaces verdes de Presupuestos, la página actual de Clientes y el aviso de clasificación de materiales recuperan contraste. El claro no cambia.
+- En móvil no cambia nada: la aplicación móvil mantiene el fondo claro con el tema oscuro, y algunos textos (ficha de oportunidad, rutas de navegación) siguen sin leerse bien.
+- Pendiente: el oscuro móvil de Comercial y las pestañas de proveedor están hechos en `local/integracion`, pero dependen de la escala oscura única (`--dk-*`, UI-AUDIT 1–13), que no está en `main`. Aceptación: publicarlos juntos, con contraste ≥ 4,5:1 en ambos temas a 375 px y en escritorio.
+
 ## MOB-ACCESS — Órdenes ajenas y firma en persona, 26/12/2026
 
 | ID | Alcance | Estado | Verificación y aceptación |

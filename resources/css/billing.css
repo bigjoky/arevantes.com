@@ -52,6 +52,15 @@
     min-width: 0;
     overflow: hidden;
 }
+/* Accounting panel inside the customer profile, which does follow dark mode. */
+.dark .customers-workspace .billing-panel {
+    border-color: var(--border);
+    background: var(--card);
+    color: var(--foreground);
+}
+.dark .customers-workspace .billing-panel > [data-slot='card-header'] {
+    border-color: var(--border);
+}
 .billing-panel > [data-slot='card-header'] {
     display: flex;
     flex-direction: row;
