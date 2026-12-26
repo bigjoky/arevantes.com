@@ -20,7 +20,9 @@ class ExpenseFiscalReviewController extends Controller
         $protection = $review->protectionIssues($expense);
 
         return Inertia::render('tax/expense-classification', [
-            'expense' => $expense->only(['id', 'number', 'document_number', 'issuer_legal_name', 'expense_date', 'subtotal', 'tax_amount']),
+            // Plain date: serialized with its time zone it would show the previous day.
+            'expense' => [...$expense->only(['id', 'number', 'document_number', 'issuer_legal_name', 'subtotal', 'tax_amount']),
+                'expense_date' => $expense->expense_date->toDateString()],
             'classification' => $expense->fiscalClassification ? [...$expense->fiscalClassification->attributesToArray(),
                 'reviewed_by_name' => $expense->fiscalClassification->evidence_snapshot['reviewer']['name'] ?? $expense->fiscalClassification->reviewer?->name] : null,
             'revision' => $review->revision($expense), 'current' => $review->isCurrent($expense),

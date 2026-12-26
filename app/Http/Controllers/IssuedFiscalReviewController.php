@@ -22,7 +22,8 @@ class IssuedFiscalReviewController extends Controller
         $review = $reviews->first();
 
         return Inertia::render('tax/issued-classification', [
-            'document' => $salesDocument->only(['id', 'number', 'type', 'issue_date']),
+            // Plain date: serialized with its time zone it would show the previous day.
+            'document' => [...$salesDocument->only(['id', 'number', 'type']), 'issue_date' => $salesDocument->issue_date?->toDateString()],
             'revision' => $service->fingerprint($salesDocument),
             'review' => $review ? ['operation_class' => $review->operation_class, 'accrued_on' => $review->accrued_on->toDateString(), 'source_reference' => $review->source_reference, 'reason' => $review->reason, 'reviewed_at' => $review->created_at->toIso8601String(), 'reviewed_by' => $review->reviewedBy?->name, 'reviewed_by_id' => $review->reviewed_by, 'current' => $service->current($salesDocument, $review)] : null,
             'history' => $reviews->map(fn (IssuedFiscalReview $item) => [
