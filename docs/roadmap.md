@@ -8648,3 +8648,11 @@ Pendiente:
 - **Límites:** en «Registrar factura recibida → Vinculada a pedido» no hay campo propio (se hereda del pedido). El IVA del transporte se sigue calculando.
 - **Verificación:** `PurchaseDocumentaryVatTest` y regresión de compras en la copia local.
 - **Publicado:** PR 249, en producción desde el 26/12/2026. El pedido PC-2026-00011 quedó allí en 795,00 €.
+
+## Facturas recibidas — categoría sin valor por defecto, 26/12/2026
+
+- **Problema:** «Registrar factura recibida» dejaba elegida la primera categoría por orden alfabético. Al crear «Alquiler de vehículos», las facturas en las que no se cambiaba la categoría se contabilizaban en 62100001.
+- **Implantado:** la categoría empieza vacía («Elige una categoría») y es obligatoria. El servidor ya la exigía.
+- **Límite:** los demás desplegables del formulario conservan su valor inicial.
+- **Verificación:** `ReceivedInvoiceIntakeTest`, tipos y formato en la copia local.
+- **Publicado:** PR 250, en producción desde el 26/12/2026. Comprobado allí que el campo empieza vacío; no se ha enviado una factura de prueba.
