@@ -8,6 +8,7 @@ import {
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import { Button } from '@/components/ui/button';
 import { lineKey, removeLine } from '@/lib/line-tree';
+import { calculatedVat, invoiceVat, lineTotal } from '@/lib/purchase-vat';
 
 type Line = {
     uid?: string;
@@ -18,6 +19,7 @@ type Line = {
     unit_price: string;
     discount_percent: string;
     tax_percent: string;
+    tax_amount: string;
 };
 type Product = {
     id: number;
@@ -47,6 +49,7 @@ const emptyLine = (): Line => ({
     unit_price: '0',
     discount_percent: '0',
     tax_percent: '21',
+    tax_amount: '',
 });
 const money = (value: number) =>
     new Intl.NumberFormat('es-ES', {
@@ -90,6 +93,7 @@ export default function PurchaseEdit({
                 unit_price: line.unit_price,
                 discount_percent: line.discount_percent,
                 tax_percent: line.tax_percent,
+                tax_amount: invoiceVat(line),
             }),
         ),
     });
@@ -102,7 +106,16 @@ export default function PurchaseEdit({
         form.setData(
             'lines',
             form.data.lines.map((line, i) =>
-                i === index ? { ...line, [field]: value } : line,
+                i === index
+                    ? {
+                          ...line,
+                          // A new price or quantity makes the previous VAT stale.
+                          ...(field === 'description'
+                              ? {}
+                              : { tax_amount: '' }),
+                          [field]: value,
+                      }
+                    : line,
             ),
         );
     }
@@ -116,6 +129,7 @@ export default function PurchaseEdit({
                     : {
                           ...line,
                           product_id: value,
+                          tax_amount: '',
                           ...(product
                               ? {
                                     description: product.name,
@@ -130,15 +144,7 @@ export default function PurchaseEdit({
     const round = (value: number) =>
         Math.round((value + Number.EPSILON) * 100) / 100;
     const total = round(
-        form.data.lines.reduce((sum, line) => {
-            const base = round(
-                Number(line.quantity) *
-                    Number(line.unit_price) *
-                    (1 - Number(line.discount_percent) / 100),
-            );
-
-            return sum + base + round((base * Number(line.tax_percent)) / 100);
-        }, 0) +
+        form.data.lines.reduce((sum, line) => sum + lineTotal(line), 0) +
             Number(form.data.shipping_cost) +
             round((Number(form.data.shipping_cost) * shippingTaxPercent) / 100),
     );
@@ -284,7 +290,7 @@ export default function PurchaseEdit({
                                     />
                                 </label>
                             </div>
-                            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                            <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
                                 {(
                                     [
                                         [
@@ -335,10 +341,35 @@ export default function PurchaseEdit({
                                         />
                                     </label>
                                 ))}
+                                <label className="grid gap-2 text-sm">
+                                    IVA según factura
+                                    <input
+                                        className="h-10 w-full rounded-md border px-3"
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        placeholder={calculatedVat(
+                                            line,
+                                        ).toFixed(2)}
+                                        value={line.tax_amount}
+                                        onChange={(event) =>
+                                            setLine(
+                                                index,
+                                                'tax_amount',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
                             </div>
                         </section>
                     ))}
                 </div>
+                <p className="text-sm text-muted-foreground">
+                    Rellena el IVA según factura solo si difiere del calculado
+                    por redondeo (hasta 2 céntimos). Déjalo vacío para usar el
+                    calculado.
+                </p>
                 <Button
                     type="button"
                     variant="outline"

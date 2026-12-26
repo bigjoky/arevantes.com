@@ -2530,5 +2530,6 @@
     "Unable to sign in with this account.": "No se puede iniciar sesión con esta cuenta.",
     "Invalid credential format.": "El formato de la credencial no es válido.",
     "Passkey not recognized. It may have been removed from your account.": "No se reconoce la passkey. Puede que se haya eliminado de tu cuenta.",
-    "Unable to verify passkey. Please try again.": "No se ha podido verificar la passkey. Inténtalo de nuevo."
+    "Unable to verify passkey. Please try again.": "No se ha podido verificar la passkey. Inténtalo de nuevo.",
+    "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate.": "El IVA de la factura solo puede diferir hasta 2 céntimos de los :amount € calculados. Revisa el precio o el tipo de IVA."
 }
