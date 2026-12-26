@@ -36522,5 +36522,13 @@
     "Sin compras en este periodo": {
         "en": "No purchases in this period",
         "es": "Sin compras en este periodo"
+    },
+    "VAT on invoice": {
+        "en": "VAT on invoice",
+        "es": "IVA según factura"
+    },
+    "Fill in the VAT on the invoice only if it differs from the calculated amount by rounding (up to 2 cents). Leave it empty to use the calculated amount.": {
+        "en": "Fill in the VAT on the invoice only if it differs from the calculated amount by rounding (up to 2 cents). Leave it empty to use the calculated amount.",
+        "es": "Rellena el IVA según factura solo si difiere del calculado por redondeo (hasta 2 céntimos). Déjalo vacío para usar el calculado."
     }
 }

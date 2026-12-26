@@ -37,6 +37,7 @@ import {
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
 import { lineKey, removeLine } from '@/lib/line-tree';
+import { calculatedVat, lineTotal } from '@/lib/purchase-vat';
 type Supplier = { id: number; legal_name: string; trade_name: string | null };
 type ApprovalRule = {
     id: number;
@@ -86,6 +87,7 @@ type Line = {
     unit_price: string;
     discount_percent: string;
     tax_percent: string;
+    tax_amount: string;
 };
 export default function PurchasesIndex({
     documents,
@@ -566,11 +568,25 @@ export function PurchaseDialog({
     products: Product[];
     initialOpen?: boolean;
 }) {
+    const { locale } = useLocale();
     const [open, setOpen] = useState(initialOpen);
     const [lines, setLines] = useState<Line[]>([blank()]);
     const update = (i: number, data: Partial<Line>) =>
         setLines((current) =>
-            current.map((line, p) => (p === i ? { ...line, ...data } : line)),
+            current.map((line, p) =>
+                p === i
+                    ? {
+                          ...line,
+                          // A new price or quantity makes the previous VAT stale.
+                          ...(Object.keys(data).every(
+                              (key) => key === 'description',
+                          )
+                              ? {}
+                              : { tax_amount: '' }),
+                          ...data,
+                      }
+                    : line,
+            ),
         );
     const tree = useLineTree({
         lines,
@@ -828,6 +844,28 @@ export function PurchaseDialog({
                                                         ]
                                                     }
                                                 />
+                                                <PurchaseLineField
+                                                    label={translate(
+                                                        'VAT on invoice',
+                                                        locale,
+                                                    )}
+                                                    name={`lines[${i}][tax_amount]`}
+                                                    type="number"
+                                                    placeholder={calculatedVat(
+                                                        line,
+                                                    ).toFixed(2)}
+                                                    value={line.tax_amount}
+                                                    onChange={(value) =>
+                                                        update(i, {
+                                                            tax_amount: value,
+                                                        })
+                                                    }
+                                                    error={
+                                                        errors[
+                                                            `lines.${i}.tax_amount`
+                                                        ]
+                                                    }
+                                                />
                                             </div>
                                         </article>
                                     ))}
@@ -844,6 +882,12 @@ export function PurchaseDialog({
                                 >
                                     <Plus /> Add line
                                 </Button>
+                                <p className="text-xs text-muted-foreground">
+                                    {translate(
+                                        'Fill in the VAT on the invoice only if it differs from the calculated amount by rounding (up to 2 cents). Leave it empty to use the calculated amount.',
+                                        locale,
+                                    )}
+                                </p>
                                 <InputError message={errors.lines} />
                             </FormSection>
                             <FormSection
@@ -936,6 +980,7 @@ function PurchaseLineField({
     onChange: (value: string) => void;
     error?: string;
     type?: string;
+    placeholder?: string;
 }) {
     return (
         <div className="grid gap-2">
@@ -943,6 +988,7 @@ function PurchaseLineField({
             <Input
                 name={props.name}
                 type={props.type ?? 'text'}
+                placeholder={props.placeholder}
                 step={props.type === 'number' ? '0.01' : undefined}
                 value={props.value}
                 onChange={(event) => props.onChange(event.target.value)}
@@ -1017,6 +1063,7 @@ const blank = (): Line => ({
     unit_price: '0',
     discount_percent: '0',
     tax_percent: '21',
+    tax_amount: '',
 });
 const productLine = (product: Product): Partial<Line> => ({
     product_id: String(product.id),
@@ -1024,14 +1071,6 @@ const productLine = (product: Product): Partial<Line> => ({
     unit_price: product.cost_price,
     tax_percent: product.tax_rate.rate,
 });
-const lineTotal = (line: Line) => {
-    const net =
-        Number(line.quantity) *
-        Number(line.unit_price) *
-        (1 - Number(line.discount_percent) / 100);
-
-    return net * (1 + Number(line.tax_percent) / 100);
-};
 const today = () => new Date().toISOString().slice(0, 10);
 const money = (v: string) =>
     new Intl.NumberFormat(undefined, {
