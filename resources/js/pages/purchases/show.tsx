@@ -1181,137 +1181,176 @@ export default function PurchaseShow({
                                 method="post"
                                 className="mt-3 grid gap-4"
                             >
-                                <input
-                                    name="intake"
-                                    type="hidden"
-                                    value="unified"
-                                />
-                                <div className="grid gap-4 sm:grid-cols-3">
-                                    <Field
-                                        label="Supplier invoice number"
-                                        name="supplier_number"
-                                    />
-                                </div>
-                                <IntakeDates today={today()} />
-                                <div className="grid max-w-sm gap-2">
-                                    <Field
-                                        label="Transport or picking (before tax)"
-                                        name="shipping_cost"
-                                        type="number"
-                                        value={String(
-                                            orderSummary?.shipping
-                                                .pending_cost ?? 0,
-                                        )}
-                                    />
-                                    <p className="text-xs text-muted-foreground">
-                                        Remaining order transport:{' '}
-                                        {money(
-                                            String(
-                                                orderSummary?.shipping
-                                                    .pending_cost ?? 0,
-                                            ),
-                                        )}
-                                    </p>
-                                    <ChargeTypeField />
-                                </div>
-                                <div className="overflow-x-auto border-y">
-                                    <table className="w-full min-w-[42rem] text-sm">
-                                        <thead>
-                                            <tr className="border-b text-left text-muted-foreground">
-                                                <th className="py-2">
-                                                    Product
-                                                </th>
-                                                <th>Ordered</th>
-                                                <th>Received</th>
-                                                <th>Already invoiced</th>
-                                                <th className="w-32">
-                                                    Invoice now
-                                                </th>
-                                                <th className="w-36">
-                                                    Unit price
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {document.lines.map(
-                                                (line, index) => (
-                                                    <tr
-                                                        key={line.id}
-                                                        className="border-b last:border-0"
-                                                    >
-                                                        <td className="py-3 font-medium">
-                                                            {line.description}
-                                                            <input
-                                                                type="hidden"
-                                                                name={`lines[${index}][line_id]`}
-                                                                value={line.id}
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            {Number(
-                                                                line.quantity,
+                                {({ errors, processing }) => (
+                                    <>
+                                        <FormErrorSummary errors={errors} />
+                                        <input
+                                            name="intake"
+                                            type="hidden"
+                                            value="unified"
+                                        />
+                                        <div className="grid gap-4 sm:grid-cols-3">
+                                            <Field
+                                                label="Supplier invoice number"
+                                                name="supplier_number"
+                                            />
+                                        </div>
+                                        <IntakeDates today={today()} />
+                                        <div className="grid max-w-sm gap-2">
+                                            <Field
+                                                label="Transport or picking (before tax)"
+                                                name="shipping_cost"
+                                                type="number"
+                                                value={String(
+                                                    orderSummary?.shipping
+                                                        .pending_cost ?? 0,
+                                                )}
+                                            />
+                                            <p className="text-xs text-muted-foreground">
+                                                Remaining order transport:{' '}
+                                                {money(
+                                                    String(
+                                                        orderSummary?.shipping
+                                                            .pending_cost ?? 0,
+                                                    ),
+                                                )}
+                                            </p>
+                                            <ChargeTypeField />
+                                        </div>
+                                        <div className="overflow-x-auto border-y">
+                                            <table className="w-full min-w-[50rem] text-sm">
+                                                <thead>
+                                                    <tr className="border-b text-left text-muted-foreground">
+                                                        <th className="py-2">
+                                                            Product
+                                                        </th>
+                                                        <th>Ordered</th>
+                                                        <th>Received</th>
+                                                        <th>
+                                                            Already invoiced
+                                                        </th>
+                                                        <th className="w-32">
+                                                            Invoice now
+                                                        </th>
+                                                        <th className="w-36">
+                                                            Unit price
+                                                        </th>
+                                                        <th className="w-36">
+                                                            {translate(
+                                                                'VAT on invoice',
+                                                                locale,
                                                             )}
-                                                        </td>
-                                                        <td>
-                                                            {line.product
-                                                                ?.track_stock
-                                                                ? progress.get(
-                                                                      line.id,
-                                                                  )
-                                                                      ?.available_to_invoice ||
-                                                                  0
-                                                                : Number(
-                                                                      line.quantity,
-                                                                  )}
-                                                        </td>
-                                                        <td>
-                                                            {progress.get(
-                                                                line.id,
-                                                            )
-                                                                ?.invoiced_quantity ||
-                                                                0}
-                                                        </td>
-                                                        <td className="p-2">
-                                                            <Input
-                                                                name={`lines[${index}][quantity]`}
-                                                                type="number"
-                                                                min="0"
-                                                                step="0.001"
-                                                                max={
-                                                                    progress.get(
-                                                                        line.id,
-                                                                    )
-                                                                        ?.pending_quantity
-                                                                }
-                                                                defaultValue={
-                                                                    progress.get(
-                                                                        line.id,
-                                                                    )
-                                                                        ?.pending_quantity ||
-                                                                    0
-                                                                }
-                                                            />
-                                                        </td>
-                                                        <td className="p-2">
-                                                            <Input
-                                                                name={`lines[${index}][unit_price]`}
-                                                                type="number"
-                                                                min="0"
-                                                                step="0.01"
-                                                                defaultValue={Number(
-                                                                    line.unit_price,
-                                                                )}
-                                                            />
-                                                        </td>
+                                                        </th>
                                                     </tr>
-                                                ),
+                                                </thead>
+                                                <tbody>
+                                                    {document.lines.map(
+                                                        (line, index) => (
+                                                            <tr
+                                                                key={line.id}
+                                                                className="border-b last:border-0"
+                                                            >
+                                                                <td className="py-3 font-medium">
+                                                                    {
+                                                                        line.description
+                                                                    }
+                                                                    <input
+                                                                        type="hidden"
+                                                                        name={`lines[${index}][line_id]`}
+                                                                        value={
+                                                                            line.id
+                                                                        }
+                                                                    />
+                                                                </td>
+                                                                <td>
+                                                                    {Number(
+                                                                        line.quantity,
+                                                                    )}
+                                                                </td>
+                                                                <td>
+                                                                    {line
+                                                                        .product
+                                                                        ?.track_stock
+                                                                        ? progress.get(
+                                                                              line.id,
+                                                                          )
+                                                                              ?.available_to_invoice ||
+                                                                          0
+                                                                        : Number(
+                                                                              line.quantity,
+                                                                          )}
+                                                                </td>
+                                                                <td>
+                                                                    {progress.get(
+                                                                        line.id,
+                                                                    )
+                                                                        ?.invoiced_quantity ||
+                                                                        0}
+                                                                </td>
+                                                                <td className="p-2">
+                                                                    <Input
+                                                                        name={`lines[${index}][quantity]`}
+                                                                        type="number"
+                                                                        min="0"
+                                                                        step="0.001"
+                                                                        max={
+                                                                            progress.get(
+                                                                                line.id,
+                                                                            )
+                                                                                ?.pending_quantity
+                                                                        }
+                                                                        defaultValue={
+                                                                            progress.get(
+                                                                                line.id,
+                                                                            )
+                                                                                ?.pending_quantity ||
+                                                                            0
+                                                                        }
+                                                                    />
+                                                                </td>
+                                                                <td className="p-2">
+                                                                    <Input
+                                                                        name={`lines[${index}][unit_price]`}
+                                                                        type="number"
+                                                                        min="0"
+                                                                        step="0.01"
+                                                                        defaultValue={Number(
+                                                                            line.unit_price,
+                                                                        )}
+                                                                    />
+                                                                </td>
+                                                                <td className="p-2">
+                                                                    <Input
+                                                                        name={`lines[${index}][tax_amount]`}
+                                                                        type="number"
+                                                                        min="0"
+                                                                        step="0.01"
+                                                                        aria-label={translate(
+                                                                            'VAT on invoice',
+                                                                            locale,
+                                                                        )}
+                                                                    />
+                                                                </td>
+                                                            </tr>
+                                                        ),
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <p className="text-xs text-muted-foreground">
+                                            {translate(
+                                                'Fill in the VAT on the invoice only if it differs from the calculated amount by rounding (up to 2 cents). Leave it empty to use the calculated amount.',
+                                                locale,
                                             )}
-                                        </tbody>
-                                    </table>
-                                </div>
-                                <Button className="w-fit">
-                                    <FileInput /> Register invoice
-                                </Button>
+                                        </p>
+                                        <Button
+                                            className="w-fit"
+                                            disabled={processing}
+                                        >
+                                            <FileInput /> Register invoice
+                                        </Button>
+                                    </>
+                                )}
                             </Form>
                         </section>
                     )}

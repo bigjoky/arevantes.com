@@ -2480,5 +2480,6 @@
     "The BOE has published the holidays of :year. Review and accept them.": "El BOE ha publicado los festivos de :year. Revísalos y acéptalos.",
     "The local holidays of :town for :year are available. Review and accept them.": "Ya están los festivos locales de :town para :year. Revísalos y acéptalos.",
     "Local holiday in :town on :date: :name.": "Festivo local en :town el :date: :name.",
-    "Possible local holiday in :town on :date: :name. Check it.": "Posible festivo local en :town el :date: :name. Confírmalo."
+    "Possible local holiday in :town on :date: :name. Check it.": "Posible festivo local en :town el :date: :name. Confírmalo.",
+    "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate.": "El IVA de la factura solo puede diferir hasta 2 céntimos de los :amount € calculados. Revisa el precio o el tipo de IVA."
 }

@@ -848,5 +848,6 @@
     "The BOE has published the holidays of :year. Review and accept them.": "The BOE has published the holidays of :year. Review and accept them.",
     "The local holidays of :town for :year are available. Review and accept them.": "The local holidays of :town for :year are available. Review and accept them.",
     "Local holiday in :town on :date: :name.": "Local holiday in :town on :date: :name.",
-    "Possible local holiday in :town on :date: :name. Check it.": "Possible local holiday in :town on :date: :name. Check it."
+    "Possible local holiday in :town on :date: :name. Check it.": "Possible local holiday in :town on :date: :name. Check it.",
+    "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate.": "The invoice VAT can only differ by up to 2 cents from the calculated :amount €. Review the price or the VAT rate."
 }

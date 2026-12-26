@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Models\PurchaseDocument;
 use App\Models\PurchaseSetting;
+use App\Support\Documents\DocumentaryVat;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -20,7 +21,8 @@ class PurchaseInvoiceMatcher
         }
 
         $useDefaults = $submitted->isEmpty();
-        $lines = $order->lines->map(function ($line) use ($submitted, $summary, $useDefaults) {
+        $positions = collect($submittedLines)->values()->map(fn (array $line) => (int) $line['line_id'])->flip();
+        $lines = $order->lines->map(function ($line) use ($submitted, $summary, $useDefaults, $positions) {
             $progress = $summary->get($line->id);
             $input = $submitted->get($line->id);
             $quantity = round((float) ($input['quantity'] ?? ($useDefaults ? $progress['pending_quantity'] : 0)), 3);
@@ -31,9 +33,17 @@ class PurchaseInvoiceMatcher
 
             $expectedQuantity = min($quantity, (float) $progress['pending_quantity']);
             $base = round($quantity * $unitPrice * (1 - (float) $line->discount_percent / 100), 2);
-            $tax = round($base * (float) $line->tax_percent / 100, 2);
+            $percent = (float) $line->tax_percent;
+            // Without its own VAT, an invoice for the whole line at the ordered price keeps the VAT of the order.
+            $wholeLine = abs($quantity - (float) $line->quantity) <= 0.0005 && $base === round((float) $line->subtotal, 2);
+            $tax = DocumentaryVat::resolve($base, $percent, $input['tax_amount'] ?? ($wholeLine ? DocumentaryVat::kept($base, $percent, $line->tax_amount) : null), 'lines.'.($positions->get($line->id) ?? 0).'.tax_amount');
             $expectedBase = round($expectedQuantity * (float) $line->unit_price * (1 - (float) $line->discount_percent / 100), 2);
-            $expectedTax = round($expectedBase * (float) $line->tax_percent / 100, 2);
+            $expectedTax = abs($expectedQuantity - (float) $line->quantity) <= 0.0005
+                ? DocumentaryVat::kept($expectedBase, $percent, $line->tax_amount)
+                : DocumentaryVat::calculated($expectedBase, $percent);
+            $amountVariance = round(($base + $tax) - ($expectedBase + $expectedTax), 2);
+            // Supplier rounding is bounded on its own, so it never asks for approval.
+            $rounding = round(($tax - DocumentaryVat::calculated($base, $percent)) - ($expectedTax - DocumentaryVat::calculated($expectedBase, $percent)), 2);
 
             return [
                 'source_line_id' => $line->id,
@@ -52,7 +62,8 @@ class PurchaseInvoiceMatcher
                 'expected_total' => $expectedBase + $expectedTax,
                 'quantity_variance' => round(max(0, $quantity - (float) $progress['pending_quantity']), 3),
                 'price_variance' => round($unitPrice - (float) $line->unit_price, 2),
-                'amount_variance' => round(($base + $tax) - ($expectedBase + $expectedTax), 2),
+                'amount_variance' => $amountVariance,
+                'approval_variance' => round($amountVariance - $rounding, 2),
             ];
         })->filter()->values();
 
@@ -71,7 +82,7 @@ class PurchaseInvoiceMatcher
         $shippingTax = round($shippingCost * $shippingTaxRate / 100 + 1e-9, 2);
         $hasVariance = $this->exceedsTolerance($shippingVariance, $expectedShippingCost, $settings)
             || $lines->contains(fn (array $line) => abs($line['quantity_variance']) > 0.0005
-                || $this->exceedsTolerance($line['amount_variance'], ($line['total'] ?? 0) - $line['amount_variance'], $settings));
+                || $this->exceedsTolerance($line['approval_variance'], ($line['total'] ?? 0) - $line['amount_variance'], $settings));
         $lineSubtotal = round((float) $lines->sum('subtotal'), 2);
         $lineTax = round((float) $lines->sum('tax_amount'), 2);
 
@@ -84,7 +95,7 @@ class PurchaseInvoiceMatcher
                 'shipping_cost' => $shippingCost,
                 'amount' => round($lineSubtotal + $shippingCost + $lineTax + $shippingTax, 2),
             ],
-            'lines' => $lines->map(fn (array $line) => collect($line)->except(['quantity_variance', 'price_variance', 'amount_variance', 'expected_total'])->all())->all(),
+            'lines' => $lines->map(fn (array $line) => collect($line)->except(['quantity_variance', 'price_variance', 'amount_variance', 'approval_variance', 'expected_total'])->all())->all(),
         ];
     }
 

@@ -8063,3 +8063,17 @@ Pendiente:
 - **Límite:** cada factura admite un único cargo adicional, transporte o picking. Si trae los dos, uno debe registrarse como línea del pedido.
 - **Verificación:** `PurchasePickingChargeTest`, 5 pruebas, y regresión de compras, contabilidad, impuestos y finanzas sobre el código publicado.
 - **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y comprobar allí que una factura con picking se contabiliza en compras.
+
+## Compras — IVA según factura en pedidos y facturas de proveedor, 26/12/2026
+
+- **Problema:** el IVA de cada línea se calculaba siempre como base × tipo. Un pedido de 795,00 € quedaba en 794,99 € (657,02 € + 137,97 €) y no había forma de recoger el céntimo de redondeo del proveedor.
+- **Implantado:**
+  - campo opcional «IVA según factura» por línea al crear o editar un pedido y al registrar la factura desde la ficha del pedido; vacío, se calcula como antes;
+  - admite hasta 2 céntimos de diferencia por línea, el margen que ya aplican los gastos; otra diferencia se rechaza con el importe calculado;
+  - la factura de una línea completa al precio pedido hereda el IVA del pedido, también desde «Registrar factura recibida» y la bandeja de documentos;
+  - el redondeo no pide aprobación por sí solo; las diferencias de precio o cantidad la siguen pidiendo;
+  - abonar la línea completa devuelve el IVA de la factura;
+  - sin migraciones: usa `purchase_document_lines.tax_amount`.
+- **Límites:** en «Registrar factura recibida → Vinculada a pedido» no hay campo propio (se hereda del pedido). El IVA del transporte se sigue calculando.
+- **Verificación:** `PurchaseDocumentaryVatTest` y regresión de compras sobre el código publicado.
+- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y corregir allí el pedido PC-2026-00011 a 795,00 €.
