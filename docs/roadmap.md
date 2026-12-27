@@ -2,12 +2,12 @@
 
 ## ENG-ENERGY — Suministros y estudio energético, 26/12/2026
 
-**Estado: primera entrega implantada en la copia local `local/integracion`; sin publicar.**
+**Estado: primera entrega publicada el 26/12/2026 con la PR #253.**
 Diseño completo y siguientes entregas en [energía/CUPS](energy-supply-roadmap.md).
 
 | ID | Alcance | Estado | Verificación y aceptación |
 | --- | --- | --- | --- |
-| ENG-ENERGY-01 | Ficha de suministro en Cliente › Suministros y en la oportunidad: CUPS, dirección, tarifa, potencia por periodo, comercializadora, distribuidora, fases, autoconsumo existente, consumos por fechas y documentos privados. Se vincula a oportunidades y a una instalación. Un CUPS tiene un solo titular vigente y conserva los anteriores | Implantado en local. Migración aditiva `2026_12_26_150000_create_supply_points` | `SupplyPointTest` en SQLite y PostgreSQL aislado: permisos entre comerciales, CUPS repetido, consumo parcial y estimado, discrepancias, fusión y cambio de cliente. Recorrido comprobado en `localhost:8000` |
+| ENG-ENERGY-01 | Ficha de suministro en Cliente › Suministros y en la oportunidad: CUPS, dirección, tarifa, potencia por periodo, comercializadora, distribuidora, fases, autoconsumo existente, consumos por fechas y documentos privados. Se vincula a oportunidades y a una instalación. Un CUPS tiene un solo titular vigente y conserva los anteriores | Publicado con la PR #253 (26/12/2026). Migración aditiva `2026_12_26_150000_create_supply_points`, ejecutada en producción | `SupplyPointTest` en SQLite y PostgreSQL aislado: permisos entre comerciales, CUPS repetido, consumo parcial y estimado, discrepancias, fusión y cambio de cliente. Recorrido comprobado en `localhost:8000` |
 | ENG-ENERGY-02 | Importar consumos por CSV de la distribuidora con vista previa | Pendiente; depende de 01 y de un CSV real de muestra | Huecos, duplicados, unidades y cambio horario detectados antes de guardar |
 | ENG-ENERGY-03 | Simulación de producción, ahorro y retorno, con y sin batería, enlazada al presupuesto | Pendiente; depende de 01 y de fijar precios de la energía e hipótesis. Con totales sin curva solo cabe un rango orientativo | Cálculos contrastados y revisión de un técnico antes de mostrarlo al cliente |
 | ENG-ENERGY-04 | Consulta a Datadis con autorización del titular | Pendiente de alta y condiciones de acceso | Autorización, revocación y límites comprobados |
@@ -1631,7 +1631,11 @@ Lo aprobó el usuario: «unifica los colores del modo oscuro en una sola escala�
 
 ### UI-AUDIT.14 — tema oscuro de Comercial en móvil, incremento local 26/12/2026
 
-- **Estado:** implantado en la copia local, en `local/integracion`; sin publicar.
+- **Estado:** publicado en parte el 26/12/2026 con la PR #253.
+  - En producción, solo en escritorio: «Situación contable» en la ficha de cliente, enlaces y pestaña activa de Presupuestos, página actual de Clientes y aviso de clasificación de materiales.
+  - Sin publicar, solo en `local/integracion`: el oscuro de Comercial en móvil, las pestañas de proveedor, la pestaña común `.shell-tab` y el oscuro común de `.billing-panel` en la ficha de proveedor.
+  - Dependencia: la escala `--dk-*` (UI-AUDIT 1–13) no está en `main`. En producción la aplicación móvil mantiene el fondo claro con el tema oscuro, y algunos textos no se leen bien.
+  - Aceptación: publicar lo pendiente junto con la escala, con contraste ≥ 4,5:1 en ambos temas a 375 px y en escritorio.
 - **Causa:** `commercial-mobile.css` fijaba colores claros y `color-scheme: light` por debajo de 1024 px también con `.dark`. El panel «Situación contable» usa `.billing-panel`, que solo tenía versión oscura dentro de las secciones financieras.
 - **Correcciones:**
   - Los colores de `commercial-mobile.css` pasan por variables `--cm-*`: mantienen el valor claro anterior y en oscuro apuntan a la escala `--dk-*`. Van en la raíz porque los diálogos se pintan fuera de `.arevantes-shell`.
