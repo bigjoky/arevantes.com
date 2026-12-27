@@ -1312,7 +1312,7 @@ No se modifican datos locales ni de producción.
 
 ## UI-AUDIT — revisión visual de modo claro y oscuro, 03–04/12/2026
 
-**Estado: publicado el 27/12/2026 con la PR #254, salvo la web pública y las páginas legales en oscuro (UI-AUDIT.11), que siguen solo en `local/integracion`.**
+**Estado: publicado el 27/12/2026: el ERP con la PR #254, y la web pública y las páginas legales (UI-AUDIT.11) con la PR #255.**
 Origen: cambios sin confirmar de la copia `develop` (copia de seguridad
 `backup/develop-wip-2026-12-04`). Los CSS se fusionaron a tres bandas sobre la
 versión actual de `main`, sin conflictos.
@@ -1530,6 +1530,10 @@ Lo aprobó el usuario: «unifica los colores del modo oscuro en una sola escala�
 
 ### UI-AUDIT.11 — web pública en modo oscuro y selector de tema, incremento local 04/12/2026
 
+- **Estado:** publicado el 27/12/2026 con la PR #255. En producción, la portada, servicios, proyectos, empresa, contacto y los textos legales responden y llegan ya en oscuro desde el servidor.
+- **Añadido al publicar:** el tema va en el HTML inicial, sin destello claro (`app.blade.php`), y el logotipo del pie cambia con el tema. La tienda sigue siempre en claro. `PublicSiteAppearanceTest` exige lo primero.
+- **Pendiente en `local/integracion`:** traer esos dos arreglos y su prueba, que solo están en `main`. Aceptación: `app.blade.php`, `site-footer.tsx`, `store-layout.tsx` y la prueba coinciden con `main`.
+
 **Mecanismo:** el mismo que el ERP. `initializeTheme()` pone la clase `dark` en `html` a partir de `appearance` (localStorage y cookie), y por defecto sigue al sistema. La web pública no tiene preferencia propia: el tema que se elige en la web vale también en el ERP, y al revés.
 
 **Implantado:**
@@ -1633,7 +1637,7 @@ Lo aprobó el usuario: «unifica los colores del modo oscuro en una sola escala�
 
 - **Estado:** publicado. Escritorio, el 26/12/2026 con la PR #253; móvil, pestañas de proveedor y escala `--dk-*` (UI-AUDIT 1–13), el 27/12/2026 con la PR #254.
   - Al publicar se añadieron la versión oscura de las etiquetas de estado de Fiscal y de Almacén y el gris común en las tarjetas móviles de Proyectos.
-  - Sin publicar, solo en `local/integracion`: la versión oscura de la web pública y de las páginas legales, con su selector de tema (UI-AUDIT.11). Aceptación: publicarla cuando se decida que la web tenga tema oscuro.
+  - La web pública y las páginas legales en oscuro, con su selector de tema, se publicaron el 27/12/2026 con la PR #255 (UI-AUDIT.11).
   - Tampoco se publicó el fondo oscuro del código QR de la verificación en dos pasos, porque podría impedir escanearlo.
 - **Causa:** `commercial-mobile.css` fijaba colores claros y `color-scheme: light` por debajo de 1024 px también con `.dark`. El panel «Situación contable» usa `.billing-panel`, que solo tenía versión oscura dentro de las secciones financieras.
 - **Correcciones:**
