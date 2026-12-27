@@ -8,7 +8,6 @@
     $projectMetadata = $component === 'projects/show' ? data_get($page, 'props.project') : null;
     $serviceMetadata = $isServicePage ? data_get($page, 'props.service') : null;
     $legalDocument = $component === 'legal/show' ? data_get($page, 'props.document') : null;
-    $isPublicWebsite = filled($corporateMetadata) || $isHomepage || $isServicePage || $isProjectsIndex || filled($projectMetadata) || filled($legalDocument);
     $locale = app()->getLocale();
     $isSpanish = $locale === 'es';
     $siteUrl = rtrim(config('app.url'), '/');
@@ -86,7 +85,7 @@
     ];
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', $locale) }}" @class(['dark' => ! $isPublicWebsite && ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ str_replace('_', '-', $locale) }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -112,7 +111,7 @@
             (function() {
                 const appearance = '{{ $appearance ?? "system" }}';
 
-                if (! @json($isPublicWebsite) && appearance === 'system') {
+                if (appearance === 'system') {
                     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
                     if (prefersDark) {
@@ -129,7 +128,7 @@
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: oklch(0.18 0.012 165);
             }
         </style>
 

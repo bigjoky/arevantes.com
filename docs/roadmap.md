@@ -1532,7 +1532,7 @@ Lo aprobó el usuario: «unifica los colores del modo oscuro en una sola escala�
 
 - **Estado:** publicado el 27/12/2026 con la PR #255. En producción, la portada, servicios, proyectos, empresa, contacto y los textos legales responden y llegan ya en oscuro desde el servidor.
 - **Añadido al publicar:** el tema va en el HTML inicial, sin destello claro (`app.blade.php`), y el logotipo del pie cambia con el tema. La tienda sigue siempre en claro. `PublicSiteAppearanceTest` exige lo primero.
-- **Pendiente en `local/integracion`:** traer esos dos arreglos y su prueba, que solo están en `main`. Aceptación: `app.blade.php`, `site-footer.tsx`, `store-layout.tsx` y la prueba coinciden con `main`.
+- **`local/integracion`:** tiene los mismos arreglos y la prueba desde el 27/12/2026; esos archivos coinciden con `main`.
 
 **Mecanismo:** el mismo que el ERP. `initializeTheme()` pone la clase `dark` en `html` a partir de `appearance` (localStorage y cookie), y por defecto sigue al sistema. La web pública no tiene preferencia propia: el tema que se elige en la web vale también en el ERP, y al revés.
 
