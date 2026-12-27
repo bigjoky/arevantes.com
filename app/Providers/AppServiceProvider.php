@@ -81,6 +81,7 @@ use App\Models\SupplierPayment;
 use App\Models\SupplyPoint;
 use App\Models\SupplyPointConsumption;
 use App\Models\SupplyPointDocument;
+use App\Models\SupplyPointImport;
 use App\Models\TaxRate;
 use App\Models\TaxReturn;
 use App\Models\TaxReturnPayment;
@@ -175,6 +176,7 @@ class AppServiceProvider extends ServiceProvider
         SupplyPoint::observe(AuditableObserver::class);
         SupplyPointConsumption::observe(AuditableObserver::class);
         SupplyPointDocument::observe(AuditableObserver::class);
+        SupplyPointImport::observe(AuditableObserver::class);
         CommercialVisit::observe(AuditableObserver::class);
         CommercialFieldSession::observe(AuditableObserver::class);
         CommercialRoutePlan::observe(AuditableObserver::class);

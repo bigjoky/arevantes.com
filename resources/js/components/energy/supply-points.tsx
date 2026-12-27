@@ -17,6 +17,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { CurveImportDialog } from './curve-import';
+import { day, number } from './format';
 
 type Consumption = {
     id: number;
@@ -24,6 +26,21 @@ type Consumption = {
     ends_on: string;
     kwh: number;
     source: string;
+    imported: boolean;
+};
+type CurveImport = {
+    id: number;
+    original_name: string;
+    starts_on: string;
+    ends_on: string;
+    days: number;
+    kwh: number;
+    export_kwh: number | null;
+    self_consumption_kwh: number | null;
+    estimated_hours: number;
+    missing_days: number;
+    created_at: string | null;
+    creator: string | null;
 };
 type SupplyDocument = {
     id: number;
@@ -67,6 +84,7 @@ export type SupplyPoint = {
         annual_estimate_kwh: number | null;
     } | null;
     consumptions: Consumption[];
+    imports: CurveImport[];
     documents: SupplyDocument[];
     linked: boolean;
 };
@@ -102,12 +120,6 @@ const discrepancyLabels: Record<string, string> = {
     contracted_power_kw: 'Potencia contratada',
 };
 
-const number = (value: number, digits = 0) =>
-    new Intl.NumberFormat('es-ES', { maximumFractionDigits: digits }).format(
-        value,
-    );
-const day = (value: string | null) =>
-    value ? value.slice(0, 10).split('-').reverse().join('/') : '—';
 const today = () => {
     const now = new Date();
 
@@ -440,6 +452,97 @@ function SupplyPointCard({
                     <span>({point.consumptions.length})</span>
                 </summary>
                 <div className="mt-3 space-y-3">
+                    <CurveImportDialog base={base} />
+                    {point.imports.length > 0 && (
+                        <ul className="divide-y rounded-md border px-3">
+                            {point.imports.map((item) => (
+                                <li
+                                    key={item.id}
+                                    className="flex items-center justify-between gap-3 py-2"
+                                >
+                                    <div className="min-w-0">
+                                        <span className="block text-xs text-muted-foreground">
+                                            Fichero importado
+                                        </span>
+                                        <span
+                                            className="font-medium break-all"
+                                            data-localize="off"
+                                        >
+                                            {item.original_name}
+                                        </span>
+                                        <Note>
+                                            <span>
+                                                {day(item.starts_on)} –{' '}
+                                                {day(item.ends_on)} ·{' '}
+                                                {number(item.kwh, 1)} kWh
+                                            </span>
+                                        </Note>
+                                        {item.export_kwh !== null && (
+                                            <Note>
+                                                <span>Excedentes: </span>
+                                                <span>
+                                                    {number(item.export_kwh, 1)}{' '}
+                                                    kWh
+                                                </span>
+                                            </Note>
+                                        )}
+                                        {item.self_consumption_kwh !== null && (
+                                            <Note>
+                                                <span>Autoconsumo: </span>
+                                                <span>
+                                                    {number(
+                                                        item.self_consumption_kwh,
+                                                        1,
+                                                    )}{' '}
+                                                    kWh
+                                                </span>
+                                            </Note>
+                                        )}
+                                        {item.missing_days > 0 && (
+                                            <Note>
+                                                <span>
+                                                    Días sin todas sus
+                                                    horas:{' '}
+                                                </span>
+                                                <span>{item.missing_days}</span>
+                                            </Note>
+                                        )}
+                                        {item.estimated_hours > 0 && (
+                                            <Note>
+                                                <span>Horas estimadas: </span>
+                                                <span>
+                                                    {number(
+                                                        item.estimated_hours,
+                                                    )}
+                                                </span>
+                                            </Note>
+                                        )}
+                                        <Note>
+                                            <span data-localize="off">
+                                                {day(item.created_at)}
+                                                {item.creator
+                                                    ? ` · ${item.creator}`
+                                                    : ''}
+                                            </span>
+                                        </Note>
+                                    </div>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label="Eliminar importación"
+                                        onClick={() =>
+                                            remove(
+                                                `${base}/imports/${item.id}`,
+                                                '¿Eliminar esta importación con todos sus consumos? No se puede deshacer.',
+                                            )
+                                        }
+                                    >
+                                        <Trash2 />
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                     {point.consumptions.length > 0 && (
                         <ul className="divide-y">
                             {point.consumptions.map((row) => (
@@ -459,19 +562,21 @@ function SupplyPointCard({
                                             <span>{sources[row.source]}</span>
                                         </Note>
                                     </div>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        aria-label="Eliminar consumo"
-                                        onClick={() =>
-                                            remove(
-                                                `${base}/consumptions/${row.id}`,
-                                                '¿Eliminar este consumo?',
-                                            )
-                                        }
-                                    >
-                                        <Trash2 />
-                                    </Button>
+                                    {!row.imported && (
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label="Eliminar consumo"
+                                            onClick={() =>
+                                                remove(
+                                                    `${base}/consumptions/${row.id}`,
+                                                    '¿Eliminar este consumo?',
+                                                )
+                                            }
+                                        >
+                                            <Trash2 />
+                                        </Button>
+                                    )}
                                 </li>
                             ))}
                         </ul>

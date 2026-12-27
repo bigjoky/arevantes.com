@@ -2496,5 +2496,18 @@
     "Supply point linked to the opportunity.": "Suministro vinculado a la oportunidad.",
     "Supply point unlinked from the opportunity.": "Suministro desvinculado de la oportunidad.",
     "This CUPS already has a current holder. If the holder changed, first set the end date on the previous record.": "Este CUPS ya tiene un titular vigente. Si ha cambiado de titular, indica antes la fecha de fin en la ficha anterior.",
-    "The installation must belong to the selected customer.": "La instalación debe pertenecer al cliente seleccionado."
+    "The installation must belong to the selected customer.": "La instalación debe pertenecer al cliente seleccionado.",
+    "The file contains more than one supply point. Download one file per CUPS.": "El fichero contiene más de un suministro. Descarga un fichero por cada CUPS.",
+    "No hourly reading could be understood in the file.": "No se ha podido leer ninguna hora de consumo en el fichero.",
+    "The file is empty or is not a CSV.": "El fichero está vacío o no es un CSV.",
+    "This is not an hourly file: the date, hour and consumption columns are missing. In the distributor or Datadis website, download the hourly consumption as CSV.": "No es un fichero horario: faltan las columnas de fecha, hora o consumo. En la web de la distribuidora o de Datadis, descarga el consumo por horas en CSV.",
+    "The file has more than five years of hours. Split it into shorter periods.": "El fichero tiene más de cinco años de horas. Divídelo en periodos más cortos.",
+    "The file is quarter-hourly. Download the hourly consumption instead.": "El fichero es cuartohorario. Descarga el consumo por horas.",
+    "The supply point has changed since the preview. Choose the file again and review it.": "El suministro ha cambiado desde la vista previa. Elige de nuevo el fichero y revísala.",
+    "The file has no new complete days to save.": "El fichero no tiene días completos nuevos que guardar.",
+    "Record the CUPS of this supply point first. The file belongs to :cups.": "Registra antes el CUPS de este suministro. El fichero es del :cups.",
+    "The file belongs to another supply point: :cups.": "El fichero es de otro suministro: :cups.",
+    "This consumption comes from an imported file. Delete the whole import instead.": "Este consumo viene de un fichero importado. Elimina la importación completa.",
+    "Consumption imported.": "Consumos importados.",
+    "Import removed with its consumption.": "Importación eliminada junto con sus consumos."
 }

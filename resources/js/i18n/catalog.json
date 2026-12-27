@@ -36730,5 +36730,141 @@
     "No se ha guardado. Revisa los campos marcados más arriba.": {
         "en": "Not saved. Check the fields marked above.",
         "es": "No se ha guardado. Revisa los campos marcados más arriba."
+    },
+    "Importar consumo por horas": {
+        "en": "Import hourly consumption",
+        "es": "Importar consumo por horas"
+    },
+    "Usa el CSV horario que el cliente descarga de su distribuidora o de Datadis. No se guarda nada hasta que lo confirmes.": {
+        "en": "Use the hourly CSV the customer downloads from their distributor or Datadis. Nothing is saved until you confirm.",
+        "es": "Usa el CSV horario que el cliente descarga de su distribuidora o de Datadis. No se guarda nada hasta que lo confirmes."
+    },
+    "Fichero CSV": {
+        "en": "CSV file",
+        "es": "Fichero CSV"
+    },
+    "Leyendo el fichero…": {
+        "en": "Reading the file…",
+        "es": "Leyendo el fichero…"
+    },
+    "Guardar consumos": {
+        "en": "Save consumption",
+        "es": "Guardar consumos"
+    },
+    "Se guardará": {
+        "en": "To be saved",
+        "es": "Se guardará"
+    },
+    "Días completos": {
+        "en": "Complete days",
+        "es": "Días completos"
+    },
+    "Hora de más consumo": {
+        "en": "Highest hourly consumption",
+        "es": "Hora de más consumo"
+    },
+    "Horas estimadas": {
+        "en": "Estimated hours",
+        "es": "Horas estimadas"
+    },
+    "Excedentes": {
+        "en": "Surplus",
+        "es": "Excedentes"
+    },
+    "No hay días completos nuevos que guardar.": {
+        "en": "There are no new complete days to save.",
+        "es": "No hay días completos nuevos que guardar."
+    },
+    "Sustituir los consumos escritos a mano que el fichero cubre por completo:": {
+        "en": "Replace manually entered consumption that the file covers completely:",
+        "es": "Sustituir los consumos escritos a mano que el fichero cubre por completo:"
+    },
+    "No se guardará": {
+        "en": "Not to be saved",
+        "es": "No se guardará"
+    },
+    "Huecos:": {
+        "en": "Gaps:",
+        "es": "Huecos:"
+    },
+    "Consumo por meses": {
+        "en": "Consumption by month",
+        "es": "Consumo por meses"
+    },
+    "Fichero importado": {
+        "en": "Imported file",
+        "es": "Fichero importado"
+    },
+    "Excedentes:": {
+        "en": "Surplus:",
+        "es": "Excedentes:"
+    },
+    "Autoconsumo:": {
+        "en": "Self-consumption:",
+        "es": "Autoconsumo:"
+    },
+    "Días sin todas sus horas:": {
+        "en": "Days without all their hours:",
+        "es": "Días sin todas sus horas:"
+    },
+    "Horas estimadas:": {
+        "en": "Estimated hours:",
+        "es": "Horas estimadas:"
+    },
+    "Eliminar importación": {
+        "en": "Delete import",
+        "es": "Eliminar importación"
+    },
+    "¿Eliminar esta importación con todos sus consumos? No se puede deshacer.": {
+        "en": "Delete this import with all its consumption? This cannot be undone.",
+        "es": "¿Eliminar esta importación con todos sus consumos? No se puede deshacer."
+    },
+    "No se ha podido leer el fichero. Inténtalo de nuevo.": {
+        "en": "The file could not be read. Try again.",
+        "es": "No se ha podido leer el fichero. Inténtalo de nuevo."
+    },
+    "El fichero no indica el CUPS. Comprueba que es de este suministro.": {
+        "en": "The file does not state the CUPS. Check that it belongs to this supply point.",
+        "es": "El fichero no indica el CUPS. Comprueba que es de este suministro."
+    },
+    "El fichero no indica la unidad. Se ha leído como kWh.": {
+        "en": "The file does not state the unit. It has been read as kWh.",
+        "es": "El fichero no indica la unidad. Se ha leído como kWh."
+    },
+    "Hay horas con más consumo del que permite la potencia. Puede que el fichero esté en Wh o que se haya modificado con una hoja de cálculo.": {
+        "en": "Some hours exceed what the contracted power allows. The file may be in Wh or may have been altered by a spreadsheet.",
+        "es": "Hay horas con más consumo del que permite la potencia. Puede que el fichero esté en Wh o que se haya modificado con una hoja de cálculo."
+    },
+    "El fichero trae excedentes o autoconsumo y la ficha no indica que haya autoconsumo. Revisa ese dato.": {
+        "en": "The file includes surplus or self-consumption, but the record does not indicate self-consumption. Check that detail.",
+        "es": "El fichero trae excedentes o autoconsumo y la ficha no indica que haya autoconsumo. Revisa ese dato."
+    },
+    "Días sin todas sus horas": {
+        "en": "Days without all their hours",
+        "es": "Días sin todas sus horas"
+    },
+    "De ellos, con lecturas contradictorias": {
+        "en": "Of which, with contradictory readings",
+        "es": "De ellos, con lecturas contradictorias"
+    },
+    "Días que ya tienen consumo": {
+        "en": "Days that already have consumption",
+        "es": "Días que ya tienen consumo"
+    },
+    "Días de otro titular": {
+        "en": "Days of another holder",
+        "es": "Días de otro titular"
+    },
+    "Días sin terminar o futuros": {
+        "en": "Unfinished or future days",
+        "es": "Días sin terminar o futuros"
+    },
+    "Horas repetidas": {
+        "en": "Repeated hours",
+        "es": "Horas repetidas"
+    },
+    "Filas que no se entienden": {
+        "en": "Rows that could not be understood",
+        "es": "Filas que no se entienden"
     }
 }

@@ -2,13 +2,15 @@
 
 ## ENG-ENERGY — Suministros y estudio energético, 26/12/2026
 
-**Estado: primera entrega publicada con la PR #253.**
+**Estado: primera entrega publicada con la PR #253. Segunda, la importación por CSV, en su PR hacia `main`.**
 Diseño completo y siguientes entregas en [energía/CUPS](energy-supply-roadmap.md).
 
 | ID | Alcance | Estado | Verificación y aceptación |
 | --- | --- | --- | --- |
 | ENG-ENERGY-01 | Ficha de suministro en Cliente › Suministros y en la oportunidad: CUPS, dirección, tarifa, potencia por periodo, comercializadora, distribuidora, fases, autoconsumo existente, consumos por fechas y documentos privados. Se vincula a oportunidades y a una instalación. Un CUPS tiene un solo titular vigente y conserva los anteriores | Publicación: PR #253. Migración aditiva `2026_12_26_150000_create_supply_points` | `SupplyPointTest` en SQLite y PostgreSQL aislado: permisos entre comerciales, CUPS repetido, consumo parcial y estimado, discrepancias, fusión y cambio de cliente. Recorrido comprobado en `localhost:8000` |
-| ENG-ENERGY-02 | Importar consumos por CSV de la distribuidora con vista previa | Pendiente; depende de 01 y de un CSV real de muestra | Huecos, duplicados, unidades y cambio horario detectados antes de guardar |
+| ENG-ENERGY-02 | Importar el consumo por horas desde el CSV de la distribuidora o de Datadis, con vista previa. Guarda la curva por días y crea los consumos mensuales de la ficha | En PR hacia `main`; sin publicar hasta su fusión. Migración aditiva `2026_12_27_100000_create_supply_point_imports`, que además restringe a los roles públicos las tablas de 01 | `SupplyPointImportTest` en SQLite y PostgreSQL aislado: huecos, repetidas, contradicciones, unidades, cambio de hora, titularidad, sustitución y permisos. Recorrido comprobado en `localhost:8000` con un fichero inventado |
+| ENG-ENERGY-02b | Contrastar el lector con ficheros reales de cada distribuidora | Pendiente de CSV reales. Las cabeceras de i-DE, UFD, e-distribución y Datadis se han tomado de lectores públicos, no de una especificación oficial | Un fichero real de cada una da el mismo total que su web |
+| ENG-ENERGY-02c | Leer ficheros cuartohorarios, mensuales y Excel | Pendiente; hoy se rechazan con una explicación | Mismo total que el fichero horario del mismo periodo |
 | ENG-ENERGY-03 | Simulación de producción, ahorro y retorno, con y sin batería, enlazada al presupuesto | Pendiente; depende de 01 y de fijar precios de la energía e hipótesis. Con totales sin curva solo cabe un rango orientativo | Cálculos contrastados y revisión de un técnico antes de mostrarlo al cliente |
 | ENG-ENERGY-04 | Consulta a Datadis con autorización del titular | Pendiente de alta y condiciones de acceso | Autorización, revocación y límites comprobados |
 | ENG-ENERGY-05 | Suministros en la visita de la app móvil | Pendiente; va en el proyecto de la app | Mismos permisos y reglas que la web |
@@ -16,6 +18,10 @@ Diseño completo y siguientes entregas en [energía/CUPS](energy-supply-roadmap.
 - Las fases solo se registran con CIE, documento de la distribuidora o visita; si no, «Sin comprobar».
 - El total de doce meses indica los días con datos. La estimación anual va aparte y exige al menos 28 días.
 - Si la instalación vinculada tiene otro CUPS, fases o potencia, se avisa y no se corrige ninguno.
+- Al importar solo se guardan días con todas sus horas (23 en marzo, 25 en octubre), ya terminados y del
+  titular. Lo ya registrado se conserva; lo escrito a mano se sustituye solo si se pide y el fichero lo cubre entero.
+- El fichero original no se guarda: quedan su nombre, su huella, la curva y lo que se dejó fuera.
+- Una importación se borra entera, con sus consumos. Lo escrito a mano que sustituyó no vuelve.
 - La ficha de instalación aún no muestra el suministro: el vínculo se ve desde el cliente y la oportunidad.
 
 ## UI-AUDIT — Escala oscura única y tema oscuro en móvil, 27/12/2026

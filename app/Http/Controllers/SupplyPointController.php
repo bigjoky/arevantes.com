@@ -7,11 +7,15 @@ use App\Models\Person;
 use App\Models\SupplyPoint;
 use App\Models\SupplyPointConsumption;
 use App\Models\SupplyPointDocument;
+use App\Models\SupplyPointImport;
 use App\Rules\SafeUpload;
 use App\Rules\ValidSupplyPointCode;
+use App\Services\Energy\HourlyCurveImporter;
+use App\Services\Energy\HourlyCurveReader;
 use App\Services\Security\AssignedRecordAccess;
 use App\Support\SupplyPointCode;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -90,9 +94,39 @@ class SupplyPointController extends Controller
     {
         $this->ensureOwned($person, $supplyPoint);
         abort_unless($consumption->supply_point_id === $supplyPoint->id, 404);
+        if ($consumption->import_id !== null) {
+            throw ValidationException::withMessages(['consumption' => __('This consumption comes from an imported file. Delete the whole import instead.')]);
+        }
         $consumption->delete();
 
         return $this->done(__('Consumption removed.'));
+    }
+
+    /** Lee el fichero y dice qué se guardaría, sin escribir nada. */
+    public function previewImport(Request $request, Person $person, SupplyPoint $supplyPoint, HourlyCurveImporter $importer): JsonResponse
+    {
+        $this->ensureOwned($person, $supplyPoint);
+        $data = $this->validatedImport($request);
+
+        return response()->json($importer->preview($supplyPoint, $data['file'], (bool) ($data['replace'] ?? false)));
+    }
+
+    public function storeImport(Request $request, Person $person, SupplyPoint $supplyPoint, HourlyCurveImporter $importer): RedirectResponse
+    {
+        $this->ensureOwned($person, $supplyPoint);
+        $data = $this->validatedImport($request, ['token' => ['required', 'string', 'size:64']]);
+        $importer->import($supplyPoint, $data['file'], (bool) ($data['replace'] ?? false), $data['token'], $request->user());
+
+        return $this->done(__('Consumption imported.'));
+    }
+
+    public function destroyImport(Person $person, SupplyPoint $supplyPoint, SupplyPointImport $import): RedirectResponse
+    {
+        $this->ensureOwned($person, $supplyPoint);
+        abort_unless($import->supply_point_id === $supplyPoint->id, 404);
+        $import->delete();
+
+        return $this->done(__('Import removed with its consumption.'));
     }
 
     public function storeDocument(Request $request, Person $person, SupplyPoint $supplyPoint): RedirectResponse
@@ -218,6 +252,19 @@ class SupplyPointController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function validatedImport(Request $request, array $extra = []): array
+    {
+        return $request->validate([
+            'file' => ['bail', 'required', new SafeUpload(['csv'], HourlyCurveReader::MAX_KILOBYTES)],
+            'replace' => ['nullable', 'boolean'],
+            ...$extra,
+        ]);
     }
 
     private function guardingCups(callable $save): void
