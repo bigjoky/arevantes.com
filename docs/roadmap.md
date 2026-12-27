@@ -26,7 +26,7 @@ Diseño completo y siguientes entregas en [energía/CUPS](energy-supply-roadmap.
 - `commercial-mobile.css` pasa sus colores a variables `--cm-*`: en claro conservan el valor anterior y en oscuro apuntan a la escala.
 - El tema claro también cambia un poco: gris secundario más oscuro (`--text-secondary`, ≥ 4,5:1), letra mínima de 12 px en móvil (11 px en microetiquetas) y en Facturación, campos y botones de 44 px en móvil y leyendas de gráficos que no se cortan.
 - Etiquetas de estado de Fiscal y de Almacén con versión oscura, y textos de las tarjetas móviles de Proyectos con el gris común.
-- **Web pública y páginas legales (27/12/2026, PR #PENDIENTE):** siguen el tema oscuro con la misma escala.
+- **Web pública y páginas legales (27/12/2026, PR #255):** siguen el tema oscuro con la misma escala.
   - Selector Claro, Oscuro o Sistema en la cabecera, con la misma preferencia que el ERP. Sin elección, se usa el tema del dispositivo. La cookie `appearance` ya consta en la política de cookies.
   - El tema se aplica en el HTML inicial, sin destello claro, y el logotipo del pie cambia con el tema. `PublicSiteAppearanceTest` lo exige.
   - La tienda sigue siempre en claro, incluido el pie que comparte con la web.
