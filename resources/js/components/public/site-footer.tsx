@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useCompanyBrand } from '@/components/brand-logo';
+import { useAppearance } from '@/hooks/use-appearance';
 
 /** Enlace a la web principal: normal si está en otro dominio, de Inertia si no. */
 function SiteLink({
@@ -24,15 +25,23 @@ function SiteLink({
  * Pie de la web principal. La tienda añade sus propios textos legales y, si va en
  * su propio subdominio, pasa `siteUrl` para que los enlaces de la web principal
  * apunten a ella (enlaces normales, no visitas de Inertia, al ser otro dominio).
+ * La tienda es siempre clara: con `lightOnly` el logotipo no sigue el tema.
  */
 export function PublicSiteFooter({
     extraLegalLinks = [],
     siteUrl = '',
+    lightOnly = false,
 }: {
     extraLegalLinks?: { href: string; label: string }[];
     siteUrl?: string;
+    lightOnly?: boolean;
 }) {
     const brand = useCompanyBrand();
+    const { resolvedAppearance } = useAppearance();
+    const logo =
+        resolvedAppearance === 'dark' && !lightOnly
+            ? brand.canonicalDarkLogoUrl
+            : brand.canonicalLogoUrl;
 
     return (
         <footer className="av-footer">
@@ -44,7 +53,7 @@ export function PublicSiteFooter({
                 >
                     <img
                         className="av-logo"
-                        src={brand.canonicalLogoUrl}
+                        src={logo}
                         alt="Arevantes"
                         width="182"
                         height="42"
