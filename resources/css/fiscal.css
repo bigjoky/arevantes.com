@@ -28,7 +28,7 @@
 }
 .fiscal-note {
     font-size: 12px;
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-controls {
     display: flex;
@@ -41,7 +41,7 @@
     display: grid;
     gap: 5px;
     font-size: 12px;
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-workspace select,
 .fiscal-form select {
@@ -78,9 +78,9 @@
 }
 .fiscal-workspace th {
     text-align: left;
-    color: #617fa1;
+    color: var(--text-secondary);
     background: #f7f8fa;
-    font-size: 10px;
+    font-size: var(--fs-min-10);
     font-weight: 500;
     padding: 9px;
 }
@@ -102,7 +102,7 @@
     border-radius: 5px;
     background: #e4f7ee;
     color: #008b62;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
     white-space: nowrap;
 }
 .fiscal-state-draft,
@@ -133,7 +133,7 @@
     padding: 9px 0;
 }
 .fiscal-dl dt {
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-dl dd {
     text-align: right;
@@ -158,7 +158,7 @@
     font-size: 13px;
 }
 .fiscal-model small {
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-record {
     display: grid;
@@ -286,7 +286,7 @@
 .fiscal-result span,
 .fiscal-result small {
     font-size: 12px;
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-result strong {
     font-size: 32px;
@@ -313,7 +313,7 @@
     color: #b96000;
 }
 .fiscal-steps li[data-done='true'] {
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-steps li[data-done='true'] > svg {
     color: #008b62;
@@ -380,7 +380,7 @@
 }
 .fiscal-flow p {
     margin: 0;
-    color: #607a9b;
+    color: var(--text-secondary);
 }
 .fiscal-flow .fiscal-alert p {
     color: inherit;
@@ -463,7 +463,7 @@
 }
 .fiscal-review small {
     display: block;
-    color: #607a9b;
+    color: var(--text-secondary);
     font-size: 12px;
 }
 .fiscal-workspace input[type='checkbox'] {
@@ -485,4 +485,144 @@
         height: 44px;
         font-size: 16px;
     }
+}
+
+/* Fiscal workspaces use explicit light palette values above; restore hierarchy in dark mode. */
+.dark .arevantes-shell .fiscal-workspace {
+    color: var(--foreground);
+}
+.dark .arevantes-shell .fiscal-workspace :is(.billing-panel, .fiscal-record) {
+    color: var(--foreground);
+    background: var(--card);
+    border-color: var(--border);
+}
+.dark
+    .arevantes-shell
+    .fiscal-workspace
+    .billing-panel
+    > [data-slot='card-header'] {
+    border-color: var(--border);
+}
+.dark
+    .arevantes-shell
+    .fiscal-workspace
+    :is(
+        .fiscal-kpi span,
+        .fiscal-kpi small,
+        .fiscal-context,
+        .fiscal-note,
+        .fiscal-footnote,
+        .fiscal-controls label,
+        .fiscal-filters label,
+        .fiscal-form label,
+        .fiscal-dl dt,
+        .fiscal-model small,
+        th,
+        td small
+    ) {
+    color: var(--muted-foreground);
+}
+.dark .arevantes-shell .fiscal-workspace :is(th, .fiscal-model) {
+    background: var(--muted);
+}
+.dark
+    .arevantes-shell
+    .fiscal-workspace
+    :is(th, td, .fiscal-dl > div, .fiscal-model) {
+    border-color: var(--border);
+}
+.dark .arevantes-shell .fiscal-workspace a:not([data-slot='button']) {
+    color: var(--dk-accent);
+}
+.dark .arevantes-shell .fiscal-workspace :is(select, input, textarea) {
+    color: var(--foreground);
+    background: var(--card);
+    border-color: var(--input);
+}
+
+.dark
+    .arevantes-shell
+    .fiscal-workspace
+    :is(.fiscal-flow > li, .fiscal-quarter) {
+    color: var(--foreground);
+    background: var(--card);
+    border-color: var(--border);
+}
+.dark .arevantes-shell .fiscal-workspace .fiscal-quarter[aria-current] {
+    border-color: var(--dk-accent);
+    box-shadow: inset 0 0 0 1px var(--dk-accent);
+}
+.dark
+    .arevantes-shell
+    .fiscal-workspace
+    :is(.fiscal-steps li, .fiscal-review > li) {
+    border-color: var(--border);
+}
+.dark
+    .arevantes-shell
+    .fiscal-workspace
+    :is(
+        .fiscal-result span,
+        .fiscal-result small,
+        .fiscal-steps li[data-done='true'],
+        .fiscal-flow p,
+        .fiscal-review small
+    ) {
+    color: var(--muted-foreground);
+}
+.dark .arevantes-shell .fiscal-workspace .fiscal-steps li > svg {
+    color: var(--dk-warning);
+}
+.dark
+    .arevantes-shell
+    .fiscal-workspace
+    .fiscal-steps
+    li[data-done='true']
+    > svg {
+    color: var(--dk-success);
+}
+.dark .arevantes-shell .fiscal-workspace .fiscal-alert {
+    color: var(--dk-warning);
+    background: var(--dk-warning-surface);
+}
+.dark .arevantes-shell .fiscal-workspace .fiscal-alert p {
+    color: inherit;
+}
+.dark .arevantes-shell .fiscal-workspace .fiscal-flow-mark {
+    color: var(--dk-neutral);
+    background: var(--dk-neutral-surface);
+}
+.dark
+    .arevantes-shell
+    .fiscal-workspace
+    .fiscal-flow
+    > li[data-done='true']
+    .fiscal-flow-mark {
+    color: var(--dk-success);
+    background: var(--dk-success-surface);
+}
+.dark .arevantes-shell .fiscal-workspace summary {
+    color: var(--dk-accent);
+}
+.dark .arevantes-shell .fiscal-state {
+    color: var(--dk-success);
+    background: var(--dk-success-surface);
+}
+.dark
+    .arevantes-shell
+    :is(
+        .fiscal-state-draft,
+        .fiscal-state-not_started,
+        .fiscal-state-closed
+    ) {
+    color: var(--dk-neutral);
+    background: var(--dk-neutral-surface);
+}
+.dark .arevantes-shell .fiscal-state-evidence_pending {
+    color: var(--dk-warning);
+    background: var(--dk-warning-surface);
+}
+.dark .arevantes-shell :is(.fiscal-state-prepared, .fiscal-state-approved) {
+    color: var(--dk-info);
+    background: var(--dk-info-surface);
 }

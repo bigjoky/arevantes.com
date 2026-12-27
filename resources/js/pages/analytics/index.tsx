@@ -1153,7 +1153,7 @@ function CommercialConversionPanel({
                 />
             </div>
             {summary.attribution_rate < 100 && summary.closed > 0 ? (
-                <div className="rounded-lg border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                <div className="rounded-lg border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-200">
                     El {summary.attribution_rate}% de los cierres tiene un
                     origen informado. Completa el origen para comparar canales
                     con precisión.

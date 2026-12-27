@@ -226,8 +226,8 @@ export function FinancialHome({ overview }: { overview: FinancialOverview }) {
                                                         key === 'expenses'
                                                             ? 'text-muted-foreground'
                                                             : comparison < 0
-                                                              ? 'text-red-600'
-                                                              : 'text-emerald-700'
+                                                              ? 'text-red-600 dark:text-red-300'
+                                                              : 'text-emerald-700 dark:text-emerald-300'
                                                     }
                                                 >
                                                     {comparison < 0 ? (
@@ -644,7 +644,7 @@ function FinancialEvolution({
                             isAnimationActive={false}
                             name={t('Ingresos')}
                             dataKey="income"
-                            fill="#008665"
+                            fill="var(--home-income)"
                             radius={[3, 3, 0, 0]}
                             maxBarSize={16}
                         />
@@ -652,7 +652,7 @@ function FinancialEvolution({
                             isAnimationActive={false}
                             name={t('Gastos')}
                             dataKey="expenses"
-                            fill="#92cfbb"
+                            fill="var(--home-expenses)"
                             radius={[3, 3, 0, 0]}
                             maxBarSize={16}
                         />
@@ -660,7 +660,7 @@ function FinancialEvolution({
                             isAnimationActive={false}
                             name={t('Resultado')}
                             dataKey="result"
-                            stroke="#00694f"
+                            stroke="var(--home-result)"
                             strokeWidth={2}
                             dot={{ r: 2 }}
                             connectNulls={false}

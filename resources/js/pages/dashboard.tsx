@@ -182,7 +182,7 @@ export default function Dashboard({
                 {abilities.viewFinance && (
                     <Link
                         href="/dashboard"
-                        className="text-sm text-emerald-700"
+                        className="text-sm text-emerald-700 dark:text-emerald-300"
                     >
                         {translate('Resumen financiero', locale)}
                     </Link>

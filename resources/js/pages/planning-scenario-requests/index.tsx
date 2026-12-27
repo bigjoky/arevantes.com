@@ -285,7 +285,7 @@ function RequestCard({
                 ))}
             </div>
 
-            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:bg-amber-950/20 dark:text-amber-100">
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/20 dark:text-amber-100">
                 <LockKeyhole className="mr-2 inline size-4" />
                 {translate(
                     'This request is non-committing and cannot create schedules, reservations, purchases or forecasts.',
@@ -295,7 +295,7 @@ function RequestCard({
 
             {request.status === 'confirmed' ? (
                 <>
-                    <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:bg-emerald-950/20">
+                    <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-500/40 dark:bg-emerald-950/20">
                         <p className="flex items-center gap-2 font-medium">
                             <CheckCircle2 className="size-4" />
                             {translate('Confirmed by', locale)}{' '}
@@ -398,7 +398,7 @@ function MaterializationControl({
         );
 
         return (
-            <div className="space-y-3 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:bg-emerald-950/20">
+            <div className="space-y-3 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-500/40 dark:bg-emerald-950/20">
                 <p className="flex items-center gap-2 font-medium">
                     <CheckCircle2 className="size-4" />
                     {translate('Executed by', locale)} {request.executor?.name}
