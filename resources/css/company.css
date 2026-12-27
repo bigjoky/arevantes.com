@@ -7,7 +7,7 @@
     --card-foreground: #102b3e;
     --border: #e5eaea;
     --input: #dfe7e5;
-    --muted-foreground: #647b92;
+    --muted-foreground: var(--text-secondary);
     color: #102b3e;
     background: #fafaf7;
 }
@@ -23,7 +23,7 @@
 }
 .company-workspace .shell-page-description,
 .company-workspace .shell-page-header .text-muted-foreground {
-    color: #647b92;
+    color: var(--text-secondary);
 }
 .company-workspace [data-slot='button'] {
     background: white !important;
@@ -73,8 +73,8 @@
     letter-spacing: -0.5px;
 }
 .company-kpi small {
-    color: #718498;
-    font-size: 11px;
+    color: var(--text-secondary);
+    font-size: var(--fs-min-11);
 }
 .company-grid {
     display: grid;
@@ -145,8 +145,8 @@
     display: block;
 }
 .company-list small {
-    font-size: 10px;
-    color: #718498;
+    font-size: var(--fs-min-10);
+    color: var(--text-secondary);
     display: block;
     margin-top: 4px;
 }
@@ -159,7 +159,7 @@
 .company-state {
     color: #00805d;
     background: #e1f7ed;
-    font-size: 11px;
+    font-size: var(--fs-min-11);
     border-radius: 4px;
     padding: 3px 7px;
     white-space: nowrap;
@@ -183,7 +183,7 @@
     border-radius: 50%;
     width: 25px;
     height: 25px;
-    font-size: 10px;
+    font-size: var(--fs-min-10);
     margin-right: 8px;
 }
 .company-table {
@@ -204,8 +204,8 @@
 }
 .company-table th {
     text-transform: uppercase;
-    font-size: 10px;
-    color: #718498;
+    font-size: var(--fs-min-10);
+    color: var(--text-secondary);
     background: #f7f8f8;
     font-weight: 500;
 }
@@ -219,7 +219,7 @@
 }
 .company-workspace nav a.active {
     border-bottom: 2px solid #00865e;
-    color: #00865e;
+    color: #007e59;
 }
 .company-filters {
     background: white;
@@ -235,8 +235,8 @@
 .company-filters label {
     display: grid;
     gap: 5px;
-    font-size: 10px;
-    color: #718498;
+    font-size: var(--fs-min-10);
+    color: var(--text-secondary);
     min-width: 110px;
     flex: 1;
 }
@@ -290,7 +290,7 @@
     color: #00865e;
 }
 .company-note {
-    color: #718498;
+    color: var(--text-secondary);
     font-size: 12px;
     margin: 12px 0;
     line-height: 1.6;
@@ -316,7 +316,7 @@
     gap: 12px;
 }
 .company-description dt {
-    color: #718498;
+    color: var(--text-secondary);
     font-size: 12px;
 }
 .company-description dd {
@@ -445,4 +445,71 @@
 .company-workspace input::file-selector-button {
     color: #102b3e;
     background: #edf7f2;
+}
+
+.dark .company-workspace {
+    --background: var(--dk-canvas);
+    --foreground: var(--dk-text);
+    --primary: var(--dk-accent-strong);
+    --primary-foreground: var(--dk-canvas);
+    --card: var(--dk-surface-1);
+    --card-foreground: var(--dk-text);
+    --border: var(--dk-border);
+    --input: var(--dk-input-border);
+    --muted-foreground: var(--dk-text-muted);
+    color: var(--foreground);
+    background: var(--background);
+}
+.dark .company-workspace :is(.billing-panel, .company-filters, .company-kpi, .company-mobile-row, .company-tags a, .company-dialog) {
+    color: var(--foreground);
+    background-color: var(--card);
+    border-color: var(--border);
+}
+.dark .company-workspace :is(.shell-page-description, .shell-page-header .text-muted-foreground, .company-kpi small, .company-table th, .company-filters label, .company-tags small) {
+    color: var(--muted-foreground);
+}
+.dark .company-workspace .company-table th {
+    background: var(--dk-surface-2);
+}
+.dark .company-workspace :is(.company-table td, .company-mobile-row) {
+    border-color: var(--border);
+}
+.dark .company-workspace :is(input, select, textarea) {
+    color: var(--foreground) !important;
+    background: var(--dk-surface-2) !important;
+    border-color: var(--input) !important;
+    color-scheme: dark;
+}
+.dark .company-workspace :is(input, textarea)::placeholder {
+    color: var(--muted-foreground);
+}
+.dark .company-workspace [data-slot='button']:not(.bg-primary):not(.bg-destructive) {
+    color: var(--foreground) !important;
+    background: var(--card) !important;
+    border-color: var(--border) !important;
+}
+.dark .company-workspace [data-slot='button']:not(.bg-primary):not(.bg-destructive):hover {
+    background: var(--dk-surface-3) !important;
+}
+.dark .company-workspace [data-slot='button'].bg-primary {
+    color: var(--dk-on-accent) !important;
+    background: var(--dk-accent-fill) !important;
+    border-color: var(--dk-accent-fill) !important;
+}
+.dark .company-workspace :is(.company-table a, .company-mobile-row a) {
+    color: var(--dk-link);
+}
+.dark .company-workspace .company-kpi svg {
+    color: var(--dk-accent);
+    background: var(--dk-accent-surface);
+}
+.dark .company-dialog {
+    color: var(--foreground);
+    background: var(--card);
+    border-color: var(--border);
+}
+.dark .company-workspace input::file-selector-button {
+    color: var(--foreground);
+    background: var(--dk-accent-surface);
+    border-color: var(--border);
 }

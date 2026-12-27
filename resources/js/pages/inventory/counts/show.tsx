@@ -208,7 +208,7 @@ export default function StockCountShow({ count }: { count: Count }) {
                                                 )}
                                             </td>
                                             <td
-                                                className={`text-right font-medium ${variance < 0 ? 'text-destructive' : variance > 0 ? 'text-emerald-600' : ''}`}
+                                                className={`text-right font-medium ${variance < 0 ? 'text-destructive' : variance > 0 ? 'text-emerald-600 dark:text-emerald-300' : ''}`}
                                             >
                                                 {line.counted_quantity === null
                                                     ? '—'

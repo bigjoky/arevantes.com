@@ -387,7 +387,7 @@ export default function PurchaseShow({
                         document.status,
                     ) && (
                         <section
-                            className={`border p-4 ${document.status === 'approval_rejected' ? 'border-red-300 bg-red-50 dark:bg-red-950/20' : 'border-amber-300 bg-amber-50 dark:bg-amber-950/20'}`}
+                            className={`border p-4 ${document.status === 'approval_rejected' ? 'border-red-300 bg-red-50 dark:border-red-500/40 dark:bg-red-950/20' : 'border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-950/20'}`}
                         >
                             <div className="flex items-start gap-3">
                                 <ShieldCheck className="mt-0.5 size-5" />
@@ -1972,9 +1972,9 @@ function MatchingPanel({
                 <div>
                     <div className="flex items-center gap-2 font-semibold">
                         {needsReview ? (
-                            <CircleAlert className="size-4 text-amber-600" />
+                            <CircleAlert className="size-4 text-amber-600 dark:text-amber-300" />
                         ) : (
-                            <ShieldCheck className="size-4 text-emerald-600" />
+                            <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-300" />
                         )}
                         Three-way match
                     </div>

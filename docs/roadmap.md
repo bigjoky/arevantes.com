@@ -18,11 +18,16 @@ Diseño completo y siguientes entregas en [energía/CUPS](energy-supply-roadmap.
 - Si la instalación vinculada tiene otro CUPS, fases o potencia, se avisa y no se corrige ninguno.
 - La ficha de instalación aún no muestra el suministro: el vínculo se ve desde el cliente y la oportunidad.
 
-## UI-AUDIT.14 — Tema oscuro de Comercial, 26/12/2026
+## UI-AUDIT — Escala oscura única y tema oscuro en móvil, 27/12/2026
 
-- Publicación: PR #253. En escritorio, «Situación contable» sigue el tema oscuro en la ficha de cliente, y los enlaces verdes de Presupuestos, la página actual de Clientes y el aviso de clasificación de materiales recuperan contraste. El claro no cambia.
-- En móvil no cambia nada: la aplicación móvil mantiene el fondo claro con el tema oscuro, y algunos textos (ficha de oportunidad, rutas de navegación) siguen sin leerse bien.
-- Pendiente: el oscuro móvil de Comercial y las pestañas de proveedor están hechos en `local/integracion`, pero dependen de la escala oscura única (`--dk-*`, UI-AUDIT 1–13), que no está en `main`. Aceptación: publicarlos juntos, con contraste ≥ 4,5:1 en ambos temas a 375 px y en escritorio.
+**Estado: publicado con la PR #254.** Lleva a `main` los incrementos UI-AUDIT 1–13 y el 14 (Comercial en móvil).
+
+- Un solo juego de colores oscuros (`--dk-*` en `app.css`) para todo el ERP, en escritorio y en la aplicación web móvil. Las secciones usan esas variables, no colores propios.
+- `commercial-mobile.css` pasa sus colores a variables `--cm-*`: en claro conservan el valor anterior y en oscuro apuntan a la escala.
+- El tema claro también cambia un poco: gris secundario más oscuro (`--text-secondary`, ≥ 4,5:1), letra mínima de 12 px en móvil (11 px en microetiquetas) y en Facturación, campos y botones de 44 px en móvil y leyendas de gráficos que no se cortan.
+- Etiquetas de estado de Fiscal y de Almacén con versión oscura, y textos de las tarjetas móviles de Proyectos con el gris común.
+- Fuera de esta entrega: la web pública y las páginas legales siguen en claro. Su versión oscura y el selector de tema están en `local/integracion`. Aceptación: publicarlos cuando se decida que la web tenga tema oscuro.
+- Verificación: contraste ≥ 4,5:1 en oscuro en 29 pantallas del ERP a 375 px y 21 a 1280 px, sin desbordamiento horizontal, con el CSS compilado de esta rama. `tests/commercial-dark-theme.test.mjs` exige valor oscuro para cada variable de Comercial.
 
 ## MOB-ACCESS — Órdenes ajenas y firma en persona, 26/12/2026
 
