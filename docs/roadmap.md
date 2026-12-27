@@ -1312,7 +1312,7 @@ No se modifican datos locales ni de producción.
 
 ## UI-AUDIT — revisión visual de modo claro y oscuro, 03–04/12/2026
 
-**Estado: IMPLANTADO EN RAMA, sin publicar. Rama `feature/ui-audit-dark-mode` sobre `main`.**
+**Estado: publicado el 27/12/2026 con la PR #254, salvo la web pública y las páginas legales en oscuro (UI-AUDIT.11), que siguen solo en `local/integracion`.**
 Origen: cambios sin confirmar de la copia `develop` (copia de seguridad
 `backup/develop-wip-2026-12-04`). Los CSS se fusionaron a tres bandas sobre la
 versión actual de `main`, sin conflictos.
@@ -1631,11 +1631,10 @@ Lo aprobó el usuario: «unifica los colores del modo oscuro en una sola escala�
 
 ### UI-AUDIT.14 — tema oscuro de Comercial en móvil, incremento local 26/12/2026
 
-- **Estado:** publicado en parte el 26/12/2026 con la PR #253.
-  - En producción, solo en escritorio: «Situación contable» en la ficha de cliente, enlaces y pestaña activa de Presupuestos, página actual de Clientes y aviso de clasificación de materiales.
-  - Sin publicar, solo en `local/integracion`: el oscuro de Comercial en móvil, las pestañas de proveedor, la pestaña común `.shell-tab` y el oscuro común de `.billing-panel` en la ficha de proveedor.
-  - Dependencia: la escala `--dk-*` (UI-AUDIT 1–13) no está en `main`. En producción la aplicación móvil mantiene el fondo claro con el tema oscuro, y algunos textos no se leen bien.
-  - Aceptación: publicar lo pendiente junto con la escala, con contraste ≥ 4,5:1 en ambos temas a 375 px y en escritorio.
+- **Estado:** publicado. Escritorio, el 26/12/2026 con la PR #253; móvil, pestañas de proveedor y escala `--dk-*` (UI-AUDIT 1–13), el 27/12/2026 con la PR #254.
+  - Al publicar se añadieron la versión oscura de las etiquetas de estado de Fiscal y de Almacén y el gris común en las tarjetas móviles de Proyectos.
+  - Sin publicar, solo en `local/integracion`: la versión oscura de la web pública y de las páginas legales, con su selector de tema (UI-AUDIT.11). Aceptación: publicarla cuando se decida que la web tenga tema oscuro.
+  - Tampoco se publicó el fondo oscuro del código QR de la verificación en dos pasos, porque podría impedir escanearlo.
 - **Causa:** `commercial-mobile.css` fijaba colores claros y `color-scheme: light` por debajo de 1024 px también con `.dark`. El panel «Situación contable» usa `.billing-panel`, que solo tenía versión oscura dentro de las secciones financieras.
 - **Correcciones:**
   - Los colores de `commercial-mobile.css` pasan por variables `--cm-*`: mantienen el valor claro anterior y en oscuro apuntan a la escala `--dk-*`. Van en la raíz porque los diálogos se pintan fuera de `.arevantes-shell`.

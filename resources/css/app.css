@@ -3838,7 +3838,7 @@
     .projects-mobile-card p,
     .projects-mobile-card small {
         grid-column: 1/-1;
-        color: #6b83a5;
+        color: var(--text-secondary);
     }
     .projects-list-toolbar {
         flex-wrap: wrap;

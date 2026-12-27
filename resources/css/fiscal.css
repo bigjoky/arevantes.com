@@ -604,3 +604,25 @@
 .dark .arevantes-shell .fiscal-workspace summary {
     color: var(--dk-accent);
 }
+.dark .arevantes-shell .fiscal-state {
+    color: var(--dk-success);
+    background: var(--dk-success-surface);
+}
+.dark
+    .arevantes-shell
+    :is(
+        .fiscal-state-draft,
+        .fiscal-state-not_started,
+        .fiscal-state-closed
+    ) {
+    color: var(--dk-neutral);
+    background: var(--dk-neutral-surface);
+}
+.dark .arevantes-shell .fiscal-state-evidence_pending {
+    color: var(--dk-warning);
+    background: var(--dk-warning-surface);
+}
+.dark .arevantes-shell :is(.fiscal-state-prepared, .fiscal-state-approved) {
+    color: var(--dk-info);
+    background: var(--dk-info-surface);
+}

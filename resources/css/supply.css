@@ -520,3 +520,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+.dark .supply-badge {
+    color: var(--dk-success);
+    background: var(--dk-success-surface);
+}
