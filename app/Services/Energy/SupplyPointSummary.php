@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\SupplyPoint;
 use App\Models\SupplyPointConsumption;
 use App\Models\SupplyPointDocument;
+use App\Models\SupplyPointImport;
 use App\Models\User;
 use App\Services\Security\AssignedRecordAccess;
 use Illuminate\Support\Collection;
@@ -24,7 +25,7 @@ class SupplyPointSummary
     public function forCustomer(Person $person, User $user, ?Opportunity $opportunity = null): array
     {
         $points = SupplyPoint::query()->where('person_id', $person->id)
-            ->with(['consumptions', 'documents.uploader:id,name', 'installation'])
+            ->with(['consumptions', 'imports.creator:id,name', 'documents.uploader:id,name', 'installation'])
             ->withCount('opportunities')
             ->orderByRaw('CASE WHEN holder_until IS NULL THEN 0 ELSE 1 END')->orderBy('name')->orderBy('id')->get();
         $linked = $opportunity ? $opportunity->supplyPoints()->pluck('supply_points.id')->all() : [];
@@ -101,7 +102,16 @@ class SupplyPointSummary
             'opportunities_count' => $point->opportunities_count,
             'consumption' => $this->consumption($point->consumptions),
             'consumptions' => $point->consumptions->map(fn (SupplyPointConsumption $row) => [
-                'id' => $row->id, 'starts_on' => $row->starts_on->toDateString(), 'ends_on' => $row->ends_on->toDateString(), 'kwh' => (float) $row->kwh, 'source' => $row->source,
+                'id' => $row->id, 'starts_on' => $row->starts_on->toDateString(), 'ends_on' => $row->ends_on->toDateString(), 'kwh' => (float) $row->kwh, 'source' => $row->source, 'imported' => $row->import_id !== null,
+            ])->all(),
+            'imports' => $point->imports->map(fn (SupplyPointImport $import) => [
+                ...$import->only(['id', 'original_name', 'days', 'estimated_hours']),
+                'starts_on' => $import->starts_on->toDateString(), 'ends_on' => $import->ends_on->toDateString(),
+                'kwh' => (float) $import->kwh,
+                'export_kwh' => $import->export_kwh === null ? null : (float) $import->export_kwh,
+                'self_consumption_kwh' => $import->self_consumption_kwh === null ? null : (float) $import->self_consumption_kwh,
+                'missing_days' => (int) ($import->quality['missing_days'] ?? 0),
+                'created_at' => $import->created_at?->toIso8601String(), 'creator' => $import->creator?->name,
             ])->all(),
             'documents' => $point->documents->map(fn (SupplyPointDocument $document) => [
                 ...$document->only(['id', 'kind', 'original_name', 'size']), 'created_at' => $document->created_at?->toIso8601String(), 'uploader' => $document->uploader?->name,

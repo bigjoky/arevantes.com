@@ -60,6 +60,11 @@ class SupplyPoint extends Model
         return $this->hasMany(SupplyPointConsumption::class)->orderByDesc('ends_on');
     }
 
+    public function imports(): HasMany
+    {
+        return $this->hasMany(SupplyPointImport::class)->latest('id');
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(SupplyPointDocument::class)->latest('id');

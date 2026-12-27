@@ -305,6 +305,9 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('{supplyPoint}', [SupplyPointController::class, 'destroy'])->name('destroy');
             Route::post('{supplyPoint}/consumptions', [SupplyPointController::class, 'storeConsumption'])->name('consumptions.store');
             Route::delete('{supplyPoint}/consumptions/{consumption}', [SupplyPointController::class, 'destroyConsumption'])->name('consumptions.destroy');
+            Route::post('{supplyPoint}/imports/preview', [SupplyPointController::class, 'previewImport'])->middleware('throttle:30,1')->name('imports.preview');
+            Route::post('{supplyPoint}/imports', [SupplyPointController::class, 'storeImport'])->middleware('throttle:30,1')->name('imports.store');
+            Route::delete('{supplyPoint}/imports/{import}', [SupplyPointController::class, 'destroyImport'])->name('imports.destroy');
             Route::post('{supplyPoint}/documents', [SupplyPointController::class, 'storeDocument'])->name('documents.store');
             Route::get('{supplyPoint}/documents/{document}', [SupplyPointController::class, 'downloadDocument'])->name('documents.download');
             Route::delete('{supplyPoint}/documents/{document}', [SupplyPointController::class, 'destroyDocument'])->name('documents.destroy');

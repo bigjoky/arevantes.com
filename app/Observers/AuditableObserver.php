@@ -8,6 +8,7 @@ use App\Models\CommercialVisit;
 use App\Models\Expense;
 use App\Models\PurchaseDocument;
 use App\Models\SupplyPoint;
+use App\Models\SupplyPointImport;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -51,6 +52,10 @@ class AuditableObserver
         }
         if ($model instanceof SupplyPoint) {
             $sensitive = [...$sensitive, 'cups', 'cups_key', 'address'];
+        }
+        if ($model instanceof SupplyPointImport) {
+            // Las distribuidoras ponen el CUPS en el nombre del fichero.
+            $sensitive = [...$sensitive, 'original_name'];
         }
         $sanitize = fn (?array $values) => $values === null ? null : collect($values)->mapWithKeys(
             fn ($value, $key) => [$key => in_array($key, $sensitive, true) ? '[REDACTED]' : $value]
