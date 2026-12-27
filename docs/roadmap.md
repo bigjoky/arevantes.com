@@ -20,7 +20,7 @@ Diseño completo y siguientes entregas en [energía/CUPS](energy-supply-roadmap.
 
 ## UI-AUDIT — Escala oscura única y tema oscuro en móvil, 27/12/2026
 
-**Estado: preparado para publicar desde `publicar/escala-oscura`.** Lleva a `main` los incrementos UI-AUDIT 1–13 y el 14 (Comercial en móvil).
+**Estado: publicado con la PR #254.** Lleva a `main` los incrementos UI-AUDIT 1–13 y el 14 (Comercial en móvil).
 
 - Un solo juego de colores oscuros (`--dk-*` en `app.css`) para todo el ERP, en escritorio y en la aplicación web móvil. Las secciones usan esas variables, no colores propios.
 - `commercial-mobile.css` pasa sus colores a variables `--cm-*`: en claro conservan el valor anterior y en oscuro apuntan a la escala.
