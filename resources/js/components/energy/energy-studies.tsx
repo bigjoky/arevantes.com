@@ -1,5 +1,5 @@
 import { Form, router, useHttp } from '@inertiajs/react';
-import { Calculator, MapPin, Trash2, TriangleAlert } from 'lucide-react';
+import { Calculator, MapPin, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,12 +22,14 @@ type Battery = {
     efficiency_percent: number;
     investment: number;
 };
+type Surface = { kwp: number; tilt: number; azimuth: number };
 type Inputs = {
     latitude: number;
     longitude: number;
-    tilt: number;
-    azimuth: number;
+    zone: string;
+    surfaces: Surface[];
     kwp: number;
+    existing_kwp: number | null;
     inverter_kw: number | null;
     loss_percent: number;
     price_mode: string;
@@ -58,6 +60,8 @@ export type EnergyStudy = {
     inputs: Inputs;
     results: {
         demand_kwh: number;
+        extension: boolean;
+        current_surplus_kwh: number;
         current_cost: number;
         production: { kwh: number; min_kwh: number; max_kwh: number };
         weather_years: number[];
@@ -85,6 +89,7 @@ export type EnergyStudy = {
 };
 export type StudyData = {
     blocker: string | null;
+    extension: boolean;
     from: string | null;
     to: string | null;
     days: number;
@@ -101,8 +106,15 @@ const blockers: Record<string, string> = {
         'Importa antes el consumo por horas. Solo con totales no se puede calcular el ahorro.',
     missing_days:
         'Faltan demasiados días de los últimos doce meses. Impórtalos para hacer el estudio.',
-    self_consumption:
-        'Este suministro ya tiene autoconsumo, y la ampliación todavía no se calcula.',
+    no_exports:
+        'Este suministro ya tiene autoconsumo y la curva importada no trae los excedentes. Importa un fichero que los incluya para estudiar la ampliación.',
+};
+const zones: Record<string, string> = {
+    peninsula: 'Península',
+    balearics: 'Illes Balears',
+    canaries: 'Canarias',
+    ceuta: 'Ceuta',
+    melilla: 'Melilla',
 };
 const months = [
     'Enero',
@@ -204,6 +216,7 @@ function StudyCard({
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <h5 className="font-semibold">
+                        {results.extension && <span>Ampliación de </span>}
                         {number(inputs.kwp, 2)} kWp
                         {inputs.battery &&
                             ` + ${number(inputs.battery.usable_kwh, 2)} kWh`}
@@ -243,6 +256,7 @@ function StudyCard({
             <ScenarioFigures
                 scenarios={results.scenarios}
                 horizon={inputs.horizon_years}
+                extension={results.extension}
             />
             <Note>
                 {inputs.taxes_included
@@ -270,6 +284,8 @@ function StudyWarnings({ study }: { study: EnergyStudy }) {
             'Los datos del suministro han cambiado desde este estudio. Haz uno nuevo.',
         results.self_consumption_unknown &&
             'No consta si ya hay autoconsumo. Compruébalo: si lo hay, este cálculo no vale.',
+        results.extension &&
+            'Es una ampliación: los excedentes de hoy son los medidos y la producción nueva es la de años de sol anteriores, así que no coinciden hora a hora.',
     ].filter(Boolean) as string[];
 
     return warnings.length === 0 ? null : (
@@ -290,9 +306,11 @@ function StudyWarnings({ study }: { study: EnergyStudy }) {
 export function ScenarioFigures({
     scenarios,
     horizon,
+    extension,
 }: {
     scenarios: { solar: Scenario; battery?: Scenario };
     horizon?: number;
+    extension: boolean;
 }) {
     const rows = [
         ['Sin batería', scenarios.solar],
@@ -333,11 +351,19 @@ export function ScenarioFigures({
                         </Fact>
                         <Fact label="Autoconsumo">
                             {number(row.self_consumption_percent, 1)} %
-                            <Note>de lo que producen las placas</Note>
+                            <Note>
+                                {extension
+                                    ? 'de la producción nueva y los excedentes de hoy'
+                                    : 'de lo que producen las placas'}
+                            </Note>
                         </Fact>
                         <Fact label="Cobertura">
                             {number(row.coverage_percent, 1)} %
-                            <Note>de lo que consume el cliente</Note>
+                            <Note>
+                                {extension
+                                    ? 'de lo que hoy compra a la red'
+                                    : 'de lo que consume el cliente'}
+                            </Note>
                         </Fact>
                         <Fact label="Excedentes">
                             {number(row.surplus_kwh)} kWh
@@ -361,7 +387,22 @@ export function ScenarioFigures({
 function StudyDetails({ study }: { study: EnergyStudy }) {
     const { inputs, results } = study;
     const rows: [string, string][] = [
-        ['Consumo usado', `${number(results.demand_kwh)} kWh`],
+        [
+            results.extension ? 'Compra actual a la red' : 'Consumo usado',
+            `${number(results.demand_kwh)} kWh`,
+        ],
+        ...((results.extension
+            ? [
+                  [
+                      'Excedentes actuales',
+                      `${number(results.current_surplus_kwh)} kWh`,
+                  ],
+                  [
+                      'Placas existentes',
+                      `${number(inputs.existing_kwp ?? 0, 2)} kWp`,
+                  ],
+              ]
+            : []) as [string, string][]),
         ['Periodo', `${day(results.from)} – ${day(results.to)}`],
         ['Días completados con la media del mes', number(results.filled_days)],
         ['Horas estimadas', number(results.estimated_hours)],
@@ -374,7 +415,16 @@ function StudyDetails({ study }: { study: EnergyStudy }) {
             'Ubicación aproximada',
             `${number(inputs.latitude, 2)}; ${number(inputs.longitude, 2)}`,
         ],
-        ['Inclinación y orientación', `${inputs.tilt}° / ${inputs.azimuth}°`],
+        ['Territorio de los horarios', zones[inputs.zone]],
+        [
+            'Potencia, inclinación y orientación',
+            inputs.surfaces
+                .map(
+                    (surface) =>
+                        `${number(surface.kwp, 2)} kWp ${surface.tilt}° / ${surface.azimuth}°`,
+                )
+                .join(' · '),
+        ],
         ['Pérdidas', `${number(inputs.loss_percent, 1)} %`],
         [
             'Límite del inversor',
@@ -435,7 +485,11 @@ function StudyDetails({ study }: { study: EnergyStudy }) {
                     <thead>
                         <tr className="border-b text-xs text-muted-foreground">
                             <th className="py-1 text-left font-medium">Mes</th>
-                            <th className="font-medium">Consumo</th>
+                            <th className="font-medium">
+                                {results.extension
+                                    ? 'Compra actual a la red'
+                                    : 'Consumo'}
+                            </th>
                             <th className="font-medium">Producción</th>
                             <th className="font-medium">Aprovechado</th>
                             <th className="font-medium">Excedentes</th>
@@ -660,6 +714,12 @@ function StudyForm({
     );
     const singlePrice = mode === 'single';
     const [battery, setBattery] = useState(Boolean(latest?.battery));
+    const [surfaces, setSurfaces] = useState<{ key: number; from?: Surface }[]>(
+        () =>
+            latest
+                ? latest.surfaces.map((from, key) => ({ key, from }))
+                : [{ key: 0 }],
+    );
     const http = useHttp<
         Record<string, never>,
         { latitude: number; longitude: number; name: string }
@@ -747,39 +807,100 @@ function StudyForm({
                             </Note>
                         </div>
                     </Group>
-                    <Group title="Placas">
+                    {surfaces.map(({ key, from }, index) => (
+                        <Group
+                            key={key}
+                            title={info.extension ? 'Placas nuevas' : 'Placas'}
+                        >
+                            <NumberField
+                                label="Potencia (kWp)"
+                                name={`surfaces[${index}][kwp]`}
+                                errors={errors}
+                                defaultValue={from?.kwp}
+                                min={0}
+                            />
+                            <NumberField
+                                label="Inclinación (grados)"
+                                name={`surfaces[${index}][tilt]`}
+                                errors={errors}
+                                defaultValue={from?.tilt}
+                                step={1}
+                                max={90}
+                                min={0}
+                            />
+                            <NumberField
+                                label="Orientación (0 sur, −90 este, 90 oeste)"
+                                name={`surfaces[${index}][azimuth]`}
+                                errors={errors}
+                                defaultValue={from?.azimuth}
+                                step={1}
+                                min={-180}
+                                max={180}
+                            />
+                            {surfaces.length > 1 && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="self-end justify-self-start"
+                                    onClick={() =>
+                                        setSurfaces(
+                                            surfaces.filter(
+                                                (item) => item.key !== key,
+                                            ),
+                                        )
+                                    }
+                                >
+                                    <Trash2 /> <span>Quitar superficie</span>
+                                </Button>
+                            )}
+                        </Group>
+                    ))}
+                    {surfaces.length < 4 && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="justify-self-start"
+                            onClick={() =>
+                                setSurfaces([
+                                    ...surfaces,
+                                    {
+                                        key:
+                                            Math.max(
+                                                ...surfaces.map(
+                                                    (item) => item.key,
+                                                ),
+                                            ) + 1,
+                                    },
+                                ])
+                            }
+                        >
+                            <Plus />{' '}
+                            <span>Añadir superficie con otra orientación</span>
+                        </Button>
+                    )}
+                    <Group title="Conjunto">
+                        {info.extension && (
+                            <NumberField
+                                label="Placas existentes (kWp)"
+                                name="existing_kwp"
+                                errors={errors}
+                                defaultValue={latest?.existing_kwp}
+                                min={0}
+                            />
+                        )}
                         <NumberField
-                            label="Potencia (kWp)"
-                            name="kwp"
-                            errors={errors}
-                            defaultValue={latest?.kwp}
-                            min={0}
-                        />
-                        <NumberField
-                            label="Límite del inversor (kW, opcional)"
+                            label={
+                                info.extension
+                                    ? 'Límite del inversor nuevo (kW, opcional)'
+                                    : 'Límite del inversor (kW, opcional)'
+                            }
                             name="inverter_kw"
                             errors={errors}
                             defaultValue={latest?.inverter_kw}
                             required={false}
                             min={0}
-                        />
-                        <NumberField
-                            label="Inclinación (grados)"
-                            name="tilt"
-                            errors={errors}
-                            defaultValue={latest?.tilt}
-                            step={1}
-                            max={90}
-                            min={0}
-                        />
-                        <NumberField
-                            label="Orientación (0 sur, −90 este, 90 oeste)"
-                            name="azimuth"
-                            errors={errors}
-                            defaultValue={latest?.azimuth}
-                            step={1}
-                            min={-180}
-                            max={180}
                         />
                         <NumberField
                             label="Pérdidas (%). PVGIS propone 14"
@@ -980,7 +1101,7 @@ function NumberField({
     return (
         <Field
             label={label}
-            error={errors[name.replace('[', '.').replace(']', '')]}
+            error={errors[name.replaceAll('[', '.').replaceAll(']', '')]}
         >
             {(id) => (
                 <Input

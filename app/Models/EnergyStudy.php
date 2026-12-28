@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -31,6 +32,25 @@ class EnergyStudy extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** Los estudios del método 1 tenían una sola superficie, siempre en la Península. */
+    protected function inputs(): Attribute
+    {
+        return Attribute::get(function (string $value): array {
+            $inputs = json_decode($value, true);
+
+            return $inputs + [
+                'zone' => 'peninsula', 'existing_kwp' => null,
+                'surfaces' => [['kwp' => $inputs['kwp'], 'tilt' => $inputs['tilt'] ?? 0, 'azimuth' => $inputs['azimuth'] ?? 0]],
+            ];
+        });
+    }
+
+    /** El método 1 no estudiaba ampliaciones. */
+    protected function results(): Attribute
+    {
+        return Attribute::get(fn (string $value): array => json_decode($value, true) + ['extension' => false, 'current_surplus_kwh' => 0]);
     }
 
     /** Si ingeniería cambió el cálculo en el expediente, lo aprobado ya no es este estudio. */

@@ -4,6 +4,7 @@ namespace App\Services\Energy;
 
 use App\Models\EnergyStudy;
 use App\Models\Quote;
+use App\Models\SolarProfile;
 use App\Models\SupplyPoint;
 use App\Models\User;
 use App\Services\Engineering\EngineeringDossierWorkflow;
@@ -25,18 +26,20 @@ class EnergyStudies
     {
         $status = $this->curve->status($point);
         $this->ensureReady($status);
-        $demand = $this->curve->hours($point, $status['from'], $status['to']);
+        $demand = $this->curve->hours($point, $status['from'], $status['to'], $inputs['zone']);
         if ($demand === null) {
             $this->fail(__('The hourly consumption has whole months missing. Import them to make the study.'));
         }
         if (array_sum(array_column($demand['hours'], 'kwh')) <= 0) {
             $this->fail(__('The imported curve has no consumption, so there is nothing to save.'));
         }
-        $profile = $this->pvgis->profile($inputs['latitude'], $inputs['longitude'], $inputs['tilt'], $inputs['azimuth']);
-        $results = $this->calculator->calculate($demand['hours'], $profile->hourly_w, $inputs);
+        $profiles = array_map(fn (array $surface) => $this->pvgis->profile($inputs['latitude'], $inputs['longitude'], $surface['tilt'], $surface['azimuth']), $inputs['surfaces']);
+        $profile = $profiles[0];
+        $results = $this->calculator->calculate($demand['hours'], array_map(fn (SolarProfile $profile) => $profile->hourly_w, $profiles), $inputs);
 
         return EnergyStudy::create([
             'supply_point_id' => $point->id,
+            // El de la primera superficie; los demás se encuentran por lugar y orientación.
             'solar_profile_id' => $profile->id,
             'created_by' => $actor->id,
             'method_version' => StudyCalculator::METHOD,
@@ -45,7 +48,8 @@ class EnergyStudies
                 ...$results,
                 'from' => $status['from'], 'to' => $status['to'],
                 'filled_days' => $demand['filled_days'], 'estimated_hours' => $demand['estimated_hours'],
-                'self_consumption_unknown' => $point->has_self_consumption === null,
+                'extension' => $status['extension'],
+                'self_consumption_unknown' => ! $status['extension'] && $point->has_self_consumption === null,
                 'solar_source' => $profile->source, 'radiation_database' => $profile->radiation_database,
             ],
             'data_fingerprint' => $status['fingerprint'],
@@ -109,7 +113,7 @@ class EnergyStudies
         match ($status['blocker']) {
             'no_curve' => $this->fail(__('Import the hourly consumption first. With totals only, the savings cannot be calculated.')),
             'missing_days' => $this->fail(__('Too many days are missing from the last twelve months. Import them to make the study.')),
-            'self_consumption' => $this->fail(__('This supply already has self-consumption, and extending it is not calculated yet.')),
+            'no_exports' => $this->fail(__('This supply already has self-consumption, and the imported curve has no surplus. Import a file that includes it to study the extension.')),
             default => null,
         };
     }

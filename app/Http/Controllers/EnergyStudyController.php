@@ -7,6 +7,7 @@ use App\Models\Opportunity;
 use App\Models\Person;
 use App\Models\Quote;
 use App\Models\SupplyPoint;
+use App\Services\Energy\DemandCurve;
 use App\Services\Energy\EnergyStudies;
 use App\Services\Energy\TariffSchedule;
 use App\Services\Geocoding\NominatimGeocoder;
@@ -94,13 +95,16 @@ class EnergyStudyController extends Controller
         $periods = $point->access_tariff ? TariffSchedule::periods($point->access_tariff) : [];
         $single = $request->input('price_mode') === 'single';
         $battery = $request->boolean('with_battery');
+        $extension = app(DemandCurve::class)->status($point)['extension'];
         $price = ['required', 'numeric', 'gt:0', 'max:5'];
         $data = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'tilt' => ['required', 'integer', 'between:0,90'],
-            'azimuth' => ['required', 'integer', 'between:-180,180'],
-            'kwp' => ['required', 'numeric', 'between:0.1,10000'],
+            'surfaces' => ['required', 'array', 'list', 'between:1,4'],
+            'surfaces.*.kwp' => ['required', 'numeric', 'between:0.1,10000'],
+            'surfaces.*.tilt' => ['required', 'integer', 'between:0,90'],
+            'surfaces.*.azimuth' => ['required', 'integer', 'between:-180,180'],
+            'existing_kwp' => [$extension ? 'required' : 'exclude', 'numeric', 'between:0.1,10000'],
             'inverter_kw' => ['nullable', 'numeric', 'between:0.1,10000'],
             'loss_percent' => ['required', 'numeric', 'between:0,50'],
             'price_mode' => ['required', Rule::in($periods === [] ? ['single'] : ['single', 'periods'])],
@@ -120,17 +124,22 @@ class EnergyStudyController extends Controller
                 'battery.investment' => ['required', 'numeric', 'gt:0', 'max:100000000'],
             ] : []),
         ]);
-        $this->ensurePeninsula((float) $data['latitude'], (float) $data['longitude']);
-        if ($data['kwp'] > 100 && $data['surplus_price'] > 0) {
+        $zone = TariffSchedule::zone(round((float) $data['latitude'], 2), round((float) $data['longitude'], 2));
+        if ($zone === null) {
+            throw ValidationException::withMessages(['latitude' => __('These coordinates are not in Spain. Check them.')]);
+        }
+        $surfaces = array_map(fn (array $surface) => ['kwp' => (float) $surface['kwp'], 'tilt' => (int) $surface['tilt'], 'azimuth' => (int) $surface['azimuth']], $data['surfaces']);
+        $kwp = array_sum(array_column($surfaces, 'kwp'));
+        if ($kwp + (float) ($data['existing_kwp'] ?? 0) > 100 && $data['surplus_price'] > 0) {
             throw ValidationException::withMessages(['surplus_price' => __('Simplified compensation is only for installations up to 100 kW. Set the surplus price to zero.')]);
         }
 
         $number = fn (string $key) => (float) data_get($data, $key);
 
         return [
-            'latitude' => round($number('latitude'), 2), 'longitude' => round($number('longitude'), 2),
-            'tilt' => (int) $data['tilt'], 'azimuth' => (int) $data['azimuth'],
-            'kwp' => $number('kwp'), 'inverter_kw' => filled($data['inverter_kw'] ?? null) ? $number('inverter_kw') : null, 'loss_percent' => $number('loss_percent'),
+            'latitude' => round($number('latitude'), 2), 'longitude' => round($number('longitude'), 2), 'zone' => $zone,
+            'surfaces' => $surfaces, 'kwp' => $kwp, 'existing_kwp' => $extension ? $number('existing_kwp') : null,
+            'inverter_kw' => filled($data['inverter_kw'] ?? null) ? $number('inverter_kw') : null, 'loss_percent' => $number('loss_percent'),
             'price_mode' => $data['price_mode'],
             'prices' => array_map('floatval', collect($data['prices'])->only($single ? ['single'] : $periods)->all()),
             'surplus_price' => $number('surplus_price'), 'taxes_included' => (bool) $data['taxes_included'],
@@ -138,16 +147,6 @@ class EnergyStudyController extends Controller
             'degradation_percent' => $number('degradation_percent'), 'horizon_years' => (int) $data['horizon_years'],
             'battery' => $battery ? array_map('floatval', $data['battery']) : null,
         ];
-    }
-
-    /** Los horarios de los periodos y la hora local de la curva son los peninsulares. */
-    private function ensurePeninsula(float $latitude, float $longitude): void
-    {
-        $balearics = $longitude > 1.0 && $latitude < 40.3;
-        $northAfrica = $latitude < 35.95;
-        if ($northAfrica || $balearics || $latitude > 43.9 || $longitude < -9.4 || $longitude > 3.4) {
-            throw ValidationException::withMessages(['latitude' => __('For now the study only covers mainland Spain. Check the coordinates.')]);
-        }
     }
 
     private function ensureStudy(Person $person, SupplyPoint $supplyPoint, EnergyStudy $study): void
