@@ -61,8 +61,8 @@ class SupplyPointController extends Controller
         $this->ensureOwned($person, $supplyPoint);
         DB::transaction(function () use ($supplyPoint): void {
             $locked = SupplyPoint::query()->lockForUpdate()->findOrFail($supplyPoint->id);
-            if ($locked->consumptions()->exists() || $locked->documents()->exists() || $locked->opportunities()->withTrashed()->exists()) {
-                throw ValidationException::withMessages(['supply_point' => __('This supply point has consumption, documents or opportunities. Set the date the customer stopped being its holder instead of deleting it.')]);
+            if ($locked->consumptions()->exists() || $locked->documents()->exists() || $locked->studies()->exists() || $locked->opportunities()->withTrashed()->exists()) {
+                throw ValidationException::withMessages(['supply_point' => __('This supply point has consumption, documents, studies or opportunities. Set the date the customer stopped being its holder instead of deleting it.')]);
             }
             $locked->delete();
         });

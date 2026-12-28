@@ -7,6 +7,7 @@ use App\Jobs\GeocodeInstallation;
 use App\Models\CrmActivity;
 use App\Models\CustomerDocumentAcceptance;
 use App\Models\DocumentDelivery;
+use App\Models\EnergyStudy;
 use App\Models\Installation;
 use App\Models\Opportunity;
 use App\Models\Person;
@@ -140,6 +141,10 @@ class QuoteController extends Controller
             'relationPermissions' => ['customer' => Gate::allows('manage-customers'), 'opportunity' => Gate::allows('manage-customers'), 'installation' => Gate::allows('view-installations'), 'billing' => Gate::allows('manage-installations')],
             'billing' => Gate::allows('manage-installations') ? $billing->summary($quote) : ['allocated_percentage' => 0, 'issued_percentage' => 0, 'remaining_percentage' => 0, 'allocated_amount' => 0, 'issued_amount' => 0, 'remaining_amount' => 0, 'documents' => []],
             'materialPreview' => $materials->preview($quote),
+            'energyStudies' => EnergyStudy::query()->with('dossier')->where('quote_id', $quote->id)->latest('id')->get()->map(fn (EnergyStudy $study) => [
+                'id' => $study->id, 'approved' => $study->isApproved(), 'kwp' => $study->inputs['kwp'], 'battery_kwh' => $study->inputs['battery']['usable_kwh'] ?? null,
+                'taxes_included' => $study->inputs['taxes_included'], 'scenarios' => $study->results['scenarios'],
+            ])->all(),
             'profitability' => $projectProfitability,
             'capabilities' => [
                 'edit' => $quote->status === 'draft',

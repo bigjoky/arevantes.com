@@ -36866,5 +36866,409 @@
     "Filas que no se entienden": {
         "en": "Rows that could not be understood",
         "es": "Filas que no se entienden"
+    },
+    "Estudio de ahorro": {
+        "en": "Savings study",
+        "es": "Estudio de ahorro"
+    },
+    "kWp": {
+        "en": "kWp",
+        "es": "kWp"
+    },
+    "Eliminar estudio": {
+        "en": "Delete study",
+        "es": "Eliminar estudio"
+    },
+    "¿Eliminar este estudio? No se puede deshacer.": {
+        "en": "Delete this study? This cannot be undone.",
+        "es": "¿Eliminar este estudio? No se puede deshacer."
+    },
+    "Importes con impuestos incluidos.": {
+        "en": "Amounts include taxes.",
+        "es": "Importes con impuestos incluidos."
+    },
+    "Importes sin impuestos.": {
+        "en": "Amounts exclude taxes.",
+        "es": "Importes sin impuestos."
+    },
+    "Son estimaciones con precios constantes, no un ahorro garantizado.": {
+        "en": "These are estimates at constant prices, not guaranteed savings.",
+        "es": "Son estimaciones con precios constantes, no un ahorro garantizado."
+    },
+    "Ahorro anual estimado": {
+        "en": "Estimated annual savings",
+        "es": "Ahorro anual estimado"
+    },
+    "Según el sol del año:": {
+        "en": "Depending on the year's sun:",
+        "es": "Según el sol del año:"
+    },
+    "Recuperación": {
+        "en": "Payback",
+        "es": "Recuperación"
+    },
+    "No se recupera en el horizonte": {
+        "en": "Not recovered within the horizon",
+        "es": "No se recupera en el horizonte"
+    },
+    "años": {
+        "en": "years",
+        "es": "años"
+    },
+    "Inversión:": {
+        "en": "Investment:",
+        "es": "Inversión:"
+    },
+    "de lo que producen las placas": {
+        "en": "of what the panels produce",
+        "es": "de lo que producen las placas"
+    },
+    "de lo que consume el cliente": {
+        "en": "of what the customer consumes",
+        "es": "de lo que consume el cliente"
+    },
+    "Cobertura": {
+        "en": "Coverage",
+        "es": "Cobertura"
+    },
+    "Saldo al final": {
+        "en": "Final balance",
+        "es": "Saldo al final"
+    },
+    "Horizonte:": {
+        "en": "Horizon:",
+        "es": "Horizonte:"
+    },
+    "Hipótesis y meses": {
+        "en": "Assumptions and months",
+        "es": "Hipótesis y meses"
+    },
+    "kWh de cada mes, sin batería": {
+        "en": "kWh per month, without battery",
+        "es": "kWh de cada mes, sin batería"
+    },
+    "Consumo": {
+        "en": "Consumption",
+        "es": "Consumo"
+    },
+    "Producción": {
+        "en": "Production",
+        "es": "Producción"
+    },
+    "Aprovechado": {
+        "en": "Used",
+        "es": "Aprovechado"
+    },
+    "Pedir revisión técnica": {
+        "en": "Request technical review",
+        "es": "Pedir revisión técnica"
+    },
+    "Expediente técnico:": {
+        "en": "Technical dossier:",
+        "es": "Expediente técnico:"
+    },
+    "Presupuesto:": {
+        "en": "Quote:",
+        "es": "Presupuesto:"
+    },
+    "Desvincular": {
+        "en": "Unlink",
+        "es": "Desvincular"
+    },
+    "Vincular al presupuesto": {
+        "en": "Link to quote",
+        "es": "Vincular al presupuesto"
+    },
+    "Elige un presupuesto": {
+        "en": "Choose a quote",
+        "es": "Elige un presupuesto"
+    },
+    "La instalación vinculada": {
+        "en": "The linked installation",
+        "es": "La instalación vinculada"
+    },
+    "Nuevo estudio": {
+        "en": "New study",
+        "es": "Nuevo estudio"
+    },
+    "Compara el consumo por horas del cliente con la producción de unas placas en su zona. Los precios y costes son los que tú escribas.": {
+        "en": "Compares the customer's hourly consumption with the output of panels in their area. Prices and costs are the ones you enter.",
+        "es": "Compara el consumo por horas del cliente con la producción de unas placas en su zona. Los precios y costes son los que tú escribas."
+    },
+    "Lugar": {
+        "en": "Place",
+        "es": "Lugar"
+    },
+    "Latitud": {
+        "en": "Latitude",
+        "es": "Latitud"
+    },
+    "Longitud": {
+        "en": "Longitude",
+        "es": "Longitud"
+    },
+    "Usar la población del suministro": {
+        "en": "Use the supply point's town",
+        "es": "Usar la población del suministro"
+    },
+    "Se envían a PVGIS con dos decimales, sin la dirección ni datos del cliente.": {
+        "en": "They are sent to PVGIS with two decimals, without the address or customer data.",
+        "es": "Se envían a PVGIS con dos decimales, sin la dirección ni datos del cliente."
+    },
+    "No se ha podido buscar la población. Escribe las coordenadas.": {
+        "en": "The town could not be searched. Enter the coordinates.",
+        "es": "No se ha podido buscar la población. Escribe las coordenadas."
+    },
+    "Placas": {
+        "en": "Panels",
+        "es": "Placas"
+    },
+    "Potencia (kWp)": {
+        "en": "Power (kWp)",
+        "es": "Potencia (kWp)"
+    },
+    "Límite del inversor (kW, opcional)": {
+        "en": "Inverter limit (kW, optional)",
+        "es": "Límite del inversor (kW, opcional)"
+    },
+    "Inclinación (grados)": {
+        "en": "Tilt (degrees)",
+        "es": "Inclinación (grados)"
+    },
+    "Orientación (0 sur, −90 este, 90 oeste)": {
+        "en": "Orientation (0 south, −90 east, 90 west)",
+        "es": "Orientación (0 sur, −90 este, 90 oeste)"
+    },
+    "Pérdidas (%). PVGIS propone 14": {
+        "en": "Losses (%). PVGIS suggests 14",
+        "es": "Pérdidas (%). PVGIS propone 14"
+    },
+    "Pérdida anual de rendimiento (%)": {
+        "en": "Annual performance loss (%)",
+        "es": "Pérdida anual de rendimiento (%)"
+    },
+    "Precio de la energía": {
+        "en": "Energy price",
+        "es": "Precio de la energía"
+    },
+    "Un solo precio": {
+        "en": "Single price",
+        "es": "Un solo precio"
+    },
+    "Por periodos de la tarifa": {
+        "en": "By tariff period",
+        "es": "Por periodos de la tarifa"
+    },
+    "Todos los importes sin impuestos": {
+        "en": "All amounts excluding taxes",
+        "es": "Todos los importes sin impuestos"
+    },
+    "Todos los importes con impuestos": {
+        "en": "All amounts including taxes",
+        "es": "Todos los importes con impuestos"
+    },
+    "Elige": {
+        "en": "Choose",
+        "es": "Elige"
+    },
+    "Energía (€/kWh)": {
+        "en": "Energy (€/kWh)",
+        "es": "Energía (€/kWh)"
+    },
+    "Excedentes (€/kWh)": {
+        "en": "Surplus (€/kWh)",
+        "es": "Excedentes (€/kWh)"
+    },
+    "Costes": {
+        "en": "Costs",
+        "es": "Costes"
+    },
+    "Inversión sin batería (€)": {
+        "en": "Investment without battery (€)",
+        "es": "Inversión sin batería (€)"
+    },
+    "Mantenimiento (€ al año)": {
+        "en": "Maintenance (€ per year)",
+        "es": "Mantenimiento (€ al año)"
+    },
+    "Horizonte (años)": {
+        "en": "Horizon (years)",
+        "es": "Horizonte (años)"
+    },
+    "Comparar también con batería": {
+        "en": "Also compare with a battery",
+        "es": "Comparar también con batería"
+    },
+    "Batería": {
+        "en": "Battery",
+        "es": "Batería"
+    },
+    "Sin batería": {
+        "en": "Without battery",
+        "es": "Sin batería"
+    },
+    "Con batería": {
+        "en": "With battery",
+        "es": "Con batería"
+    },
+    "Capacidad útil (kWh)": {
+        "en": "Usable capacity (kWh)",
+        "es": "Capacidad útil (kWh)"
+    },
+    "Eficiencia de carga y descarga (%)": {
+        "en": "Charge and discharge efficiency (%)",
+        "es": "Eficiencia de carga y descarga (%)"
+    },
+    "Inversión de la batería (€)": {
+        "en": "Battery investment (€)",
+        "es": "Inversión de la batería (€)"
+    },
+    "Calcular y guardar": {
+        "en": "Calculate and save",
+        "es": "Calcular y guardar"
+    },
+    "Solo para uso interno. No aparece en el PDF del cliente.": {
+        "en": "Internal use only. It does not appear in the customer's PDF.",
+        "es": "Solo para uso interno. No aparece en el PDF del cliente."
+    },
+    "Ingeniería cambió el cálculo después de aprobarlo. Haz un estudio nuevo.": {
+        "en": "Engineering changed the calculation after approving it. Make a new study.",
+        "es": "Ingeniería cambió el cálculo después de aprobarlo. Haz un estudio nuevo."
+    },
+    "Importa antes el consumo por horas. Solo con totales no se puede calcular el ahorro.": {
+        "en": "Import the hourly consumption first. Savings cannot be calculated from totals alone.",
+        "es": "Importa antes el consumo por horas. Solo con totales no se puede calcular el ahorro."
+    },
+    "Faltan demasiados días de los últimos doce meses. Impórtalos para hacer el estudio.": {
+        "en": "Too many days are missing from the last twelve months. Import them to make the study.",
+        "es": "Faltan demasiados días de los últimos doce meses. Impórtalos para hacer el estudio."
+    },
+    "Este suministro ya tiene autoconsumo, y la ampliación todavía no se calcula.": {
+        "en": "This supply already has self-consumption, and extending it is not calculated yet.",
+        "es": "Este suministro ya tiene autoconsumo, y la ampliación todavía no se calcula."
+    },
+    "Aprobado por ingeniería": {
+        "en": "Approved by engineering",
+        "es": "Aprobado por ingeniería"
+    },
+    "Orientativo, sin revisar": {
+        "en": "Indicative, not reviewed",
+        "es": "Orientativo, sin revisar"
+    },
+    "En revisión técnica": {
+        "en": "Under technical review",
+        "es": "En revisión técnica"
+    },
+    "Devuelto por ingeniería": {
+        "en": "Returned by engineering",
+        "es": "Devuelto por ingeniería"
+    },
+    "Ingeniería cambió el cálculo": {
+        "en": "Engineering changed the calculation",
+        "es": "Ingeniería cambió el cálculo"
+    },
+    "Los datos del suministro han cambiado desde este estudio. Haz uno nuevo.": {
+        "en": "The supply data have changed since this study. Make a new one.",
+        "es": "Los datos del suministro han cambiado desde este estudio. Haz uno nuevo."
+    },
+    "No consta si ya hay autoconsumo. Compruébalo: si lo hay, este cálculo no vale.": {
+        "en": "It is not recorded whether self-consumption exists. Check it: if it does, this calculation is not valid.",
+        "es": "No consta si ya hay autoconsumo. Compruébalo: si lo hay, este cálculo no vale."
+    },
+    "Consumo usado": {
+        "en": "Consumption used",
+        "es": "Consumo usado"
+    },
+    "Días completados con la media del mes": {
+        "en": "Days filled with the monthly average",
+        "es": "Días completados con la media del mes"
+    },
+    "Producción anual": {
+        "en": "Annual production",
+        "es": "Producción anual"
+    },
+    "Datos de sol": {
+        "en": "Solar data",
+        "es": "Datos de sol"
+    },
+    "Ubicación aproximada": {
+        "en": "Approximate location",
+        "es": "Ubicación aproximada"
+    },
+    "Inclinación y orientación": {
+        "en": "Tilt and orientation",
+        "es": "Inclinación y orientación"
+    },
+    "Pérdidas": {
+        "en": "Losses",
+        "es": "Pérdidas"
+    },
+    "Límite del inversor": {
+        "en": "Inverter limit",
+        "es": "Límite del inversor"
+    },
+    "Precio de los excedentes": {
+        "en": "Surplus price",
+        "es": "Precio de los excedentes"
+    },
+    "Coste actual de la energía": {
+        "en": "Current energy cost",
+        "es": "Coste actual de la energía"
+    },
+    "Mantenimiento anual": {
+        "en": "Annual maintenance",
+        "es": "Mantenimiento anual"
+    },
+    "Pérdida anual de rendimiento": {
+        "en": "Annual performance loss",
+        "es": "Pérdida anual de rendimiento"
+    },
+    "Enero": {
+        "en": "January",
+        "es": "Enero"
+    },
+    "Febrero": {
+        "en": "February",
+        "es": "Febrero"
+    },
+    "Marzo": {
+        "en": "March",
+        "es": "Marzo"
+    },
+    "Abril": {
+        "en": "April",
+        "es": "Abril"
+    },
+    "Mayo": {
+        "en": "May",
+        "es": "Mayo"
+    },
+    "Junio": {
+        "en": "June",
+        "es": "Junio"
+    },
+    "Julio": {
+        "en": "July",
+        "es": "Julio"
+    },
+    "Agosto": {
+        "en": "August",
+        "es": "Agosto"
+    },
+    "Septiembre": {
+        "en": "September",
+        "es": "Septiembre"
+    },
+    "Octubre": {
+        "en": "October",
+        "es": "Octubre"
+    },
+    "Noviembre": {
+        "en": "November",
+        "es": "Noviembre"
+    },
+    "Diciembre": {
+        "en": "December",
+        "es": "Diciembre"
     }
 }

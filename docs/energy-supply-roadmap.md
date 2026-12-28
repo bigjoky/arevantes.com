@@ -2,7 +2,8 @@
 
 Fecha: 13/09/2026. Anexo del roadmap unificado, no un programa paralelo.
 Estado (26/12/2026): ENG-ENERGY-01 publicada con la PR #253. ENG-ENERGY-02
-en su PR hacia `main`; el resto sigue propuesto.
+publicada con la PR #256 (27/12/2026). ENG-ENERGY-03 en su
+PR hacia `main`; el resto sigue propuesto.
 No existe consulta externa por CUPS ni conector activo. Seguimiento en `docs/roadmap.md`.
 La prioridad fiscal y el objetivo 01/01/2027 se mantienen.
 
@@ -88,6 +89,11 @@ de propuestas para la solución aprobada. No reservar stock al simular.
 3. ENG-ENERGY-03: simulación y escenarios en expediente técnico versionado,
    aprobación y enlace a oferta; fixtures de cálculo contrastados y revisión
    de un técnico antes de habilitar recomendaciones comerciales.
+   Método: un cálculo por cada año de sol (2019-2023) y después la media; precios
+   constantes; compensación limitada al término de energía de cada mes y solo
+   hasta 100 kW; la batería guarda excedentes y no compra de la red. No cuenta
+   la potencia contratada, subvenciones, sombras ni cambio de equipos.
+   Festivos y periodos: Circular 3/2020 de la CNMC, artículo 7 (BOE-A-2020-1066).
 4. ENG-ENERGY-04: Datadis tras resolver acceso y autorizaciones. Cola de consulta,
    reintentos acotados, idempotencia, revocación, errores comprensibles y límites.
 5. ENG-ENERGY-05: visita móvil usando el mismo API y permisos. La app conserva

@@ -1,7 +1,6 @@
 import { Form, router } from '@inertiajs/react';
 import { Download, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
-import { useId, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,9 +14,11 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { CurveImportDialog } from './curve-import';
+import { EnergyStudies } from './energy-studies';
+import type { EnergyStudy, StudyData } from './energy-studies';
+import { Fact, Field, Group, Note, Options, selectClass } from './fields';
 import { day, number } from './format';
 
 type Consumption = {
@@ -86,12 +87,16 @@ export type SupplyPoint = {
     consumptions: Consumption[];
     imports: CurveImport[];
     documents: SupplyDocument[];
+    study_data: StudyData;
+    studies: EnergyStudy[];
     linked: boolean;
 };
 export type SupplyPointsData = {
     points: SupplyPoint[];
     installations: { id: number; name: string }[];
     tariffs: string[];
+    opportunities: { id: number; code: string; title: string }[];
+    quotes: { id: number; number: string }[];
 };
 
 const sources: Record<string, string> = {
@@ -131,8 +136,6 @@ const powerPeriods = (tariff: string) =>
     tariff === '' || tariff === '2.0TD'
         ? ['P1', 'P2']
         : ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
-const selectClass =
-    'h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-50';
 
 export function SupplyPoints({
     personId,
@@ -195,6 +198,7 @@ function SupplyPointCard({
     const removable =
         point.consumptions.length === 0 &&
         point.documents.length === 0 &&
+        point.studies.length === 0 &&
         point.opportunities_count === 0;
     const remove = (url: string, question: string) => {
         if (window.confirm(question)) {
@@ -584,6 +588,15 @@ function SupplyPointCard({
                     <ConsumptionForm action={`${base}/consumptions`} />
                 </div>
             </details>
+
+            <EnergyStudies
+                base={base}
+                info={point.study_data}
+                studies={point.studies}
+                opportunities={data.opportunities}
+                quotes={data.quotes}
+                opportunityId={opportunityId}
+            />
 
             <details className="rounded-md border p-3 text-sm">
                 <summary className="cursor-pointer font-medium">
@@ -1150,35 +1163,6 @@ function SupplyPointForm({
     );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <fieldset className="grid gap-4 border-t pt-4 sm:grid-cols-2">
-            <legend className="pr-2 text-sm font-semibold">{title}</legend>
-            {children}
-        </fieldset>
-    );
-}
-
-function Field({
-    label,
-    error,
-    children,
-}: {
-    label: string;
-    error?: string;
-    children: (id: string) => ReactNode;
-}) {
-    const id = useId();
-
-    return (
-        <div className="grid content-start gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children(id)}
-            <InputError message={error} />
-        </div>
-    );
-}
-
 function TextField({
     label,
     name,
@@ -1202,57 +1186,6 @@ function TextField({
                 />
             )}
         </Field>
-    );
-}
-
-function Options({
-    options,
-    value,
-    onChange,
-    empty,
-    ...props
-}: {
-    id: string;
-    name: string;
-    options: Record<string, string>;
-    value: string;
-    onChange?: (value: string) => void;
-    empty?: string;
-    required?: boolean;
-}) {
-    return (
-        <select
-            {...props}
-            {...(onChange
-                ? {
-                      value,
-                      onChange: (event) => onChange(event.target.value),
-                  }
-                : { defaultValue: value })}
-            className={selectClass}
-        >
-            {empty && <option value="">{empty}</option>}
-            {Object.entries(options).map(([key, label]) => (
-                <option key={key} value={key}>
-                    {label}
-                </option>
-            ))}
-        </select>
-    );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <div className="min-w-0">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="mt-1 break-words">{children}</dd>
-        </div>
-    );
-}
-
-function Note({ children }: { children: ReactNode }) {
-    return (
-        <span className="block text-xs text-muted-foreground">{children}</span>
     );
 }
 

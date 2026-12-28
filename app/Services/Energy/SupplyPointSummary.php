@@ -2,9 +2,11 @@
 
 namespace App\Services\Energy;
 
+use App\Models\EnergyStudy;
 use App\Models\Installation;
 use App\Models\Opportunity;
 use App\Models\Person;
+use App\Models\Quote;
 use App\Models\SupplyPoint;
 use App\Models\SupplyPointConsumption;
 use App\Models\SupplyPointDocument;
@@ -19,13 +21,13 @@ class SupplyPointSummary
     /** Con menos días, multiplicar hasta el año diría más de la estación que del cliente. */
     private const MIN_DAYS_TO_ESTIMATE = 28;
 
-    public function __construct(private readonly AssignedRecordAccess $access) {}
+    public function __construct(private readonly AssignedRecordAccess $access, private readonly DemandCurve $curve) {}
 
     /** @return array<string, mixed> */
     public function forCustomer(Person $person, User $user, ?Opportunity $opportunity = null): array
     {
         $points = SupplyPoint::query()->where('person_id', $person->id)
-            ->with(['consumptions', 'imports.creator:id,name', 'documents.uploader:id,name', 'installation'])
+            ->with(['consumptions', 'imports.creator:id,name', 'documents.uploader:id,name', 'installation', 'studies.creator:id,name', 'studies.dossier', 'studies.quote:id,number'])
             ->withCount('opportunities')
             ->orderByRaw('CASE WHEN holder_until IS NULL THEN 0 ELSE 1 END')->orderBy('name')->orderBy('id')->get();
         $linked = $opportunity ? $opportunity->supplyPoints()->pluck('supply_points.id')->all() : [];
@@ -38,6 +40,10 @@ class SupplyPointSummary
                     ->map(fn (Installation $installation) => ['id' => $installation->id, 'name' => $this->installationName($installation)])->all()
                 : [],
             'tariffs' => SupplyPoint::TARIFFS,
+            'opportunities' => $this->opportunities($person, $user),
+            'quotes' => $user->can('manage-quotes')
+                ? $this->access->quotes(Quote::query(), $user)->where('person_id', $person->id)->latest('id')->limit(100)->get(['id', 'number'])->map->only(['id', 'number'])->all()
+                : [],
         ];
     }
 
@@ -86,10 +92,32 @@ class SupplyPointSummary
         ];
     }
 
+    /** @return list<array<string, mixed>> */
+    private function opportunities(Person $person, User $user): array
+    {
+        return $this->access->scope(Opportunity::query(), $user, 'owner_user_id')->where('person_id', $person->id)
+            ->whereNotIn('stage', ['won', 'lost'])->latest('id')->limit(100)->get(['id', 'code', 'title'])->map->only(['id', 'code', 'title'])->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function study(EnergyStudy $study, ?string $fingerprint, bool $seesInstallations): array
+    {
+        return [
+            ...$study->only(['id', 'inputs', 'results']),
+            'created_at' => $study->created_at?->toIso8601String(), 'creator' => $study->creator?->name,
+            'stale' => $study->data_fingerprint !== $fingerprint,
+            'approved' => $study->isApproved(),
+            'dossier' => $study->dossier ? [...$study->dossier->only(['code', 'status']), 'visible' => $seesInstallations] : null,
+            'quote' => $study->quote?->only(['id', 'number']),
+        ];
+    }
+
     /** @return array<string, mixed> */
     private function present(SupplyPoint $point, bool $seesInstallations): array
     {
         $installation = $seesInstallations ? $point->installation : null;
+
+        $curve = $this->curve->status($point);
 
         return [
             ...$point->only(['id', 'name', 'cups', 'address', 'postal_code', 'city', 'distributor', 'retailer', 'access_tariff', 'contracted_power_kw', 'data_source', 'electrical_phase', 'phase_source', 'has_self_consumption', 'notes']),
@@ -113,6 +141,13 @@ class SupplyPointSummary
                 'missing_days' => (int) ($import->quality['missing_days'] ?? 0),
                 'created_at' => $import->created_at?->toIso8601String(), 'creator' => $import->creator?->name,
             ])->all(),
+            'study_data' => [
+                ...collect($curve)->except('fingerprint')->all(),
+                'periods' => $point->access_tariff ? TariffSchedule::periods($point->access_tariff) : [],
+                'latitude' => $installation?->site_latitude === null ? null : round((float) $installation->site_latitude, 2),
+                'longitude' => $installation?->site_longitude === null ? null : round((float) $installation->site_longitude, 2),
+            ],
+            'studies' => $point->studies->map(fn (EnergyStudy $study) => $this->study($study, $curve['fingerprint'], $seesInstallations))->all(),
             'documents' => $point->documents->map(fn (SupplyPointDocument $document) => [
                 ...$document->only(['id', 'kind', 'original_name', 'size']), 'created_at' => $document->created_at?->toIso8601String(), 'uploader' => $document->uploader?->name,
             ])->all(),

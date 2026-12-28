@@ -65,6 +65,11 @@ class SupplyPoint extends Model
         return $this->hasMany(SupplyPointImport::class)->latest('id');
     }
 
+    public function studies(): HasMany
+    {
+        return $this->hasMany(EnergyStudy::class)->latest('id');
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(SupplyPointDocument::class)->latest('id');
