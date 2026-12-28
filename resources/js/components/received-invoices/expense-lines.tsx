@@ -11,7 +11,11 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { basesByRate, newExpenseLine } from '@/lib/expense-lines';
+import {
+    basesByRate,
+    newExpenseLine,
+    pricesIncludeVat,
+} from '@/lib/expense-lines';
 import type { ExpenseLineInput } from '@/lib/expense-lines';
 import { ExpenseLinesEditor } from './expense-lines-editor';
 
@@ -239,6 +243,13 @@ function LinesDialog({
                             </li>
                         ))}
                     </ul>
+                    {pricesIncludeVat(form.data.lines, expected) && (
+                        <p role="status" className="text-sm">
+                            Los conceptos suman el total de la factura: parece
+                            que los precios llevan el IVA incluido. Pulsa
+                            «Descontar el IVA de los precios».
+                        </p>
+                    )}
                     <Button className="w-fit" disabled={form.processing}>
                         {form.processing ? 'Guardando…' : 'Guardar conceptos'}
                     </Button>
