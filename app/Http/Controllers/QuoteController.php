@@ -143,7 +143,7 @@ class QuoteController extends Controller
             'materialPreview' => $materials->preview($quote),
             'energyStudies' => EnergyStudy::query()->with('dossier')->where('quote_id', $quote->id)->latest('id')->get()->map(fn (EnergyStudy $study) => [
                 'id' => $study->id, 'approved' => $study->isApproved(), 'kwp' => $study->inputs['kwp'], 'battery_kwh' => $study->inputs['battery']['usable_kwh'] ?? null,
-                'taxes_included' => $study->inputs['taxes_included'], 'scenarios' => $study->results['scenarios'],
+                'taxes_included' => $study->inputs['taxes_included'], 'scenarios' => $study->results['scenarios'], 'extension' => $study->results['extension'],
             ])->all(),
             'profitability' => $projectProfitability,
             'capabilities' => [

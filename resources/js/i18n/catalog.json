@@ -37143,10 +37143,6 @@
         "en": "Too many days are missing from the last twelve months. Import them to make the study.",
         "es": "Faltan demasiados días de los últimos doce meses. Impórtalos para hacer el estudio."
     },
-    "Este suministro ya tiene autoconsumo, y la ampliación todavía no se calcula.": {
-        "en": "This supply already has self-consumption, and extending it is not calculated yet.",
-        "es": "Este suministro ya tiene autoconsumo, y la ampliación todavía no se calcula."
-    },
     "Aprobado por ingeniería": {
         "en": "Approved by engineering",
         "es": "Aprobado por ingeniería"
@@ -37194,10 +37190,6 @@
     "Ubicación aproximada": {
         "en": "Approximate location",
         "es": "Ubicación aproximada"
-    },
-    "Inclinación y orientación": {
-        "en": "Tilt and orientation",
-        "es": "Inclinación y orientación"
     },
     "Pérdidas": {
         "en": "Losses",
@@ -37270,5 +37262,89 @@
     "Diciembre": {
         "en": "December",
         "es": "Diciembre"
+    },
+    "Este suministro ya tiene autoconsumo y la curva importada no trae los excedentes. Importa un fichero que los incluya para estudiar la ampliación.": {
+        "en": "This supply already has self-consumption, and the imported curve has no surplus. Import a file that includes it to study the extension.",
+        "es": "Este suministro ya tiene autoconsumo y la curva importada no trae los excedentes. Importa un fichero que los incluya para estudiar la ampliación."
+    },
+    "Península": {
+        "en": "Mainland Spain",
+        "es": "Península"
+    },
+    "Illes Balears": {
+        "en": "Balearic Islands",
+        "es": "Illes Balears"
+    },
+    "Canarias": {
+        "en": "Canary Islands",
+        "es": "Canarias"
+    },
+    "Ceuta": {
+        "en": "Ceuta",
+        "es": "Ceuta"
+    },
+    "Melilla": {
+        "en": "Melilla",
+        "es": "Melilla"
+    },
+    "Ampliación de": {
+        "en": "Extension of",
+        "es": "Ampliación de"
+    },
+    "Es una ampliación: los excedentes de hoy son los medidos y la producción nueva es la de años de sol anteriores, así que no coinciden hora a hora.": {
+        "en": "This is an extension: today's surplus is metered and the new production comes from earlier weather years, so they do not match hour by hour.",
+        "es": "Es una ampliación: los excedentes de hoy son los medidos y la producción nueva es la de años de sol anteriores, así que no coinciden hora a hora."
+    },
+    "de la producción nueva y los excedentes de hoy": {
+        "en": "of the new production and today's surplus",
+        "es": "de la producción nueva y los excedentes de hoy"
+    },
+    "de lo que hoy compra a la red": {
+        "en": "of what is bought from the grid today",
+        "es": "de lo que hoy compra a la red"
+    },
+    "Compra actual a la red": {
+        "en": "Current grid purchases",
+        "es": "Compra actual a la red"
+    },
+    "Excedentes actuales": {
+        "en": "Current surplus",
+        "es": "Excedentes actuales"
+    },
+    "Placas existentes": {
+        "en": "Existing panels",
+        "es": "Placas existentes"
+    },
+    "Territorio de los horarios": {
+        "en": "Territory of the tariff hours",
+        "es": "Territorio de los horarios"
+    },
+    "Potencia, inclinación y orientación": {
+        "en": "Power, tilt and orientation",
+        "es": "Potencia, inclinación y orientación"
+    },
+    "Placas nuevas": {
+        "en": "New panels",
+        "es": "Placas nuevas"
+    },
+    "Quitar superficie": {
+        "en": "Remove surface",
+        "es": "Quitar superficie"
+    },
+    "Añadir superficie con otra orientación": {
+        "en": "Add surface with another orientation",
+        "es": "Añadir superficie con otra orientación"
+    },
+    "Conjunto": {
+        "en": "Whole system",
+        "es": "Conjunto"
+    },
+    "Placas existentes (kWp)": {
+        "en": "Existing panels (kWp)",
+        "es": "Placas existentes (kWp)"
+    },
+    "Límite del inversor nuevo (kW, opcional)": {
+        "en": "New inverter limit (kW, optional)",
+        "es": "Límite del inversor nuevo (kW, opcional)"
     }
 }

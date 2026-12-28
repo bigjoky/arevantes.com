@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\Quote;
 use App\Models\SupplyPoint;
 use App\Models\User;
+use App\Services\Energy\StudyReport;
 use App\Services\Energy\SupplyPointSummary;
 use App\Services\Energy\TariffSchedule;
 use Carbon\CarbonImmutable;
@@ -36,14 +37,14 @@ class EnergyStudyTest extends TestCase
     }
 
     /** Medio kWh cada hora, salvo los días indicados, que faltan. */
-    private function curve(string $from = '2025-12-01', string $to = '2026-11-30', array $missing = [], ?float $export = null): int
+    private function curve(string $from = '2025-12-01', string $to = '2026-11-30', array $missing = [], ?float $export = null, ?float $hourlyExport = null): int
     {
         $import = $this->point->imports()->create(['original_name' => 'curva.csv', 'file_hash' => str_repeat('a', 64), 'source_unit' => 'kWh', 'starts_on' => $from, 'ends_on' => $to, 'days' => 1, 'kwh' => 1, 'export_kwh' => $export, 'quality' => []]);
         $rows = [];
         for ($day = CarbonImmutable::parse($from, 'Europe/Madrid'); $day->toDateString() <= $to; $day = $day->addDay()) {
             if (! in_array($day->toDateString(), $missing, true)) {
                 $hours = intdiv($day->addDay()->getTimestamp() - $day->getTimestamp(), 3600);
-                $rows[] = ['supply_point_id' => $this->point->id, 'import_id' => $import->id, 'day' => $day->toDateString(), 'grid_kwh' => json_encode(array_fill(0, $hours, 0.5))];
+                $rows[] = ['supply_point_id' => $this->point->id, 'import_id' => $import->id, 'day' => $day->toDateString(), 'grid_kwh' => json_encode(array_fill(0, $hours, 0.5)), 'export_kwh' => $hourlyExport === null ? null : json_encode(array_fill(0, $hours, $hourlyExport))];
             }
         }
         DB::table('supply_point_days')->insert($rows);
@@ -67,7 +68,7 @@ class EnergyStudyTest extends TestCase
     private function study(array $changes = []): TestResponse
     {
         return $this->post(route('people.supply-points.studies.store', [$this->person, $this->point]), [
-            'latitude' => '37.8882', 'longitude' => '-4.7794', 'tilt' => 30, 'azimuth' => 0, 'kwp' => 2, 'loss_percent' => 0,
+            'latitude' => '37.8882', 'longitude' => '-4.7794', 'surfaces' => [['kwp' => 2, 'tilt' => 30, 'azimuth' => 0]], 'loss_percent' => 0,
             'price_mode' => 'single', 'prices' => ['single' => 0.2], 'surplus_price' => 0.05, 'taxes_included' => '0',
             'investment' => 1000, 'maintenance' => 0, 'degradation_percent' => 0, 'horizon_years' => 10, ...$changes,
         ]);
@@ -102,7 +103,7 @@ class EnergyStudyTest extends TestCase
 
         Http::assertSent(fn ($request) => $request['lat'] == 37.89 && $request['lon'] == -4.78 && $request['peakpower'] == 1 && $request['loss'] == 0);
         // La misma orientación y lugar no vuelve a consultar PVGIS.
-        $this->results(['kwp' => 4, 'loss_percent' => 50, 'inverter_kw' => 1]);
+        $this->results(['surfaces' => [['kwp' => 4, 'tilt' => 30, 'azimuth' => 0]], 'loss_percent' => 50, 'inverter_kw' => 1]);
         Http::assertSentCount(1);
         $this->assertEquals(1460, EnergyStudy::latest('id')->first()->results['production']['kwh']);
     }
@@ -165,7 +166,7 @@ class EnergyStudyTest extends TestCase
         ];
         foreach ($cases as [$moment, $three, $six]) {
             $local = CarbonImmutable::parse($moment, 'Europe/Madrid');
-            $this->assertSame([$three, $six], [TariffSchedule::period($local, '2.0TD'), TariffSchedule::period($local, '3.0TD')], $moment);
+            $this->assertSame([$three, $six], [TariffSchedule::period($local, '2.0TD', 'peninsula'), TariffSchedule::period($local, '3.0TD', 'peninsula')], $moment);
         }
         $this->curve();
         $this->sun();
@@ -188,20 +189,103 @@ class EnergyStudyTest extends TestCase
         $this->assertDatabaseCount('energy_studies', 1);
     }
 
-    public function test_existing_self_consumption_and_places_with_other_rules_are_refused(): void
+    public function test_each_territory_has_its_own_schedule(): void
+    {
+        // Tablas del artículo 7 de la Circular 3/2020: temporada alta, media alta, media y baja de cada territorio.
+        $cases = [
+            'balearics' => [['06-03 14:00', 'P2', 'P1'], ['06-03 09:00', 'P2', 'P2'], ['05-06 11:00', 'P1', 'P2'], ['12-02 11:00', 'P1', 'P3'], ['03-04 11:00', 'P1', 'P4'], ['03-04 15:00', 'P2', 'P5']],
+            'canaries' => [['07-08 11:00', 'P1', 'P1'], ['07-08 08:00', 'P2', 'P3'], ['11-04 11:00', 'P1', 'P2'], ['11-04 22:00', 'P2', 'P3'], ['01-07 11:00', 'P1', 'P2'], ['01-07 08:00', 'P2', 'P4'], ['04-01 11:00', 'P1', 'P4'], ['04-01 15:00', 'P2', 'P5']],
+            'ceuta' => [['01-07 10:00', 'P2', 'P1'], ['01-07 18:00', 'P2', 'P4'], ['07-08 22:00', 'P1', 'P2'], ['07-08 23:00', 'P2', 'P3'], ['03-04 11:00', 'P1', 'P2'], ['03-04 08:00', 'P2', 'P4'], ['04-01 11:00', 'P1', 'P3'], ['04-01 08:00', 'P2', 'P5']],
+            'melilla' => [['01-07 14:00', 'P1', 'P1'], ['01-07 15:00', 'P2', 'P2'], ['02-04 19:00', 'P1', 'P2'], ['06-03 11:00', 'P1', 'P3'], ['04-01 11:00', 'P1', 'P4'], ['04-01 07:00', 'P3', 'P6'], ['01-06 11:00', 'P3', 'P6']],
+        ];
+        foreach ($cases as $zone => $moments) {
+            foreach ($moments as [$moment, $three, $six]) {
+                $local = CarbonImmutable::parse("2026-{$moment}", TariffSchedule::timezone($zone));
+                $this->assertSame([$three, $six], [TariffSchedule::period($local, '2.0TD', $zone), TariffSchedule::period($local, '3.0TD', $zone)], "{$zone} {$moment}");
+            }
+        }
+        $places = ['canaries' => [28.12, -15.43], 'balearics' => [39.57, 2.65], 'ceuta' => [35.89, -5.31], 'melilla' => [35.29, -2.94], 'peninsula' => [36.01, -5.61]];
+        foreach ($places as $zone => [$latitude, $longitude]) {
+            $this->assertSame($zone, TariffSchedule::zone($latitude, $longitude));
+        }
+        // Tánger, París y Argel no son España.
+        foreach ([[35.76, -5.83], [48.86, 2.35], [36.75, 3.06]] as [$latitude, $longitude]) {
+            $this->assertNull(TariffSchedule::zone($latitude, $longitude));
+        }
+
+        $this->curve();
+        $this->sun();
+        $this->results(['latitude' => 28.12, 'longitude' => -15.43]);
+        $this->assertSame('canaries', EnergyStudy::sole()->inputs['zone']);
+        $this->study(['latitude' => 48.86, 'longitude' => 2.35])->assertSessionHasErrors('latitude');
+        $this->study(['surfaces' => [['kwp' => 60, 'tilt' => 30, 'azimuth' => 0], ['kwp' => 50, 'tilt' => 30, 'azimuth' => 0]]])->assertSessionHasErrors('surplus_price');
+    }
+
+    public function test_surfaces_with_other_orientation_add_their_own_sun(): void
+    {
+        $this->curve();
+        // El oeste produce de 14 a 18 h UTC y el sur, de 10 a 14.
+        Http::fake(fn ($request) => Http::response(['outputs' => ['hourly' => array_map(function (int $index) use ($request): array {
+            $instant = gmmktime(0, 0, 0, 1, 1, 2023) + $index * 3600;
+            $from = $request['aspect'] == 90 ? 14 : 10;
+            $hour = (int) gmdate('G', $instant);
+
+            return ['time' => gmdate('Ymd:H', $instant).'10', 'P' => $hour >= $from && $hour < $from + 4 ? 1000.0 : 0.0];
+        }, range(0, 8759))]]));
+        $result = $this->results(['surfaces' => [['kwp' => 1, 'tilt' => 30, 'azimuth' => 0], ['kwp' => 1, 'tilt' => 10, 'azimuth' => 90]]]);
+        // Lo mismo que 2 kWp al sur, repartido en ocho horas: se usa el doble.
+        $this->assertEquals([2920, 1460, 1460], [$result['production']['kwh'], $result['scenarios']['solar']['used_kwh'], $result['scenarios']['solar']['surplus_kwh']]);
+        $this->assertEquals(2, EnergyStudy::sole()->inputs['kwp']);
+        Http::assertSentCount(2);
+        $this->study(['surfaces' => array_fill(0, 5, ['kwp' => 1, 'tilt' => 30, 'azimuth' => 0])])->assertSessionHasErrors('surfaces');
+        $this->study(['surfaces' => [['kwp' => 1, 'tilt' => 30]]])->assertSessionHasErrors('surfaces.0.azimuth');
+    }
+
+    public function test_an_extension_starts_from_the_metered_surplus(): void
     {
         $this->sun();
-        $this->curve();
-        foreach ([[28.1, -15.4], [39.6, 2.9], [35.3, -2.9], [48.8, 2.3]] as [$latitude, $longitude]) {
-            $this->study(['latitude' => $latitude, 'longitude' => $longitude])->assertSessionHasErrors('latitude');
-        }
-        $this->study(['kwp' => 150])->assertSessionHasErrors('surplus_price');
         $this->point->update(['has_self_consumption' => true]);
-        $this->study()->assertSessionHasErrors('study');
+        $import = $this->curve();
+        // Sin excedentes medidos no se sabe qué vierte hoy.
+        $this->study(['existing_kwp' => 3])->assertSessionHasErrors('study');
+        $this->point->imports()->findOrFail($import)->delete();
+        DB::table('supply_point_days')->delete();
+
+        $this->curve(export: 2190, hourlyExport: 0.25);
+        $this->study()->assertSessionHasErrors('existing_kwp');
+        $result = $this->results(['existing_kwp' => 3]);
+        $this->assertTrue($result['extension']);
+        // Hoy paga 4380 × 0,20 − 2190 × 0,05; después, 3650 × 0,20 − 4380 × 0,05.
+        $this->assertEquals([4380, 2190, 766.5], [$result['demand_kwh'], $result['current_surplus_kwh'], $result['current_cost']]);
+        $solar = $result['scenarios']['solar'];
+        $this->assertEquals([730, 4380, 511, 255.5], [$solar['used_kwh'], $solar['surplus_kwh'], $solar['energy_cost'], $solar['savings']]);
+        $this->assertEquals(14.3, $solar['self_consumption_percent']);
+        // El límite de 100 kW cuenta también las placas que ya hay.
+        $this->study(['existing_kwp' => 99])->assertSessionHasErrors('surplus_price');
+        $this->assertStringContainsString('Placas existentes: 3,00 kWp. Excedentes actuales: 2.190 kWh.', StudyReport::calculations(EnergyStudy::sole()));
+
+        // Si la ficha no lo dice pero el fichero trae excedentes, también es una ampliación.
         $this->point->update(['has_self_consumption' => null]);
-        DB::table('supply_point_imports')->update(['export_kwh' => 12]);
-        $this->study()->assertSessionHasErrors('study');
-        Http::assertNothingSent();
+        $this->study()->assertSessionHasErrors('existing_kwp');
+    }
+
+    public function test_studies_of_the_first_method_are_still_readable(): void
+    {
+        $this->curve();
+        $this->sun();
+        $this->results();
+        $study = EnergyStudy::sole();
+        $inputs = [...collect($study->inputs)->except(['surfaces', 'zone', 'existing_kwp'])->all(), 'tilt' => 25, 'azimuth' => -10];
+        DB::table('energy_studies')->update(['method_version' => 1, 'inputs' => json_encode($inputs), 'results' => json_encode(collect($study->results)->except(['extension', 'current_surplus_kwh'])->all())]);
+
+        $study->refresh();
+        $this->assertEquals([['kwp' => 2, 'tilt' => 25, 'azimuth' => -10]], $study->inputs['surfaces']);
+        $this->assertFalse($study->results['extension']);
+        $this->assertStringContainsString('inclinación 25°, orientación -10°', StudyReport::calculations($study));
+        $opportunity = Opportunity::create(['person_id' => $this->person->id, 'code' => 'OP-1', 'title' => 'Placas', 'stage' => 'new']);
+        $this->post(route('people.supply-points.studies.review', [$this->person, $this->point, $study]), ['opportunity_id' => $opportunity->id])->assertSessionHasNoErrors();
+        // Pedir la revisión no reescribe las hipótesis guardadas.
+        $this->assertEquals($inputs, json_decode(DB::table('energy_studies')->value('inputs'), true));
     }
 
     public function test_pvgis_failures_save_nothing(): void

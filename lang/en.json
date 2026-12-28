@@ -891,7 +891,7 @@
     "A study with a technical dossier or a quote is kept.": "A study with a technical dossier or a quote is kept.",
     "Import the hourly consumption first. With totals only, the savings cannot be calculated.": "Import the hourly consumption first. With totals only, the savings cannot be calculated.",
     "Too many days are missing from the last twelve months. Import them to make the study.": "Too many days are missing from the last twelve months. Import them to make the study.",
-    "This supply already has self-consumption, and extending it is not calculated yet.": "This supply already has self-consumption, and extending it is not calculated yet.",
+    "This supply already has self-consumption, and the imported curve has no surplus. Import a file that includes it to study the extension.": "This supply already has self-consumption, and the imported curve has no surplus. Import a file that includes it to study the extension.",
     "Energy study saved.": "Energy study saved.",
     "Record the town of the supply point first, or write the coordinates.": "Record the town of the supply point first, or write the coordinates.",
     "The town was not found. Write the coordinates.": "The town was not found. Write the coordinates.",
@@ -901,5 +901,5 @@
     "Study unlinked from the quote.": "Study unlinked from the quote.",
     "Energy study deleted.": "Energy study deleted.",
     "Simplified compensation is only for installations up to 100 kW. Set the surplus price to zero.": "Simplified compensation is only for installations up to 100 kW. Set the surplus price to zero.",
-    "For now the study only covers mainland Spain. Check the coordinates.": "For now the study only covers mainland Spain. Check the coordinates."
+    "These coordinates are not in Spain. Check them.": "These coordinates are not in Spain. Check them."
 }

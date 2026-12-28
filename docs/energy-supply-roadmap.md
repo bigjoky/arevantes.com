@@ -2,8 +2,8 @@
 
 Fecha: 13/09/2026. Anexo del roadmap unificado, no un programa paralelo.
 Estado (26/12/2026): ENG-ENERGY-01 publicada con la PR #253. ENG-ENERGY-02
-publicada con la PR #256 (27/12/2026). ENG-ENERGY-03 en su
-PR hacia `main`; el resto sigue propuesto.
+publicada con la PR #256 (27/12/2026). ENG-ENERGY-03 publicada con la
+PR #258 (28/12/2026) y 03d en su PR hacia `main`; el resto sigue propuesto.
 No existe consulta externa por CUPS ni conector activo. Seguimiento en `docs/roadmap.md`.
 La prioridad fiscal y el objetivo 01/01/2027 se mantienen.
 

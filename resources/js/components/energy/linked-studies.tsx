@@ -8,6 +8,7 @@ export type LinkedStudy = {
     kwp: number;
     battery_kwh: number | null;
     taxes_included: boolean;
+    extension: boolean;
     scenarios: { solar: Scenario; battery?: Scenario };
 };
 
@@ -34,7 +35,10 @@ export function LinkedStudies({ studies }: { studies: LinkedStudy[] }) {
                             Haz un estudio nuevo.
                         </p>
                     )}
-                    <ScenarioFigures scenarios={study.scenarios} />
+                    <ScenarioFigures
+                        scenarios={study.scenarios}
+                        extension={study.extension}
+                    />
                     <p className="text-xs text-muted-foreground">
                         {study.taxes_included
                             ? 'Importes con impuestos incluidos.'

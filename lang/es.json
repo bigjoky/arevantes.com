@@ -2523,7 +2523,7 @@
     "A study with a technical dossier or a quote is kept.": "Un estudio con expediente técnico o presupuesto se conserva.",
     "Import the hourly consumption first. With totals only, the savings cannot be calculated.": "Importa antes el consumo por horas. Solo con totales no se puede calcular el ahorro.",
     "Too many days are missing from the last twelve months. Import them to make the study.": "Faltan demasiados días de los últimos doce meses. Impórtalos para hacer el estudio.",
-    "This supply already has self-consumption, and extending it is not calculated yet.": "Este suministro ya tiene autoconsumo, y la ampliación todavía no se calcula.",
+    "This supply already has self-consumption, and the imported curve has no surplus. Import a file that includes it to study the extension.": "Este suministro ya tiene autoconsumo y la curva importada no trae los excedentes. Importa un fichero que los incluya para estudiar la ampliación.",
     "Energy study saved.": "Estudio energético guardado.",
     "Record the town of the supply point first, or write the coordinates.": "Registra antes la población del suministro o escribe las coordenadas.",
     "The town was not found. Write the coordinates.": "No se ha encontrado la población. Escribe las coordenadas.",
@@ -2533,5 +2533,5 @@
     "Study unlinked from the quote.": "Estudio desvinculado del presupuesto.",
     "Energy study deleted.": "Estudio energético eliminado.",
     "Simplified compensation is only for installations up to 100 kW. Set the surplus price to zero.": "La compensación simplificada solo vale hasta 100 kW. Pon a cero el precio de los excedentes.",
-    "For now the study only covers mainland Spain. Check the coordinates.": "Por ahora el estudio solo cubre la Península. Revisa las coordenadas."
+    "These coordinates are not in Spain. Check them.": "Estas coordenadas no están en España. Revísalas."
 }
