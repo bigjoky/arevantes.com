@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { basesByRate, lineSubtotal, vatRowsFromLines } from '../resources/js/lib/expense-lines.ts';
+import { basesByRate, lineSubtotal, pricesIncludeVat, vatRowsFromLines, withoutVat } from '../resources/js/lib/expense-lines.ts';
 
 test('invoice items add up by VAT rate, with discounts and negative lines', () => {
     const line = (quantity, unit_price, discount_percent, tax_rate) => ({ key: '', reference: '', description: '', quantity, unit_price, discount_percent, tax_rate });
@@ -28,4 +28,19 @@ test('items fill the VAT breakdown, keeping surcharges, deductions and hand-made
     // Typing a description does not discard the VAT amount of the supplier.
     assert.equal(vatRowsFromLines([row(21, 100)], [item('100', '21')], fresh)[0].quota, 9);
     assert.deepEqual(vatRowsFromLines(split, [], fresh), split);
+});
+
+test('prices copied with VAT are recognised and converted', () => {
+    const fuel = [{ key: '', reference: '', description: '', quantity: '21.13', unit_price: '1.3256', discount_percent: '0', tax_rate: '21' }];
+    const base = new Map([[21, 23.15]]);
+
+    assert.equal(lineSubtotal(fuel[0]), 28.01);
+    assert.equal(pricesIncludeVat(fuel, base), true);
+    const net = withoutVat(fuel);
+    assert.equal(net[0].unit_price, '1.0955');
+    assert.equal(lineSubtotal(net[0]), 23.15);
+    assert.equal(pricesIncludeVat(net, base), false);
+    // Any other mismatch is not explained by the VAT.
+    assert.equal(pricesIncludeVat([{ ...fuel[0], unit_price: '2' }], base), false);
+    assert.equal(withoutVat([{ ...fuel[0], unit_price: '' }])[0].unit_price, '');
 });

@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { lineSubtotal, newExpenseLine } from '@/lib/expense-lines';
+import { lineSubtotal, newExpenseLine, withoutVat } from '@/lib/expense-lines';
 import type { ExpenseLineInput } from '@/lib/expense-lines';
 
 const fields = [
@@ -122,24 +122,37 @@ export function ExpenseLinesEditor({
                     {errors.lines}
                 </p>
             )}
-            <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                onClick={() =>
-                    onChange([
-                        ...lines,
-                        newExpenseLine(
-                            crypto.randomUUID(),
-                            lines.at(-1)?.tax_rate,
-                        ),
-                    ])
-                }
-            >
-                <Plus />
-                Añadir concepto
-            </Button>
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-fit"
+                    onClick={() =>
+                        onChange([
+                            ...lines,
+                            newExpenseLine(
+                                crypto.randomUUID(),
+                                lines.at(-1)?.tax_rate,
+                            ),
+                        ])
+                    }
+                >
+                    <Plus />
+                    Añadir concepto
+                </Button>
+                {lines.some((line) => Number(line.unit_price) !== 0) && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        title="Si has copiado los precios con IVA incluido, los pasa a precio sin IVA"
+                        onClick={() => onChange(withoutVat(lines))}
+                    >
+                        Descontar el IVA de los precios
+                    </Button>
+                )}
+            </div>
         </div>
     );
 }

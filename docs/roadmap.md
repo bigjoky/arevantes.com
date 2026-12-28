@@ -8143,6 +8143,7 @@ Pendiente:
   - alta y edición de conceptos en facturas ya registradas, también pagadas, desde su ficha;
   - los conceptos deben sumar la base de cada tipo de IVA, con un céntimo de margen por línea (mínimo dos);
   - tabla aditiva `expense_lines`; cada cambio queda en la auditoría.
+- **Añadido después:** botón «Descontar el IVA de los precios», para tiques que los imprimen con IVA, y aviso cuando los conceptos suman el total en vez de la base. El precio se guarda con cuatro decimales: con cantidades de cientos de unidades puede desviarse algún céntimo.
 - **Límites:** los conceptos son documentales: no cambian importes, contabilidad ni existencias. La importación CSV no los admite. Corregir los importes de la factura no los modifica; la ficha avisa si dejan de cuadrar.
 - **Dependencias:** migración `2026_12_28_090000_create_expense_lines_table`.
 - **Verificación:** `ExpenseLinesTest`, `tests/expense-lines.test.mjs` y navegador local.

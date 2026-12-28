@@ -37,6 +37,49 @@ export function lineSubtotal(
     return (Math.sign(value) * Math.round(Math.abs(value) * 100 + 1e-7)) / 100;
 }
 
+/** Tickets often print prices with VAT: the same lines with the price before it, to four decimals. */
+export const withoutVat = (lines: ExpenseLineInput[]): ExpenseLineInput[] =>
+    lines.map((line) =>
+        line.unit_price === ''
+            ? line
+            : {
+                  ...line,
+                  unit_price: String(
+                      Number(
+                          (
+                              Number(line.unit_price) /
+                              (1 + Number(line.tax_rate) / 100)
+                          ).toFixed(4),
+                      ),
+                  ),
+              },
+    );
+
+/** The items add up to the total of the invoice instead of its base: their prices carry the VAT. */
+export function pricesIncludeVat(
+    lines: ExpenseLineInput[],
+    expected: ReadonlyMap<number, number>,
+): boolean {
+    const bases = basesByRate(lines);
+    const margin = 0.01 * Math.max(2, lines.length) + 1e-9;
+
+    return (
+        bases.some(({ rate, base }) => rate > 0 && base !== 0) &&
+        bases.every(({ rate, base }) => {
+            const wanted = expected.get(rate);
+
+            return (
+                wanted !== undefined &&
+                Math.abs(base - wanted * (1 + rate / 100)) <= margin
+            );
+        }) &&
+        bases.some(
+            ({ rate, base }) =>
+                Math.abs(base - (expected.get(rate) ?? 0)) > margin,
+        )
+    );
+}
+
 type VatRow = {
     kind: string;
     base: number;
