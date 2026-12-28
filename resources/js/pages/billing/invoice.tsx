@@ -33,6 +33,8 @@ import { financeLabel } from '@/components/finance/labels';
 import Form from '@/components/finance/protected-form';
 import { PageHeader, PageShell } from '@/components/page-shell';
 import Dialog from '@/components/projects/protected-dialog';
+import { ExpenseLines } from '@/components/received-invoices/expense-lines';
+import type { ExpenseLine } from '@/components/received-invoices/expense-lines';
 import { Button } from '@/components/ui/button';
 import {
     DialogContent,
@@ -619,7 +621,11 @@ export default function InvoiceDetail({
                             </dl>
                         </Panel>
                         <Panel title="Conceptos">
-                            <LineTable detail={detail} />
+                            <Concepts
+                                invoice={invoice}
+                                detail={detail}
+                                canEdit={capabilities.editLines === true}
+                            />
                             <Totals invoice={invoice} />
                         </Panel>
                         <div className="billing-detail-aside">
@@ -777,7 +783,11 @@ export default function InvoiceDetail({
             )}
             {tab === 'lines' && (
                 <Panel title="Conceptos">
-                    <LineTable detail={detail} />
+                    <Concepts
+                        invoice={invoice}
+                        detail={detail}
+                        canEdit={capabilities.editLines === true}
+                    />
                     <Totals invoice={invoice} />
                 </Panel>
             )}
@@ -1143,7 +1153,38 @@ function LineTable({ detail }: { detail: Detail }) {
                 </tbody>
             </table>
         </div>
-    ) : detail.tax_lines?.length ? (
+    ) : (
+        <TaxTable detail={detail} />
+    );
+}
+/** An invoice without a purchase order keeps its items apart from its VAT breakdown. */
+function Concepts({
+    invoice,
+    detail,
+    canEdit,
+}: {
+    invoice: Invoice;
+    detail: Detail;
+    canEdit: boolean;
+}) {
+    if (invoice.kind !== 'expense') {
+        return <LineTable detail={detail} />;
+    }
+
+    return (
+        <div className="grid gap-5">
+            <ExpenseLines
+                expenseId={invoice.id}
+                lines={(detail.lines ?? []) as unknown as ExpenseLine[]}
+                taxLines={detail.tax_lines ?? []}
+                canEdit={canEdit}
+            />
+            <TaxTable detail={detail} />
+        </div>
+    );
+}
+function TaxTable({ detail }: { detail: Detail }) {
+    return detail.tax_lines?.length ? (
         <div className="billing-table-wrap always-scroll">
             <table className="billing-table">
                 <thead>

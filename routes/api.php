@@ -117,6 +117,7 @@ Route::prefix('mobile/v1')->name('api.mobile.v1.')->group(function () {
         Route::post('expense-claims/{claim}/cancel', [MobileExpenseClaimController::class, 'cancel'])->whereNumber('claim')->middleware(EnsureMobileIdempotency::class)->name('expense-claims.cancel');
         Route::prefix('hr')->name('hr.')->group(function () {
             Route::get('me', [MobileHumanResourcesController::class, 'show'])->name('me');
+            Route::get('calendar', [MobileHumanResourcesController::class, 'calendar'])->name('calendar');
             Route::post('leave', [MobileHumanResourcesController::class, 'storeLeave'])->middleware(EnsureMobileIdempotency::class)->name('leave.store');
             Route::post('leave/{leave}/cancel', [MobileHumanResourcesController::class, 'cancelLeave'])->whereNumber('leave')->middleware(EnsureMobileIdempotency::class)->name('leave.cancel');
             Route::post('tasks/{task}/complete', [MobileHumanResourcesController::class, 'completeTask'])->whereNumber('task')->middleware(EnsureMobileIdempotency::class)->name('tasks.complete');

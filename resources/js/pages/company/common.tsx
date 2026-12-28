@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { Empty, Pagination, date } from '@/components/billing/workspace';
 import type { Page } from '@/components/billing/workspace';
+import type { ContractTown } from '@/components/human-resources/contract-town-fields';
 export type Employee = {
     id: number;
     name: string;
@@ -16,6 +17,7 @@ export type Employee = {
     probation: string | null;
     location: string | null;
     work_center_id: number | null;
+    contract_town: ContractTown | null;
     href: string;
 };
 export type Document = {

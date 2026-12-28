@@ -4,6 +4,7 @@ namespace App\Services\Holidays;
 
 use App\Models\FiscalYear;
 use App\Models\HrCalendarHoliday;
+use App\Models\HrEmploymentProfile;
 use App\Models\Installation;
 use App\Models\OfficialHolidayList;
 use App\Models\Warehouse;
@@ -12,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Throwable;
 
-/** What the published lists say for the towns of the work centers and is not among its holidays yet. */
+/** What the published lists say for the towns where people work or are hired and is not among its holidays yet. */
 class HolidayProposals
 {
     /** Region of each province, by the first two figures of the INE code of its towns. */
@@ -36,19 +37,22 @@ class HolidayProposals
     }
 
     /**
-     * The towns of the work centers, each one once.
+     * The towns of the work centers and those where someone is hired, each one once.
      *
-     * @return Collection<string, array{code:string,name:string,region:string,centers:list<string>}>
+     * @return Collection<string, array{code:string,name:string,region:string,centers:list<string>,people:int}>
      */
     public function towns(): Collection
     {
         $centers = HolidayCalendar::centers()->filter(fn (Warehouse $center) => $center->municipality_code && self::region($center->municipality_code));
-        $names = HolidayCalendar::places($centers->pluck('municipality_code')->all());
+        $hired = HrEmploymentProfile::whereNotNull('contract_municipality_code')->where('status', '!=', 'ended')->pluck('contract_municipality_code')
+            ->filter(fn (string $code) => self::region($code))->countBy();
+        $codes = $centers->pluck('municipality_code')->merge($hired->keys())->map(fn ($code) => str_pad((string) $code, 5, '0', STR_PAD_LEFT))->unique();
+        $names = HolidayCalendar::places($codes->all());
 
-        return $centers->groupBy('municipality_code')->map(fn (Collection $group, string|int $code) => [
-            'code' => (string) $group->first()->municipality_code, 'name' => $names[$code] ?? (string) $code,
-            'region' => self::region($group->first()->municipality_code), 'centers' => $group->pluck('name')->all(),
-        ])->toBase();
+        return $codes->mapWithKeys(fn (string $code) => [$code => [
+            'code' => $code, 'name' => $names[$code] ?? $code, 'region' => self::region($code),
+            'centers' => $centers->where('municipality_code', $code)->pluck('name')->values()->all(), 'people' => (int) ($hired[$code] ?? 0),
+        ]])->toBase();
     }
 
     public static function region(string $municipality): ?string
@@ -128,13 +132,13 @@ class HolidayProposals
         $boe = $lists->get(OfficialHolidayList::NATIONAL);
         $regions = $towns->pluck('region')->unique();
         $days = collect();
-        $add = fn (array $day, ?array $town, string $origin, ?string $source, ?string $url) => $days->push(['key' => $day['date'].'|'.($town['code'] ?? ''), 'date' => $day['date'], 'name' => $day['name'],
-            'town' => $town ? ['code' => $town['code'], 'name' => $town['name']] : null, 'origin' => $origin, 'source' => $source, 'url' => $url]);
+        $add = fn (array $day, ?array $town, string $origin, ?string $source, ?string $url, array $places = []) => $days->push(['key' => $day['date'].'|'.($town['code'] ?? ''), 'date' => $day['date'], 'name' => $day['name'],
+            'town' => $town ? ['code' => $town['code'], 'name' => $town['name']] : null, 'origin' => $origin, 'source' => $source, 'url' => $url] + ($town === null && $places !== [] ? ['regions' => $places] : []));
         if ($boe?->days && $regions->isNotEmpty()) {
             foreach ($boe->days as $day) {
                 $here = $regions->intersect($day['regions']);
                 foreach ($here->count() === $regions->count() ? [null] : $towns->whereIn('region', $here) as $town) {
-                    $add($day, $town, 'boe', $boe->reference, $boe->url());
+                    $add($day, $town, 'boe', $boe->reference, $boe->url(), count($day['regions']) < count(OfficialHolidayTable::REGIONS) ? $day['regions'] : []);
                 }
             }
         } else {
@@ -159,6 +163,23 @@ class HolidayProposals
     /** @return list<string> */
     public static function saved(int $year): array
     {
-        return HrCalendarHoliday::between("$year-01-01", "$year-12-31")->get()->map(fn (HrCalendarHoliday $holiday) => $holiday->key())->all();
+        return app(self::class)->keys(HrCalendarHoliday::between("$year-01-01", "$year-12-31")->get());
+    }
+
+    /**
+     * As "date|town". A day of some regions is common while every town is in them; otherwise it goes town by town.
+     *
+     * @param  Collection<int, HrCalendarHoliday>  $holidays
+     * @return list<string>
+     */
+    public function keys(Collection $holidays): array
+    {
+        $towns = $this->towns();
+
+        return $holidays->flatMap(function (HrCalendarHoliday $holiday) use ($towns) {
+            $covered = $holiday->regions === null ? $towns : $towns->filter(fn (array $town) => in_array($town['region'], $holiday->regions, true));
+
+            return $covered->count() === $towns->count() ? [$holiday->key()] : $covered->map(fn (array $town) => $holiday->holiday_date->toDateString().'|'.$town['code'])->values()->all();
+        })->unique()->values()->all();
     }
 }

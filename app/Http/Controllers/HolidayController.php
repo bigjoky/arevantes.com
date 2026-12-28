@@ -8,6 +8,7 @@ use App\Services\Holidays\HolidayProposals;
 use App\Services\Holidays\OfficialHolidayTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -32,12 +33,12 @@ class HolidayController extends Controller
             'currentYear' => today()->year,
             'towns' => $towns->map(fn (array $town) => [...$town, 'region' => OfficialHolidayTable::REGIONS[$town['region']]])->values(),
             'unlocated' => HolidayCalendar::centers()->reject(fn ($center) => $towns->has((string) $center->municipality_code))->pluck('name')->values(),
-            'years' => collect($open)->merge($holidays->keys())->unique()->sortDesc()->values()->map(function (int $year) use ($holidays, $open, $places) {
+            'years' => collect($open)->merge($holidays->keys())->unique()->sortDesc()->values()->map(function (int $year) use ($holidays, $open, $places, $towns) {
                 $saved = $holidays->get($year, collect());
 
                 return ['year' => $year, 'holidays' => $saved->map(fn (HrCalendarHoliday $holiday) => ['id' => $holiday->id, 'date' => $holiday->holiday_date->toDateString(), 'name' => $holiday->name,
-                    'town' => $holiday->municipality === '' ? null : ($places[$holiday->municipality] ?? $holiday->municipality)])->values(), ...in_array($year, $open, true)
-                    ? $this->proposals->for($year, $saved->map(fn (HrCalendarHoliday $holiday) => $holiday->key())->all())
+                    'town' => $holiday->municipality === '' ? $this->regions($holiday, $towns) : ($places[$holiday->municipality] ?? $holiday->municipality)])->values(), ...in_array($year, $open, true)
+                    ? $this->proposals->for($year, $this->proposals->keys($saved))
                     : ['boe' => null, 'missing' => [], 'proposed' => []]];
             }),
         ]);
@@ -66,7 +67,7 @@ class HolidayController extends Controller
         $days = $request->validate(['days' => ['required', 'array', 'min:1'], 'days.*' => ['string', 'distinct', Rule::in($proposed->keys())]])['days'];
         DB::transaction(function () use ($year, $days, $proposed) {
             foreach (array_diff($days, HolidayProposals::saved($year)) as $key) {
-                HrCalendarHoliday::create(['holiday_date' => $proposed[$key]['date'], 'name' => $proposed[$key]['name'], 'municipality' => $proposed[$key]['town']['code'] ?? '']);
+                HrCalendarHoliday::create(['holiday_date' => $proposed[$key]['date'], 'name' => $proposed[$key]['name'], 'municipality' => $proposed[$key]['town']['code'] ?? '', 'regions' => $proposed[$key]['regions'] ?? null]);
             }
         });
 
@@ -89,6 +90,15 @@ class HolidayController extends Controller
         $holiday->delete();
 
         return back()->with('toast', ['type' => 'success', 'message' => __('Holiday removed.')]);
+    }
+
+    /** Where a regional holiday counts, only when someone is in another region. */
+    private function regions(HrCalendarHoliday $holiday, Collection $towns): ?string
+    {
+        $here = $towns->pluck('region')->unique();
+        $regions = $holiday->regions === null ? $here : $here->intersect($holiday->regions);
+
+        return $regions->count() === $here->count() ? null : $regions->map(fn (string $region) => OfficialHolidayTable::REGIONS[$region])->join(', ');
     }
 
     private function authorizeChange(Request $request): void

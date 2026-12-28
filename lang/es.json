@@ -1391,6 +1391,8 @@
     "Management / BI": "Dirección / BI",
     "Analytics": "Analítica",
     "Platform administration": "Administración de Plataforma",
+    "Invoice items saved.": "Conceptos guardados.",
+    "The items at :rate% VAT add up to :sum, but the taxable base of the invoice is :base.": "Los conceptos al :rate % de IVA suman :sum €, pero la base de la factura es :base €.",
     "The tax amount does not match its taxable base and rate.": "La cuota tributaria no coincide con su base imponible y tipo impositivo.",
     "The withholding amount does not match its taxable base and rate.": "El importe de la retención no coincide con su base y porcentaje.",
     "This issuer invoice is already registered.": "Esta factura del emisor ya está registrada.",

@@ -66,6 +66,12 @@ class Expense extends Model
         return $this->hasMany(ExpenseTaxLine::class)->orderBy('position');
     }
 
+    /** What the invoice charges for, when it was typed. Never a source of amounts. */
+    public function lines(): HasMany
+    {
+        return $this->hasMany(ExpenseLine::class)->orderBy('position');
+    }
+
     public function fiscalClassification(): HasOne
     {
         return $this->hasOne(ExpenseFiscalClassification::class);

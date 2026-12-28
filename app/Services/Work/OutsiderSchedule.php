@@ -76,7 +76,7 @@ class OutsiderSchedule
             'leaves' => $people === [] ? collect() : HrLeaveRequest::whereIn('person_id', $people)->whereIn('status', ['pending', 'approved'])
                 ->whereDate('start_date', '<=', $last)->whereDate('end_date', '>=', $first)->get(['id', 'person_id', 'start_date', 'end_date'])->groupBy('person_id'),
             'towns' => $people === [] ? [] : $this->calendar->towns($people),
-            'holidays' => $people === [] ? collect() : HrCalendarHoliday::between($first, $last)->get(['id', 'holiday_date', 'municipality']),
+            'holidays' => $people === [] ? collect() : HrCalendarHoliday::between($first, $last)->get(['id', 'holiday_date', 'municipality', 'regions']),
             'orders' => WorkOrder::query()->whereNotIn('status', ['completed', 'cancelled'])
                 ->whereInstant('scheduled_start', '<', $to)->whereInstant('scheduled_end', '>', $from)
                 ->whereHas('crew', fn ($crew) => $crew->where(fn ($q) => $q->whereIn('person_id', $people)->orWhereIn('external_worker_id', $external)))

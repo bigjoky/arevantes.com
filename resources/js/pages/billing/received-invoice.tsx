@@ -17,6 +17,7 @@ import type { QuickSupplierValue } from '@/components/quick-supplier';
 import { ChargeTypeField } from '@/components/received-invoices/charge-type-field';
 import { CsvImportPanel } from '@/components/received-invoices/csv-panel';
 import type { CsvPanelProps } from '@/components/received-invoices/csv-panel';
+import { ExpenseLinesEditor } from '@/components/received-invoices/expense-lines-editor';
 import { IntakeDates } from '@/components/received-invoices/intake-dates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +31,8 @@ import {
 } from '@/components/ui/select';
 import { useLocale } from '@/hooks/use-locale';
 import { translate } from '@/i18n';
+import { vatRowsFromLines } from '@/lib/expense-lines';
+import type { ExpenseLineInput } from '@/lib/expense-lines';
 
 type Category = { id: number; name: string };
 type Supplier = {
@@ -341,6 +344,20 @@ function ExpenseInvoiceForm({
             quota: null as number | null,
         },
     ]);
+    const [items, setItems] = useState<ExpenseLineInput[]>([]);
+    const changeItems = (next: ExpenseLineInput[]) => {
+        setItems(next);
+        setTaxLines((rows) =>
+            vatRowsFromLines(rows, next, () => ({
+                calculationId: crypto.randomUUID(),
+                kind: 'vat',
+                base: 0,
+                rate: 21,
+                deductible: 100,
+                quota: null,
+            })),
+        );
+    };
     const [withholdingRate, setWithholdingRate] = useState(0);
     const [currency, setCurrency] = useState('EUR');
     const subtotal = taxLines
@@ -574,6 +591,18 @@ function ExpenseInvoiceForm({
                         today={today}
                         issueName="expense_date"
                     />
+
+                    <FormSection
+                        title="Conceptos (opcional)"
+                        description="Copia las líneas de la factura. La base de cada tipo de IVA se rellena sola con su suma; no mueven existencias."
+                    >
+                        <ExpenseLinesEditor
+                            lines={items}
+                            onChange={changeItems}
+                            errors={errors}
+                            currency={currency}
+                        />
+                    </FormSection>
 
                     <FormSection
                         title={translate('Tax breakdown', locale)}

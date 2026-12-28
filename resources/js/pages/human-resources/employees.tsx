@@ -355,8 +355,10 @@ export default function Employees({
                                                         )}
                                                     </select>
                                                     <p className="text-xs text-muted-foreground">
-                                                        Decide sus festivos
-                                                        locales.
+                                                        Decide sus festivos si
+                                                        su ficha laboral no
+                                                        tiene municipio de
+                                                        contratación.
                                                     </p>
                                                     <InputError
                                                         message={

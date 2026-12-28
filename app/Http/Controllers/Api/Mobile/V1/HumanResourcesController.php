@@ -11,6 +11,7 @@ use App\Rules\SafeUpload;
 use App\Services\Holidays\HolidayCalendar;
 use App\Services\HumanResources\EmployeeSelfService;
 use App\Services\HumanResources\LeaveBalanceCalculator;
+use App\Services\HumanResources\LeaveCalendar;
 use App\Services\Security\SecurityEventRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,15 @@ class HumanResourcesController extends Controller
                 ->map(fn (string $name, string $date) => ['date' => $date, 'name' => $name])
                 ->values()->all(),
         ]])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Calendario laboral de un año, con los festivos del municipio de contratación y el saldo de vacaciones. */
+    public function calendar(Request $request, LeaveCalendar $calendar): JsonResponse
+    {
+        $person = $this->selfService->employee($request->user());
+        $year = $request->validate(['year' => ['nullable', 'integer', 'between:'.(now()->year - 1).','.(now()->year + 1)]])['year'] ?? null;
+
+        return response()->json(['data' => $calendar->for($person, $year === null ? null : (int) $year, true)])->header('Cache-Control', 'private, no-store');
     }
 
     public function storeLeave(Request $request): JsonResponse

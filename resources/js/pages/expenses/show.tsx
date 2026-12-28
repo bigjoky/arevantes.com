@@ -3,6 +3,8 @@ import { ArrowLeft, Download, Trash2, WalletCards } from 'lucide-react';
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import { PaymentSourceFields } from '@/components/payment-source-fields';
 import type { PaymentSources } from '@/components/payment-source-fields';
+import { ExpenseLines } from '@/components/received-invoices/expense-lines';
+import type { ExpenseLine } from '@/components/received-invoices/expense-lines';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +38,7 @@ type Expense = {
     notes: string | null;
     category: { name: string };
     supplier: { legal_name: string; trade_name: string | null } | null;
+    lines: ExpenseLine[];
     tax_lines: {
         id: number;
         kind: string;
@@ -71,12 +74,14 @@ export default function ExpenseShow({
     canCancelPayments,
     issuerCorrections,
     canEditExpense,
+    canEditLines,
     expenseCorrections,
 }: {
     expense: Expense;
     paymentSources: PaymentSources;
     canCancelPayments: boolean;
     canEditExpense: boolean;
+    canEditLines: boolean;
     expenseCorrections: {
         id: number;
         created_at: string;
@@ -246,6 +251,15 @@ export default function ExpenseShow({
                     <Info
                         label="Deductible expense"
                         value={percentage(expense.deductible_expense_percent)}
+                    />
+                </section>
+                <section>
+                    <h2 className="mb-3 font-semibold">Conceptos</h2>
+                    <ExpenseLines
+                        expenseId={expense.id}
+                        lines={expense.lines}
+                        taxLines={expense.tax_lines}
+                        canEdit={canEditLines}
                     />
                 </section>
                 <section>

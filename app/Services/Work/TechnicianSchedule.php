@@ -149,7 +149,7 @@ class TechnicianSchedule
             'leaves' => $personIds->isEmpty() ? collect() : HrLeaveRequest::whereIn('person_id', $personIds)->whereIn('status', ['pending', 'approved'])
                 ->whereDate('start_date', '<=', $lastDay)->whereDate('end_date', '>=', $from->toDateString())->get(['id', 'person_id', 'start_date', 'end_date'])->groupBy('person_id'),
             'towns' => $this->calendar->towns($personIds),
-            'holidays' => HrCalendarHoliday::between($from->toDateString(), $lastDay)->get(['id', 'holiday_date', 'municipality']),
+            'holidays' => HrCalendarHoliday::between($from->toDateString(), $lastDay)->get(['id', 'holiday_date', 'municipality', 'regions']),
             'orders' => $this->byPerson($inPeriod(WorkOrder::involving($userIds)->whereNotIn('status', ['completed', 'cancelled']), 'scheduled_start', 'scheduled_end')
                 ->with('crew:id,work_order_id,user_id')->orderBy('scheduled_start')->get(['id', 'number', 'assigned_user_id', 'scheduled_start', 'scheduled_end'])),
             'activities' => $inPeriod(CrmActivity::whereIn('assigned_user_id', $userIds)->whereNull('work_order_id')->whereNotIn('status', ['completed', 'cancelled']), 'starts_at', 'due_at')

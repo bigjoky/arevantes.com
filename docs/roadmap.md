@@ -8131,3 +8131,29 @@ Pendiente:
 - **Límite:** los demás desplegables del formulario conservan su valor inicial.
 - **Verificación:** `ReceivedInvoiceIntakeTest`, tipos y formato sobre el código publicado.
 - **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y comprobar allí que no se puede registrar una factura sin elegir categoría.
+
+## Facturas recibidas — conceptos sin pedido, 28/12/2026
+
+- **Problema:** la factura registrada sin pedido solo guardaba el desglose de IVA. La pestaña «Conceptos» no permitía anotar qué se había comprado; solo tenían líneas las facturas con pedido.
+- **Implantado:**
+  - sección opcional «Conceptos» en «Registrar factura recibida → Factura»: descripción, referencia, cantidad, precio, descuento e IVA; al escribirlos se rellena la base de cada tipo;
+  - alta y edición de conceptos en facturas ya registradas, también pagadas, desde su ficha;
+  - los conceptos deben sumar la base de cada tipo de IVA, con un céntimo de margen por línea (mínimo dos);
+  - tabla aditiva `expense_lines`; cada cambio queda en la auditoría.
+- **Límites:** los conceptos son documentales: no cambian importes, contabilidad ni existencias. La importación CSV no los admite. Corregir los importes de la factura no los modifica; la ficha avisa si dejan de cuadrar.
+- **Dependencias:** migración `2026_12_28_090000_create_expense_lines_table`.
+- **Verificación:** `ExpenseLinesTest`, `tests/expense-lines.test.mjs` y navegador local.
+- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y comprobar allí que una factura sin pedido guarda y muestra sus conceptos.
+
+## RR. HH. — calendario laboral y cálculo de vacaciones, 28/12/2026
+
+- **Implantado:**
+  - calendario anual en «Mi RR. HH.» y en la ficha del empleado («Calendario y vacaciones»): festivos nacionales, autonómicos y locales, laborables por mes, ausencias y puentes;
+  - al elegir un periodo se ven los días que gasta y el saldo que quedaría; «Pedir estos días» rellena la solicitud, que se revisa y envía a mano;
+  - provincia y municipio de contratación en la ficha laboral; deciden los festivos por delante del centro de trabajo y del almacén principal;
+  - corregido: un festivo autonómico aceptado contaba en toda España; ahora solo cuenta en sus comunidades;
+  - `GET /api/mobile/v1/hr/calendar?year=` para la app, documentado en `docs/api/mobile-v1.openapi.yaml`.
+- **Límites:** los festivos publicados y no aceptados se muestran sin contar (OPS-SIMPLE-15). En un municipio nuevo hay que buscarlos y aceptarlos en «Festivos»; mientras no consten los locales, el calendario lo avisa. El calendario calcula periodos dentro de un mismo año; la solicitud admite los que pasan de año. La ficha de administración no muestra el motivo de las ausencias.
+- **Dependencias:** OPS-SIMPLE-15 y OPS-SIMPLE-16; migración `2026_12_28_093000_add_contract_town_and_holiday_regions`.
+- **Verificación:** `LeaveCalendarTest`, `MobileHumanResourcesTest`, `tests/leave-calendar.test.mjs` y navegador local (escritorio; móvil en oscuro).
+- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario), indicar el municipio de cada empleado y aceptar sus festivos; integrar el calendario en la app iOS, que depende de publicar el endpoint.

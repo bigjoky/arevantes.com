@@ -7,6 +7,7 @@ use App\Models\Country;
 use App\Models\Expense;
 use App\Models\ExpenseAttachment;
 use App\Models\ExpenseCategory;
+use App\Models\ExpenseLine;
 use App\Models\Installation;
 use App\Models\PurchaseDocument;
 use App\Models\Supplier;
@@ -18,6 +19,7 @@ use App\Services\Accounting\ExpenseCorrection;
 use App\Services\Accounting\ExpensePaymentCancellation;
 use App\Services\Accounting\SupplierPaymentSourceResolver;
 use App\Services\Billing\BillingWorkspace;
+use App\Services\Finance\ExpenseLines;
 use App\Services\Finance\ForeignCurrency;
 use App\Services\Finance\OutstandingBalanceCalculator;
 use App\Services\Finance\ReceivedInvoiceIdentity;
@@ -71,7 +73,7 @@ class ExpenseController extends Controller
             return app(BillingWorkspaceController::class)->supplierShow($request, 'expense', $expense->id, app(BillingWorkspace::class));
         }
 
-        $expense->load(['category', 'supplier', 'attachments', 'taxLines']);
+        $expense->load(['category', 'supplier', 'attachments', 'taxLines', 'lines']);
         $expense->load(['payments' => fn ($query) => $query->withoutGlobalScope('active_supplier_payment')->with(['ledgerAccount', 'fundingBankAccount', 'fundingCard', 'fundingEmployee', 'voidedBy:id,name', 'reconciliation:id,supplier_payment_id'])]);
         $expense->payments->each(fn (SupplierPayment $payment) => $payment->setAttribute('source_label', $payment->sourceLabel()));
 
@@ -79,6 +81,7 @@ class ExpenseController extends Controller
 
         return Inertia::render('expenses/show', [
             'expense' => $expense, 'paymentSources' => $sources->options(),
+            'canEditLines' => $request->user()->can('manage-catalog'),
             'canEditExpense' => $canCorrect && $expense->status !== 'paid',
             'expenseCorrections' => $canCorrect ? AuditLog::where('auditable_type', $expense->getMorphClass())->where('auditable_id', $expense->id)->where('event', 'expense_corrected')->with('user:id,name')->latest('id')->limit(50)->get() : [],
             'canCancelPayments' => request()->user()->hasRole('admin') && request()->user()->can('manage-purchase-payments'),
@@ -218,6 +221,7 @@ class ExpenseController extends Controller
             'tax_lines.*.tax_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
             'tax_lines.*.deductible_percent' => ['required', 'numeric', 'between:0,100'],
             'tax_lines.*.exemption_reason' => ['nullable', 'string', 'max:255'],
+            ...ExpenseLines::rules(),
             'notes' => ['nullable', 'string'],
             'intake' => ['nullable', Rule::in(['unified'])],
             'accounting_date' => [Rule::requiredIf(fn () => ! $editing && $request->input('intake') === 'unified'), 'prohibited_unless:intake,unified', 'nullable', 'date_format:Y-m-d'],
@@ -293,11 +297,15 @@ class ExpenseController extends Controller
         $data['subtotal'] = $subtotal;
         $data['tax_amount'] = $taxAmount;
         $data['withholding_amount'] = $withholdingAmount;
+        // A correction does not touch them: they have their own screen.
+        $lines = $editing ? [] : ExpenseLines::prepare($data['lines'] ?? [], $taxLines);
+        unset($data['lines']);
         $rate = $data['exchange_rate'] ?? null;
         unset($data['exchange_rate']);
         if ($data['currency_code'] !== 'EUR' && $rate !== null) {
             [$data, $converted] = ForeignCurrency::toEuros($data, $taxLines->all(), (string) $rate);
             $taxLines = collect($converted);
+            $lines = ExpenseLines::toEuros($lines, $converted, (string) $rate);
         } elseif ($editing?->original_currency_code && round($subtotal + $taxAmount - $withholdingAmount, 2) !== (float) $editing->amount) {
             // The amounts are now typed in euros: the earlier conversion no longer explains them.
             $data = [...$data, 'original_currency_code' => null, 'exchange_rate' => null, 'original_amount' => null];
@@ -330,7 +338,7 @@ class ExpenseController extends Controller
             $unified = ($data['intake'] ?? null) === 'unified';
             $confirmOtherYear = (bool) ($data['confirm_other_year'] ?? false);
             unset($data['intake'], $data['confirm_other_year']);
-            $expense = app(ReceivedInvoiceIntake::class)->registerExpense($data, $taxLines->all(), $storedFiles, $request->user()->id,
+            $expense = app(ReceivedInvoiceIntake::class)->registerExpense([...$data, 'lines' => $lines], $taxLines->all(), $storedFiles, $request->user()->id,
                 $unified ? 'form' : 'legacy_expense', $unified, $confirmOtherYear);
         } catch (Throwable $exception) {
             Storage::disk(config('filesystems.private'))->delete(array_column($storedFiles, 'path'));
@@ -339,6 +347,25 @@ class ExpenseController extends Controller
         }
 
         return to_route('expenses.show', $expense)->with('toast', ['type' => 'success', 'message' => __('Expense created.')]);
+    }
+
+    /** Types or corrects the items of a registered invoice. Amounts, VAT and accounting do not change. */
+    public function updateLines(Request $request, Expense $expense): RedirectResponse
+    {
+        $data = $request->validate(ExpenseLines::rules());
+        DB::transaction(function () use ($request, $expense, $data) {
+            $locked = Expense::lockForUpdate()->findOrFail($expense->id);
+            $values = fn () => $locked->lines()->get()->map->only((new ExpenseLine)->getFillable())->all();
+            $before = $values();
+            $rows = ExpenseLines::prepare($data['lines'] ?? [], $locked->taxLines()->get()->toArray());
+            $locked->lines()->delete();
+            $locked->lines()->createMany($rows);
+            AuditLog::create(['user_id' => $request->user()->id, 'event' => 'expense_lines_updated', 'auditable_type' => $locked->getMorphClass(), 'auditable_id' => $locked->id,
+                'old_values' => ['lines' => $before], 'new_values' => ['lines' => $values()],
+                'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'route' => $request->route()?->getName(), 'method' => $request->method()]);
+        });
+
+        return back()->with('toast', ['type' => 'success', 'message' => __('Invoice items saved.')]);
     }
 
     public function destroy(Expense $expense): RedirectResponse
