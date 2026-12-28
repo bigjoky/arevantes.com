@@ -23,6 +23,7 @@ type Town = {
     name: string;
     region: string;
     centers: string[];
+    people: number;
 };
 
 const day = (date: string) =>
@@ -249,7 +250,7 @@ function ProposedForm({
     );
 }
 
-/** The towns come from the warehouses; the sources are read on request. */
+/** The towns come from the warehouses and from where people are hired; the sources are read on request. */
 function PublishedForm({
     towns,
     unlocated,
@@ -278,14 +279,19 @@ function PublishedForm({
                 añade hasta que lo aceptes abajo.
             </p>
             <p>
-                Los municipios son los de tus almacenes activos. Cada persona
-                tiene los festivos de su centro de trabajo, que se elige en su
-                ficha laboral; si no tiene, los del almacén principal.
+                Los municipios son los de tus almacenes activos y los de
+                contratación de tu personal. Cada persona tiene los festivos del
+                municipio de contratación de su ficha laboral; si no lo tiene,
+                los de su centro de trabajo o los del almacén principal.
             </p>
-            {towns.map(({ code, name, region, centers }) => (
+            {towns.map(({ code, name, region, centers, people }) => (
                 <strong key={code}>
                     {name} · {region}
-                    {centers.join() !== name && ` (${centers.join(', ')})`}
+                    {centers.length > 0 &&
+                        centers.join() !== name &&
+                        ` (${centers.join(', ')})`}
+                    {people > 0 &&
+                        ` · ${people} ${people === 1 ? 'persona contratada' : 'personas contratadas'}`}
                 </strong>
             ))}
             {unlocated.length > 0 && (

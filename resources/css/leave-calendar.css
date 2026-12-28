@@ -1,0 +1,250 @@
+.leave-calendar {
+    --leave-national: #c62f35;
+    --leave-regional: #27343b;
+    --leave-local: #a85d00;
+    --leave-company: #5a4bb0;
+    --leave-on-scope: #fff;
+    --leave-soft: #eef3f1;
+    --leave-picked: #007e59;
+    --leave-approved: #bfe6d5;
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+    font-size: 14px;
+}
+.dark .leave-calendar {
+    --leave-national: #ff8d8f;
+    --leave-regional: #e3e9e6;
+    --leave-local: #f5b558;
+    --leave-company: #b9acff;
+    --leave-on-scope: #14201b;
+    --leave-soft: var(--dk-surface-2);
+    --leave-picked: var(--dk-accent-strong);
+    --leave-approved: var(--dk-accent-muted);
+}
+.leave-calendar :is(ul, p, h3) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.leave-calendar :is(small, .leave-source) {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 400;
+}
+.leave-calendar-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.leave-calendar-head small {
+    display: block;
+}
+.leave-years {
+    display: flex;
+    gap: 4px;
+}
+.leave-years button,
+.leave-actions > button,
+.leave-lists button {
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.leave-years button[aria-pressed='true'] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+.leave-planner {
+    position: sticky;
+    z-index: 2;
+    /* Below the top bar. */
+    top: 60px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px 20px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+}
+.leave-planner label {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+}
+.leave-planner input {
+    min-height: 36px;
+    padding: 4px 8px;
+    border: 1px solid var(--input);
+    border-radius: 6px;
+    background: var(--background);
+    font-size: 14px;
+}
+.leave-result {
+    display: grid;
+    flex: 1 1 190px;
+    gap: 2px;
+}
+.leave-result strong {
+    font-size: 18px;
+}
+.leave-result span {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+.leave-calendar .leave-over {
+    color: var(--destructive);
+}
+.leave-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.leave-calendar .leave-notice {
+    padding: 10px 12px;
+    border-left: 3px solid var(--leave-local);
+    background: var(--leave-soft);
+}
+.leave-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 12px;
+}
+.leave-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.leave-calendar i {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+}
+.leave-months {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 24px 28px;
+}
+.leave-calendar h3 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+.leave-months h3::first-letter {
+    text-transform: uppercase;
+}
+.leave-calendar .leave-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px 0;
+    text-align: center;
+}
+.leave-grid abbr {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+.leave-calendar .leave-grid button {
+    min-width: 0;
+    min-height: 34px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+}
+.leave-grid button:hover {
+    outline: 2px solid var(--leave-picked);
+    outline-offset: -2px;
+}
+.leave-grid button[data-weekend] {
+    color: var(--text-secondary);
+    background: var(--leave-soft);
+}
+.leave-calendar [data-leave='approved'] {
+    background: var(--leave-approved);
+}
+.leave-calendar [data-leave='pending'] {
+    background: repeating-linear-gradient(
+        45deg,
+        var(--leave-approved) 0 4px,
+        transparent 4px 8px
+    );
+}
+.leave-calendar [data-scope] {
+    background: var(--leave-scope);
+    color: var(--leave-on-scope);
+    font-weight: 600;
+}
+.leave-calendar [data-scope='national'] {
+    --leave-scope: var(--leave-national);
+}
+.leave-calendar [data-scope='regional'] {
+    --leave-scope: var(--leave-regional);
+}
+.leave-calendar [data-scope='local'] {
+    --leave-scope: var(--leave-local);
+}
+.leave-calendar [data-scope='company'] {
+    --leave-scope: var(--leave-company);
+}
+.leave-calendar [data-doubtful] {
+    border: 2px dashed var(--leave-local);
+}
+/* A chosen day keeps its colour: the period is drawn around it. */
+.leave-grid button[aria-pressed='true'] {
+    border-radius: 0;
+    box-shadow:
+        inset 0 3px var(--leave-picked),
+        inset 0 -3px var(--leave-picked);
+}
+.leave-grid button[aria-pressed='true']:not([data-scope], [data-weekend]) {
+    background: color-mix(in srgb, var(--leave-picked) 22%, transparent);
+}
+.leave-lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 24px;
+}
+.leave-lists ul {
+    display: grid;
+    gap: 6px;
+}
+.leave-lists li:not(:has(button)) {
+    display: grid;
+    grid-template-columns: 14px 92px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+}
+.leave-lists button {
+    width: 100%;
+    text-align: left;
+}
+.leave-lists button small {
+    display: block;
+}
+.leave-source a {
+    text-decoration: underline;
+}
+@media (max-width: 640px) {
+    .leave-planner {
+        position: static;
+    }
+    .leave-planner label {
+        flex: 1 1 130px;
+    }
+    .leave-planner input {
+        width: 100%;
+    }
+    .leave-calendar .leave-grid button {
+        min-height: 44px;
+    }
+}

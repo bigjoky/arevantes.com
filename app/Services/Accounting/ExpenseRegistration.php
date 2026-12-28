@@ -22,10 +22,12 @@ final class ExpenseRegistration
                 app(ReceivedInvoiceIdentity::class)->lockInput($data['issuer_country'] ?? 'ES', $data['issuer_tax_id'] ?? null, 'invoice', $data['document_number'] ?? '');
             }
             $data = app(ExpenseCreditorRegistry::class)->newInvoice($data, true);
+            $lines = Arr::pull($data, 'lines') ?? [];
             $accountingDecision = Arr::pull($data, '_accounting_control_decision');
             $amount = $data['tax_calculation_snapshot']['result']['totals']['total'] ?? round((float) $data['subtotal'] + (float) $data['tax_amount'] - (float) $data['withholding_amount'], 2);
             $expense = Expense::create([...$data, 'created_by' => $userId, 'amount' => $amount, 'status' => 'pending']);
             $expense->taxLines()->createMany($taxLines);
+            $expense->lines()->createMany($lines);
             foreach ($storedFiles as $storedFile) {
                 $expense->attachments()->create([...$storedFile, 'uploaded_by' => $userId]);
             }

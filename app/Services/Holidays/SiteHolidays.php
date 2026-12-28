@@ -27,11 +27,11 @@ class SiteHolidays
         $first = $dated->min('scheduled_start')->toDateString();
         $last = $dated->max('scheduled_end')->toDateString();
         $saved = HrCalendarHoliday::between($first, $last)->get();
-        $everywhere = $saved->where('municipality', '')->map(fn (HrCalendarHoliday $holiday) => $holiday->holiday_date->toDateString())->all();
+        $common = $saved->where('municipality', '');
         $days = [];
         foreach (OfficialHolidayList::where('municipality', '!=', OfficialHolidayList::NATIONAL)->whereBetween('year', [(int) $first, (int) $last])->get() as $list) {
             foreach ($list->days ?? [] as $day) {
-                if ($day['date'] >= $first && $day['date'] <= $last && ! in_array($day['date'], $everywhere, true)) {
+                if ($day['date'] >= $first && $day['date'] <= $last && ! HrCalendarHoliday::among($common, $list->municipality, $day['date'])) {
                     $days[$list->municipality][$day['date']] = ['name' => $day['name'], 'confirmed' => false];
                 }
             }

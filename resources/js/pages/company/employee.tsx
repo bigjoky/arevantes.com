@@ -1,8 +1,11 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Empty, Panel, Pagination, date } from '@/components/billing/workspace';
 import type { Page } from '@/components/billing/workspace';
+import { ContractTownFields } from '@/components/human-resources/contract-town-fields';
+import { LeaveCalendar } from '@/components/human-resources/leave-calendar';
+import type { LeaveCalendarData } from '@/components/human-resources/leave-calendar';
 import { ProfileForm } from '@/components/operations/profile-form';
 import type { Profile } from '@/components/operations/profile-form';
 import type { SkillOption } from '@/components/operations/skill-checklist';
@@ -40,6 +43,7 @@ type Props = {
     }>;
     leave: Page<{ id: number; start: string; end: string; status: string }>;
     planning: Planning;
+    calendar: LeaveCalendarData | null;
     departments: { id: number; name: string }[];
     workCenters: { id: number; name: string }[];
     fingerprint: string;
@@ -103,6 +107,7 @@ export default function CompanyEmployee(p: Props) {
                     {[
                         ['summary', 'Resumen'],
                         ['planning', 'Planificación'],
+                        ['calendar', 'Calendario y vacaciones'],
                         ['contracts', 'Contratación'],
                         ['training', 'Formación'],
                         ['absences', 'Ausencias'],
@@ -133,6 +138,18 @@ export default function CompanyEmployee(p: Props) {
                         employeeId={e.id}
                         onEditEmployment={() => setEditing(true)}
                     />
+                ) : p.tab === 'calendar' && p.calendar ? (
+                    <Panel title="Calendario laboral y vacaciones">
+                        <LeaveCalendar
+                            calendar={p.calendar}
+                            onYear={(year) =>
+                                router.reload({
+                                    data: { calendar_year: year },
+                                    only: ['calendar'],
+                                })
+                            }
+                        />
+                    </Panel>
                 ) : ['summary', 'contracts'].includes(p.tab) ? (
                     <div className="company-grid">
                         {p.tab === 'summary' && (
@@ -150,6 +167,11 @@ export default function CompanyEmployee(p: Props) {
                                     ['Contrato', label(e.type)],
                                     ['Fecha de incorporación', date(e.start)],
                                     ['Fin de contrato', date(e.end)],
+                                    [
+                                        'Municipio de contratación',
+                                        e.contract_town?.name ??
+                                            'El del centro de trabajo',
+                                    ],
                                     [
                                         'Fin del periodo de prueba',
                                         date(e.probation),
@@ -640,8 +662,8 @@ function EmploymentForm({
                                 </option>
                             ))}
                         </select>
-                        <small>Decide sus festivos locales.</small>
                     </label>
+                    <ContractTownFields town={employee?.contract_town} />
                     <label>
                         Fecha efectiva del cambio
                         <Input name="change_effective_date" type="date" />

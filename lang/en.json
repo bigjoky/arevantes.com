@@ -293,6 +293,8 @@
     "Total": "Total",
     "Un proyecto publicado debe conservar al menos una imagen.": "A published project must keep at least one image.",
     "Web y proyectos": "Website and projects",
+    "Invoice items saved.": "Invoice items saved.",
+    "The items at :rate% VAT add up to :sum, but the taxable base of the invoice is :base.": "The items at :rate% VAT add up to :sum, but the taxable base of the invoice is :base.",
     "The tax amount does not match its taxable base and rate.": "The tax amount does not match its taxable base and rate.",
     "The withholding amount does not match its taxable base and rate.": "The withholding amount does not match its taxable base and rate.",
     "This issuer invoice is already registered.": "This issuer invoice is already registered.",

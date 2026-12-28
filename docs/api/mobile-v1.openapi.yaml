@@ -1532,6 +1532,65 @@ paths:
                   data: { $ref: '#/components/schemas/ExpenseClaim' }
         '404': { description: Claim of another user }
         '422': { description: Already approved or rejected }
+  /hr/calendar:
+    get:
+      operationId: myWorkCalendar
+      description: >-
+        Calendario laboral del propio empleado para calcular vacaciones. Los festivos son los del municipio donde
+        está contratado (town), así que cambian de una persona a otra: no se guardan en común ni se calculan en la app.
+        403 con mensaje si el usuario no está vinculado a una ficha de personal. Respuesta no-store.
+      parameters:
+        - { name: year, in: query, required: false, schema: { type: integer }, description: "Año anterior, actual (por defecto) o siguiente; otro devuelve 422" }
+      responses:
+        '200':
+          description: Own work calendar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [year, years, town, holidays, unconfirmed, local_known, leave, vacation]
+                    properties:
+                      year: { type: integer }
+                      years: { type: array, items: { type: integer }, description: "Años que se pueden pedir" }
+                      town:
+                        type: [object, 'null']
+                        description: null si no se conoce el municipio; entonces solo cuentan los festivos comunes.
+                        properties:
+                          code: { type: string, description: Código INE }
+                          name: { type: string }
+                          province: { type: [string, 'null'] }
+                          region: { type: [string, 'null'] }
+                          source: { type: string, enum: [contract, center, main], description: "Contratación, centro de trabajo o almacén principal" }
+                      holidays: { type: array, description: Los que cuentan, items: { $ref: '#/components/schemas/CalendarHoliday' } }
+                      unconfirmed: { type: array, description: "Publicados sin aceptar por la empresa: se muestran, nunca se descuentan", items: { $ref: '#/components/schemas/CalendarHoliday' } }
+                      local_known: { type: boolean, description: "false = no constan festivos locales ese año; hay que avisarlo" }
+                      leave:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            start_date: { type: string, format: date }
+                            end_date: { type: string, format: date }
+                            status: { type: string, enum: [pending, approved] }
+                            type: { type: string, enum: [vacation, sick, personal, other] }
+                      vacation:
+                        type: [object, 'null']
+                        description: null sin política de vacaciones activa; no se pueden pedir.
+                        properties:
+                          day_count_method: { type: string, description: "calendar_days cuenta todos los días; cualquier otro valor, de lunes a viernes sin holidays" }
+                          limited: { type: boolean, description: "false = sin saldo que comprobar" }
+                          entitlement: { type: number }
+                          accrued: { type: number }
+                          carryover: { type: number }
+                          adjustment: { type: number }
+                          used: { type: number }
+                          pending: { type: number }
+                          requestable: { type: number }
+        '403': { description: User without staff record }
+        '422': { description: Year out of range }
   /hr/me:
     get:
       operationId: myHumanResources
@@ -2443,6 +2502,13 @@ components:
   responses:
     ValidationError: { description: Invalid input }
   schemas:
+    CalendarHoliday:
+      type: object
+      required: [date, name, scope]
+      properties:
+        date: { type: string, format: date }
+        name: { type: string }
+        scope: { type: string, enum: [national, regional, local, company] }
     AreviaMessage:
       type: object
       required: [id, role, status, content, error_message, rating, context, sources, created_at]

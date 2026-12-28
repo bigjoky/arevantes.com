@@ -11,6 +11,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Services\Company\CompanyWorkspace;
 use App\Services\Holidays\HolidayCalendar;
+use App\Services\HumanResources\LeaveCalendar;
 use App\Support\TechnicianSkills;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -90,14 +91,14 @@ class CompanyWorkspaceController extends Controller
     {
         Gate::authorize('manage-staff');
         abort_unless($staff->category === 'staff', 404);
-        $request->validate(['tab' => ['nullable', Rule::in(['summary', 'planning', 'contracts', 'training', 'absences', 'documents', 'history'])], 'return_search' => 'nullable|string|max:150', 'return_page' => 'nullable|integer|min:1', 'return_department' => 'nullable|integer', 'return_state' => 'nullable|string|max:20', 'return_sort' => 'nullable|string|max:20']);
+        $request->validate(['tab' => ['nullable', Rule::in(['summary', 'planning', 'calendar', 'contracts', 'training', 'absences', 'documents', 'history'])], 'calendar_year' => ['nullable', 'integer'], 'return_search' => 'nullable|string|max:150', 'return_page' => 'nullable|integer|min:1', 'return_department' => 'nullable|integer', 'return_state' => 'nullable|string|max:20', 'return_sort' => 'nullable|string|max:20']);
         $person = $workspace->staff()->findOrFail($staff->id);
         $canSensitive = Gate::allows('view-sensitive-hr');
         $documents = $staff->employmentDocuments()->when($request->input('tab') === 'training', fn ($q) => $q->whereIn('category', ['certificate', 'prevention']))->when(! $canSensitive, fn ($q) => $q->whereRaw('1=0'))->latest('id')->paginate(10)->withQueryString()->through(fn ($d) => ['id' => $d->id, 'title' => $d->title, 'category' => $d->category, 'mime' => $d->mime_type, 'size' => $d->size, 'expires' => $d->expires_at?->toDateString(), 'href' => '/human-resources/employees/'.$staff->id.'/documents/'.$d->id]);
-        $history = $staff->contractChanges()->with('changedBy:id,name')->latest('effective_date')->paginate(10)->withQueryString()->through(fn ($c) => ['id' => $c->id, 'date' => $c->effective_date->toDateString(), 'actor' => $c->changedBy?->name, 'fields' => array_values(array_intersect(array_keys($c->new_values ?? []), ['job_title', 'department_id', 'employment_type', 'status', 'start_date', 'end_date', 'work_location', 'manager_person_id']))]);
+        $history = $staff->contractChanges()->with('changedBy:id,name')->latest('effective_date')->paginate(10)->withQueryString()->through(fn ($c) => ['id' => $c->id, 'date' => $c->effective_date->toDateString(), 'actor' => $c->changedBy?->name, 'fields' => array_values(array_intersect(array_keys($c->new_values ?? []), ['job_title', 'department_id', 'employment_type', 'status', 'start_date', 'end_date', 'work_location', 'contract_municipality_code', 'manager_person_id']))]);
         $leave = $staff->leaveRequests()->latest('start_date')->select(['id', 'start_date', 'end_date', 'status'])->paginate(10)->withQueryString()->through(fn ($l) => ['id' => $l->id, 'start' => $l->start_date->toDateString(), 'end' => $l->end_date->toDateString(), 'status' => $l->status]);
 
-        return Inertia::render('company/employee', ['employee' => $workspace->staffRow($person), 'documents' => $documents, 'history' => $history, 'leave' => $leave, 'planning' => $this->planning($staff), 'tab' => $request->input('tab', 'summary'), 'canSensitive' => $canSensitive, 'departments' => HrDepartment::where('is_active', true)->orderBy('name')->get(['id', 'name']), 'workCenters' => HolidayCalendar::centers()->map->only(['id', 'name'])->values(), 'fingerprint' => CompanyStaffController::fingerprint($staff), 'returnFilters' => $request->only(['return_search', 'return_page', 'return_department', 'return_state', 'return_sort'])]);
+        return Inertia::render('company/employee', ['employee' => $workspace->staffRow($person), 'documents' => $documents, 'history' => $history, 'leave' => $leave, 'planning' => $this->planning($staff), 'calendar' => $request->input('tab') === 'calendar' ? app(LeaveCalendar::class)->for($staff, $request->integer('calendar_year') ?: null, false) : null, 'tab' => $request->input('tab', 'summary'), 'canSensitive' => $canSensitive, 'departments' => HrDepartment::where('is_active', true)->orderBy('name')->get(['id', 'name']), 'workCenters' => HolidayCalendar::centers()->map->only(['id', 'name'])->values(), 'fingerprint' => CompanyStaffController::fingerprint($staff), 'returnFilters' => $request->only(['return_search', 'return_page', 'return_department', 'return_state', 'return_sort'])]);
     }
 
     /**

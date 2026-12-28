@@ -8,7 +8,7 @@ use App\Models\Municipality;
 use App\Models\Warehouse;
 use Illuminate\Support\Collection;
 
-/** Which holidays each person has: those of everywhere and the local ones of their work center. */
+/** Which holidays each person has: those of the town where they are hired or, without one, of their work center. */
 class HolidayCalendar
 {
     /** Warehouses where people can work; vans and stock that cannot be used are not centers. */
@@ -32,15 +32,34 @@ class HolidayCalendar
     {
         $ids = collect($personIds)->filter()->unique()->values();
         $main = $this->mainTown();
-        $centers = $ids->isEmpty() ? collect() : HrEmploymentProfile::whereIn('person_id', $ids)->whereNotNull('work_center_id')
-            ->join('warehouses', 'warehouses.id', '=', 'hr_employment_profiles.work_center_id')->pluck('warehouses.municipality_code', 'person_id');
+        $profiles = $ids->isEmpty() ? collect() : HrEmploymentProfile::whereIn('person_id', $ids)->with('workCenter:id,municipality_code')
+            ->get(['id', 'person_id', 'work_center_id', 'contract_municipality_code'])->keyBy('person_id');
 
-        return [0 => $main] + $ids->mapWithKeys(fn (int $id) => [$id => $centers->has($id) ? (string) $centers[$id] : $main])->all();
+        return [0 => $main] + $ids->mapWithKeys(fn (int $id) => [$id => $profiles->has($id) ? self::place($profiles[$id], $main)['code'] : $main])->all();
     }
 
     public function townOf(?int $personId): string
     {
         return $this->towns([$personId])[$personId ?? 0];
+    }
+
+    /** The town of a person and where it comes from. @return array{code: string, source: string|null} */
+    public function placeOf(int $personId): array
+    {
+        $profile = HrEmploymentProfile::where('person_id', $personId)->with('workCenter:id,municipality_code')->first();
+        $main = $this->mainTown();
+
+        return $profile ? self::place($profile, $main) : ['code' => $main, 'source' => $main === '' ? null : 'main'];
+    }
+
+    /** @return array{code: string, source: string|null} */
+    private static function place(HrEmploymentProfile $profile, string $main): array
+    {
+        return match (true) {
+            filled($profile->contract_municipality_code) => ['code' => (string) $profile->contract_municipality_code, 'source' => 'contract'],
+            $profile->workCenter !== null => ['code' => (string) $profile->workCenter->municipality_code, 'source' => filled($profile->workCenter->municipality_code) ? 'center' : null],
+            default => ['code' => $main, 'source' => $main === '' ? null : 'main'],
+        };
     }
 
     /**

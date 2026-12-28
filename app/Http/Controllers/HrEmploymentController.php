@@ -87,6 +87,7 @@ class HrEmploymentController extends Controller
             'status' => ['required', Rule::in(['active', 'on_leave', 'ended'])],
             'work_location' => ['nullable', 'string', 'max:255'],
             'work_center_id' => ['nullable', 'integer', Rule::in(HolidayCalendar::centers()->pluck('id')->push($staff->employmentProfile?->work_center_id)->filter())],
+            'contract_municipality_code' => ['nullable', 'string', Rule::exists('municipalities', 'code')],
             'schedule_type' => ['nullable', Rule::in(['full_time', 'part_time', 'shift', 'flexible', 'other'])],
             'weekly_hours' => ['nullable', 'numeric', 'min:0', 'max:168'],
             'start_date' => ['nullable', 'date'],

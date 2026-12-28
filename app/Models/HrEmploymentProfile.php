@@ -18,6 +18,7 @@ class HrEmploymentProfile extends Model
         'status',
         'work_location',
         'work_center_id',
+        'contract_municipality_code',
         'schedule_type',
         'weekly_hours',
         'annual_reference_salary',
@@ -39,10 +40,16 @@ class HrEmploymentProfile extends Model
         return $this->belongsTo(HrDepartment::class);
     }
 
-    /** The warehouse whose local holidays this person has. */
+    /** The warehouse whose holidays this person has, unless they are hired in another town. */
     public function workCenter(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class, 'work_center_id');
+    }
+
+    /** The town of the contract (INE code): decides the regional and local holidays. */
+    public function contractMunicipality(): BelongsTo
+    {
+        return $this->belongsTo(Municipality::class, 'contract_municipality_code', 'code');
     }
 
     public function manager(): BelongsTo

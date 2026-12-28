@@ -69,6 +69,22 @@ class MobileHumanResourcesTest extends TestCase
         return HrEmploymentDocument::create(['person_id' => $person->id, 'uploaded_by' => $this->admin->id, 'category' => 'contract', 'title' => 'Contrato', 'original_name' => 'contrato.pdf', 'path' => $path, 'mime_type' => 'application/pdf', 'size' => 9, 'visibility' => $visibility]);
     }
 
+    public function test_the_calendar_of_the_app_is_only_that_of_the_employee(): void
+    {
+        $this->leave($this->employee, 'approved');
+        HrLeaveRequest::create(['person_id' => $this->other->id, 'type' => 'sick', 'start_date' => '2026-09-01', 'end_date' => '2026-09-02', 'requested_days' => 2, 'status' => 'approved']);
+
+        $this->getJson('/api/mobile/v1/hr/calendar')->assertOk()
+            ->assertJsonPath('data.year', 2026)->assertJsonPath('data.years', [2025, 2026, 2027])
+            ->assertJsonCount(1, 'data.leave')->assertJsonPath('data.leave.0', ['start_date' => '2026-08-03', 'end_date' => '2026-08-07', 'status' => 'approved', 'type' => 'vacation'])
+            ->assertJsonStructure(['data' => ['town', 'holidays', 'unconfirmed', 'local_known', 'vacation' => ['day_count_method', 'limited', 'requestable']]]);
+        $this->getJson('/api/mobile/v1/hr/calendar?year=2027')->assertOk()->assertJsonPath('data.year', 2027)->assertJsonCount(0, 'data.leave');
+        $this->getJson('/api/mobile/v1/hr/calendar?year=2030')->assertUnprocessable();
+
+        Sanctum::actingAs($this->admin, ['mobile']);
+        $this->getJson('/api/mobile/v1/hr/calendar')->assertForbidden();
+    }
+
     public function test_employee_sees_only_their_own_space(): void
     {
         $leave = $this->leave($this->employee);

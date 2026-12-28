@@ -1,5 +1,5 @@
 import '@/../css/hr-mobile.css';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     BriefcaseBusiness,
     Building2,
@@ -13,6 +13,8 @@ import {
     UserRound,
     X,
 } from 'lucide-react';
+import { LeaveCalendar } from '@/components/human-resources/leave-calendar';
+import type { LeaveCalendarData } from '@/components/human-resources/leave-calendar';
 import InputError from '@/components/input-error';
 import Form from '@/components/projects/protected-form';
 import { Badge } from '@/components/ui/badge';
@@ -94,18 +96,45 @@ type EmploymentDocument = {
 const selectClass =
     'border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]';
 
+/** Takes the period to the request form, which is reviewed and sent by hand. */
+function fillRequest({ start, end }: { start: string; end: string }) {
+    const values = {
+        'my-leave-type': 'vacation',
+        'my-leave-start': start,
+        'my-leave-end': end,
+    };
+
+    for (const [id, value] of Object.entries(values)) {
+        const field = document.getElementById(id) as
+            | HTMLInputElement
+            | HTMLSelectElement
+            | null;
+
+        if (field) {
+            field.value = value;
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    const first = document.getElementById('my-leave-start');
+    first?.scrollIntoView({ block: 'center' });
+    first?.focus({ preventScroll: true });
+}
+
 export default function MySpace({
     employee,
     requests,
     tasks,
     documents,
     balances,
+    calendar,
 }: {
     employee: Employee | null;
     requests: LeaveRequest[];
     tasks: EmployeeTask[];
     documents: EmploymentDocument[];
     balances: LeaveBalance[];
+    calendar: LeaveCalendarData | null;
 }) {
     const user = usePage().props.auth.user;
 
@@ -353,6 +382,41 @@ export default function MySpace({
                                 </CardContent>
                             </Card>
                         </div>
+
+                        {calendar && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>
+                                        Calendario laboral y vacaciones
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Elige unos días y mira cuántos gastas
+                                        antes de pedirlos.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <LeaveCalendar
+                                        calendar={calendar}
+                                        onYear={(year) =>
+                                            router.reload({
+                                                data: { calendar_year: year },
+                                                only: ['calendar'],
+                                            })
+                                        }
+                                        action={(period) => (
+                                            <Button
+                                                type="button"
+                                                onClick={() =>
+                                                    fillRequest(period)
+                                                }
+                                            >
+                                                Pedir estos días
+                                            </Button>
+                                        )}
+                                    />
+                                </CardContent>
+                            </Card>
+                        )}
 
                         <Card>
                             <CardHeader>

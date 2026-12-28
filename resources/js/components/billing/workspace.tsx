@@ -25,6 +25,7 @@ export type Capabilities = {
     issue?: boolean;
     credit?: boolean;
     edit?: boolean;
+    editLines?: boolean;
 };
 export type Invoice = {
     id: number;

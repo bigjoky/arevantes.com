@@ -11,6 +11,7 @@ use App\Models\Person;
 use App\Rules\SafeUpload;
 use App\Services\HumanResources\EmployeeSelfService;
 use App\Services\HumanResources\LeaveBalanceCalculator;
+use App\Services\HumanResources\LeaveCalendar;
 use App\Services\Security\SecurityEventRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MyHumanResourcesController extends Controller
 {
-    public function index(Request $request, LeaveBalanceCalculator $balances): Response
+    public function index(Request $request, LeaveBalanceCalculator $balances, LeaveCalendar $calendar): Response
     {
         $person = $request->user()
             ->staffProfile()
@@ -31,6 +32,7 @@ class MyHumanResourcesController extends Controller
 
         return Inertia::render('human-resources/my-space', [
             'employee' => $person ? $this->employeeData($person) : null,
+            'calendar' => $person ? $calendar->for($person, $request->integer('calendar_year') ?: null, true) : null,
             'requests' => $person
                 ? $person->leaveRequests()
                     ->with(['reviewer:id,name', 'attachments'])
