@@ -112,17 +112,26 @@ class LeaveBalanceCalculator
         }
 
         $employment = $person->employmentProfile;
-        if ($employment?->start_date?->year > $year || ($employment?->end_date && $employment->end_date->year < $year)) {
-            return 0;
-        }
-
-        $firstMonth = $employment?->start_date?->year === $year ? $employment->start_date->month : 1;
-        $lastMonth = match (true) {
-            $employment?->end_date?->year === $year => $employment->end_date->month,
-            $year < now()->year, $year > now()->year => 12,
-            default => CarbonImmutable::now()->month,
+        $first = CarbonImmutable::create($year, 1, 1);
+        // The current month counts whole from its first day, unless the contract ends within it.
+        $last = $year === now()->year ? CarbonImmutable::now()->endOfMonth()->startOfDay() : CarbonImmutable::create($year, 12, 31);
+        $start = $employment?->start_date ? CarbonImmutable::parse($employment->start_date)->startOfDay()->max($first) : $first;
+        $end = match (true) {
+            ! $employment?->end_date => $last,
+            // A known end within the year already gives the days up to it.
+            $employment->end_date->year === $year => CarbonImmutable::parse($employment->end_date)->startOfDay(),
+            $employment->end_date->year < $year => $first->subDay(),
+            default => $last,
         };
 
-        return $entitlement * max(0, $lastMonth - $firstMonth + 1) / 12;
+        // The months of joining and leaving only count for the days worked.
+        $months = 0.0;
+        for ($month = $start->startOfMonth(); $month->lessThanOrEqualTo($end); $month = $month->addMonth()) {
+            $from = $month->max($start);
+            $to = $month->endOfMonth()->startOfDay()->min($end);
+            $months += max(0, $from->diffInDays($to, false) + 1) / $month->daysInMonth;
+        }
+
+        return $entitlement * $months / 12;
     }
 }

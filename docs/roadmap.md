@@ -8160,3 +8160,11 @@ Pendiente:
 - **Dependencias:** OPS-SIMPLE-15 y OPS-SIMPLE-16; migración `2026_12_28_093000_add_contract_town_and_holiday_regions`.
 - **Verificación:** `LeaveCalendarTest`, `MobileHumanResourcesTest`, `tests/leave-calendar.test.mjs` y navegador local (escritorio; móvil en oscuro).
 - **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario), indicar el municipio de cada empleado y aceptar sus festivos; integrar el calendario en la app iOS, que depende de publicar el endpoint.
+
+## RR. HH. — devengo de vacaciones por días en los meses de alta y baja, 28/12/2026
+
+- **Problema:** con devengo mensual, los meses de alta y de baja contaban completos: 59 días de contrato repartidos en tres meses daban 5,5 días de vacaciones.
+- **Implantado:** esos meses cuentan por los días trabajados sobre los del mes; el mismo contrato da 3,54. Los meses completos y el mes en curso no cambian. Afecta a saldos, solicitudes, calendario y app; sin migraciones.
+- **Límites:** con devengo anual se sigue dando el total aunque el alta o la baja sean a mitad de año. No calcula el finiquito.
+- **Verificación:** `LeaveAccrualTest` y regresión de RR. HH.
+- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y comprobar allí el saldo de una ficha con alta a mitad de mes.
