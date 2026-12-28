@@ -30,6 +30,7 @@ use App\Models\CompanyProfile;
 use App\Models\CorporateTaxReturn;
 use App\Models\CrmActivity;
 use App\Models\DocumentSeries;
+use App\Models\EnergyStudy;
 use App\Models\ExpenseClaim;
 use App\Models\FieldServiceProfile;
 use App\Models\FinancialAlertAction;
@@ -174,6 +175,7 @@ class AppServiceProvider extends ServiceProvider
         Person::observe(AuditableObserver::class);
         Person::observe(PartyLedgerObserver::class);
         SupplyPoint::observe(AuditableObserver::class);
+        EnergyStudy::observe(AuditableObserver::class);
         SupplyPointConsumption::observe(AuditableObserver::class);
         SupplyPointDocument::observe(AuditableObserver::class);
         SupplyPointImport::observe(AuditableObserver::class);

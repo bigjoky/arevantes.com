@@ -45,6 +45,12 @@ return [
         'country_codes' => env('NOMINATIM_COUNTRY_CODES', 'es'),
     ],
 
+    'pvgis' => [
+        'url' => env('PVGIS_URL', 'https://re.jrc.ec.europa.eu/api/v5_3'),
+        'first_year' => 2019,
+        'last_year' => 2023,
+    ],
+
     'deye' => [
         'url' => env('DEYE_API_URL', 'https://eu1-developer.deyecloud.com'),
         'app_id' => env('DEYE_APP_ID'),

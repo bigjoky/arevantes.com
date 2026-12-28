@@ -12,6 +12,8 @@ import {
 import { useState } from 'react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { lineIndentStyle } from '@/components/documents/line-tree';
+import { LinkedStudies } from '@/components/energy/linked-studies';
+import type { LinkedStudy } from '@/components/energy/linked-studies';
 import { FormErrorSummary } from '@/components/forms/form-layout';
 import HistoricalDocumentDate from '@/components/historical-document-date';
 import InputError from '@/components/input-error';
@@ -223,6 +225,7 @@ export default function QuoteShow({
     billing,
     profitability,
     materialPreview,
+    energyStudies,
     capabilities,
     availableStatuses,
     sectionLinks,
@@ -233,6 +236,7 @@ export default function QuoteShow({
     billing: BillingPlan;
     profitability: Profitability | null;
     materialPreview: MaterialPreview;
+    energyStudies: LinkedStudy[];
     capabilities: QuoteCapabilities;
     availableStatuses: string[];
     quoteActivity: {
@@ -1119,6 +1123,7 @@ export default function QuoteShow({
                         ))}
                     </div>
                 </section>
+                {tab === 'summary' && <LinkedStudies studies={energyStudies} />}
                 <section
                     hidden={!['never'].includes(tab)}
                     data-quote-section="never"
