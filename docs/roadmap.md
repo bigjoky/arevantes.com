@@ -8144,11 +8144,12 @@ Pendiente:
   - alta y edición de conceptos en facturas ya registradas, también pagadas, desde su ficha;
   - los conceptos deben sumar la base de cada tipo de IVA, con un céntimo de margen por línea (mínimo dos);
   - tabla aditiva `expense_lines`; cada cambio queda en la auditoría.
-- **Añadido después:** botón «Descontar el IVA de los precios», para tiques que los imprimen con IVA, y aviso cuando los conceptos suman el total en vez de la base. El precio se guarda con cuatro decimales: con cantidades de cientos de unidades puede desviarse algún céntimo.
+- **Añadido después (en producción, PR 260, 28/12/2026):** botón «Descontar el IVA de los precios», para tiques que los imprimen con IVA, y aviso cuando los conceptos suman el total en vez de la base. El precio se guarda con cuatro decimales: con cantidades de cientos de unidades puede desviarse algún céntimo.
 - **Límites:** los conceptos son documentales: no cambian importes, contabilidad ni existencias. La importación CSV no los admite. Corregir los importes de la factura no los modifica; la ficha avisa si dejan de cuadrar.
 - **Dependencias:** migración `2026_12_28_090000_create_expense_lines_table`.
 - **Verificación:** `ExpenseLinesTest`, `tests/expense-lines.test.mjs` y navegador local.
-- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y comprobar allí que una factura sin pedido guarda y muestra sus conceptos.
+- **Publicado:** PR 257, en producción desde el 28/12/2026. Migraciones aplicadas.
+- **Pendiente (criterio de aceptación):** guardar allí los conceptos de una factura sin pedido y ver que se muestran.
 
 ## RR. HH. — calendario laboral y cálculo de vacaciones, 28/12/2026
 
@@ -8161,12 +8162,13 @@ Pendiente:
 - **Límites:** los festivos publicados y no aceptados se muestran sin contar (OPS-SIMPLE-15). En un municipio nuevo hay que buscarlos y aceptarlos en «Festivos»; mientras no consten los locales, el calendario lo avisa. El calendario calcula periodos dentro de un mismo año; la solicitud admite los que pasan de año. La ficha de administración no muestra el motivo de las ausencias.
 - **Dependencias:** OPS-SIMPLE-15 y OPS-SIMPLE-16; migración `2026_12_28_093000_add_contract_town_and_holiday_regions`.
 - **Verificación:** `LeaveCalendarTest`, `MobileHumanResourcesTest`, `tests/leave-calendar.test.mjs` y navegador local (escritorio; móvil en oscuro).
-- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario), indicar el municipio de cada empleado y aceptar sus festivos; integrar el calendario en la app iOS, que depende de publicar el endpoint.
+- **Publicado:** PR 257, en producción desde el 28/12/2026. Comprobado con los datos reales: 14 festivos en 2027 para cada persona con ficha.
+- **Pendiente (criterio de aceptación):** indicar el municipio de contratación de quien no trabaje en el de su centro; integrar el calendario en la app iOS.
 
-## RR. HH. — devengo de vacaciones por días en los meses de alta y baja, 28/12/2026
+## RR. HH. — devengo de vacaciones por días en los meses de alta y baja, 28/12/2026 (en producción, PR 259)
 
 - **Problema:** con devengo mensual, los meses de alta y de baja contaban completos: 59 días de contrato repartidos en tres meses daban 5,5 días de vacaciones.
 - **Implantado:** esos meses cuentan por los días trabajados sobre los del mes; el mismo contrato da 3,54. Los meses completos y el mes en curso no cambian. Afecta a saldos, solicitudes, calendario y app; sin migraciones.
 - **Límites:** con devengo anual se sigue dando el total aunque el alta o la baja sean a mitad de año. No calcula el finiquito.
 - **Verificación:** `LeaveAccrualTest` y regresión de RR. HH.
-- **Pendiente (criterio de aceptación):** publicar en producción (decisión del usuario) y comprobar allí el saldo de una ficha con alta a mitad de mes.
+- **Criterio de aceptación:** cumplido el 28/12/2026; comprobados en producción los saldos de dos fichas con alta a mitad de mes (3,54 y 5,09 días).
